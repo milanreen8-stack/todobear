@@ -2435,6 +2435,8 @@ class FueEinkauf extends HTMLElement {
   _modus(an, vonHand) {
     this._gross = an; fueMerk('fue-einkauf-gross', an ? '1' : '0'); this._offen = null;
     if (an && vonHand && this._tab === 'Alle') this._tab = this._meisterLaden() || this._tab;
+    // Die anderen erfahren, dass hier jemand einkauft (die Integration entscheidet, ob und an wen)
+    if (an && vonHand && fueApp(this._hass)) this._hass.callService('todo_app', 'shopping_started', this._tab && this._tab !== 'Alle' ? { store: this._tab } : {}).catch(() => {});
     if (an) this._beruehrt(); else clearTimeout(this._modusUhr);
     fueWach(an && this.isConnected);
     if (this._hass) this._zeichnen();

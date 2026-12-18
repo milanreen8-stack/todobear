@@ -1,0 +1,59 @@
+"""Diagnostics download: how TodoBear is set up and what it sees, without any item texts or names."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+
+from .const import CONF_INBOX_PERSON, CONF_PERSON_LABEL, CONF_PERSONS, CONF_PUSH_PREFIX
+
+REDACT = {CONF_PERSONS, CONF_PERSON_LABEL, CONF_INBOX_PERSON, CONF_PUSH_PREFIX}
+
+
+def _list(hass: HomeAssistant, eid: str | None) -> dict[str, Any] | None:
+    if not eid:
+        return None
+    st = hass.states.get(eid)
+    ent = er.async_get(hass).async_get(eid)
+    return {
+        "entity_id": eid,
+        "platform": ent.platform if ent else None,
+        "state": st.state if st else None,
+        "features": st.attributes.get("supported_features") if st else None,
+    }
+
+
+async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    app = entry.runtime_data
+    data = app.data
+    lists = {k: _list(hass, v) for k, v in data["lists"].items() if k != "persons"}
+    persons = [
+        {"own_list": _list(hass, app.person_list(pid)), "push_devices": len(app.notify_services(pid))}
+        for pid in app.persons()
+    ]
+    issues: dict[str, int] = {}
+    for iid in app.issues():
+        kind = "no_push_device" if iid.startswith("no_push_") else "inbox_unavailable"
+        issues[kind] = issues.get(kind, 0) + 1
+    shared_at = float(data.get("shared_at") or 0)
+    return {
+        "options": async_redact_data(dict(entry.options), REDACT),
+        "language": app.language,
+        "country": hass.config.country,
+        "lists": lists,
+        "persons": persons,
+        "inbox": {eid: (st.state if (st := hass.states.get(eid)) else None) for eid in sorted(app.inbox_watch())},
+        "stores": len(app.stores()),
+        "own_stores": len(data["stores"]),
+        "learned": len(data["learned"]),
+        "shared_words": len(data["shared"]),
+        "outbox": len(data["outbox"]),
+        "shared_at": datetime.fromtimestamp(shared_at, UTC).isoformat() if shared_at else None,
+        "reminders_due": len(app.due),
+        "issues": issues,
+    }

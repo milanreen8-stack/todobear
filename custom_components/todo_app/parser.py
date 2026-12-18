@@ -119,6 +119,43 @@ def parse_item(
     return {"n": name, "q": qty, "l": store, "p": person, "a": dept, "u": urgent}
 
 
+_QTY = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(\S.*)?$")
+
+
+def _qty(q: str) -> tuple[float, str] | None:
+    """(amount, unit) of a quantity; no quantity is one piece, counts have the unit "×"."""
+    q = q.strip()
+    if not q:
+        return 1.0, "×"
+    m = _QTY.match(q)
+    return (float(m.group(1).replace(",", ".")), (m.group(2) or "×").strip()) if m else None
+
+
+def merge_quantity(a: str | None, b: str | None) -> str:
+    """Quantity after the same item was added again: counts and equal units add up, others are joined with " + "."""
+    parts = [p for p in (a or "").split(" + ") if p.strip()] or [""]
+    add = _qty(b or "")
+    for idx, part in enumerate(parts):
+        have = _qty(part)
+        if have and add and have[1].lower() == add[1].lower():
+            total = have[0] + add[0]
+            num = str(int(total)) if total.is_integer() else f"{total:g}"
+            if "," in f"{a}{b}":
+                num = num.replace(".", ",")
+            parts[idx] = f"{num}×" if have[1] == "×" else f"{num} {have[1]}"
+            return " + ".join(parts)
+    return " + ".join([*(p.strip() or "1×" for p in parts), (b or "").strip() or "1×"])
+
+
+def same_item(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Two shopping items are the same: same name and store, and not for two different people."""
+    def name(m: dict[str, Any]) -> str:
+        return " ".join(str(m.get("n") or "").lower().split())
+    return bool(name(a)) and name(a) == name(b) and (a.get("l") or "") == (b.get("l") or "") and (
+        not a.get("p") or not b.get("p") or a.get("p") == b.get("p")
+    )
+
+
 def display(meta: dict[str, Any]) -> str:
     """Item title shown in lists and widgets: name · quantity · store."""
     return " · ".join(str(x) for x in (meta.get("n"), meta.get("q"), meta.get("l")) if x)

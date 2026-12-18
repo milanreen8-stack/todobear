@@ -49,6 +49,9 @@ def async_register(hass: HomeAssistant) -> None:
     async def fetch_inbox(call: ServiceCall) -> None:
         await _app(hass).async_fetch_inbox()
 
+    async def shopping_started(call: ServiceCall) -> ServiceResponse:
+        return {"announced": await _app(hass).async_shopping_started(call.context.user_id, call.data.get("store") or "")}
+
     hass.services.async_register(
         DOMAIN, "update_shopping_item", update_shopping_item,
         schema=vol.Schema({
@@ -84,3 +87,8 @@ def async_register(hass: HomeAssistant) -> None:
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, "fetch_inbox", fetch_inbox)
+    hass.services.async_register(
+        DOMAIN, "shopping_started", shopping_started,
+        schema=vol.Schema({vol.Optional("store"): vol.Any(cv.string, None)}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )

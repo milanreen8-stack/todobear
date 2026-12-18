@@ -18,14 +18,17 @@ from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
+    ACTION_ADD,
     ACTION_DONE,
+    ACTION_LATER,
+    ACTION_TOMORROW,
     CONF_INBOX_PERSON,
     CONF_INBOX_SHOPPING,
     CONF_INBOX_SHOPPING_LISTS,
@@ -34,6 +37,8 @@ from .const import (
     CONF_PERSON_LABEL,
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
+    CONF_SHOPPING_PUSH,
+    DOMAIN,
     LEGACY_CART,
     LEGACY_LEARNED,
     LEGACY_STORES,
@@ -47,9 +52,11 @@ from .parser import (
     MARKER,
     default_store,
     display,
+    merge_quantity,
     parse_item,
     parse_task,
     read_meta,
+    same_item,
     shopping_from_task,
     stores_or_default,
     write_meta,
@@ -60,6 +67,14 @@ INBOX_LISTS = {CONF_INBOX_SHOPPING: CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS:
 
 SOURCES = ("quelle:", "source:")
 INBOX_INTERVAL = timedelta(minutes=2)
+# "… is out shopping": more than TRIP_ITEMS checked off by one person within TRIP_WINDOW, at most once per TRIP_QUIET
+TRIP_ITEMS = 3
+TRIP_WINDOW = timedelta(minutes=5)
+TRIP_QUIET = timedelta(hours=2)
+# A chosen inbox list that is unavailable this long gets a repair notice
+INBOX_GRACE = timedelta(hours=1)
+# Local To-do and most other to-do lists can store a due date (TodoListEntityFeature.SET_DUE_DATE_ON_ITEM)
+FEATURE_DUE_DATE = 16
 
 
 # Who checked off a task (⚙ x) when it was done by an automation rather than a person
@@ -69,6 +84,31 @@ DONE_BY_HA = "ha"
 def _now_iso() -> str:
     """Now as the cards write it (JavaScript toISOString)."""
     return dt_util.utcnow().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _sync_due(m: dict[str, Any], item: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
+    """Keep the to-do item's own due date in step with the app's (⚙ d); ⚙ dn is the date last in step.
+
+    Returns (⚙ block changed, extra fields for update_item). A date set in Home Assistant's own view is taken over.
+    An item without its own date gets the app's again: that is how a task moved to another list arrives, so a date
+    cleared only in Home Assistant's own view comes back.
+    """
+    native = str(item.get("due") or "")[:10]
+    mine = str(m.get("d") or "")[:10]
+    last = m.get("dn")
+    if last is not None and native and native != last:
+        m["d"] = m["dn"] = native
+        return True, {}
+    if mine == native:
+        if last != mine and (mine or last is not None):
+            m["dn"] = mine
+            return True, {}
+        return False, {}
+    if not mine and last is None:
+        m["d"] = m["dn"] = native
+        return True, {}
+    m["dn"] = mine
+    return True, {"due_date": mine or None}
 
 
 def _available(state: Any) -> bool:
@@ -121,7 +161,10 @@ class ToDoApp:
         self._unsubs: list[Callable[[], None]] = []
         self._listeners: list[Callable[[], None]] = []
         self._watched: set[str] = set()
-        self._classify = _Rerun(hass, self.async_classify)
+        self._classify = _Rerun(hass, self._shopping_changed)
+        self._trips: dict[str, float] = {}
+        self._unavailable_since: dict[str, float] = {}
+        self._issues: dict[str, dict[str, str]] = {}
         self._inbox = _Rerun(hass, self.async_fetch_inbox)
 
     # ------------------------------------------------------------------ basics
@@ -193,6 +236,7 @@ class ToDoApp:
         self._watch()
         self._classify.kick()
         await self.async_check_reminders()
+        self._check_issues()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -208,10 +252,15 @@ class ToDoApp:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        # Repair notices are checked again after the next start
+        for iid in self._issues:
+            ir.async_delete_issue(self.hass, DOMAIN, iid)
+        self._issues.clear()
 
     @callback
     def _minute(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
+        self._check_issues()
 
     @callback
     def _night(self, _now: datetime) -> None:
@@ -374,8 +423,15 @@ class ToDoApp:
     def standard(self) -> str:
         return default_store(self.stores(), self.data["default"])
 
+    async def _shopping_changed(self) -> None:
+        await self.async_classify()
+        await self._check_trip()
+
     async def async_classify(self) -> None:
-        """Parse new shopping items (no ⚙ block yet) into name, quantity, store, person, department."""
+        """Parse new shopping items (no ⚙ block yet) into name, quantity, store, person, department.
+
+        An item that is already open (same name, store, person) is not added twice: its quantity goes up instead.
+        """
         eid = self.list_id("shopping")
         if not eid:
             return
@@ -384,6 +440,7 @@ class ToDoApp:
             new = [i for i in items if i.get("summary") and i["summary"] != MARKER and read_meta(i.get("description")) is None]
             if not new:
                 return
+            sorted_in = [(i["uid"], m) for i in items if i["summary"] != MARKER and (m := read_meta(i.get("description")))]
             stores, std, persons, known = self.stores(), self.standard(), self._person_words(), self.known_words()
             for i in new:
                 d = parse_item(i["summary"], self.language, stores, std, persons, known)
@@ -391,9 +448,67 @@ class ToDoApp:
                 src = next((desc[len(p):] for p in SOURCES if desc.startswith(p)), "")
                 d["s"] = src if src in ("alexa", "google") else "app"
                 try:
+                    if twin := next(((uid, m) for uid, m in sorted_in if same_item(m, d)), None):
+                        uid, m = twin
+                        m["q"] = merge_quantity(m.get("q"), d["q"])
+                        m["p"] = m.get("p") or d["p"]
+                        m["u"] = max(int(m.get("u") or 0), int(d["u"] or 0))
+                        await self._todo("update_item", eid, item=uid, rename=display(m), description=write_meta(m))
+                        await self._todo("remove_item", eid, item=i["uid"])
+                        continue
                     await self._todo("update_item", eid, item=i["uid"], rename=display(d), description=write_meta(d))
+                    sorted_in.append((i["uid"], d))
                 except Exception:  # noqa: BLE001 - item may have been removed meanwhile
                     _LOGGER.debug("Could not classify %s", i.get("summary"), exc_info=True)
+
+    # ------------------------------------------------------------------ "… is out shopping"
+
+    async def _check_trip(self) -> None:
+        """More than three items checked off by one person within 5 minutes: that person is out shopping."""
+        eid = self.list_id("shopping")
+        if not eid or not self.options.get(CONF_SHOPPING_PUSH, True):
+            return
+        since = dt_util.utcnow() - TRIP_WINDOW
+        recent: dict[str, list[str]] = {}
+        for i in await self._items(eid, ["completed"]):
+            m = read_meta(i.get("description")) or {}
+            t = dt_util.parse_datetime(str(m.get("xt") or "").replace("Z", "+00:00"))
+            if m.get("x") and t and t >= since:
+                recent.setdefault(str(m["x"]), []).append(str(m.get("l") or ""))
+        for pid, stores in recent.items():
+            if len(stores) > TRIP_ITEMS:
+                await self.async_trip(pid, max(set(stores), key=stores.count))
+
+    async def async_shopping_started(self, user_id: str | None, store: str = "") -> bool:
+        """Shopping mode switched on in the app."""
+        pid = self.person_of_user(user_id)
+        return bool(pid) and await self.async_trip(pid, store)
+
+    async def async_trip(self, pid: str, store: str = "") -> bool:
+        """Tell everyone else that pid is out shopping; they can add what is missing right in the notification."""
+        if not self.options.get(CONF_SHOPPING_PUSH, True) or pid not in self.persons():
+            return False
+        now = dt_util.utcnow().timestamp()
+        if now - self._trips.get(pid, 0) < TRIP_QUIET.total_seconds():
+            return False
+        self._trips[pid] = now
+        lx = lex(self.language)
+        eid = self.list_id("shopping")
+        open_items = [m for i in await self._items(eid, ["needs_action"]) if (m := read_meta(i.get("description"))) and m.get("n")] if eid else []
+        stores = [str(m.get("l") or "") for m in open_items]
+        if not store and stores:
+            store = max(set(stores), key=stores.count)
+        n = sum(1 for m in open_items if not store or m.get("l") == store)
+        count = lx["trip_none"] if n == 0 else lx["trip_one"] if n == 1 else lx["trip_items"].format(n=n)
+        message = f"{' · '.join(x for x in (store, count) if x)}. {lx['trip_ask']}"
+        message = message[:1].upper() + message[1:]
+        action = {"action": ACTION_ADD, "title": lx["add"], "behavior": "textInput",
+                  "textInputButtonTitle": lx["add"], "textInputPlaceholder": lx["add_hint"]}
+        for other in self.persons():
+            if other != pid:
+                await self.async_push(other, "🛒 " + lx["trip"].format(name=self.first_name(pid)), message,
+                                      "todo_app_trip", [action], level="active")
+        return True
 
     async def async_set_field(self, uid: str, key: str, value: Any) -> None:
         """Change one field of a shopping item (key a/l/p/u/q); a department is learned for next time."""
@@ -552,50 +667,86 @@ class ToDoApp:
             await self._complete(eid, item, who)
 
     async def async_check_reminders(self) -> None:
-        """Every minute: push due reminders (once) to the person who set them, else the list owner."""
+        """Every minute: push due reminders (once) to the person who set them, else the list owner, and keep the
+        to-do item's own due date in step with the app's (⚙ d)."""
         lx = lex(self.language)
         now_s = dt_util.now().strftime("%Y-%m-%dT%H:%M:%S")
         due: list[dict[str, str]] = []
         for eid, owner in self.task_lists().items():
+            st = self.hass.states.get(eid)
+            can_due = bool(int((st.attributes.get("supported_features") if st else 0) or 0) & FEATURE_DUE_DATE)
             try:
                 items = await self._items(eid, ["needs_action"])
             except Exception:  # noqa: BLE001
                 continue
             for i in items:
                 m = read_meta(i.get("description"))
-                if not m or not m.get("r") or str(m["r"]) > now_s:
+                if not m:
                     continue
-                due.append({"n": i.get("summary", ""), "list": eid})
-                if m.get("rn"):
-                    continue
-                target = m.get("rp") or owner or m.get("cp")
-                steps = sum(1 for s in m.get("sub") or [] if isinstance(s, list) and len(s) > 1 and s[1] == 0)
-                parts = [m.get("l") or lx["tasks"]]
-                if steps:
-                    parts.append(f"{steps} {lx['step'] if steps == 1 else lx['steps']} {lx['open']}")
-                if m.get("no"):
-                    parts.append(str(m["no"]))
-                for pid in [target] if target else self.persons():
-                    await self.async_push(
-                        pid, f"⏰ {i.get('summary', '')}", " · ".join(parts), f"todo_app_{i['uid']}",
-                        [{"action": f"{ACTION_DONE}|{eid}|{i['uid']}", "title": lx["done"]}],
-                    )
-                m["rn"] = 1
-                try:
-                    await self._todo("update_item", eid, item=i["uid"], description=write_meta(m))
-                except Exception:  # noqa: BLE001
-                    _LOGGER.debug("Could not mark reminder as sent", exc_info=True)
+                changed, extra = _sync_due(m, i) if can_due else (False, {})
+                if m.get("r") and str(m["r"]) <= now_s:
+                    due.append({"n": i.get("summary", ""), "list": eid})
+                    if not m.get("rn"):
+                        await self._push_reminder(lx, eid, owner, i, m)
+                        m["rn"] = 1
+                        changed = True
+                if changed:
+                    try:
+                        await self._todo("update_item", eid, item=i["uid"], description=write_meta(m), **extra)
+                    except Exception:  # noqa: BLE001
+                        _LOGGER.debug("Could not update %s", i.get("summary"), exc_info=True)
         if due != self.due:
             self.due = due
             self._changed()
 
+    async def _push_reminder(self, lx: dict[str, Any], eid: str, owner: str | None, i: dict[str, Any], m: dict[str, Any]) -> None:
+        target = m.get("rp") or owner or m.get("cp")
+        steps = sum(1 for s in m.get("sub") or [] if isinstance(s, list) and len(s) > 1 and s[1] == 0)
+        parts = [m.get("l") or lx["tasks"]]
+        if steps:
+            parts.append(f"{steps} {lx['step'] if steps == 1 else lx['steps']} {lx['open']}")
+        if m.get("no"):
+            parts.append(str(m["no"]))
+        ref = f"{eid}|{i['uid']}"
+        actions = [
+            {"action": f"{ACTION_DONE}|{ref}", "title": lx["done"]},
+            {"action": f"{ACTION_LATER}|{ref}", "title": lx["later"]},
+            {"action": f"{ACTION_TOMORROW}|{ref}", "title": lx["tomorrow"]},
+        ]
+        for pid in [target] if target else self.persons():
+            await self.async_push(pid, f"⏰ {i.get('summary', '')}", " · ".join(parts), f"todo_app_{i['uid']}", actions)
+
+    async def _snooze(self, eid: str, uid: str, tomorrow: bool) -> None:
+        """Remind again in an hour, or tomorrow at the reminder's time."""
+        item = next((i for i in await self._items(eid, ["needs_action"]) if i.get("uid") == uid), None)
+        m = read_meta(item.get("description")) if item else None
+        if not m:
+            return
+        now = dt_util.now()
+        if tomorrow:
+            old = dt_util.parse_datetime(str(m.get("r") or ""))
+            new = (now + timedelta(days=1)).replace(hour=old.hour if old else now.hour, minute=old.minute if old else now.minute)
+        else:
+            new = now + timedelta(hours=1)
+        m["r"], m["rn"] = new.strftime("%Y-%m-%dT%H:%M:00"), 0
+        await self._todo("update_item", eid, item=uid, description=write_meta(m))
+
     @callback
     def _on_push_action(self, event: Event) -> None:
         parts = str(event.data.get("action", "")).split("|")
-        if len(parts) == 3 and parts[0] == ACTION_DONE and parts[1] in self.task_lists():
+        if parts[0] == ACTION_ADD:
+            text, shop = str(event.data.get("reply_text") or "").strip(), self.list_id("shopping")
+            if text and shop:
+                self.hass.async_create_task(self._todo("add_item", shop, item=text), eager_start=True)
+            return
+        if len(parts) != 3 or parts[1] not in self.task_lists():
+            return
+        if parts[0] == ACTION_DONE:
             # The Companion app sends the event as the phone's user: that person checked it off
             who = self.person_of_user(event.context.user_id)
             self.hass.async_create_task(self._complete_uid(parts[1], parts[2], who), eager_start=True)
+        elif parts[0] in (ACTION_LATER, ACTION_TOMORROW):
+            self.hass.async_create_task(self._snooze(parts[1], parts[2], parts[0] == ACTION_TOMORROW), eager_start=True)
 
     # ------------------------------------------------------------------ push
 
@@ -618,19 +769,61 @@ class ToDoApp:
                     break
         return out
 
-    async def async_push(self, pid: str, title: str, message: str, tag: str, actions: list[dict[str, str]]) -> None:
+    async def async_push(
+        self, pid: str, title: str, message: str, tag: str, actions: list[dict[str, str]], level: str = "time-sensitive"
+    ) -> None:
         prefix = (self.options.get(CONF_PUSH_PREFIX) or "").strip()
         full = f"{prefix}: {title}" if prefix else title
         data = {
             "tag": tag, "group": "todo_app", "url": f"/{PANEL_URL}", "clickAction": f"/{PANEL_URL}",
             "actions": actions, "priority": "high", "ttl": 0, "channel": "To Do",
-            "push": {"interruption-level": "time-sensitive"},
+            "push": {"interruption-level": level},
         }
         for svc in self.notify_services(pid):
             try:
                 await self.hass.services.async_call("notify", svc, {"title": full, "message": message, "data": data}, blocking=True)
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Push via notify.%s failed", svc, exc_info=True)
+
+    # ------------------------------------------------------------------ repair notices
+
+    @callback
+    def _check_issues(self) -> None:
+        """Repair notices for what fails silently: a person without a phone for push, an inbox list gone for an hour."""
+        wanted: dict[str, tuple[str, dict[str, str]]] = {}
+        for pid in self.persons():
+            if not self.notify_services(pid):
+                wanted[f"no_push_{pid}"] = ("no_push_device", {"person": self._name(pid)})
+        now = dt_util.utcnow().timestamp()
+        watched = self.inbox_watch()
+        for src in list(self._unavailable_since):
+            if src not in watched:
+                del self._unavailable_since[src]
+        for src in watched:
+            st = self.hass.states.get(src)
+            if _available(st):
+                self._unavailable_since.pop(src, None)
+            elif now - self._unavailable_since.setdefault(src, now) >= INBOX_GRACE.total_seconds():
+                name = (st.attributes.get("friendly_name") if st else None) or src
+                wanted[f"inbox_{src}"] = ("inbox_unavailable", {"list": name})
+        for iid in [i for i in self._issues if i not in wanted]:
+            ir.async_delete_issue(self.hass, DOMAIN, iid)
+            del self._issues[iid]
+        for iid, (key, placeholders) in wanted.items():
+            if self._issues.get(iid) != placeholders:
+                ir.async_create_issue(
+                    self.hass, DOMAIN, iid, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                    translation_key=key, translation_placeholders=placeholders,
+                )
+                self._issues[iid] = placeholders
+
+    def inbox_watch(self) -> set[str]:
+        """Inbox lists to keep an eye on: the chosen ones (even if removed meanwhile) and those with the label."""
+        chosen = {e for option in INBOX_LISTS.values() for e in self.options.get(option) or []}
+        return chosen | set(self._inbox_sources(CONF_INBOX_SHOPPING)) | set(self._inbox_sources(CONF_INBOX_TASKS))
+
+    def issues(self) -> list[str]:
+        return sorted(self._issues)
 
     # ------------------------------------------------------------------ inbox lists (Alexa, Google Tasks, …)
 

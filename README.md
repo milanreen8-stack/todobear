@@ -35,8 +35,9 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps, tags, due dates, notes. Plan the day from suggestions.</td></tr>
   <tr><td width="28%">🛒 <b>Shopping by store and aisle</b></td><td>"oat milk 2× at Lidl for Ben" becomes item, quantity, store and person. Items are sorted by department in the order you walk through the store.</td></tr>
   <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>
-  <tr><td width="28%">👥 <b>Shared</b></td><td>One shopping list for the household, shared task lists for some or all people, who checked off what.</td></tr>
-  <tr><td width="28%">⏰ <b>Reminders</b></td><td>Push to the phone of the person who set them, with a "Done" button.</td></tr>
+  <tr><td width="28%">👥 <b>Shared</b></td><td>One shopping list for the household, shared task lists for some or all people, who checked off what. Added twice? The quantity goes up instead.</td></tr>
+  <tr><td width="28%">🛍️ <b>"Anna is out shopping"</b></td><td>When someone starts shopping, the others get a push and can add what is missing right in it.</td></tr>
+  <tr><td width="28%">⏰ <b>Reminders</b></td><td>Push to the phone of the person who set them, with "Done", "1 hr" and "Tomorrow".</td></tr>
   <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
   <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon, works offline and syncs later.</td></tr>
   <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon; the installer is made for your Home Assistant address.</td></tr>
@@ -96,12 +97,16 @@ Settings → Devices & services → TodoBear → Configure opens a menu: **Peopl
 | People | Who uses the app; each person gets their own task list. Removing someone keeps their list. |
 | Or: people with this label | Takes the place of the choice above: people who get the label later join automatically. |
 | Push prefix | Put in front of every notification, e.g. the name of the home. |
+| Push when someone goes shopping | On by default. Switching on shopping mode in the app, or checking off more than three items within 5 minutes, tells the others (at most once in 2 hours per person). They can type what is missing right into the notification. |
 | Lists for shopping | Alexa or Google lists moved to the shopping list every 2 minutes. |
 | Lists for tasks | Alexa or Google lists moved to the person named in the text, or to the shared list ("for us"). |
 | Person for unnamed tasks | Gets inbox tasks that name nobody. |
 | Labels instead of choosing | To-do lists with these labels are moved as well, also ones added later. |
 
-Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker).
+Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker). If a
+person has no such phone, or a voice list cannot be read for an hour, TodoBear says so under Settings → System →
+Repairs. For a bug report, the TodoBear entry under Devices & services offers "Download diagnostics" (no item texts
+or names in it).
 
 ## Voice input (Alexa, Google)
 
@@ -144,7 +149,9 @@ data:
   key: battery_hallway
 ```
 
-The sensor "Reminders due" counts reminders whose time has come.
+The sensor "Reminders due" counts reminders whose time has come. A task's due date is also the to-do item's own due
+date, so the to-do view of Home Assistant, calendars and automations see it; a date changed there comes back into the
+app. `todo_app.shopping_started` (optional `store`) tells the others that you are out shopping, as shopping mode does.
 
 ## Dashboard cards
 

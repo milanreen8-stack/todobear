@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 
 import aiohttp
 from typing import Any
@@ -13,10 +14,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import Context, HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er, label_registry as lr
+from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir, label_registry as lr
+from homeassistant.util import dt as dt_util
 from homeassistant.setup import async_setup_component
 
 from custom_components.todo_app.const import CLOUD_URL, DOMAIN
+from custom_components.todo_app.diagnostics import async_get_config_entry_diagnostics
 
 
 async def items(hass: HomeAssistant, eid: str, status: list[str] | None = None) -> list[dict[str, Any]]:
@@ -148,9 +151,15 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid, "field": "quantity", "value": "2×"}, blocking=True)
     it = next(i for i in await items(hass, "todo.einkauf") if i["uid"] == uid)
     assert it["summary"] == "Hafermilch · 2× · Rewe/Edeka" and meta(it)["a"] == "Getränke"
+    # Added again while still open: no second item, the quantity goes up
     await add(hass, "todo.einkauf", "Hafermilch")
     await hass.async_block_till_done()
-    again = [meta(i) for i in await items(hass, "todo.einkauf") if i["summary"] == "Hafermilch · Rewe/Edeka"]
+    milks = [i for i in await items(hass, "todo.einkauf") if i["summary"].startswith("Hafermilch")]
+    assert [i["summary"] for i in milks] == ["Hafermilch · 3× · Rewe/Edeka"] and milks[0]["uid"] == uid
+    # Learned department, in another store
+    await add(hass, "todo.einkauf", "Hafermilch bei Aldi")
+    await hass.async_block_till_done()
+    again = [meta(i) for i in await items(hass, "todo.einkauf") if i["summary"] == "Hafermilch · Aldi/Netto"]
     assert again and again[0]["a"] == "Getränke"
 
     m = meta(it) | {"x": "person.ben", "xt": "2026-12-17T18:00:00.000Z"}
@@ -281,13 +290,14 @@ async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
     await prepare(hass, tmp_path)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["step_id"] == "user" and _suggested(result, "persons") == ["person.anna"]
+    assert next(k for k in result["data_schema"].schema if k == "shopping_push").default() is True
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": []})
     assert result["errors"] == {"base": "no_people"}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ"})
     assert result["step_id"] == "voice"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"inbox_person": "person.ben"})
     assert result["type"] == "create_entry"
-    assert result["result"].options == {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ", "inbox_person": "person.ben"}
+    assert result["result"].options == {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ", "shopping_push": True, "inbox_person": "person.ben"}
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.todobear_einkauf").attributes["persons"] == ["person.anna", "person.ben"]
@@ -324,6 +334,7 @@ async def test_shared_learning(hass: HomeAssistant, setup, aioclient_mock) -> No
     assert method == "GET" and url.query == {"lang": "de", "country": "DE"}
     assert app.data["outbox"] == {} and app.data["shared"] == {"kombucha": "drinks", "hafermilch": "frozen"}
 
+    await hass.services.async_call("todo", "remove_item", {"entity_id": "todo.einkauf", "item": list(uid.values())}, blocking=True)
     for text in ("Kombucha", "Hafermilch"):
         await add(hass, "todo.einkauf", text)
     await hass.async_block_till_done()
@@ -378,7 +389,7 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     })
     assert result["description"] == "apps" and result["description_placeholders"]["app"].endswith("/todo_app/app/")
     entry = result["result"]
-    assert entry.options == {"persons": ["person.anna", "person.ben"], "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
+    assert entry.options == {"persons": ["person.anna", "person.ben"], "shopping_push": True, "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.todobear_einkauf").attributes["inbox"] is True
@@ -405,3 +416,132 @@ async def test_assist_adds_to_shopping(hass: HomeAssistant, setup) -> None:
     await hass.async_block_till_done()
     got = {i["summary"]: meta(i) for i in await items(hass, "todo.einkauf")}
     assert got["Milch · 2 Liter · Rewe/Edeka"]["a"] == "Kühlregal"
+
+
+async def test_reminder_later_and_tomorrow(hass: HomeAssistant, setup) -> None:
+    """The reminder push has "1 hr" and "Tomorrow" next to "Done": the reminder comes again later."""
+    await add(hass, "todo.aufgaben_anna", "Wäsche", "⚙ " + json.dumps({"l": "Haushalt", "r": "2020-01-01T08:15", "rn": 0}))
+    app = setup["entry"].runtime_data
+    await app.async_check_reminders()
+    actions = setup["pushes"][0].data["data"]["actions"]
+    assert [a["title"] for a in actions] == ["Erledigt", "1 Std.", "Morgen"]
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[2]["action"]})
+    await hass.async_block_till_done()
+    m = meta((await items(hass, "todo.aufgaben_anna"))[0])
+    tomorrow = (dt_util.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+    assert m["r"] == f"{tomorrow}T08:15:00" and m["rn"] == 0
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]})
+    await hass.async_block_till_done()
+    m = meta((await items(hass, "todo.aufgaben_anna"))[0])
+    later = dt_util.parse_datetime(m["r"]).replace(tzinfo=dt_util.get_default_time_zone())
+    assert 55 * 60 < (later - dt_util.now()).total_seconds() <= 3600 and m["rn"] == 0
+    await app.async_check_reminders()
+    assert len(setup["pushes"]) == 1 and hass.states.get("sensor.todobear_erinnerungen_fallig").state == "0"
+
+
+async def test_shopping_trip(hass: HomeAssistant, setup) -> None:
+    """Shopping mode or more than three items checked off within 5 minutes: the others get a push and can add in it."""
+    pushes = setup["pushes"]
+    for text in ("Milch", "Brot", "Eier", "Käse", "Bananen bei Aldi"):
+        await add(hass, "todo.einkauf", text)
+    await hass.async_block_till_done()
+    anna = hass.states.get("person.anna").attributes["user_id"]
+    # Anna switches on shopping mode: only Ben would be told, and he has no phone
+    res = await hass.services.async_call(DOMAIN, "shopping_started", {"store": "Rewe/Edeka"}, blocking=True,
+                                         return_response=True, context=Context(user_id=anna))
+    assert res == {"announced": True} and pushes == []
+    res = await hass.services.async_call(DOMAIN, "shopping_started", {}, blocking=True, return_response=True, context=Context(user_id=anna))
+    assert res == {"announced": False}  # not again within 2 hours
+    # Ben checks off four items within 5 minutes: Anna learns he is out shopping
+    now = dt_util.utcnow().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    for i in [i for i in await items(hass, "todo.einkauf") if "Aldi" not in i["summary"]][:4]:
+        m = meta(i) | {"x": "person.ben", "xt": now}
+        await hass.services.async_call("todo", "update_item", {"entity_id": "todo.einkauf", "item": i["uid"], "status": "completed",
+                                                             "description": "⚙ " + json.dumps(m)}, blocking=True)
+        await hass.async_block_till_done()
+    assert len(pushes) == 1
+    data = pushes[0].data
+    assert data["title"] == "FÜ: 🛒 Ben kauft gerade ein"
+    assert data["message"] == "Rewe/Edeka · nichts mehr offen. Fehlt noch was?"
+    action = data["data"]["actions"][0]
+    assert (action["action"], action["behavior"], action["title"]) == ("TODO_APP_ADD", "textInput", "Hinzufügen")
+    assert data["data"]["push"]["interruption-level"] == "active"
+    # Anna answers right in the notification
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "TODO_APP_ADD", "reply_text": "Hafermilch 2×"}, context=Context(user_id=anna))
+    await hass.async_block_till_done()
+    assert "Hafermilch · 2× · Rewe/Edeka" in [i["summary"] for i in await items(hass, "todo.einkauf", ["needs_action"])]
+
+    # Switched off under Configure → People and push
+    entry = setup["entry"]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "people"})
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"person_label": "bewohner", "push_prefix": "FÜ", "shopping_push": False})
+    await hass.async_block_till_done()
+    assert entry.options["shopping_push"] is False
+    entry.runtime_data._trips.clear()
+    assert await entry.runtime_data.async_trip("person.ben") is False and len(pushes) == 1
+
+
+async def test_due_date_in_step(hass: HomeAssistant, setup) -> None:
+    """The app's due date is also the to-do item's own, so other views and automations see it; both ways."""
+    app = setup["entry"].runtime_data
+    await add(hass, "todo.aufgaben_anna", "Steuer", "⚙ " + json.dumps({"l": "Büro", "d": "2027-01-15"}))
+    await app.async_check_reminders()
+    item = (await items(hass, "todo.aufgaben_anna"))[0]
+    assert item["due"] == "2027-01-15" and meta(item)["d"] == "2027-01-15"
+    # Moved in Home Assistant's own to-do view: the app takes it over
+    await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_anna", "item": item["uid"], "due_date": "2027-01-31"}, blocking=True)
+    await app.async_check_reminders()
+    item = (await items(hass, "todo.aufgaben_anna"))[0]
+    assert item["due"] == "2027-01-31" and meta(item)["d"] == "2027-01-31"
+    # Cleared in the app
+    m = meta(item) | {"d": ""}
+    await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_anna", "item": item["uid"], "description": "⚙ " + json.dumps(m)}, blocking=True)
+    await app.async_check_reminders()
+    item = (await items(hass, "todo.aufgaben_anna"))[0]
+    assert "due" not in item and meta(item)["d"] == ""
+    # Set only in Home Assistant's own view
+    await add(hass, "todo.aufgaben_anna", "Arzt", "⚙ " + json.dumps({"l": ""}))
+    uid = next(i["uid"] for i in await items(hass, "todo.aufgaben_anna") if i["summary"] == "Arzt")
+    await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_anna", "item": uid, "due_date": "2027-02-01"}, blocking=True)
+    await app.async_check_reminders()
+    assert meta(next(i for i in await items(hass, "todo.aufgaben_anna") if i["uid"] == uid))["d"] == "2027-02-01"
+
+
+async def test_repairs_and_diagnostics(hass: HomeAssistant, setup) -> None:
+    """Repair notices for what fails silently; the diagnostics download holds no names or item texts."""
+    entry, app, issues = setup["entry"], setup["entry"].runtime_data, ir.async_get(hass)
+    ben = issues.async_get_issue(DOMAIN, "no_push_person.ben")
+    assert ben and ben.translation_key == "no_push_device" and ben.translation_placeholders == {"person": "Ben"}
+    assert issues.async_get_issue(DOMAIN, "no_push_person.anna") is None
+
+    await local_list(hass, "Alexa Einkauf")
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "voice"})
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"inbox_shopping_lists": ["todo.alexa_einkauf"]})
+    await hass.async_block_till_done()
+    app = entry.runtime_data
+    hass.states.async_set("todo.alexa_einkauf", "unavailable")
+    app._check_issues()
+    assert issues.async_get_issue(DOMAIN, "inbox_todo.alexa_einkauf") is None  # not after a short hiccup
+    app._unavailable_since["todo.alexa_einkauf"] -= 3600
+    app._check_issues()
+    gone = issues.async_get_issue(DOMAIN, "inbox_todo.alexa_einkauf")
+    assert gone and gone.translation_key == "inbox_unavailable"
+
+    await add(hass, "todo.einkauf", "Geheimtipp Trüffel")
+    await hass.async_block_till_done()
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    text = json.dumps(diag, ensure_ascii=False)
+    assert "Trüffel" not in text and "person.anna" not in text and "FÜ" not in text
+    assert diag["lists"]["shopping"]["state"] == "1" and diag["lists"]["shopping"]["platform"] == "local_todo"
+    assert diag["persons"] == [{"own_list": diag["persons"][0]["own_list"], "push_devices": 1},
+                               {"own_list": diag["persons"][1]["own_list"], "push_devices": 0}]
+    assert diag["issues"] == {"no_push_device": 1, "inbox_unavailable": 1}
+    assert diag["inbox"] == {"todo.alexa_einkauf": "unavailable"}
+
+    hass.states.async_set("todo.alexa_einkauf", "0")
+    app._check_issues()
+    assert issues.async_get_issue(DOMAIN, "inbox_todo.alexa_einkauf") is None
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert issues.async_get_issue(DOMAIN, "no_push_person.ben") is None

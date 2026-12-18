@@ -3,16 +3,18 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "Wähle, wer TodoBear nutzt. Jede gewählte Person bekommt eine eigene Aufgabenliste und sieht in der App nur ihre Aufgaben; Einkaufsliste und geteilte Listen sehen alle.\n\n- **Personen:** Vorausgewählt sind alle, denen ein Handy mit der Home-Assistant-App zugeordnet ist (Einstellungen → Personen → Geräte-Tracker). Konten ohne echte Person, etwa für ein Wandtablet, lieber weglassen.\n- **Oder Label:** Wer neue Mitbewohner automatisch dabeihaben will, gibt den Personen ein Label und wählt es hier. Dann gilt das Label statt der Auswahl.\n- **Kennung für Push:** Erinnerungen kommen als Push auf das Handy der Person. Die Kennung steht davor, praktisch bei mehreren Zuhausen.\n\nTodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine) oder übernimmt vorhandene mit gleichem Namen. Abteilungs-Korrekturen werden mit allen TodoBear-Installationen geteilt (nur Artikelname und Abteilung, siehe README). Danach stehen die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ in jedem Dashboard bereit.",
+        "description": "Wähle, wer TodoBear nutzt. Jede gewählte Person bekommt eine eigene Aufgabenliste und sieht in der App nur ihre Aufgaben; Einkaufsliste und geteilte Listen sehen alle.\n\n- **Personen:** Vorausgewählt sind alle, denen ein Handy mit der Home-Assistant-App zugeordnet ist (Einstellungen → Personen → Geräte-Tracker). Konten ohne echte Person, etwa für ein Wandtablet, lieber weglassen.\n- **Oder Label:** Wer neue Mitbewohner automatisch dabeihaben will, gibt den Personen ein Label und wählt es hier. Dann gilt das Label statt der Auswahl.\n- **Kennung für Push:** Erinnerungen kommen als Push auf das Handy der Person. Die Kennung steht davor, praktisch bei mehreren Zuhausen.\n- **Push, wenn jemand einkaufen geht:** Die anderen erfahren, wer gerade einkauft, und können in der Benachrichtigung direkt ergänzen, was fehlt.\n\nTodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine) oder übernimmt vorhandene mit gleichem Namen. Abteilungs-Korrekturen werden mit allen TodoBear-Installationen geteilt (nur Artikelname und Abteilung, siehe README). Danach stehen die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ in jedem Dashboard bereit.",
         "data": {
           "persons": "Personen",
           "person_label": "Oder: Personen mit diesem Label",
-          "push_prefix": "Kennung für Push"
+          "push_prefix": "Kennung für Push",
+          "shopping_push": "Push, wenn jemand einkaufen geht"
         },
         "data_description": {
           "persons": "Jede gewählte Person bekommt eine eigene Aufgabenliste. Wer später herausgenommen wird, behält seine Liste.",
           "person_label": "Ersetzt die Auswahl darüber: Alle Personen mit diesem Label nutzen die App, auch später hinzukommende.",
-          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses. Leer lassen geht auch."
+          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses. Leer lassen geht auch.",
+          "shopping_push": "Schaltet jemand den Einkaufsmodus ein oder hakt mehr als drei Artikel in 5 Minuten ab, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt."
         }
       },
       "voice": {
@@ -69,14 +71,16 @@
         "data": {
           "persons": "Personen",
           "person_label": "Oder: Personen mit diesem Label",
-          "push_prefix": "Kennung für Push"
+          "push_prefix": "Kennung für Push",
+          "shopping_push": "Push, wenn jemand einkaufen geht"
         },
         "data_description": {
           "persons": "Jede gewählte Person bekommt eine eigene Aufgabenliste. Wer später herausgenommen wird, behält seine Liste.",
           "person_label": "Ersetzt die Auswahl darüber: Alle Personen mit diesem Label nutzen die App, auch später hinzukommende.",
-          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses. Leer lassen geht auch."
+          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses. Leer lassen geht auch.",
+          "shopping_push": "Schaltet jemand den Einkaufsmodus ein oder hakt mehr als drei Artikel in 5 Minuten ab, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt."
         },
-        "description": "Wähle, wer TodoBear nutzt. Jede gewählte Person bekommt eine eigene Aufgabenliste und sieht in der App nur ihre Aufgaben; Einkaufsliste und geteilte Listen sehen alle.\n\n- **Personen:** Vorausgewählt sind alle, denen ein Handy mit der Home-Assistant-App zugeordnet ist (Einstellungen → Personen → Geräte-Tracker). Konten ohne echte Person, etwa für ein Wandtablet, lieber weglassen.\n- **Oder Label:** Wer neue Mitbewohner automatisch dabeihaben will, gibt den Personen ein Label und wählt es hier. Dann gilt das Label statt der Auswahl.\n- **Kennung für Push:** Erinnerungen kommen als Push auf das Handy der Person. Die Kennung steht davor, praktisch bei mehreren Zuhausen.\n\nTodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine) oder übernimmt vorhandene mit gleichem Namen. Abteilungs-Korrekturen werden mit allen TodoBear-Installationen geteilt (nur Artikelname und Abteilung, siehe README). Danach stehen die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ in jedem Dashboard bereit."
+        "description": "Wähle, wer TodoBear nutzt. Jede gewählte Person bekommt eine eigene Aufgabenliste und sieht in der App nur ihre Aufgaben; Einkaufsliste und geteilte Listen sehen alle.\n\n- **Personen:** Vorausgewählt sind alle, denen ein Handy mit der Home-Assistant-App zugeordnet ist (Einstellungen → Personen → Geräte-Tracker). Konten ohne echte Person, etwa für ein Wandtablet, lieber weglassen.\n- **Oder Label:** Wer neue Mitbewohner automatisch dabeihaben will, gibt den Personen ein Label und wählt es hier. Dann gilt das Label statt der Auswahl.\n- **Kennung für Push:** Erinnerungen kommen als Push auf das Handy der Person. Die Kennung steht davor, praktisch bei mehreren Zuhausen.\n- **Push, wenn jemand einkaufen geht:** Die anderen erfahren, wer gerade einkauft, und können in der Benachrichtigung direkt ergänzen, was fehlt.\n\nTodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine) oder übernimmt vorhandene mit gleichem Namen. Abteilungs-Korrekturen werden mit allen TodoBear-Installationen geteilt (nur Artikelname und Abteilung, siehe README). Danach stehen die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ in jedem Dashboard bereit."
       },
       "voice": {
         "title": "Sprachassistenten",
@@ -228,6 +232,26 @@
     "fetch_inbox": {
       "name": "Eingangslisten abrufen",
       "description": "Übernimmt die Einträge der Eingangslisten sofort, statt auf den nächsten Lauf zu warten."
+    },
+    "shopping_started": {
+      "name": "Einkauf gestartet",
+      "description": "Sagt den anderen, dass du gerade einkaufst (wie das Einschalten des Einkaufsmodus in der App). Je Person höchstens einmal in 2 Stunden.",
+      "fields": {
+        "store": {
+          "name": "Laden",
+          "description": "Laden, in dem du einkaufst. Leer: der Laden mit den meisten offenen Artikeln."
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_push_device": {
+      "title": "Kein Handy für Erinnerungen: {person}",
+      "description": "TodoBear schickt Erinnerungen und den Einkaufs-Hinweis aufs Handy von {person}, aber {person} ist kein Handy mit der Companion-App von Home Assistant zugeordnet.\n\nUnter Einstellungen → Personen → {person} bei „Gerät verfolgen“ das Handy auswählen. Bis dahin kommen diese Benachrichtigungen bei {person} nicht an. Hat {person} kein Handy, kannst du den Hinweis ignorieren."
+    },
+    "inbox_unavailable": {
+      "title": "Sprachliste nicht erreichbar: {list}",
+      "description": "TodoBear kann die Liste {list} seit über einer Stunde nicht lesen, was zu Alexa oder Google gesagt wird, bleibt deshalb dort liegen.\n\nPrüfe die Integration dieser Liste (z. B. Alexa Devices oder Google Tasks) unter Einstellungen → Geräte & Dienste, eventuell braucht sie eine neue Anmeldung. Der Hinweis verschwindet von selbst, sobald die Liste wieder da ist."
     }
   }
 }

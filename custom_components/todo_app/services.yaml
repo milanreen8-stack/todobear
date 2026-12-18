@@ -72,3 +72,9 @@ complete_task:
         text:
 
 fetch_inbox:
+shopping_started:
+  fields:
+    store:
+      example: Rewe/Edeka
+      selector:
+        text:

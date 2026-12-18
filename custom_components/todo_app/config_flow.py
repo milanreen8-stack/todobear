@@ -12,6 +12,7 @@ from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
     LabelSelector,
@@ -27,11 +28,12 @@ from .const import (
     CONF_PERSON_LABEL,
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
+    CONF_SHOPPING_PUSH,
     DOMAIN,
     VOICE_PLATFORMS,
 )
 
-PEOPLE = (CONF_PERSONS, CONF_PERSON_LABEL, CONF_PUSH_PREFIX)
+PEOPLE = (CONF_PERSONS, CONF_PERSON_LABEL, CONF_PUSH_PREFIX, CONF_SHOPPING_PUSH)
 VOICE = (CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS_LISTS, CONF_INBOX_PERSON)
 LABELS = (CONF_INBOX_SHOPPING, CONF_INBOX_TASKS)
 SECTION = "labels"
@@ -43,6 +45,7 @@ SELECTORS: dict[str, Any] = {
     CONF_PERSONS: EntitySelector(EntitySelectorConfig(domain="person", multiple=True)),
     CONF_PERSON_LABEL: LabelSelector(),
     CONF_PUSH_PREFIX: TextSelector(),
+    CONF_SHOPPING_PUSH: BooleanSelector(),
     CONF_INBOX_SHOPPING_LISTS: VOICE_LISTS,
     CONF_INBOX_TASKS_LISTS: VOICE_LISTS,
     CONF_INBOX_PERSON: EntitySelector(EntitySelectorConfig(domain="person")),
@@ -80,8 +83,15 @@ def _app_url(hass: HomeAssistant) -> str:
         return "/todo_app/app/"
 
 
+# Switches that are on unless switched off
+ON = (CONF_SHOPPING_PUSH,)
+
+
 def _fields(keys: tuple[str, ...], current: dict[str, Any]) -> dict[Any, Any]:
-    return {vol.Optional(k, description={"suggested_value": current.get(k)}): SELECTORS[k] for k in keys}
+    return {
+        vol.Optional(k, default=current.get(k, True)) if k in ON else vol.Optional(k, description={"suggested_value": current.get(k)}): SELECTORS[k]
+        for k in keys
+    }
 
 
 def _labels_section(current: dict[str, Any]) -> dict[Any, Any]:

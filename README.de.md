@@ -35,8 +35,9 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte, Tags, Fälligkeit, Notizen. Den Tag aus Vorschlägen planen.</td></tr>
   <tr><td width="28%">🛒 <b>Einkauf nach Laden und Abteilung</b></td><td>„Hafermilch 2× bei dm für Ben“ wird zu Artikel, Menge, Laden und Person. Sortiert nach Abteilungen in der Reihenfolge, in der du durch den Laden gehst.</td></tr>
   <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
-  <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat.</td></tr>
-  <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit Knopf „Erledigt“.</td></tr>
+  <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat. Doppelt eingetragen? Dann steigt die Menge.</td></tr>
+  <tr><td width="28%">🛍️ <b>„Anna kauft gerade ein“</b></td><td>Geht jemand einkaufen, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt.</td></tr>
+  <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit „Erledigt“, „1 Std.“ und „Morgen“.</td></tr>
   <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa und Google Tasks (auch über Gemini befüllt) wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna. <a href="#spracheingabe-alexa-google">Einrichten</a></td></tr>
   <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol, funktioniert offline und gleicht später ab.</td></tr>
   <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
@@ -98,12 +99,16 @@ Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein M
 | Personen | Wer die App nutzt; jede Person bekommt eine eigene Aufgabenliste. Wer herausgenommen wird, behält seine Liste. |
 | Oder: Personen mit diesem Label | Ersetzt die Auswahl darüber: Personen, die das Label später bekommen, kommen automatisch dazu. |
 | Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
+| Push, wenn jemand einkaufen geht | Ab Werk an. Einkaufsmodus in der App einschalten oder mehr als drei Artikel in 5 Minuten abhaken sagt es den anderen (je Person höchstens einmal in 2 Stunden). Sie können direkt in der Benachrichtigung eintippen, was fehlt. |
 | Listen für Einkauf | Alexa- oder Google-Listen, die alle 2 Minuten auf die Einkaufsliste wandern. |
 | Listen für Aufgaben | Alexa- oder Google-Listen, die zur genannten Person oder in die geteilte Liste („für uns“) wandern. |
 | Person für Aufgaben ohne Namen | Bekommt Eingangsaufgaben, in denen niemand genannt ist. |
 | Labels statt Auswahl | To-do-Listen mit diesen Labels wandern auch, auch später hinzukommende. |
 
-Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet).
+Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet). Hat eine
+Person kein solches Handy oder ist eine Sprachliste seit einer Stunde nicht lesbar, meldet TodoBear das unter
+Einstellungen → System → Reparaturen. Für eine Fehlermeldung bietet der Eintrag TodoBear unter Geräte & Dienste
+„Diagnosedaten herunterladen“ (ohne Artikeltexte und Namen).
 
 ## Spracheingabe (Alexa, Google)
 
@@ -148,7 +153,10 @@ data:
   key: batterie_flur
 ```
 
-Der Sensor „Erinnerungen fällig“ zählt Erinnerungen, deren Zeit gekommen ist.
+Der Sensor „Erinnerungen fällig“ zählt Erinnerungen, deren Zeit gekommen ist. Die Fälligkeit einer Aufgabe ist auch
+das Fälligkeitsdatum des To-do-Eintrags, damit die To-do-Ansicht von Home Assistant, Kalender und Automationen sie
+sehen; ein dort geändertes Datum kommt in die App zurück. `todo_app.shopping_started` (optional `store`) sagt den
+anderen, dass du gerade einkaufst, wie der Einkaufsmodus.
 
 ## Dashboard-Karten
 

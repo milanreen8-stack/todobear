@@ -21,11 +21,17 @@ CONF_INBOX_TASKS = "inbox_tasks_label"
 CONF_INBOX_PERSON = "inbox_person"
 CONF_INBOX_SHOPPING_LISTS = "inbox_shopping_lists"
 CONF_INBOX_TASKS_LISTS = "inbox_tasks_lists"
+# Push to the others when someone goes shopping (on unless switched off)
+CONF_SHOPPING_PUSH = "shopping_push"
 # Integrations whose to-do lists are voice inboxes: Alexa (Alexa Devices, HA 2026.7+) and Google Tasks (also Gemini)
 VOICE_PLATFORMS = ("alexa_devices", "google_tasks")
 
-# Push button "Done": TODO_APP_DONE|<todo entity>|<item uid>
+# Push buttons of a reminder: <action>|<todo entity>|<item uid> (done, again in an hour, again tomorrow)
 ACTION_DONE = "TODO_APP_DONE"
+ACTION_LATER = "TODO_APP_LATER"
+ACTION_TOMORROW = "TODO_APP_TOMORROW"
+# Push button with a text field on "… is out shopping": the text goes on the shopping list
+ACTION_ADD = "TODO_APP_ADD"
 
 STORAGE_VERSION = 1
 # Shared learning service (cloud/worker.js)

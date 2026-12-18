@@ -3,16 +3,18 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "Choose who uses TodoBear. Each chosen person gets their own task list and only sees their own tasks in the app; everyone sees the shopping list and shared lists.\n\n- **People:** Preselected is everyone with a phone running the Home Assistant app assigned to them (Settings → People → device tracker). Leave out accounts that are not a real person, such as one for a wall tablet.\n- **Or a label:** To have new housemates join automatically, give the people a label and choose it here. The label then takes the place of the choice.\n- **Push prefix:** Reminders arrive as push notifications on the person's phone. The prefix is put in front, handy with several homes.\n\nTodoBear creates the to-do lists it needs (shopping, history, shared tasks and one per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README). Afterwards the cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" are available in every dashboard.",
+        "description": "Choose who uses TodoBear. Each chosen person gets their own task list and only sees their own tasks in the app; everyone sees the shopping list and shared lists.\n\n- **People:** Preselected is everyone with a phone running the Home Assistant app assigned to them (Settings → People → device tracker). Leave out accounts that are not a real person, such as one for a wall tablet.\n- **Or a label:** To have new housemates join automatically, give the people a label and choose it here. The label then takes the place of the choice.\n- **Push prefix:** Reminders arrive as push notifications on the person's phone. The prefix is put in front, handy with several homes.\n- **Push when someone goes shopping:** The others learn who is out shopping and can add what is missing right in the notification.\n\nTodoBear creates the to-do lists it needs (shopping, history, shared tasks and one per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README). Afterwards the cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" are available in every dashboard.",
         "data": {
           "persons": "People",
           "person_label": "Or: people with this label",
-          "push_prefix": "Push prefix"
+          "push_prefix": "Push prefix",
+          "shopping_push": "Push when someone goes shopping"
         },
         "data_description": {
           "persons": "Each chosen person gets their own task list. Someone removed later keeps their list.",
           "person_label": "Takes the place of the choice above: everyone with this label uses the app, also people added later.",
-          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty."
+          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty.",
+          "shopping_push": "When someone switches on shopping mode or checks off more than three items within 5 minutes, the others get a push and can add what is missing right in it."
         }
       },
       "voice": {
@@ -69,14 +71,16 @@
         "data": {
           "persons": "People",
           "person_label": "Or: people with this label",
-          "push_prefix": "Push prefix"
+          "push_prefix": "Push prefix",
+          "shopping_push": "Push when someone goes shopping"
         },
         "data_description": {
           "persons": "Each chosen person gets their own task list. Someone removed later keeps their list.",
           "person_label": "Takes the place of the choice above: everyone with this label uses the app, also people added later.",
-          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty."
+          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty.",
+          "shopping_push": "When someone switches on shopping mode or checks off more than three items within 5 minutes, the others get a push and can add what is missing right in it."
         },
-        "description": "Choose who uses TodoBear. Each chosen person gets their own task list and only sees their own tasks in the app; everyone sees the shopping list and shared lists.\n\n- **People:** Preselected is everyone with a phone running the Home Assistant app assigned to them (Settings → People → device tracker). Leave out accounts that are not a real person, such as one for a wall tablet.\n- **Or a label:** To have new housemates join automatically, give the people a label and choose it here. The label then takes the place of the choice.\n- **Push prefix:** Reminders arrive as push notifications on the person's phone. The prefix is put in front, handy with several homes.\n\nTodoBear creates the to-do lists it needs (shopping, history, shared tasks and one per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README). Afterwards the cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" are available in every dashboard."
+        "description": "Choose who uses TodoBear. Each chosen person gets their own task list and only sees their own tasks in the app; everyone sees the shopping list and shared lists.\n\n- **People:** Preselected is everyone with a phone running the Home Assistant app assigned to them (Settings → People → device tracker). Leave out accounts that are not a real person, such as one for a wall tablet.\n- **Or a label:** To have new housemates join automatically, give the people a label and choose it here. The label then takes the place of the choice.\n- **Push prefix:** Reminders arrive as push notifications on the person's phone. The prefix is put in front, handy with several homes.\n- **Push when someone goes shopping:** The others learn who is out shopping and can add what is missing right in the notification.\n\nTodoBear creates the to-do lists it needs (shopping, history, shared tasks and one per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README). Afterwards the cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" are available in every dashboard."
       },
       "voice": {
         "title": "Voice assistants",
@@ -228,6 +232,26 @@
     "fetch_inbox": {
       "name": "Fetch inbox lists",
       "description": "Moves the items of the inbox lists now instead of waiting for the next run."
+    },
+    "shopping_started": {
+      "name": "Shopping started",
+      "description": "Tells the others that you are out shopping (as when switching on shopping mode in the app). At most once in 2 hours per person.",
+      "fields": {
+        "store": {
+          "name": "Store",
+          "description": "Store you are shopping at. Empty: the store with the most open items."
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_push_device": {
+      "title": "No phone for reminders: {person}",
+      "description": "TodoBear sends reminders and the shopping notice to the phone of {person}, but no phone with the Home Assistant Companion app is assigned to {person}.\n\nIn Settings → People → {person}, choose the phone under \"Track device\". Until then these notifications do not reach {person}. If {person} has no phone, you can ignore this notice."
+    },
+    "inbox_unavailable": {
+      "title": "Voice list not available: {list}",
+      "description": "TodoBear has not been able to read the list {list} for over an hour, so what is said to Alexa or Google stays there.\n\nCheck the integration of this list (for example Alexa Devices or Google Tasks) under Settings → Devices & services; it may need a new sign-in. This notice disappears by itself once the list is back."
     }
   }
 }
