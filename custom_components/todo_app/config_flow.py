@@ -1,4 +1,4 @@
-"""Config and options flow for To Do."""
+"""Config and options flow for TodoBear: people, voice assistants (Alexa, Google), then a word on the apps."""
 
 from __future__ import annotations
 
@@ -7,7 +7,9 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -18,39 +20,108 @@ from homeassistant.helpers.selector import (
 from .const import (
     CONF_INBOX_PERSON,
     CONF_INBOX_SHOPPING,
+    CONF_INBOX_SHOPPING_LISTS,
     CONF_INBOX_TASKS,
+    CONF_INBOX_TASKS_LISTS,
     CONF_PERSON_LABEL,
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
     DOMAIN,
+    VOICE_PLATFORMS,
 )
 
 PEOPLE = (CONF_PERSONS, CONF_PERSON_LABEL, CONF_PUSH_PREFIX)
-INBOX = (CONF_INBOX_SHOPPING, CONF_INBOX_TASKS, CONF_INBOX_PERSON)
+VOICE = (CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS_LISTS, CONF_INBOX_PERSON)
+LABELS = (CONF_INBOX_SHOPPING, CONF_INBOX_TASKS)
+SECTION = "labels"
+
+VOICE_LISTS = EntitySelector(
+    EntitySelectorConfig(filter=[{"domain": "todo", "integration": p} for p in VOICE_PLATFORMS], multiple=True)
+)
+SELECTORS: dict[str, Any] = {
+    CONF_PERSONS: EntitySelector(EntitySelectorConfig(domain="person", multiple=True)),
+    CONF_PERSON_LABEL: LabelSelector(),
+    CONF_PUSH_PREFIX: TextSelector(),
+    CONF_INBOX_SHOPPING_LISTS: VOICE_LISTS,
+    CONF_INBOX_TASKS_LISTS: VOICE_LISTS,
+    CONF_INBOX_PERSON: EntitySelector(EntitySelectorConfig(domain="person")),
+    CONF_INBOX_SHOPPING: LabelSelector(),
+    CONF_INBOX_TASKS: LabelSelector(),
+}
+
+TEXT = {
+    "de": {
+        "found": "✓ {name}: {n} Liste(n) gefunden",
+        "empty": "{name} ist eingerichtet, zeigt aber keine Listen. Alexa-Listen gibt es ab Home Assistant 2026.7.",
+        "add": "[{name} einrichten](/_my_redirect/config_flow_start?domain={domain})",
+        "gemini": " (auch für Gemini-Aufgaben)",
+    },
+    "en": {
+        "found": "✓ {name}: {n} list(s) found",
+        "empty": "{name} is set up but shows no lists. Alexa lists need Home Assistant 2026.7 or later.",
+        "add": "[Set up {name}](/_my_redirect/config_flow_start?domain={domain})",
+        "gemini": " (also for Gemini tasks)",
+    },
+}
+NAMES = {"alexa_devices": "Alexa Devices", "google_tasks": "Google Tasks"}
 
 
-def _fields(keys: tuple[str, ...], current: dict[str, Any]) -> vol.Schema:
-    selectors = {
-        CONF_PERSONS: EntitySelector(EntitySelectorConfig(domain="person", multiple=True)),
-        CONF_PERSON_LABEL: LabelSelector(),
-        CONF_PUSH_PREFIX: TextSelector(),
-        CONF_INBOX_SHOPPING: LabelSelector(),
-        CONF_INBOX_TASKS: LabelSelector(),
-        CONF_INBOX_PERSON: EntitySelector(EntitySelectorConfig(domain="person")),
-    }
-    return vol.Schema({vol.Optional(k, description={"suggested_value": current.get(k)}): selectors[k] for k in keys})
+def _fields(keys: tuple[str, ...], current: dict[str, Any]) -> dict[Any, Any]:
+    return {vol.Optional(k, description={"suggested_value": current.get(k)}): SELECTORS[k] for k in keys}
+
+
+def _labels_section(current: dict[str, Any]) -> dict[Any, Any]:
+    return {vol.Optional(SECTION): section(vol.Schema(_fields(LABELS, current)), {"collapsed": not any(current.get(k) for k in LABELS)})}
 
 
 def _clean(user_input: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in user_input.items() if v not in (None, "", [])}
+    flat = {k: v for k, v in user_input.items() if k != SECTION} | dict(user_input.get(SECTION) or {})
+    return {k: v for k, v in flat.items() if v not in (None, "", [])}
 
 
 def _no_people(data: dict[str, Any]) -> dict[str, str]:
     return {} if data.get(CONF_PERSONS) or data.get(CONF_PERSON_LABEL) else {"base": "no_people"}
 
 
+def _voice_lists(hass: HomeAssistant) -> dict[str, list[er.RegistryEntry]]:
+    found: dict[str, list[er.RegistryEntry]] = {p: [] for p in VOICE_PLATFORMS}
+    for e in er.async_get(hass).entities.values():
+        if e.domain == "todo" and e.platform in found and not e.disabled_by:
+            found[e.platform].append(e)
+    return found
+
+
+def _voice_defaults(hass: HomeAssistant, current: dict[str, Any], people: list[str]) -> dict[str, Any]:
+    """Alexa's shopping list for shopping and its to-do list for tasks; Google lists are left to the user."""
+    alexa = _voice_lists(hass)["alexa_devices"]
+    defaults = {
+        CONF_INBOX_SHOPPING_LISTS: [e.entity_id for e in alexa if e.translation_key == "shop"],
+        CONF_INBOX_TASKS_LISTS: [e.entity_id for e in alexa if e.translation_key == "todo"],
+        CONF_INBOX_PERSON: people[0] if people else None,
+    }
+    return {k: current[k] if k in current else defaults.get(k) for k in (*VOICE, *LABELS)}
+
+
+def _voice_status(hass: HomeAssistant) -> dict[str, str]:
+    """One line per voice integration: lists found, set up without lists, or a link to set it up."""
+    t = TEXT["de" if (hass.config.language or "").lower().startswith("de") else "en"]
+    found = _voice_lists(hass)
+    set_up = {e.domain for e in hass.config_entries.async_entries()}
+    lines = {}
+    for platform, key in (("alexa_devices", "alexa"), ("google_tasks", "google")):
+        name = NAMES[platform]
+        if found[platform]:
+            line = t["found"].format(name=name, n=len(found[platform]))
+        elif platform in set_up:
+            line = t["empty"].format(name=name)
+        else:
+            line = t["add"].format(name=name, domain=platform)
+        lines[key] = line + (t["gemini"] if platform == "google_tasks" else "")
+    return lines
+
+
 class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Set up TodoBear (one instance): who uses it, then the inbox lists."""
+    """Set up TodoBear (one instance)."""
 
     VERSION = 1
 
@@ -64,17 +135,24 @@ class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
             self._options = _clean(user_input)
             errors = _no_people(self._options)
             if not errors:
-                return await self.async_step_inbox()
+                return await self.async_step_voice()
         suggested = self._options or {
             CONF_PERSONS: sorted(s.entity_id for s in self.hass.states.async_all("person") if s.attributes.get("device_trackers"))
         }
-        return self.async_show_form(step_id="user", data_schema=_fields(PEOPLE, suggested), errors=errors)
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(_fields(PEOPLE, suggested)), errors=errors)
 
-    async def async_step_inbox(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Lists to empty into the app (Alexa, Google Tasks) and who gets tasks that name nobody."""
+    async def async_step_voice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Alexa and Google lists to empty into the app; Alexa's are preselected."""
         if user_input is not None:
-            return self.async_create_entry(title="TodoBear", data={}, options=self._options | _clean(user_input))
-        return self.async_show_form(step_id="inbox", data_schema=_fields(INBOX, self._options))
+            return self.async_create_entry(
+                title="TodoBear", data={}, options=self._options | _clean(user_input), description="apps"
+            )
+        current = _voice_defaults(self.hass, {}, self._options.get(CONF_PERSONS) or [])
+        return self.async_show_form(
+            step_id="voice",
+            data_schema=vol.Schema(_fields(VOICE, current) | _labels_section(current)),
+            description_placeholders=_voice_status(self.hass),
+        )
 
     @staticmethod
     @callback
@@ -83,15 +161,36 @@ class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ToDoOptionsFlow(OptionsFlow):
-    """People, push prefix and inbox lists."""
+    """Configure: people and push, voice assistants, apps."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["people", "voice", "apps"])
+
+    def _save(self, keys: tuple[str, ...], data: dict[str, Any]) -> ConfigFlowResult:
+        kept = {k: v for k, v in self.config_entry.options.items() if k not in keys}
+        return self.async_create_entry(data=kept | data)
+
+    async def async_step_people(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         current = dict(self.config_entry.options)
         if user_input is not None:
             data = _clean(user_input)
             errors = _no_people(data)
             if not errors:
-                return self.async_create_entry(data=data)
+                return self._save(PEOPLE, data)
             current = data
-        return self.async_show_form(step_id="init", data_schema=_fields(PEOPLE + INBOX, current), errors=errors)
+        return self.async_show_form(step_id="people", data_schema=vol.Schema(_fields(PEOPLE, current)), errors=errors)
+
+    async def async_step_voice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self._save((*VOICE, *LABELS), _clean(user_input))
+        opts = dict(self.config_entry.options)
+        current = _voice_defaults(self.hass, opts, opts.get(CONF_PERSONS) or [])
+        return self.async_show_form(
+            step_id="voice",
+            data_schema=vol.Schema(_fields(VOICE, current) | _labels_section(current)),
+            description_placeholders=_voice_status(self.hass),
+        )
+
+    async def async_step_apps(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_abort(reason="apps")

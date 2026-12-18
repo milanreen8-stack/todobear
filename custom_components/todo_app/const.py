@@ -19,6 +19,10 @@ CONF_PUSH_PREFIX = "push_prefix"
 CONF_INBOX_SHOPPING = "inbox_shopping_label"
 CONF_INBOX_TASKS = "inbox_tasks_label"
 CONF_INBOX_PERSON = "inbox_person"
+CONF_INBOX_SHOPPING_LISTS = "inbox_shopping_lists"
+CONF_INBOX_TASKS_LISTS = "inbox_tasks_lists"
+# Integrations whose to-do lists are voice inboxes: Alexa (Alexa Devices, HA 2026.7+) and Google Tasks (also Gemini)
+VOICE_PLATFORMS = ("alexa_devices", "google_tasks")
 
 # Push button "Done": TODO_APP_DONE|<todo entity>|<item uid>
 ACTION_DONE = "TODO_APP_DONE"

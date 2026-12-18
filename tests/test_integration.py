@@ -68,9 +68,9 @@ async def prepare(hass: HomeAssistant, tmp_path) -> Any:
 async def install(hass: HomeAssistant) -> Any:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"person_label": "bewohner", "push_prefix": "FÜ"})
-    assert result["step_id"] == "inbox"
+    assert result["step_id"] == "voice"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
-    assert result["type"] == "create_entry"
+    assert result["type"] == "create_entry" and result["description"] == "apps"
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     return result["result"]
@@ -218,7 +218,10 @@ async def test_inbox_lists(hass: HomeAssistant, setup) -> None:
     er.async_get(hass).async_update_entity("todo.alexa_aufgaben", labels={"eingang_aufgaben"})
     entry = setup["entry"]
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    await hass.config_entries.options.async_configure(result["flow_id"], {"person_label": "bewohner", "push_prefix": "FÜ", "inbox_tasks_label": "eingang_aufgaben", "inbox_person": "person.ben"})
+    assert result["type"] == "menu" and result["menu_options"] == ["people", "voice", "apps"]
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "voice"})
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"inbox_person": "person.ben", "labels": {"inbox_tasks_label": "eingang_aufgaben"}})
+    assert entry.options["person_label"] == "bewohner" and entry.options["inbox_tasks_label"] == "eingang_aufgaben"
     await hass.async_block_till_done()
     m = [{"n": "Haushalt", "p": ["person.anna", "person.ben"]}]
     await add(hass, "todo.aufgaben_geteilt", "⚙ Listen", json.dumps(m))
@@ -273,7 +276,7 @@ async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": []})
     assert result["errors"] == {"base": "no_people"}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ"})
-    assert result["step_id"] == "inbox"
+    assert result["step_id"] == "voice"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"inbox_person": "person.ben"})
     assert result["type"] == "create_entry"
     assert result["result"].options == {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ", "inbox_person": "person.ben"}
@@ -282,6 +285,7 @@ async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
     assert hass.states.get("sensor.todobear_einkauf").attributes["persons"] == ["person.anna", "person.ben"]
     assert "todo.aufgaben_gast" not in [s.entity_id for s in hass.states.async_all("todo")]
     options = await hass.config_entries.options.async_init(result["result"].entry_id)
+    options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "people"})
     assert _suggested(options, "persons") == ["person.anna", "person.ben"]
     options = await hass.config_entries.options.async_configure(options["flow_id"], {"push_prefix": "FÜ"})
     assert options["errors"] == {"base": "no_people"}
@@ -334,3 +338,48 @@ async def test_shared_learning_offline(hass: HomeAssistant, setup, aioclient_moc
     aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", status=503)
     await app.async_share()
     assert app.data["outbox"] == {"kombucha": "drinks"} and app.data["shared"] == {"tofu": "chilled"}
+
+
+async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) -> None:
+    """Setup finds Alexa and Google lists, preselects Alexa's, links what is missing; chosen lists are emptied."""
+    await prepare(hass, tmp_path)
+    reg = er.async_get(hass)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna", "person.ben"]})
+    assert "config_flow_start?domain=alexa_devices" in result["description_placeholders"]["alexa"]
+    assert "config_flow_start?domain=google_tasks" in result["description_placeholders"]["google"]
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+    alexa = MockConfigEntry(domain="alexa_devices")
+    alexa.add_to_hass(hass)
+    reg.async_get_or_create("todo", "alexa_devices", "shop", suggested_object_id="alexa_einkaufsliste", translation_key="shop", config_entry=alexa)
+    reg.async_get_or_create("todo", "alexa_devices", "todo", suggested_object_id="alexa_to_do_liste", translation_key="todo", config_entry=alexa)
+    reg.async_get_or_create("todo", "google_tasks", "g1", suggested_object_id="my_tasks")
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna", "person.ben"]})
+    assert result["step_id"] == "voice"
+    assert result["description_placeholders"]["alexa"].startswith("✓ Alexa Devices: 2")
+    assert result["description_placeholders"]["google"].startswith("✓ Google Tasks: 1")
+    assert _suggested(result, "inbox_shopping_lists") == ["todo.alexa_einkaufsliste"]
+    assert _suggested(result, "inbox_tasks_lists") == ["todo.alexa_to_do_liste"]
+    assert _suggested(result, "inbox_person") == "person.anna"
+    await local_list(hass, "Alexa Einkauf")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {
+        "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_tasks_lists": [], "inbox_person": "person.ben",
+    })
+    entry = result["result"]
+    assert entry.options == {"persons": ["person.anna", "person.ben"], "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.todobear_einkauf").attributes["inbox"] is True
+    await add(hass, "todo.alexa_einkauf", "Hafermilch")
+    await hass.services.async_call(DOMAIN, "fetch_inbox", {}, blocking=True)
+    await hass.async_block_till_done()
+    assert await items(hass, "todo.alexa_einkauf") == []
+    assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Hafermilch · Rewe/Edeka"]
+
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    assert device.configuration_url == "homeassistant://todo-app"
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "apps"})
+    assert (options["type"], options["reason"]) == ("abort", "apps")

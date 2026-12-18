@@ -64,8 +64,9 @@ The button opens TodoBear in the Marketplace (Home Assistant 2026.11 and later) 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
 Setup asks two things. First, who uses TodoBear: everyone with a phone is preselected; instead you can give a label,
-then people who get the label later join automatically. Second, the inbox lists (Alexa, Google Tasks), which you can
-leave empty.
+then people who get the label later join automatically. Second, the voice assistants: TodoBear finds the lists of
+Alexa and Google Tasks by itself, preselects Alexa's and links to setting them up if they are missing (see
+[Voice input](#voice-input-alexa-google)); you can leave this empty. At the end it tells you how to install the apps.
 
 The page "To Do" then appears in the sidebar. The integration creates the to-do lists it needs (Local To-do): shopping,
 history, shared tasks and one task list per person. Existing lists with the same names are taken over.
@@ -87,16 +88,18 @@ history, shared tasks and one task list per person. Existing lists with the same
 
 ## Options
 
-Settings → Devices & services → TodoBear → Configure.
+Settings → Devices & services → TodoBear → Configure opens a menu: **People and push**, **Voice assistants**,
+**Install the apps**. The device "TodoBear" there has a button that opens the app.
 
 | Option | What it does |
 |---|---|
 | People | Who uses the app; each person gets their own task list. Removing someone keeps their list. |
 | Or: people with this label | Takes the place of the choice above: people who get the label later join automatically. |
 | Push prefix | Put in front of every notification, e.g. the name of the home. |
-| Inbox lists for shopping | To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list every 2 minutes. |
-| Inbox lists for tasks | To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the person named in the text, or to the shared list ("for us"). |
+| Lists for shopping | Alexa or Google lists moved to the shopping list every 2 minutes. |
+| Lists for tasks | Alexa or Google lists moved to the person named in the text, or to the shared list ("for us"). |
 | Person for unnamed tasks | Gets inbox tasks that name nobody. |
+| Labels instead of choosing | To-do lists with these labels are moved as well, also ones added later. |
 
 Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker).
 
@@ -112,10 +115,9 @@ and empties them. In the Alexa or Google app these lists therefore stay empty; t
      integration's page explains it step by step). Every task list appears as a to-do list.
    - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with
      Gemini go to Google Keep, which Home Assistant has no built-in integration for.
-2. **Label them:** Settings → Entities, open the list, give the shopping list a label such as "Inbox shopping" and
-   the to-do lists a label such as "Inbox tasks".
-3. **Tell TodoBear:** Settings → Devices & services → TodoBear → Configure: choose the two labels, and the person
-   who gets tasks that name nobody.
+2. **Choose them in TodoBear:** during setup, or later under Settings → Devices & services → TodoBear → Configure →
+   Voice assistants. Alexa's shopping list and to-do list are preselected; pick Google lists yourself. Instead of
+   choosing, you can give labels: lists that get the label later are picked up automatically.
 
 Then, for example: "Alexa, put oat milk on my shopping list", or "Alexa, add Anna: call the dentist tomorrow to my
 to-do list". A name at the start ("Anna: …") or "for Anna" sends the task to Anna, "for us" to the shared list,

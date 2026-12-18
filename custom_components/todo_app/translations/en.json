@@ -15,18 +15,32 @@
           "push_prefix": "Put in front of every push notification, e.g. the name of the home."
         }
       },
-      "inbox": {
-        "title": "Inbox lists",
-        "description": "Inbox lists are emptied every 2 minutes: shopping items go to the shopping list, tasks to the person named in the text (\"for Anna\", \"Anna: …\") or to the shared list (\"for us\").",
+      "voice": {
+        "title": "Voice assistants",
+        "description": "What you tell Alexa or Google ends up in TodoBear: every 2 minutes the chosen lists are emptied into the app.\n\n- {alexa}\n- {google}\n\nSetting one up later? Afterwards choose its lists under Configure → Voice assistants.",
         "data": {
-          "inbox_shopping_label": "Inbox lists for shopping",
-          "inbox_tasks_label": "Inbox lists for tasks",
+          "inbox_shopping_lists": "Lists for shopping",
+          "inbox_tasks_lists": "Lists for tasks",
           "inbox_person": "Person for unnamed tasks"
         },
         "data_description": {
-          "inbox_shopping_label": "To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list.",
-          "inbox_tasks_label": "To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the task lists.",
-          "inbox_person": "Gets inbox tasks that name nobody. Empty: the first person."
+          "inbox_shopping_lists": "Emptied into the shopping list, e.g. the Alexa shopping list.",
+          "inbox_tasks_lists": "Go to the person named in the text (\"Anna: …\", \"for Anna\") or to the shared list (\"for us\").",
+          "inbox_person": "Gets tasks that name nobody."
+        },
+        "sections": {
+          "labels": {
+            "name": "Labels instead of choosing",
+            "description": "To-do lists with these labels are emptied too, also ones added later.",
+            "data": {
+              "inbox_shopping_label": "Label for shopping lists",
+              "inbox_tasks_label": "Label for task lists"
+            },
+            "data_description": {
+              "inbox_shopping_label": "E.g. \"Inbox shopping\".",
+              "inbox_tasks_label": "E.g. \"Inbox tasks\"."
+            }
+          }
         }
       }
     },
@@ -35,33 +49,68 @@
     },
     "abort": {
       "single_instance_allowed": "TodoBear is already set up."
+    },
+    "create_entry": {
+      "apps": "TodoBear now sits in the sidebar as **To Do**.\n\n- **Phone:** open TodoBear on the phone and tap \"Install as app\".\n- **PC:** open TodoBear in Chrome or Edge and choose \"Install as Windows app\".\n- **Voice:** \"Alexa, put oat milk on my shopping list\".\n\n[Open TodoBear](/todo-app)"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "TodoBear",
-        "description": "Inbox lists are emptied every 2 minutes: shopping items go to the shopping list, tasks to the person named in the text (\"for Anna\", \"Anna: …\") or to the shared list (\"for us\").",
+        "menu_options": {
+          "people": "People and push",
+          "voice": "Voice assistants",
+          "apps": "Install the apps"
+        }
+      },
+      "people": {
+        "title": "People and push",
         "data": {
           "persons": "People",
           "person_label": "Or: people with this label",
-          "push_prefix": "Push prefix",
-          "inbox_shopping_label": "Inbox lists for shopping",
-          "inbox_tasks_label": "Inbox lists for tasks",
-          "inbox_person": "Person for unnamed tasks"
+          "push_prefix": "Push prefix"
         },
         "data_description": {
           "persons": "Each gets their own task list and only sees their own tasks. Preselected: everyone with a phone (device tracker).",
           "person_label": "Takes the place of the choice above: new people with the label join automatically.",
-          "push_prefix": "Put in front of every push notification, e.g. the name of the home.",
-          "inbox_shopping_label": "To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list.",
-          "inbox_tasks_label": "To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the task lists.",
-          "inbox_person": "Gets inbox tasks that name nobody. Empty: the first person."
+          "push_prefix": "Put in front of every push notification, e.g. the name of the home."
+        }
+      },
+      "voice": {
+        "title": "Voice assistants",
+        "description": "What you tell Alexa or Google ends up in TodoBear: every 2 minutes the chosen lists are emptied into the app.\n\n- {alexa}\n- {google}\n\nSetting one up later? Afterwards choose its lists under Configure → Voice assistants.",
+        "data": {
+          "inbox_shopping_lists": "Lists for shopping",
+          "inbox_tasks_lists": "Lists for tasks",
+          "inbox_person": "Person for unnamed tasks"
+        },
+        "data_description": {
+          "inbox_shopping_lists": "Emptied into the shopping list, e.g. the Alexa shopping list.",
+          "inbox_tasks_lists": "Go to the person named in the text (\"Anna: …\", \"for Anna\") or to the shared list (\"for us\").",
+          "inbox_person": "Gets tasks that name nobody."
+        },
+        "sections": {
+          "labels": {
+            "name": "Labels instead of choosing",
+            "description": "To-do lists with these labels are emptied too, also ones added later.",
+            "data": {
+              "inbox_shopping_label": "Label for shopping lists",
+              "inbox_tasks_label": "Label for task lists"
+            },
+            "data_description": {
+              "inbox_shopping_label": "E.g. \"Inbox shopping\".",
+              "inbox_tasks_label": "E.g. \"Inbox tasks\"."
+            }
+          }
         }
       }
     },
     "error": {
       "no_people": "Choose at least one person or a label."
+    },
+    "abort": {
+      "apps": "TodoBear now sits in the sidebar as **To Do**.\n\n- **Phone:** open TodoBear on the phone and tap \"Install as app\".\n- **PC:** open TodoBear in Chrome or Edge and choose \"Install as Windows app\".\n- **Voice:** \"Alexa, put oat milk on my shopping list\".\n\n[Open TodoBear](/todo-app)"
     }
   },
   "entity": {

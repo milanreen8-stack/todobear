@@ -64,8 +64,10 @@ Der Knopf öffnet TodoBear im Marketplace (ab Home Assistant 2026.11) bzw. in HA
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
 Die Einrichtung fragt zwei Dinge. Zuerst, wer TodoBear nutzt: Vorausgewählt sind alle mit Handy; stattdessen geht
-auch ein Label, dann kommen Personen, die es später bekommen, automatisch dazu. Danach die Eingangslisten (Alexa,
-Google Tasks), die man leer lassen kann.
+auch ein Label, dann kommen Personen, die es später bekommen, automatisch dazu. Danach die Sprachassistenten: TodoBear
+findet die Listen von Alexa und Google Tasks selbst, wählt die von Alexa vor und verlinkt die Einrichtung, wenn sie
+fehlen (siehe [Spracheingabe](#spracheingabe-alexa-google)); das kann man auch leer lassen. Zum Schluss steht da, wie
+man die Apps installiert.
 
 Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die nötigen To-do-Listen an (Local To-do):
 Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhandene Listen mit gleichem Namen werden
@@ -88,16 +90,18 @@ Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhanden
 
 ## Einstellungen
 
-Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren.
+Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein Menü: **Personen und Push**,
+**Sprachassistenten**, **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, der die App öffnet.
 
 | Einstellung | Wirkung |
 |---|---|
 | Personen | Wer die App nutzt; jede Person bekommt eine eigene Aufgabenliste. Wer herausgenommen wird, behält seine Liste. |
 | Oder: Personen mit diesem Label | Ersetzt die Auswahl darüber: Personen, die das Label später bekommen, kommen automatisch dazu. |
 | Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
-| Eingangslisten für Einkauf | To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern alle 2 Minuten auf die Einkaufsliste. |
-| Eingangslisten für Aufgaben | To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern zur genannten Person oder in die geteilte Liste („für uns“). |
+| Listen für Einkauf | Alexa- oder Google-Listen, die alle 2 Minuten auf die Einkaufsliste wandern. |
+| Listen für Aufgaben | Alexa- oder Google-Listen, die zur genannten Person oder in die geteilte Liste („für uns“) wandern. |
 | Person für Aufgaben ohne Namen | Bekommt Eingangsaufgaben, in denen niemand genannt ist. |
+| Labels statt Auswahl | To-do-Listen mit diesen Labels wandern auch, auch später hinzukommende. |
 
 Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet).
 
@@ -113,10 +117,9 @@ App, danach sind sie dort leer. In der Alexa- oder Google-App bleiben diese List
      die Seite der Integration erklärt es Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
    - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten
      legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration.
-2. **Label vergeben:** Einstellungen → Entitäten, Liste öffnen, der Einkaufsliste ein Label wie „Eingang Einkauf“
-   geben, den Aufgabenlisten eines wie „Eingang Aufgaben“.
-3. **TodoBear Bescheid geben:** Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren: die beiden Labels
-   wählen und die Person, die Aufgaben ohne Namen bekommt.
+2. **In TodoBear auswählen:** bei der Einrichtung oder später unter Einstellungen → Geräte & Dienste → TodoBear →
+   Konfigurieren → Sprachassistenten. Alexa-Einkaufsliste und Alexa-To-do-Liste sind vorausgewählt, Google-Listen
+   wählt man selbst. Statt der Auswahl gehen auch Labels: Listen, die das Label später bekommen, kommen automatisch dazu.
 
 Danach zum Beispiel: „Alexa, setz Hafermilch auf die Einkaufsliste“ oder „Alexa, füg Anna: Zahnarzt anrufen morgen
 zu meiner To-do-Liste hinzu“. Ein Name am Anfang („Anna: …“) oder „für Anna“ schickt die Aufgabe zu Anna, „für uns“

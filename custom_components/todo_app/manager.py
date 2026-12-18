@@ -28,7 +28,9 @@ from .const import (
     ACTION_DONE,
     CONF_INBOX_PERSON,
     CONF_INBOX_SHOPPING,
+    CONF_INBOX_SHOPPING_LISTS,
     CONF_INBOX_TASKS,
+    CONF_INBOX_TASKS_LISTS,
     CONF_PERSON_LABEL,
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
@@ -54,6 +56,7 @@ from .parser import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+INBOX_LISTS = {CONF_INBOX_SHOPPING: CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS: CONF_INBOX_TASKS_LISTS}
 
 SOURCES = ("quelle:", "source:")
 INBOX_INTERVAL = timedelta(minutes=2)
@@ -600,12 +603,17 @@ class ToDoApp:
     # ------------------------------------------------------------------ inbox lists (Alexa, Google Tasks, …)
 
     def _inbox_sources(self, option: str) -> list[str]:
+        """Inbox lists: those chosen in the setup plus those carrying the label, never the app's own lists."""
         label = self.options.get(option)
-        if not label:
+        chosen = set(self.options.get(INBOX_LISTS[option]) or [])
+        if not (label or chosen):
             return []
         reg = er.async_get(self.hass)
         own = {self.list_id("shopping"), self.list_id("history"), self.list_id("shared"), *self.data["lists"]["persons"].values()}
-        return sorted(e.entity_id for e in reg.entities.values() if e.domain == "todo" and label in e.labels and e.entity_id not in own)
+        return sorted(
+            e.entity_id for e in reg.entities.values()
+            if e.domain == "todo" and (e.entity_id in chosen or (label and label in e.labels)) and e.entity_id not in own
+        )
 
     async def async_fetch_inbox(self) -> None:
         """Empty the inbox lists: shopping words go to the shopping list, tasks to the right person."""
@@ -716,6 +724,6 @@ class ToDoApp:
             },
             "cart_hidden_until": self.data["cart_hidden_until"],
             "other": lx["other"],
-            "inbox": bool(self.options.get(CONF_INBOX_SHOPPING) or self.options.get(CONF_INBOX_TASKS)),
+            "inbox": any(self.options.get(k) for k in (*INBOX_LISTS, *INBOX_LISTS.values())),
             "panel": f"/{PANEL_URL}",
         }

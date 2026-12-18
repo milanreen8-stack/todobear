@@ -15,18 +15,32 @@
           "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses."
         }
       },
-      "inbox": {
-        "title": "Eingangslisten",
-        "description": "Eingangslisten werden alle 2 Minuten geleert: Einkäufe wandern auf die Einkaufsliste, Aufgaben zu der Person, die im Text steht („für Anna“, „Anna: …“), oder in die geteilte Liste („für uns“).",
+      "voice": {
+        "title": "Sprachassistenten",
+        "description": "Was du Alexa oder Google sagst, landet in TodoBear: Alle 2 Minuten wandern die gewählten Listen in die App.\n\n- {alexa}\n- {google}\n\nEine Integration erst später einrichten? Danach ihre Listen unter Konfigurieren → Sprachassistenten wählen.",
         "data": {
-          "inbox_shopping_label": "Eingangslisten für Einkauf",
-          "inbox_tasks_label": "Eingangslisten für Aufgaben",
+          "inbox_shopping_lists": "Listen für Einkauf",
+          "inbox_tasks_lists": "Listen für Aufgaben",
           "inbox_person": "Person für Aufgaben ohne Namen"
         },
         "data_description": {
-          "inbox_shopping_label": "To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern auf die Einkaufsliste.",
-          "inbox_tasks_label": "To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern in die Aufgabenlisten.",
-          "inbox_person": "Bekommt Eingangsaufgaben, in denen niemand genannt ist. Leer: die erste Person."
+          "inbox_shopping_lists": "Wandern auf die Einkaufsliste, z. B. die Alexa-Einkaufsliste.",
+          "inbox_tasks_lists": "Wandern zur genannten Person („Anna: …“, „für Anna“) oder in die geteilte Liste („für uns“).",
+          "inbox_person": "Bekommt Aufgaben, in denen niemand genannt ist."
+        },
+        "sections": {
+          "labels": {
+            "name": "Labels statt Auswahl",
+            "description": "To-do-Listen mit diesen Labels wandern auch, auch später hinzukommende.",
+            "data": {
+              "inbox_shopping_label": "Label für Einkaufslisten",
+              "inbox_tasks_label": "Label für Aufgabenlisten"
+            },
+            "data_description": {
+              "inbox_shopping_label": "Z. B. „Eingang Einkauf“.",
+              "inbox_tasks_label": "Z. B. „Eingang Aufgaben“."
+            }
+          }
         }
       }
     },
@@ -35,33 +49,68 @@
     },
     "abort": {
       "single_instance_allowed": "TodoBear ist bereits eingerichtet."
+    },
+    "create_entry": {
+      "apps": "TodoBear steht jetzt als **To Do** in der Seitenleiste.\n\n- **Handy:** TodoBear auf dem Handy öffnen und „Als App installieren“ tippen.\n- **PC:** TodoBear in Chrome oder Edge öffnen und „Als Windows-App installieren“ wählen.\n- **Sprache:** „Alexa, setz Hafermilch auf die Einkaufsliste“.\n\n[TodoBear öffnen](/todo-app)"
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "TodoBear",
-        "description": "Eingangslisten werden alle 2 Minuten geleert: Einkäufe wandern auf die Einkaufsliste, Aufgaben zu der Person, die im Text steht („für Anna“, „Anna: …“), oder in die geteilte Liste („für uns“).",
+        "menu_options": {
+          "people": "Personen und Push",
+          "voice": "Sprachassistenten",
+          "apps": "Apps installieren"
+        }
+      },
+      "people": {
+        "title": "Personen und Push",
         "data": {
           "persons": "Personen",
           "person_label": "Oder: Personen mit diesem Label",
-          "push_prefix": "Kennung für Push",
-          "inbox_shopping_label": "Eingangslisten für Einkauf",
-          "inbox_tasks_label": "Eingangslisten für Aufgaben",
-          "inbox_person": "Person für Aufgaben ohne Namen"
+          "push_prefix": "Kennung für Push"
         },
         "data_description": {
           "persons": "Jede bekommt eine eigene Aufgabenliste und sieht nur ihre Aufgaben. Vorausgewählt: alle mit Handy (Geräte-Tracker).",
           "person_label": "Ersetzt die Auswahl darüber: Neue Personen mit dem Label kommen automatisch dazu.",
-          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses.",
-          "inbox_shopping_label": "To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern auf die Einkaufsliste.",
-          "inbox_tasks_label": "To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern in die Aufgabenlisten.",
-          "inbox_person": "Bekommt Eingangsaufgaben, in denen niemand genannt ist. Leer: die erste Person."
+          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses."
+        }
+      },
+      "voice": {
+        "title": "Sprachassistenten",
+        "description": "Was du Alexa oder Google sagst, landet in TodoBear: Alle 2 Minuten wandern die gewählten Listen in die App.\n\n- {alexa}\n- {google}\n\nEine Integration erst später einrichten? Danach ihre Listen unter Konfigurieren → Sprachassistenten wählen.",
+        "data": {
+          "inbox_shopping_lists": "Listen für Einkauf",
+          "inbox_tasks_lists": "Listen für Aufgaben",
+          "inbox_person": "Person für Aufgaben ohne Namen"
+        },
+        "data_description": {
+          "inbox_shopping_lists": "Wandern auf die Einkaufsliste, z. B. die Alexa-Einkaufsliste.",
+          "inbox_tasks_lists": "Wandern zur genannten Person („Anna: …“, „für Anna“) oder in die geteilte Liste („für uns“).",
+          "inbox_person": "Bekommt Aufgaben, in denen niemand genannt ist."
+        },
+        "sections": {
+          "labels": {
+            "name": "Labels statt Auswahl",
+            "description": "To-do-Listen mit diesen Labels wandern auch, auch später hinzukommende.",
+            "data": {
+              "inbox_shopping_label": "Label für Einkaufslisten",
+              "inbox_tasks_label": "Label für Aufgabenlisten"
+            },
+            "data_description": {
+              "inbox_shopping_label": "Z. B. „Eingang Einkauf“.",
+              "inbox_tasks_label": "Z. B. „Eingang Aufgaben“."
+            }
+          }
         }
       }
     },
     "error": {
       "no_people": "Wähle mindestens eine Person oder ein Label."
+    },
+    "abort": {
+      "apps": "TodoBear steht jetzt als **To Do** in der Seitenleiste.\n\n- **Handy:** TodoBear auf dem Handy öffnen und „Als App installieren“ tippen.\n- **PC:** TodoBear in Chrome oder Edge öffnen und „Als Windows-App installieren“ wählen.\n- **Sprache:** „Alexa, setz Hafermilch auf die Einkaufsliste“.\n\n[TodoBear öffnen](/todo-app)"
     }
   },
   "entity": {
