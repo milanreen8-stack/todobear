@@ -1,6 +1,6 @@
 {
   "domain": "todo_app",
-  "name": "To Do",
+  "name": "HA To Do",
   "after_dependencies": [
     "local_todo",
     "mobile_app",

@@ -1,0 +1,142 @@
+<p align="center">
+  <img src="docs/images/logo.png" width="112" alt="HA To Do">
+</p>
+
+<h1 align="center">HA To Do</h1>
+
+<p align="center">
+  <b>Eine verspielte, einfache To-do-App für Home Assistant</b><br>
+  Aufgaben und gemeinsame Einkaufsliste, mit Handy-App, Windows-App und Spracheingabe über Alexa oder Google
+</p>
+
+<p align="center">
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom"></a>
+  <a href="https://github.com/milanreen8-stack/ha-todo-app/releases"><img src="https://img.shields.io/github/v/release/milanreen8-stack/ha-todo-app?label=release" alt="Release"></a>
+  <a href="https://github.com/milanreen8-stack/ha-todo-app/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/milanreen8-stack/ha-todo-app/validate.yml?label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2.svg" alt="Home Assistant 2025.1+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · Deutsch
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-de-dark.png"><img src="docs/images/hero-de.png" alt="HA To Do: Mein Tag am Desktop und die Einkaufsliste am Handy" width="880"></picture>
+</p>
+
+Mit HA To Do wird Home Assistant der Ort, an dem ein Haushalt seine Aufgaben und seine Einkaufsliste führt. Jede Person
+hat eigene Aufgaben mit „Mein Tag“, Listen lassen sich teilen, und die Einkaufsliste sortiert sich selbst nach Laden
+und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz normale To-do-Entitäten.
+
+## Was es kann
+
+<table>
+  <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte, Tags, Fälligkeit, Notizen. Den Tag aus Vorschlägen planen.</td></tr>
+  <tr><td width="28%">🛒 <b>Einkauf nach Laden und Abteilung</b></td><td>„Hafermilch 2× bei dm für Ben“ wird zu Artikel, Menge, Laden und Person. Sortiert nach Abteilungen in der Reihenfolge, in der du durch den Laden gehst.</td></tr>
+  <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
+  <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat.</td></tr>
+  <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit Knopf „Erledigt“.</td></tr>
+  <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa, Google Tasks oder Gemini wandern in HA To Do: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna.</td></tr>
+  <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol, funktioniert offline und gleicht später ab.</td></tr>
+  <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
+  <tr><td width="28%">📊 <b>Statistik</b></td><td>Was gekauft wurde, wie oft, wo und von wem.</td></tr>
+  <tr><td width="28%">🌙 <b>Hell und dunkel</b></td><td>Folgt dem Design von Home Assistant, im hellen und im dunklen Modus.</td></tr>
+  <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, schiebt den Einkaufswagen, tippt mit und winkt. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
+  <tr><td width="28%">🤖 <b>Automationen</b></td><td>Eine Aufgabe je Schlüssel nur einmal anlegen („Batterie im Flursensor tauschen“) und automatisch abhaken.</td></tr>
+</table>
+
+Deutsch und Englisch, nach der Sprache von Home Assistant.
+
+## Installation
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=milanreen8-stack&repository=ha-todo-app&category=integration)
+
+1. Auf den Knopf oben klicken (oder in HACS: ⋮ → Benutzerdefinierte Repositories →
+   `https://github.com/milanreen8-stack/ha-todo-app`, Typ „Integration“).
+2. „HA To Do“ herunterladen und Home Assistant neu starten.
+3. Integration hinzufügen:
+
+   [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
+
+Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die nötigen To-do-Listen an (Local To-do): Einkauf,
+Historie, geteilte Aufgaben und je Person eine Aufgabenliste, auch für später hinzukommende Personen. Vorhandene
+Listen mit gleichem Namen werden übernommen.
+
+## Bilder
+
+<table>
+  <tr>
+    <td width="40%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-einkauf-de-dark.png"><img src="docs/images/desktop-einkauf-de.png" alt="Einkaufsliste nach Laden und Abteilung"></picture></td>
+    <td width="40%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-aufgabe-de-dark.png"><img src="docs/images/desktop-aufgabe-de.png" alt="Aufgabe mit Schritten, Erinnerung und Notiz"></picture></td>
+    <td width="20%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/handy-tag-de-dark.png"><img src="docs/images/handy-tag-de.png" alt="Mein Tag in der Handy-App"></picture></td>
+  </tr>
+  <tr>
+    <td align="center">Einkauf nach Laden und Abteilung</td>
+    <td align="center">Schritte, Fälligkeit, Erinnerung, Notiz</td>
+    <td align="center">Handy-App</td>
+  </tr>
+</table>
+
+## Einstellungen
+
+Einstellungen → Geräte & Dienste → HA To Do → Konfigurieren.
+
+| Einstellung | Wirkung |
+|---|---|
+| Personen | Label der Personen, die die App nutzen. Leer: alle Personen. |
+| Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
+| Eingangslisten für Einkauf | To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern alle 2 Minuten auf die Einkaufsliste. |
+| Eingangslisten für Aufgaben | To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern zur genannten Person oder in die geteilte Liste („für uns“). |
+| Person für Aufgaben ohne Namen | Bekommt Eingangsaufgaben, in denen niemand genannt ist. |
+
+Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet).
+
+## Automationen
+
+```yaml
+action: todo_app.create_task
+data:
+  title: Batterie im Flursensor tauschen
+  key: batterie_flur        # je Schlüssel nur einmal
+  list: Wartung             # Liste in der App
+  due_today: true
+  # target: person.anna     # leer: alle
+```
+
+```yaml
+action: todo_app.complete_task
+data:
+  key: batterie_flur
+```
+
+Der Sensor „Erinnerungen fällig“ zählt Erinnerungen, deren Zeit gekommen ist.
+
+## Dashboard-Karten
+
+Die Seite in der Seitenleiste reicht. Wer die App zusätzlich im Dashboard haben will: `type: custom:todo-app-listen`
+(alles) oder `type: custom:todo-app-einkauf` (nur Einkauf), ohne weitere Optionen.
+
+## Fragen
+
+**Muss ich die Repository-Adresse immer in HACS eintragen?**
+Solange HA To Do nicht im Standard-Katalog von HACS steht: ja, einmal je Home Assistant. Der Knopf unter Installation
+erledigt das mit einem Klick. Danach zeigt HACS Updates wie bei jeder anderen Integration.
+
+**Wo liegen meine Daten?**
+Nur in deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die
+Integration. Nichts wird irgendwohin geschickt.
+
+**Kann ich meine vorhandenen Listen weiter nutzen?**
+Ja. Listen mit den Namen, die HA To Do anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen.
+
+## Entwicklung
+
+- Integration: `custom_components/todo_app/`. Tests: `pytest` (mit echtem Home Assistant und Local To-do).
+- Karten: `frontend-src/todo-app.js` und das englische Wörterbuch `frontend-src/i18n-en.js`, gebaut mit
+  `python3 scripts/build.py` nach `custom_components/todo_app/frontend/todo-app.js`. Beides committen.
+- Handy-App: `custom_components/todo_app/app/`, Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
+
+## Lizenz
+
+MIT. Die Schrift Roboto Flex in `app/fonts/` steht unter der SIL Open Font License (siehe `OFL.txt`).

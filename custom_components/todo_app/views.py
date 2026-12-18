@@ -133,7 +133,7 @@ class ManifestView(HomeAssistantView):
         app = f"{URL_APP}/"
         manifest = {
             "id": app,
-            "name": "To Do",
+            "name": "HA To Do",
             "short_name": "To Do",
             "description": t["desc"],
             "start_url": f"{app}index.html",

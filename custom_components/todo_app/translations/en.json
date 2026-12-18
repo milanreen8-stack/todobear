@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "To Do",
-        "description": "The cards \"To Do: Lists\" and \"To Do: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. To Do creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names.",
+        "title": "HA To Do",
+        "description": "The cards \"To Do: Lists\" and \"To Do: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. HA To Do creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names.",
         "data": {
           "person_label": "People",
           "push_prefix": "Push prefix"
@@ -15,13 +15,13 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "To Do is already set up."
+      "single_instance_allowed": "HA To Do is already set up."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "To Do",
+        "title": "HA To Do",
         "description": "Inbox lists are emptied every 2 minutes: shopping items go to the shopping list, tasks to the person named in the text (\"for Anna\", \"Anna: …\") or to the shared list (\"for us\").",
         "data": {
           "person_label": "People",
@@ -52,7 +52,7 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "To Do is not set up or not loaded."
+      "message": "HA To Do is not set up or not loaded."
     }
   },
   "selector": {
