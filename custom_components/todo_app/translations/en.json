@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "To Do",
+        "description": "Sets up To Do: the cards \"To Do: Lists\" (todo-app-listen) and \"To Do: Shopping\" (todo-app-einkauf) become available in every dashboard, and the phone app is served at /todo_app/app/. Lists, people and push notifications are configured in a later version."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "To Do is already set up."
+    }
+  }
+}

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>To Do</title>
+<meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f9f9ff" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="To Do">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if (location.hostname.endsWith('.')) location.replace('https://' + location.hostname.slice(0, -1) + '/todo_app/app/index.html');</script>
+<link rel="manifest" href="manifest.webmanifest?v=5">
+<link rel="icon" href="icon-192-baer.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  @font-face{font-family:'Roboto Flex';src:url('fonts/roboto-flex.woff2') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}
+  :root{--bg:#111111;--karte:#1e2024;--feld:#292a2f;--leiste:#1a1c20;--inst:#00468a;--text:#e3e2e6;--text2:#c4c6d0;--text3:#8e9099;--linie:#44474e;--hell:#e3e2e6;--warn:#ffb68d;--gut:#a6c8ff;--p:#a6c8ff;--onp:#003061;--tc:#ffb68d;--ontc:#542200}
+  @media (prefers-color-scheme: light){:root{--bg:#f9f9ff;--karte:#ededf4;--feld:#e7e8ee;--leiste:#f3f3fa;--inst:#d5e3ff;--text:#191c20;--text2:#44474e;--text3:#74777f;--linie:#c4c6d0;--hell:#191c20;--warn:#b25d1d;--gut:#2d5da1;--p:#2d5da1;--onp:#fff;--tc:#ffdbc9;--ontc:#331200}}
+
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
+  iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;padding:env(safe-area-inset-top) 0 0;box-sizing:border-box;background:var(--bg)}
+  #inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:12px;background:var(--inst);color:var(--text);border-radius:28px;padding:12px 14px;font:14px/1.35 'Roboto Flex',Roboto,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+  #inst img{width:36px;height:36px;border-radius:9px}
+  #inst .t{flex:1}
+  #inst b{display:block;font-size:15px;color:var(--hell)}
+  #inst button{height:36px;padding:0 16px;border-radius:18px;border:none;font:inherit;font-weight:500;cursor:pointer}
+  #inst .ja{background:var(--p);color:var(--onp)}
+  #inst .nein{background:none;color:var(--text2);padding:0 8px}
+  #off{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + env(keyboard-inset-height, 0px))}
+  #off .kopf{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+  #off .kopf b{font-size:32px;font-weight:800;font-variation-settings:'wdth' 118;flex:1}
+  #off .pill{background:var(--tc);color:var(--ontc);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:500}
+  #off .stand{padding:0 16px 8px;color:var(--text2);font-size:12px}
+  #off .tabs{display:flex;gap:8px;padding:4px 16px 10px}
+  #off .tabs button{flex:1;height:40px;border-radius:8px;border:none;background:var(--feld);color:var(--text);font:inherit;font-weight:500}
+  #off .tabs button.an{background:var(--p);color:var(--onp);border-radius:20px;font-weight:700}
+  #off .liste{flex:1;overflow:auto;padding:0 12px 12px}
+  #off .gr{color:var(--text);font-size:18px;font-weight:700;margin:18px 6px 8px;text-transform:none}
+  #off .z{display:flex;align-items:center;gap:12px;background:var(--karte);border-radius:6px;padding:14px 16px;margin-bottom:2px}
+  #off .gr + .z{border-top-left-radius:20px;border-top-right-radius:20px}
+  #off .z:has(+ .gr),#off .z:last-child{border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+  #off .z .k{width:22px;height:22px;border-radius:50%;border:2px solid var(--text3);flex:0 0 22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+  #off .z.fertig .k{background:var(--p);border-color:var(--p);color:var(--onp)}
+  #off .z.fertig .n{text-decoration:line-through;color:var(--text3)}
+  #off .z .n{flex:1}
+  #off .z .q{color:var(--text2);font-size:13px}
+  #off .z .w{color:var(--warn);font-size:11px}
+  #off .leer{color:var(--text3);text-align:center;padding:30px 0}
+  #off .add{display:flex;gap:8px;margin:8px 16px 16px;padding:8px 8px 8px 20px;background:var(--feld);border-radius:32px}
+  #off .add input{flex:1;height:48px;border:none;background:none;color:var(--hell);font:inherit;font-size:17px;outline:none}
+  #off .add button{width:48px;height:48px;border-radius:16px;border:none;background:var(--tc);color:var(--ontc);font-size:26px}
+  #schnell{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 20px) 16px 16px}
+  #schnell .sk{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  #schnell .sk img{width:40px;height:40px}
+  #schnell .sk b{font-size:26px;font-weight:800;font-variation-settings:'wdth' 115;flex:1}
+  #schnell .sk a{color:var(--p);text-decoration:none;font-size:14px}
+  #schnell .se{display:flex;gap:8px}
+  #schnell input{flex:1;height:60px;border-radius:30px;border:none;background:var(--feld);color:var(--hell);font:inherit;font-size:17px;padding:0 16px;outline:none}
+  #schnell button{width:60px;height:60px;border-radius:20px;border:none;background:var(--tc);color:var(--ontc);font-size:28px}
+  #schnell .sh{color:var(--text2);font-size:13px;margin:10px 4px 14px}
+  #schnell .sl div{display:flex;justify-content:space-between;gap:10px;background:var(--karte);border-radius:16px;padding:12px 16px;margin-bottom:2px}
+  #schnell .sl span{color:var(--text2);font-size:13px;white-space:nowrap}
+  #schnell .sl span.ok{color:var(--gut)}
+</style>
+</head>
+<body>
+<div id="schnell"><div class="sk"><img id="sicon" alt=""><b id="stitel"></b><a href="index.html">To Do öffnen</a></div>
+<div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen">+</button></div>
+<div class="sh" id="shin"></div><div class="sl" id="sliste"></div></div>
+<div id="off"><div class="kopf"><b>To Do</b><span class="pill" id="offpill">Offline</span></div><div class="stand" id="offgrund" style="color:var(--text);padding-bottom:2px"></div><div class="stand" id="offstand"></div>
+<div class="stand" id="offver" style="color:var(--text3);font-size:11px;padding-top:0"></div>
+<div class="tabs"><button data-t="e" class="an">Einkauf</button><button data-t="a">Aufgaben</button></div>
+<div class="liste" id="offliste"></div>
+<div class="add"><input id="offin" placeholder="Hinzufügen" enterkeyhint="done" autocapitalize="sentences"><button id="offadd" aria-label="Hinzufügen">+</button></div></div>
+<div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
+<script>
+  const STAND = 'v17';
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
+    let gewechselt = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (gewechselt || document.getElementById('off').style.display !== 'flex') return; gewechselt = true; location.reload();
+    });
+  }
+
+  const QK = 'fue-off-queue', IK = 'fue-off-items', CK = 'fue-off-cfg';
+  const MT = '☀ Mein Tag';
+  const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const meta = (it) => { const d = it.description || ''; if (d.startsWith('⚙')) { try { return JSON.parse(d.slice(1).trim()); } catch (e) {} } return {}; };
+  const sicht = (ent) => {
+    const l = (((lies(IK, {})[ent]) || {}).items || []).map((i) => ({ ...i }));
+    for (const op of lies(QK, [])) {
+      if (op.d.entity_id !== ent) continue;
+      if (op.s === 'add_item') { l.push({ uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', neu: 1 }); continue; }
+      const i = l.findIndex((x) => x.uid === op.d.item || x.summary === op.d.item); if (i < 0) continue;
+      if (op.s === 'remove_item') { l.splice(i, 1); continue; }
+      if (op.d.status) l[i].status = op.d.status; l[i].geaendert = 1;
+    }
+    return l;
+  };
+  const einreihen = (s, d) => {
+    let q = lies(QK, []);
+    if (s !== 'add_item' && String(d.item).startsWith('off-')) {
+      const a = q.find((o) => o.tmp === d.item); if (!a) return;
+      if (s === 'update_item' && d.status === 'completed') { q = q.filter((o) => o !== a); schreib(QK, q); return; }
+      d = { ...d, item: a.d.item };
+    }
+    q.push({ s, d, t: Date.now(), tmp: s === 'add_item' ? 'off-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : undefined });
+    schreib(QK, q);
+  };
+  let tab = 'e';
+  const versionZeigen = () => {
+    const el = document.getElementById('offver'); if (!el) return;
+    const sp = (window.caches ? caches.keys() : Promise.resolve([])).then((ks) => ks.filter((k) => k.startsWith('todo-app-')).map((k) => k.replace('todo-app-', '')).join(', ')).catch(() => '');
+    sp.then((k) => { el.textContent = 'App ' + STAND + (k ? ' · Speicher ' + k : ''); });
+  };
+  const offRender = () => {
+    const cfg = lies(CK, {}); const items = lies(IK, {}); const q = lies(QK, []);
+    const t = Math.max(0, ...Object.values(items).map((x) => x.t || 0));
+    document.getElementById('offstand').textContent = t ? 'Letzter Stand ' + new Date(t).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (q.length ? ' · ' + q.length + (q.length === 1 ? ' Änderung wartet' : ' Änderungen warten') : '') : 'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.';
+    versionZeigen();
+    document.querySelectorAll('#off .tabs button').forEach((b) => b.classList.toggle('an', b.dataset.t === tab));
+    const box = document.getElementById('offliste'); box.innerHTML = '';
+    let zeilen = [];
+    if (tab === 'e' && cfg.einkauf) zeilen = sicht(cfg.einkauf).map((it) => { const m = meta(it); return { it, ent: cfg.einkauf, g: m.l || 'Ohne Laden', n: m.n || it.summary, q: m.q || '' }; });
+    if (tab === 'a') {
+      // Wie in der App: Mein Tag = für heute markiert (geteilte Listen: eigener Tag in dy[person]) oder heute/früher fällig
+      const jetzt = new Date(); const h = jetzt.getFullYear() + '-' + String(jetzt.getMonth() + 1).padStart(2, '0') + '-' + String(jetzt.getDate()).padStart(2, '0');
+      const ich = String(cfg.ich || '').split('.')[1] || '';
+      for (const ent of [cfg.aufgaben, cfg.geteilt].filter(Boolean)) {
+        zeilen.push(...sicht(ent).filter((it) => it.summary !== '⚙ Listen').map((it) => {
+          const m = meta(it); const tag = ent === cfg.geteilt ? (m.dy || {})[ich] : m.day;
+          const heute = tag === h || (m.d && m.d <= h);
+          return { it, ent, g: heute ? MT : (ent === cfg.geteilt ? 'Geteilt · ' : '') + (m.l || 'Aufgaben'), n: it.summary, q: '' };
+        }));
+      }
+    }
+    zeilen = zeilen.filter((z) => z.it.status === 'needs_action' || z.it.geaendert);
+    if (!zeilen.length) { box.innerHTML = '<div class="leer">Nichts offen</div>'; return; }
+    const gruppen = {}; zeilen.forEach((z) => { (gruppen[z.g] = gruppen[z.g] || []).push(z); });
+    Object.keys(gruppen).sort((a, b) => (a === MT ? -1 : b === MT ? 1 : a < b ? -1 : a > b ? 1 : 0)).forEach((g) => {
+      const h = document.createElement('div'); h.className = 'gr'; h.textContent = g; box.appendChild(h);
+      gruppen[g].forEach((z) => {
+        const r = document.createElement('div'); r.className = 'z' + (z.it.status === 'completed' ? ' fertig' : '');
+        r.innerHTML = '<span class="k"></span><span class="n"></span><span class="q"></span>';
+        r.querySelector('.k').textContent = z.it.status === 'completed' ? '✓' : '';
+        r.querySelector('.n').textContent = z.n; r.querySelector('.q').textContent = z.q;
+        if (String(z.it.uid).startsWith('off-') || z.it.geaendert) { const w = document.createElement('span'); w.className = 'w'; w.textContent = 'wartet'; r.appendChild(w); }
+        r.onclick = () => { einreihen('update_item', { entity_id: z.ent, item: z.it.uid, status: z.it.status === 'completed' ? 'needs_action' : 'completed' }); offRender(); };
+        box.appendChild(r);
+      });
+    });
+  };
+  const offHinzu = () => {
+    const inp = document.getElementById('offin'); const t = inp.value.trim(); if (!t) return;
+    const cfg = lies(CK, {});
+    if (tab === 'e' && cfg.einkauf) einreihen('add_item', { entity_id: cfg.einkauf, item: t });
+    if (tab === 'a' && cfg.aufgaben) {
+      const mk = sicht(cfg.aufgaben).find((i) => i.summary === '⚙ Listen');
+      let l0 = 'Aufgaben'; try { const l = JSON.parse((mk && mk.description) || '[]'); if (l.length) l0 = typeof l[0] === 'string' ? l[0] : (l[0].n || l0); } catch (e) {}
+      const heute = new Date(); const h = heute.getFullYear() + '-' + String(heute.getMonth() + 1).padStart(2, '0') + '-' + String(heute.getDate()).padStart(2, '0');
+      const m = { l: l0, tg: [], day: h, d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: heute.toISOString(), cp: cfg.ich || '' };
+      einreihen('add_item', { entity_id: cfg.aufgaben, item: t, description: '⚙ ' + JSON.stringify(m) });
+    }
+    inp.value = ''; offRender();
+  };
+
+  const zugang = async () => {
+    let t = lies('hassTokens', null); if (!t || !t.access_token) return null;
+    if (!t.expires || Date.now() > t.expires - 60000) {
+      try {
+        const r = await fetch('/auth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: t.refresh_token, client_id: t.clientId }) });
+        if (!r.ok) return null;
+        const j = await r.json(); t = { ...t, access_token: j.access_token, expires: Date.now() + j.expires_in * 1000 }; schreib('hassTokens', t);
+      } catch (e) { return null; }
+    }
+    return t.access_token;
+  };
+  let sendet = false;
+  const senden = async () => {
+    if (sendet) return lies(QK, []).length === 0; sendet = true;
+    try {
+      const tok = await zugang(); if (!tok) return false;
+      for (let q = lies(QK, []); q.length; q = lies(QK, [])) {
+        const op = q[0];
+        let r; try { r = await fetch('/api/services/todo/' + op.s, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(op.d) }); } catch (e) { return false; }
+        if (!r.ok && r.status !== 400) return false;
+        schreib(QK, lies(QK, []).filter((o) => !(o.t === op.t && o.s === op.s && o.d.item === op.d.item)));
+      }
+      return true;
+    } finally { sendet = false; }
+  };
+  const ueberApp = () => new Promise((fertig) => {
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px';
+    f.src = '/dashboard-services/einkauf?kiosk'; document.body.appendChild(f);
+    const t0 = Date.now(); const iv = setInterval(() => { if (!lies(QK, []).length || Date.now() - t0 > 25000) { clearInterval(iv); f.remove(); fertig(!lies(QK, []).length); } }, 700);
+  });
+  const zeigeSchnell = (art) => {
+    const cfg = lies(CK, {}); const s = document.getElementById('schnell'); s.style.display = 'flex';
+    const ek = art === 'einkauf';
+    document.getElementById('stitel').textContent = ek ? 'Einkauf hinzufügen' : 'Aufgabe hinzufügen';
+    document.getElementById('sicon').src = ek ? 'kurz-einkauf.png?v=5' : 'kurz-aufgabe.png?v=5';
+    const inp = document.getElementById('sin'); inp.placeholder = ek ? 'z. B. 2 Liter Milch' : 'z. B. Paket abholen morgen';
+    const hin = document.getElementById('shin'); const liste = document.getElementById('sliste');
+    const ent = ek ? cfg.einkauf : cfg.aufgaben;
+    if (!ent) { hin.textContent = 'To Do bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.'; inp.disabled = true; return; }
+    hin.textContent = ek ? 'Landet in der Einkaufsliste und wird automatisch einsortiert.' : 'Landet in Mein Tag.';
+    const zeile = (text) => { const d = document.createElement('div'); const n = document.createElement('b'); n.style.fontWeight = '400'; n.textContent = text; const st = document.createElement('span'); st.textContent = 'wird gesendet …'; d.append(n, st); liste.prepend(d); return st; };
+    const los = async () => {
+      const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus();
+      if (ek) einreihen('add_item', { entity_id: ent, item: t });
+      else {
+        const mk = sicht(ent).find((i) => i.summary === '⚙ Listen');
+        let l0 = 'Aufgaben'; try { const l = JSON.parse((mk && mk.description) || '[]'); if (l.length) l0 = typeof l[0] === 'string' ? l[0] : (l[0].n || l0); } catch (e) {}
+        const jetzt = new Date(); const tag = jetzt.getFullYear() + '-' + String(jetzt.getMonth() + 1).padStart(2, '0') + '-' + String(jetzt.getDate()).padStart(2, '0');
+        einreihen('add_item', { entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: l0, tg: [], day: tag, d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: jetzt.toISOString(), cp: cfg.ich || '' }) });
+      }
+      const st = zeile(t);
+      let ok = await senden();
+      if (!ok && navigator.onLine !== false && !lies('hassTokens', null)) ok = await ueberApp();
+      st.textContent = ok ? 'gespeichert ✓' : 'wartet – wird gesendet, sobald Netz da ist'; st.className = ok ? 'ok' : '';
+    };
+    document.getElementById('sadd').onclick = los;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') los(); });
+    setTimeout(() => inp.focus(), 150);
+    window.addEventListener('online', () => senden());
+  };
+  const erreichbar = (ms = 5000) => Promise.race([
+    fetch('/manifest.json?p=' + Date.now(), { cache: 'no-store' }).then((r) => r.ok || r.status < 500).catch(() => false),
+    new Promise((r) => setTimeout(() => r(false), ms)),
+  ]);
+  try { const d = new URLSearchParams(location.search).get('diag'); if (d !== null) { if (d === '0') localStorage.removeItem('fue-diag'); else localStorage.setItem('fue-diag', '1'); } } catch (e) {}
+  let tastatur = 0;
+  const hoehe = () => {
+    const f = document.querySelector('iframe'); const vv = window.visualViewport; if (!f || !vv) return;
+    f.style.height = Math.round(vv.height) + 'px';
+    const oben = parseFloat(getComputedStyle(f).paddingTop) || 0;
+    const sicht = Math.min(vv.height + vv.offsetTop, window.innerHeight - tastatur);
+    try { f.contentWindow.postMessage({ fueSicht: Math.round(sicht - oben) }, location.origin); } catch (e) {}
+  };
+  if ('virtualKeyboard' in navigator) {
+    try {
+      navigator.virtualKeyboard.overlaysContent = true;
+      navigator.virtualKeyboard.addEventListener('geometrychange', (e) => { tastatur = Math.round((e.target.boundingRect && e.target.boundingRect.height) || 0); hoehe(); setTimeout(hoehe, 200); });
+    } catch (e) {}
+  }
+  setInterval(hoehe, 1000);
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', hoehe); }
+  const zeigeIframe = () => {
+    const f = document.createElement('iframe'); f.src = '/dashboard-services/einkauf?kiosk'; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
+    document.body.insertBefore(f, document.body.firstChild); hoehe();
+  };
+  const netzGrund = async () => {
+    if (navigator.onLine === false) return { kurz: 'Kein Netz', lang: 'Keine Netzverbindung – WLAN und mobile Daten prüfen.' };
+    const internet = await Promise.race([
+      fetch('https://www.gstatic.com/generate_204?p=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(() => true).catch(() => false),
+      new Promise((r) => setTimeout(() => r(false), 4000)),
+    ]);
+    if (!internet) return { kurz: 'Kein Internet', lang: 'Mit dem Netz verbunden, aber kein Internet erreichbar.' };
+    return { kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
+  };
+  const grundZeigen = async () => {
+    const g = await netzGrund();
+    document.getElementById('offpill').textContent = g.kurz;
+    document.getElementById('offgrund').textContent = g.lang;
+  };
+  const zeigeOffline = () => {
+    const o = document.getElementById('off'); o.style.display = 'flex'; grundZeigen();
+    document.querySelectorAll('#off .tabs button').forEach((b) => { b.onclick = () => { tab = b.dataset.t; offRender(); }; });
+    document.getElementById('offadd').onclick = offHinzu;
+    document.getElementById('offin').addEventListener('keydown', (e) => { if (e.key === 'Enter') offHinzu(); });
+    offRender();
+    let prueft = false;
+    const pruefen = async () => {
+      if (prueft) return; prueft = true;
+      try { if (await erreichbar(2500)) location.reload(); else grundZeigen(); } finally { prueft = false; }
+    };
+    setInterval(pruefen, 3000); window.addEventListener('online', pruefen); window.addEventListener('offline', grundZeigen);
+  };
+  const schnellArt = new URLSearchParams(location.search).get('schnell');
+  // Nach dem Aufwachen braucht das WLAN oft ein paar Sekunden: bis zu 6 s lang immer wieder versuchen, erst dann offline.
+  const erreichbarMitGeduld = async () => {
+    const bis = Date.now() + 6000;
+    for (;;) {
+      const rest = bis - Date.now();
+      if (navigator.onLine !== false && await erreichbar(Math.max(800, Math.min(2500, rest)))) return true;
+      if (Date.now() >= bis) return false;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  };
+  (async () => {
+    if (schnellArt) { zeigeSchnell(schnellArt); return; }
+    zeigeIframe();
+    if (!(await erreichbarMitGeduld())) { const f = document.querySelector('iframe'); if (f) f.remove(); zeigeOffline(); }
+  })();
+  (() => {
+    const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (app) return;
+    const box = document.getElementById('inst'), ja = document.getElementById('ja'), txt = document.getElementById('txt');
+    let angebot = null;
+    document.getElementById('nein').onclick = () => { box.style.display = 'none'; };
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); angebot = e; box.style.display = 'flex'; });
+    window.addEventListener('appinstalled', () => { box.style.display = 'none'; });
+    ja.onclick = async () => {
+      if (angebot) { angebot.prompt(); await angebot.userChoice; angebot = null; box.style.display = 'none'; return; }
+      txt.textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Teilen-Symbol antippen, dann Zum Home-Bildschirm.' : 'Menü (drei Punkte oben rechts), dann Zum Startbildschirm hinzufügen, dann Installieren.';
+      ja.style.display = 'none';
+    };
+    setTimeout(() => { if (!angebot && /Android|iPhone|iPad/.test(navigator.userAgent)) box.style.display = 'flex'; }, 4000);
+  })();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - (window.__weg || 0) > 30 * 60 * 1000) location.reload();
+    if (document.visibilityState === 'hidden') window.__weg = Date.now();
+  });
+</script>
+</body>
+</html>

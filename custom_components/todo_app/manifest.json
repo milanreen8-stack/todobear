@@ -1,0 +1,14 @@
+{
+  "domain": "todo_app",
+  "name": "To Do",
+  "codeowners": ["@milanreen8-stack"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend"],
+  "documentation": "https://github.com/milanreen8-stack/ha-todo-app",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/milanreen8-stack/ha-todo-app/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

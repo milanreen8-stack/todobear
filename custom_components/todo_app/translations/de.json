@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "To Do",
+        "description": "Richtet To Do ein: Die Karten „To Do: Listen“ (todo-app-listen) und „To Do: Einkauf“ (todo-app-einkauf) stehen danach in jedem Dashboard zur Verfügung, die Handy-App liegt unter /todo_app/app/. Listen, Personen und Push-Benachrichtigungen kommen in einer späteren Version dazu."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "To Do ist bereits eingerichtet."
+    }
+  }
+}
