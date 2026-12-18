@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
@@ -64,6 +65,19 @@ TEXT = {
     },
 }
 NAMES = {"alexa_devices": "Alexa Devices", "google_tasks": "Google Tasks"}
+# Links go into the texts as placeholders (translations must not contain URLs)
+LINKS = {
+    "console": "https://console.cloud.google.com/apis/library/tasks.googleapis.com",
+    "redirect": "https://my.home-assistant.io/redirect/oauth",
+}
+
+
+def _app_url(hass: HomeAssistant) -> str:
+    """Address of the phone app, the external one if there is one (for the iPhone, which opens it in Safari)."""
+    try:
+        return f"{get_url(hass, prefer_external=True)}/todo_app/app/"
+    except NoURLAvailableError:
+        return "/todo_app/app/"
 
 
 def _fields(keys: tuple[str, ...], current: dict[str, Any]) -> dict[Any, Any]:
@@ -117,7 +131,7 @@ def _voice_status(hass: HomeAssistant) -> dict[str, str]:
         else:
             line = t["add"].format(name=name, domain=platform)
         lines[key] = line + (t["gemini"] if platform == "google_tasks" else "")
-    return lines
+    return lines | LINKS
 
 
 class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -145,7 +159,8 @@ class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
         """Alexa and Google lists to empty into the app; Alexa's are preselected."""
         if user_input is not None:
             return self.async_create_entry(
-                title="TodoBear", data={}, options=self._options | _clean(user_input), description="apps"
+                title="TodoBear", data={}, options=self._options | _clean(user_input), description="apps",
+                description_placeholders={"app": _app_url(self.hass)},
             )
         current = _voice_defaults(self.hass, {}, self._options.get(CONF_PERSONS) or [])
         return self.async_show_form(
@@ -193,4 +208,4 @@ class ToDoOptionsFlow(OptionsFlow):
         )
 
     async def async_step_apps(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_abort(reason="apps")
+        return self.async_abort(reason="apps", description_placeholders={"app": _app_url(self.hass)})

@@ -363,10 +363,12 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     assert _suggested(result, "inbox_shopping_lists") == ["todo.alexa_einkaufsliste"]
     assert _suggested(result, "inbox_tasks_lists") == ["todo.alexa_to_do_liste"]
     assert _suggested(result, "inbox_person") == "person.anna"
+    assert result["description_placeholders"]["redirect"] == "https://my.home-assistant.io/redirect/oauth"
     await local_list(hass, "Alexa Einkauf")
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {
         "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_tasks_lists": [], "inbox_person": "person.ben",
     })
+    assert result["description"] == "apps" and result["description_placeholders"]["app"].endswith("/todo_app/app/")
     entry = result["result"]
     assert entry.options == {"persons": ["person.anna", "person.ben"], "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
