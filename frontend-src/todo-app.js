@@ -5,6 +5,90 @@
 window.customCards = window.customCards || [];
 
 const FUE_PRIVAT = '/api/fue/datei/';
+
+// Sprache: Deutsch wie bisher; jede andere HA-Sprache bekommt Englisch (i18n-en.js). Übersetzt wird in der fertigen
+// Karte (Text, placeholder, title, aria-label), Daten bleiben unberührt. Bei Deutsch ist die Schicht gar nicht aktiv.
+let FUE_LANG = (() => { try { return String(JSON.parse(localStorage.getItem('selectedLanguage') || 'null') || navigator.language || 'de'); } catch (e) { return navigator.language || 'de'; } })().toLowerCase();
+const fueDe = () => FUE_LANG.startsWith('de');
+const fueLoc = () => (fueDe() ? 'de-DE' : FUE_LANG);
+const fueSprache = (hass) => { const l = hass && ((hass.locale && hass.locale.language) || hass.language); if (l) FUE_LANG = String(l).toLowerCase(); };
+const FUE_EN_MAP = new Map(Object.entries(FUE_EN));
+const fueT = (s) => {
+  if (fueDe() || typeof s !== 'string') return s;
+  const t = s.trim(); if (!t) return s;
+  let r = FUE_EN_MAP.get(t);
+  if (r === undefined) {
+    for (const [rx, en] of FUE_EN_RX) {
+      const m = t.match(rx);
+      if (m) { r = typeof en === 'function' ? en(fueT, ...m.slice(1)) : t.replace(rx, en); break; }
+    }
+  }
+  if (r === undefined && t.includes(' · ')) { const x = t.split(' · ').map(fueT).join(' · '); if (x !== t) r = x; }
+  if (r === undefined) { const v = t.match(/^([^\p{L}\p{N}\s„"(]{1,2}\s+)(.+)$/u); if (v) { const x = fueT(v[2]); if (x !== v[2]) r = v[1] + x; } }
+  return r === undefined ? s : s.replace(t, () => r);
+};
+const FUE_I18N_ATTR = ['placeholder', 'title', 'aria-label'];
+const fueI18nAttr = (el, a) => { const v = el.getAttribute(a); if (v) { const w = fueT(v); if (w !== v) el.setAttribute(a, w); } };
+const fueI18nText = (n) => {
+  const p = n.parentNode;
+  if (!p || p.isContentEditable || p.nodeName === 'STYLE' || p.nodeName === 'SCRIPT' || p.nodeName === 'TEXTAREA') return;
+  const v = fueT(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v;
+};
+const fueI18nBaum = (n) => {
+  if (n.nodeType === 3) { fueI18nText(n); return; }
+  if (n.nodeType !== 1 && n.nodeType !== 11) return;
+  if (n.nodeType === 1) { if (n.nodeName === 'STYLE' || n.isContentEditable) return; FUE_I18N_ATTR.forEach((a) => fueI18nAttr(n, a)); }
+  n.querySelectorAll('[placeholder],[title],[aria-label]').forEach((el) => FUE_I18N_ATTR.forEach((a) => fueI18nAttr(el, a)));
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let t;
+  while ((t = w.nextNode())) fueI18nText(t);
+};
+const fueI18nRoots = new WeakSet();
+const fueI18n = (root) => {
+  if (!root || fueDe() || fueI18nRoots.has(root)) return;
+  fueI18nRoots.add(root);
+  fueI18nBaum(root);
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      if (m.type === 'childList') m.addedNodes.forEach(fueI18nBaum);
+      else if (m.type === 'characterData') fueI18nText(m.target);
+      else if (m.type === 'attributes') fueI18nAttr(m.target, m.attributeName);
+    }
+  }).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: FUE_I18N_ATTR });
+};
+
+// Integration „To Do“ (todo_app): ist sie eingerichtet, kommen Listen, Personen und Läden aus ihrem Sensor und
+// Änderungen laufen über ihre Aktionen. Ohne sie (Fürth bis zur Umstellung) gelten Konfiguration und Skripte wie bisher.
+const fueAppCache = new WeakMap();
+const fueApp = (hass) => {
+  if (!hass || !hass.entities) return null;
+  let id = fueAppCache.get(hass.entities);
+  if (id === undefined) {
+    const e = Object.values(hass.entities).find((x) => x.platform === 'todo_app' && x.translation_key === 'shopping');
+    id = e ? e.entity_id : null; fueAppCache.set(hass.entities, id);
+  }
+  const st = id && hass.states[id];
+  return st && st.attributes.lists ? { id, a: st.attributes } : null;
+};
+// Konfigurationssensor lesen: Integration (englische Attributnamen) oder Fürther Template-Sensor (deutsche)
+const fueKA = (st) => {
+  const a = (st && st.attributes) || {};
+  return { liste: a.stores || a.liste || [], laeden: a.shops || a.laeden || {}, standard: a.default || a.standard || '', emoji: a.emoji || '', personen: a.persons || a.personen || [], wagen: a.cart_hidden_until || 0 };
+};
+const fueSonst = (hass) => { const app = fueApp(hass); return (app && app.a.other) || (fueDe() ? 'Sonstiges' : 'Other'); };
+const FUE_FELD = { a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity' };
+// Aufrufe der Fürther Skripte auf die Aktionen der Integration umlenken, wenn sie eingerichtet ist
+const fueAppDienst = (hass, d, s, data) => {
+  if (d !== 'script' || !fueApp(hass)) return [d, s, data];
+  if (s === 'einkauf_setzen') return ['todo_app', 'update_shopping_item', { item: data.uid, field: FUE_FELD[data.feld], value: data.wert }];
+  if (s === 'einkauf_laeden_setzen') return ['todo_app', 'set_stores', { stores: data.liste, default: data.standard || '', ...(data.emoji !== undefined ? { emoji: data.emoji } : {}) }];
+  if (s === 'einkauf_abschliessen') return ['todo_app', 'archive_cart', {}];
+  return [d, s, data];
+};
+const fueAufgabenListe = (hass, p) => {
+  const app = fueApp(hass);
+  return app ? ((app.a.lists && app.a.lists.persons) || {})[p] || null : `todo.aufgaben_${p.split('.')[1]}`;
+};
+
 const fueGross = (el) => {
   if (!(el instanceof Element)) return el;
   const ziel = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ? el : el.isContentEditable ? el.closest('[contenteditable]') : null;
@@ -28,7 +112,7 @@ const fueWer = (hass, m) => {
   if (!m || !m.x) return '';
   const st = hass.states[m.x]; const n = (st && st.attributes.friendly_name) || m.x.split('.')[1] || '';
   const t = m.xt ? new Date(m.xt) : null; const h = new Date(); h.setHours(0, 0, 0, 0);
-  const z = t && !isNaN(t) ? (t >= h ? t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })) : '';
+  const z = t && !isNaN(t) ? (t >= h ? t.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : '';
   return `✓ ${n}${z ? ' · ' + z : ''}`;
 };
 const fueZiehbar = (box, fertig) => {
@@ -1395,6 +1479,7 @@ const fueNetzGrund = async () => {
   return { k: 'server', kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
 };
 const fueEingangAbrufen = (hass) => {
+  if (fueApp(hass)) return hass.callService('todo_app', 'fetch_inbox', {}).catch(() => {});
   const ids = Object.values(hass.states).filter((s) => s.entity_id.startsWith('automation.') && ['fue_aufgaben_alexa', 'fue_einkauf_alexa'].includes(s.attributes.id)).map((s) => s.entity_id);
   return ids.length ? hass.callService('automation', 'trigger', { entity_id: ids, skip_condition: true }).catch(() => {}) : Promise.resolve();
 };
@@ -1505,7 +1590,7 @@ const fueOffline = (() => {
     const text = !on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : '');
     clearTimeout(zeigUhr);
     if (!on && !offlineLange) zeigUhr = setTimeout(zeigen, 2100);
-    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text, on, lang: !on && grund ? grund.lang : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
+    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
     if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
       pille = document.createElement('div');
@@ -1515,7 +1600,7 @@ const fueOffline = (() => {
     }
     pille.style.top = new URLSearchParams(location.search).has('kiosk') ? 'calc(env(safe-area-inset-top) + 14px)' : '64px';
     pille.firstChild.style.background = on ? 'var(--primary-color,#4f8fe0)' : '#d9743a';
-    pille.lastChild.textContent = text; pille.title = !on && grund ? grund.lang : ''; pille.style.display = 'flex';
+    pille.lastChild.textContent = fueT(text); pille.title = !on && grund ? fueT(grund.lang) : ''; pille.style.display = 'flex';
     if (!on) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); }
   }
   function sicht(ent) {
@@ -1989,6 +2074,7 @@ const FUE_M3_EINKAUF = `
 `;
 class FueEinkauf extends HTMLElement {
   setConfig(config) {
+    this._user = config || {};
     this._config = { entity: 'todo.einkauf', konfig: 'sensor.einkauf_konfig', historie: 'todo.einkauf_historie', wagen_zeit: 'input_datetime.einkauf_wagen_geleert', ...config };
     this._stat = false; this._statArt = 'monat'; this._statVers = 0; this._hItems = null;
     fueM3Schrift();
@@ -2148,8 +2234,8 @@ class FueEinkauf extends HTMLElement {
     r.querySelector('#ledit').addEventListener('click', () => {
       this._lEdit = !this._lEdit;
       if (this._lEdit) {
-        const st = this._hass.states[this._config.konfig];
-        this._lCfg = { liste: JSON.parse(JSON.stringify(this._lListe())), standard: (st && st.attributes.standard) || '', emoji: (st && st.attributes.emoji) || '' };
+        const ka = fueKA(this._hass.states[this._config.konfig]);
+        this._lCfg = { liste: JSON.parse(JSON.stringify(this._lListe())), standard: ka.standard, emoji: ka.emoji };
         this._lOffen = null;
       }
       this._zeichnen();
@@ -2161,6 +2247,7 @@ class FueEinkauf extends HTMLElement {
   set hass(hass) {
     const erst = !this._hass;
     this._hass = hass;
+    fueSprache(hass); fueI18n(this.shadowRoot); this._appAnwenden(hass);
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     if (erst && this.isConnected) this._abo();
     this._platzhalter();
@@ -2168,6 +2255,23 @@ class FueEinkauf extends HTMLElement {
     const w = hass.states[this._config.wagen_zeit];
     const key = (k ? JSON.stringify(k.attributes) : '') + (w ? w.state : '');
     if (key !== this._kkey) { this._kkey = key; this._zeichnen(); }
+  }
+  /** Integration eingerichtet: Listen und Konfiguration von ihr (ausdrücklich gesetzte Kartenoptionen haben Vorrang) */
+  _appAnwenden(hass) {
+    if (this._appId) return;
+    const app = fueApp(hass); if (!app) return;
+    this._appId = app.id; const l = app.a.lists || {};
+    this._config = { ...this._config, entity: l.shopping || this._config.entity, konfig: app.id, historie: l.history || this._config.historie, wagen_zeit: '', ...this._user };
+  }
+  _wagenBis() {
+    const ka = fueKA(this._hass.states[this._config.konfig]);
+    if (ka.wagen) return ka.wagen * 1000;
+    const wz = this._config.wagen_zeit && this._hass.states[this._config.wagen_zeit];
+    return wz && wz.attributes.timestamp ? wz.attributes.timestamp * 1000 : 0;
+  }
+  _wagenAus() {
+    if (fueApp(this._hass)) return this._svc('todo_app', 'hide_cart', {});
+    return this._svc('input_datetime', 'set_datetime', { entity_id: this._config.wagen_zeit, timestamp: Math.ceil(Date.now() / 1000) });
   }
   connectedCallback() {
     if (!this._groesse) this._groesse = () => this._fuellen();
@@ -2290,7 +2394,7 @@ class FueEinkauf extends HTMLElement {
         d.appendChild(ab);
         fueZiehbar(ab, (keys) => { l.a = keys; speichern(); });
         const ai = document.createElement('input'); ai.placeholder = '+ Abteilung';
-        ai.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ai.value.trim() && !(l.a || []).includes(ai.value.trim())) { const v = ai.value.trim(); const s2 = (l.a || []).indexOf('Sonstiges'); l.a = s2 >= 0 ? [...l.a.slice(0, s2), v, ...l.a.slice(s2)] : [...(l.a || []), v]; this._lFokus = 'a'; speichern(); } });
+        ai.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ai.value.trim() && !(l.a || []).includes(ai.value.trim())) { const v = ai.value.trim(); const s2 = (l.a || []).indexOf(fueSonst(this._hass)); l.a = s2 >= 0 ? [...l.a.slice(0, s2), v, ...l.a.slice(s2)] : [...(l.a || []), v]; this._lFokus = 'a'; speichern(); } });
         d.appendChild(ai);
         const un = div('unten');
         un.appendChild(knopf('Laden löschen', (bt) => {
@@ -2311,7 +2415,7 @@ class FueEinkauf extends HTMLElement {
     const nb = document.createElement('button'); nb.textContent = '+';
     const anlegen = () => {
       const v = nin.value.trim(); if (!v || v === 'Alle' || L.some((l) => l.n === v)) return;
-      L.push({ n: v, w: [v.toLowerCase()], a: ['Obst & Gemüse', 'Kühlregal', 'Trockenware', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'] });
+      L.push({ n: v, w: [v.toLowerCase()], a: ['Obst & Gemüse', 'Kühlregal', 'Trockenware', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'].map(fueT) });
       this._lOffen = v; speichern();
     };
     nb.addEventListener('click', anlegen); nin.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); });
@@ -2331,7 +2435,7 @@ class FueEinkauf extends HTMLElement {
     const jetzt = this._items.filter((it) => it.status === 'completed').map((it) => {
       const m = this._meta(it); if (!m) return null;
       const t = m.xt ? new Date(m.xt) : heute;
-      return { ...m, l: this._laden(m.l), a: m.a || 'Sonstiges', d: iso(isNaN(t) ? heute : t) };
+      return { ...m, l: this._laden(m.l), a: m.a || fueSonst(this._hass), d: iso(isNaN(t) ? heute : t) };
     }).filter(Boolean);
     return [...h, ...jetzt];
   }
@@ -2359,7 +2463,7 @@ class FueEinkauf extends HTMLElement {
     const kopf = div('k'); kopf.appendChild(Object.assign(document.createElement('b'), { textContent: 'Statistik' }));
     const nav = div('nav');
     const pfeil = (t, d) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-label', d < 0 ? 'zurück' : 'weiter'); if (d > 0 && this._statVers >= 0) b.disabled = true; b.addEventListener('click', () => { this._statVers = Math.min(0, this._statVers + d); this._statZeichnen(); }); return b; };
-    nav.append(pfeil('‹', -1), Object.assign(document.createElement('span'), { textContent: jahr ? k : ref.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) }), pfeil('›', 1));
+    nav.append(pfeil('‹', -1), Object.assign(document.createElement('span'), { textContent: jahr ? k : ref.toLocaleDateString(fueLoc(), { month: 'long', year: 'numeric' }) }), pfeil('›', 1));
     ['monat', 'jahr'].forEach((a) => {
       const b = document.createElement('button'); b.className = 'knopf' + (this._statArt === a ? ' an' : ''); b.textContent = a === 'monat' ? 'Monat' : 'Jahr';
       if (this._statArt === a) b.style.background = 'var(--primary-color)';
@@ -2381,7 +2485,7 @@ class FueEinkauf extends HTMLElement {
       const bis = ref.getFullYear(); const von = Math.min(bis - 4, ...(jahre.length ? jahre : [bis]));
       for (let j = Math.max(von, bis - 9); j <= bis; j++) verlauf.push([String(j), String(j).slice(2), j - new Date().getFullYear()]);
     } else {
-      for (let i = 11; i >= 0; i--) { const d = new Date(ref); d.setMonth(d.getMonth() - i); verlauf.push([key(d), d.toLocaleDateString('de-DE', { month: 'narrow' }), this._statVers - i]); }
+      for (let i = 11; i >= 0; i--) { const d = new Date(ref); d.setMonth(d.getMonth() - i); verlauf.push([key(d), d.toLocaleDateString(fueLoc(), { month: 'narrow' }), this._statVers - i]); }
     }
     const werte = verlauf.map(([vk]) => daten.filter((m) => m.d.startsWith(vk)).length);
     const max = Math.max(1, ...werte);
@@ -2395,7 +2499,7 @@ class FueEinkauf extends HTMLElement {
     });
     links.append(bars, lbl);
     const farben = ['#4caf50', '#29b6f6', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#9575cd', '#aed581', '#ff8a65', '#4fc3f7'];
-    const farbe = (t, i) => (t === 'Sonstiges' ? '#90a4ae' : farben[i % farben.length]);
+    const farbe = (t, i) => (t === fueSonst(this._hass) ? '#90a4ae' : farben[i % farben.length]);
     const balken = (ziel, titel, liste, f, suffix, n) => {
       ziel.appendChild(div('h', titel));
       if (!liste.length) { ziel.appendChild(div('nix', 'Noch keine Daten')); return; }
@@ -2408,7 +2512,7 @@ class FueEinkauf extends HTMLElement {
       });
     };
     const personName = (id) => { const st = this._hass.states[id]; return (st && st.attributes.friendly_name) || id.split('.')[1] || id; };
-    balken(rechts, 'Kategorien', zaehl(im, (m) => m.a || 'Sonstiges'), farbe);
+    balken(rechts, 'Kategorien', zaehl(im, (m) => m.a || fueSonst(this._hass)), farbe);
     balken(rechts, 'Top 10 Artikel', zaehl(im, (m) => (m.n || '').trim().replace(/^./, (c) => c.toUpperCase())), () => 'var(--primary-color)', '×', 10);
     balken(links, 'Läden', zaehl(im, (m) => m.l || 'ohne Laden'), (t, i) => farben[(i + 5) % farben.length]);
     const wer = zaehl(im, (m) => m.x).map(([id, z]) => [personName(id), z, id]);
@@ -2424,7 +2528,7 @@ class FueEinkauf extends HTMLElement {
   }
   _personen() {
     const k = this._hass && this._hass.states[this._config.konfig];
-    return ((k && k.attributes.personen) || []).map((id) => {
+    return fueKA(k).personen.map((id) => {
       const s = this._hass.states[id]; const n = (s && s.attributes.friendly_name) || id.split('.')[1];
       return { id, n, k: n.slice(0, 1).toUpperCase() };
     });
@@ -2451,10 +2555,10 @@ class FueEinkauf extends HTMLElement {
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(id);
     a.textContent = p ? p.k : '?'; a.title = p ? p.n : id; return a;
   }
-  _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
+  _svc(d, s, data) { const [d2, s2, data2] = fueAppDienst(this._hass, d, s, data); return fueOffline.svc(this._hass, d2, s2, data2); }
   _lListe() {
     const k = this._hass && this._hass.states[this._config.konfig];
-    const l = (k && k.attributes.liste) || [];
+    const l = fueKA(k).liste;
     return Array.isArray(l) ? l : [];
   }
   _laden(name) {
@@ -2463,14 +2567,13 @@ class FueEinkauf extends HTMLElement {
     const k = String(name || '').toLowerCase();
     const t = k && liste.find((l) => l.n.toLowerCase() === k || (l.w || []).includes(k));
     if (t) return t.n;
-    const st = this._hass.states[this._config.konfig];
-    return (st && st.attributes.standard) || liste[0].n;
+    return fueKA(this._hass.states[this._config.konfig]).standard || liste[0].n;
   }
   _hinzu() {
     const t = this._el.inp.value.trim(); if (!t) return;
     const esc = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
     const genannt = this._lListe().some((l) => [l.n, ...(l.w || [])].some((w) => w && new RegExp(`(^|\\s)${esc(w)}s?(\\s|$)`, 'i').test(t)));
-    const text = !genannt && this._tab && this._tab !== 'Alle' ? `${t} bei ${this._tab}` : t;
+    const text = !genannt && this._tab && this._tab !== 'Alle' ? `${t} ${fueDe() ? 'bei' : 'at'} ${this._tab}` : t;
     if (!fueRuhig()) {
       const f = fueFlugStart(this._el.inp, t, fueZaehl('fue-baer-einkauf') ? 1 + Math.floor(Math.random() * 21) : 0); f.vorher = new Set(this._items.map((i) => i.uid)); this._flug = f;
       setTimeout(() => { if (this._flug === f && f.phase === 'warten') { this._flug = null; fueFlugVerpuffen(this.shadowRoot, f); } }, 2500);
@@ -2483,14 +2586,14 @@ class FueEinkauf extends HTMLElement {
     fueZiehen(this, () => this._aktualisieren());
     const ent = this._hass.states[this._config.entity];
     const k = this._hass.states[this._config.konfig];
-    const emo = (k && k.attributes.emoji) || '';
+    const ka = fueKA(k); const emo = ka.emoji;
     this.shadowRoot.querySelector('#titel').replaceChildren(fueTitelEl(`${emo ? emo + ' ' : ''}${(ent && ent.attributes.friendly_name) || 'Einkauf'}`, 22));
-    const laeden = (k && k.attributes.laeden) || {};
-    const std = (k && k.attributes.standard) || Object.keys(laeden)[0];
+    const laeden = ka.laeden;
+    const std = ka.standard || Object.keys(laeden)[0];
     const pers = this._personen();
     if (!this._pf) this._pf = new Set(['', ...pers.map((p) => p.id)]);
     if (!this._tab || (this._tab !== 'Alle' && Object.keys(laeden).length && !(this._tab in laeden))) this._tab = std;
-    const alle = this._items.map((it) => { const m = this._meta(it); return { it, m: m ? { ...m, l: this._laden(m.l) } : { n: it.summary, q: '', l: std, p: '', a: 'Sonstiges', u: 0, roh: true } }; });
+    const alle = this._items.map((it) => { const m = this._meta(it); return { it, m: m ? { ...m, l: this._laden(m.l) } : { n: it.summary, q: '', l: std, p: '', a: fueSonst(this._hass), u: 0, roh: true } }; });
     if (this._lEdit && !this._gross) {
       [this._el.tabs, this._el.eingabe, this._el.fil, this._el.wagen, this._el.stk, this._el.st].forEach((x) => { x.style.display = 'none'; });
       this._el.liste.replaceChildren(this._laedenEditor());
@@ -2529,8 +2632,7 @@ class FueEinkauf extends HTMLElement {
     const sicht = alle.filter((x) => (this._tab === 'Alle' || x.m.l === this._tab) && this._pf.has(x.m.p || ''));
     const offen = sicht.filter((x) => x.it.status === 'needs_action');
     this._offenSicht = offen.map((x) => x.it.uid);
-    const wz = this._hass.states[this._config.wagen_zeit];
-    const grenze = wz && wz.attributes.timestamp ? wz.attributes.timestamp * 1000 : 0;
+    const grenze = this._wagenBis();
     const zeit = (x) => { const d = Date.parse(x.m.xt || x.it.completed || ''); return isNaN(d) ? 0 : d; };
     const fertigAlle = sicht.filter((x) => x.it.status === 'completed');
     const versteckt = fertigAlle.filter((x) => grenze && zeit(x) <= grenze);
@@ -2539,7 +2641,7 @@ class FueEinkauf extends HTMLElement {
     const gruppen = [...reihe, ...new Set(offen.map((x) => x.m.a).filter((a) => !reihe.includes(a)))];
     const out = [];
     gruppen.forEach((g) => {
-      const z = offen.filter((x) => (x.m.a || 'Sonstiges') === g).sort((a, b) => (b.m.u || 0) - (a.m.u || 0) || a.m.n.localeCompare(b.m.n, 'de'));
+      const z = offen.filter((x) => (x.m.a || fueSonst(this._hass)) === g).sort((a, b) => (b.m.u || 0) - (a.m.u || 0) || a.m.n.localeCompare(b.m.n, 'de'));
       if (!z.length) return;
       const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; out.push(h);
       z.forEach((x) => out.push(...this._zeile(x, laeden, reihe)));
@@ -2557,7 +2659,7 @@ class FueEinkauf extends HTMLElement {
     const kn = [];
     if (fertig.length && !this._zeigAus) {
       const b = document.createElement('button'); b.textContent = 'Wagen ausblenden';
-      b.addEventListener('click', (e) => { e.stopPropagation(); fueHaptik('light'); this._wagen = false; this._svc('input_datetime', 'set_datetime', { entity_id: this._config.wagen_zeit, timestamp: Math.ceil(Date.now() / 1000) }); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); fueHaptik('light'); this._wagen = false; this._wagenAus(); });
       kn.push(b);
     }
     if (versteckt.length) {
@@ -2700,7 +2802,7 @@ class FueEinkauf extends HTMLElement {
 }
 if (!customElements.get('fue-einkauf')) customElements.define('fue-einkauf', FueEinkauf);
 if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', class extends FueEinkauf {});
-window.customCards.push({ type: 'todo-app-einkauf', name: 'To Do: Einkauf', description: 'Einkaufsliste mit Läden, Abteilungen und Personen' });
+window.customCards.push({ type: 'todo-app-einkauf', name: fueT('To Do: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 
 // Listen (Services → Listen): richtet sich nach dem angemeldeten Benutzer. Person mit Label bewohner → Mein Tag,
 // Einkauf (gemeinsam, eingebettete fue-einkauf) und eigene Listen aus todo.aufgaben_<person>; alle anderen
@@ -2713,6 +2815,7 @@ window.customCards.push({ type: 'todo-app-einkauf', name: 'To Do: Einkauf', desc
 // geteilt: todo.aufgaben_geteilt
 class FueListen extends HTMLElement {
   setConfig(config) {
+    this._user = config || {};
     this._config = { einkauf: 'todo.einkauf', konfig: 'sensor.einkauf_konfig', label: 'bewohner', geteilt: 'todo.aufgaben_geteilt', ...config };
     fueM3Schrift();
     { const b = parseInt(fueMerk('fue-listen-detb') || '', 10); if (b >= 260) this.style.setProperty('--detb', b + 'px'); }
@@ -3038,10 +3141,11 @@ class FueListen extends HTMLElement {
   }
   set hass(hass) {
     this._hass = hass;
+    fueSprache(hass); fueI18n(this.shadowRoot); this._appAnwenden(hass);
     if (this._ek) this._ek.hass = hass;
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     const p = this._person();
-    const ent = p ? `todo.aufgaben_${p.split('.')[1]}` : null;
+    const ent = p ? fueAufgabenListe(hass, p) : null;
     const eig = ent && hass.states[ent] ? ent : null;
     if (eig !== this._ent) {
       this._ent = eig;
@@ -3113,8 +3217,16 @@ class FueListen extends HTMLElement {
     if (liste[0] && liste[0].uid === it.uid) return;
     this._hass.callWS({ type: 'todo/item/move', entity_id: z.ent, uid: it.uid }).catch(() => {});
   }
+  /** Integration eingerichtet: Listen und Personen von ihr (ausdrücklich gesetzte Kartenoptionen haben Vorrang) */
+  _appAnwenden(hass) {
+    if (this._appId) return;
+    const app = fueApp(hass); if (!app) return;
+    this._appId = app.id; const l = app.a.lists || {};
+    this._config = { ...this._config, einkauf: l.shopping || this._config.einkauf, konfig: app.id, geteilt: l.shared || this._config.geteilt, ...this._user };
+  }
   _slug() { const p = this._person(); return p ? p.split('.')[1] : ''; }
   _bewohner() {
+    const app = fueApp(this._hass); if (app) return [...(app.a.persons || [])].sort();
     const lab = this._config.label; const ents = this._hass.entities || {};
     return Object.keys(this._hass.states).filter((e) => e.startsWith('person.') && ((ents[e] || {}).labels || []).includes(lab)).sort();
   }
@@ -3154,6 +3266,7 @@ class FueListen extends HTMLElement {
     const lab = this._config.label;
     const p = Object.values(this._hass.states).find((s) => s.entity_id.startsWith('person.') && s.attributes.user_id === uid);
     if (!p) return null;
+    const app = fueApp(this._hass); if (app) return (app.a.persons || []).includes(p.entity_id) ? p.entity_id : null;
     const e = (this._hass.entities || {})[p.entity_id];
     return e && (e.labels || []).includes(lab) ? p.entity_id : null;
   }
@@ -3183,7 +3296,7 @@ class FueListen extends HTMLElement {
   }
   _ekName() {
     const e = this._hass.states[this._config.einkauf]; const k = this._hass.states[this._config.konfig];
-    const emo = (k && k.attributes.emoji) || '';
+    const emo = fueKA(k).emoji;
     return `${emo ? emo + ' ' : ''}${(e && e.attributes.friendly_name) || 'Einkauf'}`;
   }
   _merker() { return this._items.find((i) => i.summary === '⚙ Listen'); }
@@ -3305,7 +3418,7 @@ class FueListen extends HTMLElement {
   }
   _gesperrt(x) { if (x.it.status !== 'needs_action') return false; const s = this._sperre(x); return s.offen.length + s.unbekannt > 0; }
   _warten(x) { const r = this._ref(x); return this._aufgaben().filter((y) => y.it.status === 'needs_action' && (y.m.nach || []).includes(r)); }
-  _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
+  _svc(d, s, data) { const [d2, s2, data2] = fueAppDienst(this._hass, d, s, data); return fueOffline.svc(this._hass, d2, s2, data2); }
   _speichern(it, m, extra = {}) {
     const ent = this._entVon(it.uid);
     this._laeuft++;
@@ -3334,6 +3447,7 @@ class FueListen extends HTMLElement {
       .then(() => setTimeout(() => { const m = this._merker(); if (m) this._svc('todo', 'update_item', { entity_id: this._ent, item: m.uid, status: 'completed' }); }, 800));
   }
   _parse(text) {
+    if (!fueDe()) return this._parseEn(text);
     let t = ` ${text} `; const m = { tg: [], d: '', r: '' };
     const heute = new Date(); heute.setHours(0, 0, 0, 0);
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -3350,6 +3464,33 @@ class FueListen extends HTMLElement {
     let zeit = null;
     t = t.replace(/\s(?:um\s+)?(\d{1,2})(?::(\d{2}))?\s*uhr(?=\s)/i, (_, h, mi) => { zeit = [+h, +(mi || 0)]; return ' '; });
     if (!zeit) t = t.replace(/\sum\s+(\d{1,2}):(\d{2})(?=\s)/i, (_, h, mi) => { zeit = [+h, +mi]; return ' '; });
+    if (zeit) {
+      const r = new Date(tag || heute); r.setHours(zeit[0], zeit[1], 0, 0);
+      if (!tag && r < new Date()) r.setDate(r.getDate() + 1);
+      tag = new Date(r); tag.setHours(0, 0, 0, 0);
+      m.r = `${iso(r)}T${String(zeit[0]).padStart(2, '0')}:${String(zeit[1]).padStart(2, '0')}:00`;
+    }
+    if (tag) m.d = iso(tag);
+    m.n = t.replace(/\s+/g, ' ').trim();
+    return m;
+  }
+  /** Englisch: today/tomorrow, (on) monday, 12/24, (at) 9am / 9:30 pm / at 14:00 */
+  _parseEn(text) {
+    let t = ` ${text} `; const m = { tg: [], d: '', r: '' };
+    const heute = new Date(); heute.setHours(0, 0, 0, 0);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    let tag = null;
+    t = t.replace(/\s(today|tomorrow)(?=\s)/i, (_, w) => { tag = new Date(heute); tag.setDate(tag.getDate() + (w.toLowerCase() === 'tomorrow' ? 1 : 0)); return ' '; });
+    const wt = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    t = t.replace(/\s(?:on\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/i, (_, w) => {
+      tag = new Date(heute); const z = wt.indexOf(w.toLowerCase()); let diff = (z - tag.getDay() + 7) % 7; if (diff === 0) diff = 7; tag.setDate(tag.getDate() + diff); return ' ';
+    });
+    t = t.replace(/\s(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/, (_, mo, d, j) => {
+      tag = new Date(j ? (j.length === 2 ? 2000 + +j : +j) : heute.getFullYear(), +mo - 1, +d); if (!j && tag < heute) tag.setFullYear(tag.getFullYear() + 1); return ' ';
+    });
+    let zeit = null;
+    t = t.replace(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?=\s)/i, (_, h, mi, ap) => { zeit = [(+h % 12) + (ap.toLowerCase() === 'pm' ? 12 : 0), +(mi || 0)]; return ' '; });
+    if (!zeit) t = t.replace(/\sat\s+(\d{1,2}):(\d{2})(?=\s)/i, (_, h, mi) => { zeit = [+h, +mi]; return ' '; });
     if (zeit) {
       const r = new Date(tag || heute); r.setHours(zeit[0], zeit[1], 0, 0);
       if (!tag && r < new Date()) r.setDate(r.getDate() + 1);
@@ -3394,8 +3535,8 @@ class FueListen extends HTMLElement {
     if (!s) return '';
     const d = new Date(s.length === 10 ? s + 'T00:00:00' : s); const h = new Date(); h.setHours(0, 0, 0, 0);
     const tage = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - h) / 86400000);
-    const tag = tage === 0 ? 'Heute' : tage === 1 ? 'Morgen' : tage === -1 ? 'Gestern' : d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
-    return s.length > 10 ? `${tag} ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : tag;
+    const tag = tage === 0 ? 'Heute' : tage === 1 ? 'Morgen' : tage === -1 ? 'Gestern' : d.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'numeric' });
+    return s.length > 10 ? `${tag} ${d.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' })}` : tag;
   }
   _ordner(g, kinder, offen, eintrag) {
     const w = document.createElement('div'); w.className = 'ogr sort' + (offen ? '' : ' zu'); w.dataset.key = 'grp:' + g; w.dataset.g = g;
@@ -4166,7 +4307,7 @@ class FueListen extends HTMLElement {
     if (this._el.abk) this._el.abk.replaceChildren(...(this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [...kopf.children].filter((c) => c.tagName !== 'B') : []));
     const ab = this._appBanner(); if (ab) out.push(ab);
     const dt = document.createElement('div'); dt.className = 'datum';
-    dt.textContent = sicht === 'Mein Tag' ? new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : `${teil.filter((x) => x.it.status === 'needs_action').length} offen`;
+    dt.textContent = sicht === 'Mein Tag' ? new Date().toLocaleDateString(fueLoc(), { weekday: 'long', day: 'numeric', month: 'long' }) : `${teil.filter((x) => x.it.status === 'needs_action').length} offen`;
     dt.classList.add('vor-kopf'); out.splice(out.indexOf(kopf), 0, dt);
     if (sicht === 'Mein Tag' && teil.length) out.push(this._fortschritt(teil.filter((x) => x.it.status === 'completed').length, teil.length));
     else if (sicht !== 'Mein Tag') { const ab = document.createElement('div'); ab.style.height = '14px'; out.push(ab); }
@@ -4217,7 +4358,7 @@ class FueListen extends HTMLElement {
       tippen(weg, () => { this._addFaellig = ''; zu(); this._addOptZeichnen(); });
       cd.c.append(weg, dat);
       const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const wt = (d) => d.toLocaleDateString('de-DE', { weekday: 'long' });
+      const wt = (d) => d.toLocaleDateString(fueLoc(), { weekday: 'long' });
       tippen(cl.c, () => {
         if (menue.style.display === 'block' && menue._art === 'l') { zu(); return; }
         const ziel = this._addZiel();
@@ -4842,7 +4983,7 @@ class FueListen extends HTMLElement {
       const h = new Date(); const mo = new Date(h); mo.setDate(h.getDate() + 1);
       const nw = new Date(h); nw.setDate(h.getDate() + (((8 - h.getDay()) % 7) || 7));
       const sa = new Date(h); sa.setDate(h.getDate() + (((6 - h.getDay()) + 7) % 7 || 7));
-      const wt = (dt) => dt.toLocaleDateString('de-DE', { weekday: 'short' });
+      const wt = (dt) => dt.toLocaleDateString(fueLoc(), { weekday: 'short' });
       const ok = x.it.status === 'completed';
       kopf.classList.toggle('ok', ok);
       dcb.innerHTML = ok ? '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
@@ -4863,7 +5004,7 @@ class FueListen extends HTMLElement {
       rsel._liste = rl; optionen(rsel, rl, m.r || ''); rsel.classList.toggle('leer', !m.r);
       const wer = m.cp && this._hass.states[m.cp] ? this._hass.states[m.cp].attributes.friendly_name : '';
       const c = m.c ? new Date(m.c) : null;
-      info.textContent = c && !isNaN(c) ? `Erstellt ${c.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}${wer ? ' · ' + wer : ''}` : '';
+      info.textContent = c && !isNaN(c) ? `Erstellt ${c.toLocaleDateString(fueLoc(), { day: 'numeric', month: 'short' })}${wer ? ' · ' + wer : ''}` : '';
       if (d._abh) d._abh();
     };
     ui();
@@ -4993,6 +5134,6 @@ class FueListen extends HTMLElement {
 }
 if (!customElements.get('fue-listen')) customElements.define('fue-listen', FueListen);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', class extends FueListen {});
-window.customCards.push({ type: 'todo-app-listen', name: 'To Do: Listen', description: 'Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste' });
+window.customCards.push({ type: 'todo-app-listen', name: fueT('To Do: Listen'), description: fueT('Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste') });
 
 // Rack-Unterseiten (Display 1280 × 400): Kopf mit Zurück + Rückkehr nach Leerlauf, Seiten Internet/Technik/Sicherheit/Geräte
