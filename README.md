@@ -123,6 +123,9 @@ Then, for example: "Alexa, put oat milk on my shopping list", or "Alexa, add Ann
 to-do list". A name at the start ("Anna: …") or "for Anna" sends the task to Anna, "for us" to the shared list,
 words like "tomorrow" or "on Friday" set the due date. New lists with the label are picked up automatically.
 
+**Assist**, the voice assistant of Home Assistant, needs no setup: "Add oat milk to Shopping" (with the name of your
+shopping list) puts the item straight on the list, sorted by store and aisle like an item typed in the app.
+
 ## Automations
 
 ```yaml
@@ -166,8 +169,8 @@ reached, nothing changes in the app.
 ## Questions
 
 **Do I always have to add the repository address?**
-Until TodoBear is in the Marketplace catalog, yes, once per Home Assistant. The button under Installation does it with
-one click. After that the Marketplace shows updates like for any other integration.
+Yes, once per Home Assistant: TodoBear is installed as a custom repository. The button under Installation does it
+with one click. After that the Marketplace shows updates like for any other integration.
 
 **How do I find it in the Marketplace?**
 Search for `TodoBear`. The Marketplace search needs every word you type to appear and sorts by stars, so a name made
@@ -175,8 +178,10 @@ of common words like "to do" gets lost among dozens of entries; "TodoBear" appea
 Installation opens the page directly.
 
 **Where is my data?**
-In your Home Assistant only: the lists are Local To-do lists, store settings and learned words are stored by the
-integration. Nothing is sent anywhere.
+In your Home Assistant: the lists are Local To-do lists, store settings and learned words are stored by the
+integration. Only two things go out: the department corrections for [shared learning](#shared-learning) (item name
+and department; no people, stores or tasks), and, only when Home Assistant cannot be reached, one request of the app
+to `www.gstatic.com` to find out whether the device is online and show the right message.
 
 **Can I use my existing lists?**
 Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over.
@@ -187,6 +192,9 @@ Yes. Lists named like the ones TodoBear would create (for example "Shopping" or 
 - Cards: `frontend-src/todo-app.js` and the English dictionary `frontend-src/i18n-en.js`, built with
   `python3 scripts/build.py` into `custom_components/todo_app/frontend/todo-app.js`. Commit both.
 - Phone app: `custom_components/todo_app/app/`, Windows installer template: `custom_components/todo_app/windows/`.
+- Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs"`,
+  `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
+  `node scripts/check_i18n.mjs` (every text of the cards has an English entry).
 
 ## License
 

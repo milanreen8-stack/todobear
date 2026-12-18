@@ -110,7 +110,8 @@ const fueHaptik = (art = 'success') => { try { window.dispatchEvent(new CustomEv
 const fueIch = (hass) => { const u = hass && hass.user && hass.user.id; const p = u && Object.values(hass.states).find((x) => x.entity_id.startsWith('person.') && x.attributes.user_id === u); return p ? p.entity_id : ''; };
 const fueWer = (hass, m) => {
   if (!m || !m.x) return '';
-  const st = hass.states[m.x]; const n = (st && st.attributes.friendly_name) || m.x.split('.')[1] || '';
+  // „ha“: abgehakt von einer Automation (todo_app.complete_task)
+  const st = hass.states[m.x]; const n = m.x === 'ha' ? 'Home Assistant' : (st && st.attributes.friendly_name) || m.x.split('.')[1] || '';
   const t = m.xt ? new Date(m.xt) : null; const h = new Date(); h.setHours(0, 0, 0, 0);
   const z = t && !isNaN(t) ? (t >= h ? t.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : '';
   return `✓ ${n}${z ? ' · ' + z : ''}`;

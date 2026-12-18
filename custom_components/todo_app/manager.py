@@ -62,6 +62,15 @@ SOURCES = ("quelle:", "source:")
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
+# Who checked off a task (⚙ x) when it was done by an automation rather than a person
+DONE_BY_HA = "ha"
+
+
+def _now_iso() -> str:
+    """Now as the cards write it (JavaScript toISOString)."""
+    return dt_util.utcnow().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
 def _available(state: Any) -> bool:
     return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
@@ -509,15 +518,38 @@ class ToDoApp:
             added += 1
         return added
 
-    async def async_complete_task(self, key: str) -> int:
-        """Check off open tasks with this key in all task lists."""
+    async def async_complete_task(self, key: str, user_id: str | None = None) -> int:
+        """Check off open tasks with this key in all task lists; done by the calling person, else by Home Assistant."""
+        who = self.person_of_user(user_id) or DONE_BY_HA
         done = 0
         for eid in self.task_lists():
             for i in await self._items(eid, ["needs_action"]):
                 if (read_meta(i.get("description")) or {}).get("k") == key:
-                    await self._todo("update_item", eid, item=i["uid"], status="completed")
+                    await self._complete(eid, i, who)
                     done += 1
         return done
+
+    def person_of_user(self, user_id: str | None) -> str:
+        """Person entity of a Home Assistant user, or ""."""
+        if user_id:
+            for st in self.hass.states.async_all("person"):
+                if st.attributes.get("user_id") == user_id:
+                    return st.entity_id
+        return ""
+
+    async def _complete(self, eid: str, item: dict[str, Any], who: str) -> None:
+        """Check off a task like the app does: status, and in the ⚙ block who and when."""
+        data: dict[str, Any] = {"item": item["uid"], "status": "completed"}
+        m = read_meta(item.get("description"))
+        if m is not None:
+            m.update(s="Erledigt", x=who, xt=_now_iso())
+            data["description"] = write_meta(m)
+        await self._todo("update_item", eid, **data)
+
+    async def _complete_uid(self, eid: str, uid: str, who: str) -> None:
+        item = next((i for i in await self._items(eid, ["needs_action"]) if i.get("uid") == uid), None)
+        if item:
+            await self._complete(eid, item, who)
 
     async def async_check_reminders(self) -> None:
         """Every minute: push due reminders (once) to the person who set them, else the list owner."""
@@ -561,9 +593,9 @@ class ToDoApp:
     def _on_push_action(self, event: Event) -> None:
         parts = str(event.data.get("action", "")).split("|")
         if len(parts) == 3 and parts[0] == ACTION_DONE and parts[1] in self.task_lists():
-            self.hass.async_create_task(
-                self._todo("update_item", parts[1], item=parts[2], status="completed"), eager_start=True
-            )
+            # The Companion app sends the event as the phone's user: that person checked it off
+            who = self.person_of_user(event.context.user_id)
+            self.hass.async_create_task(self._complete_uid(parts[1], parts[2], who), eager_start=True)
 
     # ------------------------------------------------------------------ push
 

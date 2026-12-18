@@ -126,6 +126,10 @@ zu meiner To-do-Liste hinzu“. Ein Name am Anfang („Anna: …“) oder „fü
 in die geteilte Liste, Wörter wie „morgen“ oder „am Freitag“ setzen das Fälligkeitsdatum. Neue Listen mit dem Label
 werden automatisch mitgenommen.
 
+**Assist**, der Sprachassistent von Home Assistant, braucht keine Einrichtung: „Füge Hafermilch zu Einkauf hinzu“ (mit
+dem Namen deiner Einkaufsliste) setzt den Artikel direkt auf die Liste, nach Laden und Abteilung einsortiert wie in
+der App getippt.
+
 ## Automationen
 
 ```yaml
@@ -169,8 +173,8 @@ immer an; ist der Dienst nicht erreichbar, ändert sich in der App nichts.
 ## Fragen
 
 **Muss ich die Repository-Adresse immer eintragen?**
-Solange TodoBear nicht im Katalog des Marketplace steht: ja, einmal je Home Assistant. Der Knopf unter Installation
-erledigt das mit einem Klick. Danach zeigt der Marketplace Updates wie bei jeder anderen Integration.
+Ja, einmal je Home Assistant: TodoBear wird als benutzerdefiniertes Repository installiert. Der Knopf unter
+Installation erledigt das mit einem Klick. Danach zeigt der Marketplace Updates wie bei jeder anderen Integration.
 
 **Wie finde ich es im Marketplace?**
 Nach `TodoBear` suchen. Die Marketplace-Suche verlangt, dass jedes getippte Wort vorkommt, und sortiert nach Sternen.
@@ -178,8 +182,10 @@ Ein Name aus Allerweltswörtern wie „to do“ geht zwischen Dutzenden Einträg
 Der Knopf unter Installation öffnet die Seite direkt.
 
 **Wo liegen meine Daten?**
-Nur in deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die
-Integration. Nichts wird irgendwohin geschickt.
+In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration.
+Nach außen gehen nur zwei Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
+und Abteilung, keine Personen, Läden oder Aufgaben) und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
+der App an `www.gstatic.com`, um zu prüfen, ob das Gerät online ist, und die passende Meldung zu zeigen.
 
 **Kann ich meine vorhandenen Listen weiter nutzen?**
 Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen.
@@ -190,6 +196,9 @@ Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder 
 - Karten: `frontend-src/todo-app.js` und das englische Wörterbuch `frontend-src/i18n-en.js`, gebaut mit
   `python3 scripts/build.py` nach `custom_components/todo_app/frontend/todo-app.js`. Beides committen.
 - Handy-App: `custom_components/todo_app/app/`, Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
+- Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs"`,
+  `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle)
+  und `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag).
 
 ## Lizenz
 

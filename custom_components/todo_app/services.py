@@ -44,7 +44,7 @@ def async_register(hass: HomeAssistant) -> None:
         return {"added": added}
 
     async def complete_task(call: ServiceCall) -> ServiceResponse:
-        return {"completed": await _app(hass).async_complete_task(call.data["key"])}
+        return {"completed": await _app(hass).async_complete_task(call.data["key"], call.context.user_id)}
 
     async def fetch_inbox(call: ServiceCall) -> None:
         await _app(hass).async_fetch_inbox()

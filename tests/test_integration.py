@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er, label_registry as lr
 from homeassistant.setup import async_setup_component
 
@@ -52,8 +52,9 @@ async def prepare(hass: HomeAssistant, tmp_path) -> Any:
     dev = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mobile_app", "a1")}, name="Annas Handy")
     er.async_get(hass).async_get_or_create("device_tracker", "mobile_app", "a1", suggested_object_id="annas_handy", device_id=dev.id)
     pushes = async_mock_service(hass, "notify", "mobile_app_annas_handy")
+    anna = await hass.auth.async_create_user("Anna")
     assert await async_setup_component(hass, "person", {"person": [
-        {"id": "anna", "name": "Anna", "device_trackers": ["device_tracker.annas_handy"]},
+        {"id": "anna", "name": "Anna", "user_id": anna.id, "device_trackers": ["device_tracker.annas_handy"]},
         {"id": "ben", "name": "Ben"},
         {"id": "gast", "name": "Gast"},
     ]})
@@ -188,6 +189,9 @@ async def test_tasks_from_automations(hass: HomeAssistant, setup) -> None:
     res = await hass.services.async_call(DOMAIN, "complete_task", {"key": "bat_flur"}, blocking=True, return_response=True)
     assert res == {"completed": 2}
     assert await items(hass, "todo.aufgaben_anna", ["needs_action"]) == []
+    # Checked off by an automation: the app shows "Home Assistant"
+    done = meta((await items(hass, "todo.aufgaben_anna"))[0])
+    assert done["x"] == "ha" and done["s"] == "Erledigt" and done["xt"].endswith("Z")
 
 
 async def test_reminder_push_and_done_button(hass: HomeAssistant, setup) -> None:
@@ -206,9 +210,13 @@ async def test_reminder_push_and_done_button(hass: HomeAssistant, setup) -> None
     assert meta((await items(hass, "todo.aufgaben_anna"))[0])["rn"] == 1
     await hass.async_block_till_done()
     assert hass.states.get("sensor.todobear_erinnerungen_fallig").state == "1"
-    hass.bus.async_fire("mobile_app_notification_action", {"action": action["action"]})
+    # Pressed on Anna's phone: the Companion app fires the event as Anna's user
+    anna = hass.states.get("person.anna").attributes["user_id"]
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action["action"]}, context=Context(user_id=anna))
     await hass.async_block_till_done()
-    assert (await items(hass, "todo.aufgaben_anna"))[0]["status"] == "completed"
+    done = (await items(hass, "todo.aufgaben_anna"))[0]
+    assert done["status"] == "completed"
+    assert meta(done)["x"] == "person.anna" and meta(done)["s"] == "Erledigt" and meta(done)["xt"]
     hass.bus.async_fire("mobile_app_notification_action", {"action": "TODO_APP_DONE|todo.einkauf|x"})
     await hass.async_block_till_done()
 
@@ -385,3 +393,15 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     options = await hass.config_entries.options.async_init(entry.entry_id)
     options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "apps"})
     assert (options["type"], options["reason"]) == ("abort", "apps")
+
+
+async def test_assist_adds_to_shopping(hass: HomeAssistant, setup) -> None:
+    """Home Assistant's own voice assistant (Assist) puts items on the list; TodoBear sorts them like any other."""
+    from homeassistant.components.todo.intent import async_setup_intents
+    from homeassistant.helpers import intent
+
+    await async_setup_intents(hass)
+    await intent.async_handle(hass, "test", "HassListAddItem", {"item": {"value": "2 Liter Milch"}, "name": {"value": "Einkauf"}})
+    await hass.async_block_till_done()
+    got = {i["summary"]: meta(i) for i in await items(hass, "todo.einkauf")}
+    assert got["Milch · 2 Liter · Rewe/Edeka"]["a"] == "Kühlregal"
