@@ -1,6 +1,6 @@
 {
   "domain": "todo_app",
-  "name": "HA To Do",
+  "name": "TodoBear",
   "after_dependencies": [
     "local_todo",
     "mobile_app",
@@ -21,5 +21,5 @@
   "issue_tracker": "https://github.com/milanreen8-stack/ha-todo-app/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.2.0"
+  "version": "0.2.1"
 }

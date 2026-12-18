@@ -96,7 +96,7 @@ async def test_takes_over_predecessor(hass: HomeAssistant, tmp_path) -> None:
     await install(hass)
     todo_ids = sorted(s.entity_id for s in hass.states.async_all("todo"))
     assert todo_ids == ["todo.aufgaben_anna", "todo.aufgaben_ben", "todo.aufgaben_geteilt", "todo.einkauf", "todo.einkauf_historie", "todo.einkauf_worter"]
-    a = hass.states.get("sensor.ha_to_do_einkauf").attributes
+    a = hass.states.get("sensor.todobear_einkauf").attributes
     assert a["default"] == "Markt" and a["emoji"] == "🐻" and a["cart_hidden_until"] == 1797534000.0
     assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Butter"]
     await add(hass, "todo.einkauf", "Hafermilch")
@@ -109,7 +109,7 @@ async def test_lists_created_and_config_sensor(hass: HomeAssistant, setup) -> No
     for eid in ("todo.einkauf", "todo.einkauf_historie", "todo.aufgaben_geteilt", "todo.aufgaben_anna", "todo.aufgaben_ben"):
         assert hass.states.get(eid) is not None, eid
     assert hass.states.get("todo.aufgaben_gast") is None
-    st = hass.states.get("sensor.ha_to_do_einkauf")
+    st = hass.states.get("sensor.todobear_einkauf")
     assert st is not None
     lists = st.attributes["lists"]
     assert lists["shopping"] == "todo.einkauf"
@@ -123,7 +123,7 @@ async def test_new_person_gets_a_list(hass: HomeAssistant, setup) -> None:
     er.async_get(hass).async_update_entity("person.gast", labels={"bewohner"})
     await hass.async_block_till_done()
     assert hass.states.get("todo.aufgaben_gast") is not None
-    assert hass.states.get("sensor.ha_to_do_einkauf").attributes["lists"]["persons"]["person.gast"] == "todo.aufgaben_gast"
+    assert hass.states.get("sensor.todobear_einkauf").attributes["lists"]["persons"]["person.gast"] == "todo.aufgaben_gast"
 
 
 async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) -> None:
@@ -134,7 +134,7 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     assert got["Äpfel · 2 kg · Aldi/Netto"] == {"n": "Äpfel", "q": "2 kg", "l": "Aldi/Netto", "p": "", "a": "Obst & Gemüse", "u": 1, "s": "app"}
     milk = got["Hafermilch · Rewe/Edeka"]
     assert (milk["p"], milk["a"], milk["s"]) == ("person.anna", "Kühlregal", "alexa")
-    assert hass.states.get("sensor.ha_to_do_einkauf").state == "2"
+    assert hass.states.get("sensor.todobear_einkauf").state == "2"
 
     uid = next(i["uid"] for i in await items(hass, "todo.einkauf") if i["summary"].startswith("Hafermilch"))
     await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid, "field": "department", "value": "Getränke"}, blocking=True)
@@ -162,11 +162,11 @@ async def test_stores_and_cart(hass: HomeAssistant, setup) -> None:
     await hass.services.async_call(DOMAIN, "set_stores", {"stores": [{"n": "Markt", "w": ["markt"], "a": ["Kühlregal", "Sonstiges"]}], "default": "Markt", "emoji": "🐻"}, blocking=True)
     await hass.services.async_call(DOMAIN, "hide_cart", {}, blocking=True)
     await hass.async_block_till_done()
-    a = hass.states.get("sensor.ha_to_do_einkauf").attributes
+    a = hass.states.get("sensor.todobear_einkauf").attributes
     assert a["shops"] == {"Markt": ["Kühlregal", "Sonstiges"]} and a["default"] == "Markt" and a["emoji"] == "🐻"
     assert a["cart_hidden_until"] > 0
     await hass.services.async_call(DOMAIN, "set_stores", {"stores": []}, blocking=True)
-    assert hass.states.get("sensor.ha_to_do_einkauf").attributes["default"] == "Rewe/Edeka"
+    assert hass.states.get("sensor.todobear_einkauf").attributes["default"] == "Rewe/Edeka"
 
 
 async def test_tasks_from_automations(hass: HomeAssistant, setup) -> None:
@@ -199,7 +199,7 @@ async def test_reminder_push_and_done_button(hass: HomeAssistant, setup) -> None
     assert action["title"] == "Erledigt" and action["action"].startswith("TODO_APP_DONE|todo.aufgaben_anna|")
     assert meta((await items(hass, "todo.aufgaben_anna"))[0])["rn"] == 1
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.ha_to_do_erinnerungen_fallig").state == "1"
+    assert hass.states.get("sensor.todobear_erinnerungen_fallig").state == "1"
     hass.bus.async_fire("mobile_app_notification_action", {"action": action["action"]})
     await hass.async_block_till_done()
     assert (await items(hass, "todo.aufgaben_anna"))[0]["status"] == "completed"

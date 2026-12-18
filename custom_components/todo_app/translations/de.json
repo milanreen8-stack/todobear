@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "HA To Do",
-        "description": "Die Karten „To Do: Listen“ und „To Do: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. HA To Do legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen.",
+        "title": "TodoBear",
+        "description": "Die Karten „To Do: Listen“ und „To Do: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. TodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen.",
         "data": {
           "person_label": "Personen",
           "push_prefix": "Kennung für Push"
@@ -15,13 +15,13 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "HA To Do ist bereits eingerichtet."
+      "single_instance_allowed": "TodoBear ist bereits eingerichtet."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "HA To Do",
+        "title": "TodoBear",
         "description": "Eingangslisten werden alle 2 Minuten geleert: Einkäufe wandern auf die Einkaufsliste, Aufgaben zu der Person, die im Text steht („für Anna“, „Anna: …“), oder in die geteilte Liste („für uns“).",
         "data": {
           "person_label": "Personen",
@@ -52,7 +52,7 @@
   },
   "exceptions": {
     "not_loaded": {
-      "message": "HA To Do ist nicht eingerichtet oder nicht geladen."
+      "message": "TodoBear ist nicht eingerichtet oder nicht geladen."
     }
   },
   "selector": {

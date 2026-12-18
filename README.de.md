@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/logo.png" width="112" alt="HA To Do">
+  <img src="docs/images/logo.png" width="112" alt="TodoBear">
 </p>
 
-<h1 align="center">HA To Do</h1>
+<h1 align="center">TodoBear</h1>
 
 <p align="center">
   <b>Eine verspielte, einfache To-do-App für Home Assistant</b><br>
@@ -22,10 +22,10 @@
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-de-dark.png"><img src="docs/images/hero-de.png" alt="HA To Do: Mein Tag am Desktop und die Einkaufsliste am Handy" width="880"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-de-dark.png"><img src="docs/images/hero-de.png" alt="TodoBear: Mein Tag am Desktop und die Einkaufsliste am Handy" width="880"></picture>
 </p>
 
-Mit HA To Do wird Home Assistant der Ort, an dem ein Haushalt seine Aufgaben und seine Einkaufsliste führt. Jede Person
+Mit TodoBear wird Home Assistant der Ort, an dem ein Haushalt seine Aufgaben und seine Einkaufsliste führt. Jede Person
 hat eigene Aufgaben mit „Mein Tag“, Listen lassen sich teilen, und die Einkaufsliste sortiert sich selbst nach Laden
 und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz normale To-do-Entitäten.
 
@@ -37,7 +37,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
   <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat.</td></tr>
   <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit Knopf „Erledigt“.</td></tr>
-  <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa, Google Tasks oder Gemini wandern in HA To Do: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna.</td></tr>
+  <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa, Google Tasks oder Gemini wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna.</td></tr>
   <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol, funktioniert offline und gleicht später ab.</td></tr>
   <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
   <tr><td width="28%">📊 <b>Statistik</b></td><td>Was gekauft wurde, wie oft, wo und von wem.</td></tr>
@@ -52,7 +52,7 @@ Deutsch und Englisch, nach der Sprache von Home Assistant.
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=milanreen8-stack&repository=ha-todo-app&category=integration)
 
-Der Knopf öffnet HA To Do im Marketplace (ab Home Assistant 2026.11) bzw. in HACS (ältere Versionen).
+Der Knopf öffnet TodoBear im Marketplace (ab Home Assistant 2026.11) bzw. in HACS (ältere Versionen).
 
 1. **Repository hinzufügen.** Knopf oben, oder von Hand: **Einstellungen → Marketplace → Über Link hinzufügen**,
    `milanreen8-stack/ha-todo-app` eintragen, **Hinzufügen**. Dafür muss ein GitHub-Konto verbunden sein, der
@@ -84,7 +84,7 @@ Listen mit gleichem Namen werden übernommen.
 
 ## Einstellungen
 
-Einstellungen → Geräte & Dienste → HA To Do → Konfigurieren.
+Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren.
 
 | Einstellung | Wirkung |
 |---|---|
@@ -124,19 +124,20 @@ Die Seite in der Seitenleiste reicht. Wer die App zusätzlich im Dashboard haben
 ## Fragen
 
 **Muss ich die Repository-Adresse immer eintragen?**
-Solange HA To Do nicht im Katalog des Marketplace steht: ja, einmal je Home Assistant. Der Knopf unter Installation
+Solange TodoBear nicht im Katalog des Marketplace steht: ja, einmal je Home Assistant. Der Knopf unter Installation
 erledigt das mit einem Klick. Danach zeigt der Marketplace Updates wie bei jeder anderen Integration.
 
-**Ich habe es hinzugefügt, finde es im Marketplace aber nicht.**
-Die Suche nimmt jedes Wort einzeln, und „HA“, „To“ und „Do“ stehen fast überall; sortiert wird nach Sternen. Such
-stattdessen nach `quirky` oder nimm den Knopf unter Installation, der die Seite direkt öffnet.
+**Wie finde ich es im Marketplace?**
+Nach `TodoBear` suchen. Die Marketplace-Suche verlangt, dass jedes getippte Wort vorkommt, und sortiert nach Sternen.
+Ein Name aus Allerweltswörtern wie „to do“ geht zwischen Dutzenden Einträgen unter, „TodoBear“ gibt es sonst nirgends.
+Der Knopf unter Installation öffnet die Seite direkt.
 
 **Wo liegen meine Daten?**
 Nur in deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die
 Integration. Nichts wird irgendwohin geschickt.
 
 **Kann ich meine vorhandenen Listen weiter nutzen?**
-Ja. Listen mit den Namen, die HA To Do anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen.
+Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen.
 
 ## Entwicklung
 
