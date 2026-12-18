@@ -39,9 +39,6 @@ from .const import (
     CONF_PUSH_PREFIX,
     CONF_SHOPPING_PUSH,
     DOMAIN,
-    LEGACY_CART,
-    LEGACY_LEARNED,
-    LEGACY_STORES,
     PANEL_URL,
     STORAGE_KEY,
     STORAGE_VERSION,
@@ -65,7 +62,7 @@ from .parser import (
 _LOGGER = logging.getLogger(__name__)
 INBOX_LISTS = {CONF_INBOX_SHOPPING: CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS: CONF_INBOX_TASKS_LISTS}
 
-SOURCES = ("quelle:", "source:")
+SOURCES = ("source:",)
 INBOX_INTERVAL = timedelta(minutes=2)
 # "… is out shopping": more than TRIP_ITEMS checked off by one person within TRIP_WINDOW, at most once per TRIP_QUIET
 TRIP_ITEMS = 3
@@ -145,7 +142,7 @@ class _Rerun:
 
 
 class ToDoApp:
-    """Everything the old YAML packages did, for one config entry."""
+    """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
@@ -186,7 +183,6 @@ class ToDoApp:
             "learned": {},
             "lists": {"persons": {}},
             "cart_hidden_until": None,
-            "imported": False,
             "install_id": uuid.uuid4().hex,
             "outbox": {},
             "shared": {},
@@ -229,8 +225,6 @@ class ToDoApp:
         self._unsubs.append(async_at_started(self.hass, self._started))
 
     async def _started(self, _hass: HomeAssistant) -> None:
-        if not self.data["imported"]:
-            await self._import_legacy()
         await self.async_ensure_lists()
         self._ready = True
         self._watch()
@@ -511,9 +505,9 @@ class ToDoApp:
         return True
 
     async def async_set_field(self, uid: str, key: str, value: Any) -> None:
-        """Change one field of a shopping item (key a/l/p/u/q); a department is learned for next time."""
+        """Change one field of a shopping item (key n/a/l/p/u/q); a department is learned for next time."""
         eid = self.list_id("shopping")
-        if not eid:
+        if not eid or (key == "n" and not str(value or "").strip()):
             return
         async with self._shop_lock:
             item = next((i for i in await self._items(eid) if i.get("uid") == uid), None)
@@ -912,23 +906,6 @@ class ToDoApp:
                 if d["n"] and eid and _available(self.hass.states.get(eid)):
                     await self._todo("add_item", eid, item=d["n"], description=write_meta(meta))
                     await self._remove(src, i["uid"])
-
-    # ------------------------------------------------------------------ predecessor
-
-    async def _import_legacy(self) -> None:
-        """Take over learned words, stores and the cart time from the former YAML packages, once."""
-        if _available(self.hass.states.get(LEGACY_LEARNED)):
-            for i in await self._items(LEGACY_LEARNED):
-                if i.get("summary") and i.get("description"):
-                    self.data["learned"].setdefault(i["summary"].lower().strip(), i["description"])
-        st = self.hass.states.get(LEGACY_STORES)
-        if st and not self.data["stores"] and isinstance(st.attributes.get("liste"), list):
-            self.set_stores(st.attributes["liste"], st.attributes.get("standard"), st.attributes.get("emoji") or "")
-        st = self.hass.states.get(LEGACY_CART)
-        if st and st.attributes.get("timestamp"):
-            self.data["cart_hidden_until"] = float(st.attributes["timestamp"])
-        self.data["imported"] = True
-        self._save()
 
     # ------------------------------------------------------------------ for the cards
 

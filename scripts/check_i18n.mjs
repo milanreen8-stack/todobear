@@ -49,12 +49,15 @@ const sichtbar = (s) => {
 const code = fs.readFileSync(SRC, 'utf8');
 const fehlt = new Map();
 for (const m of code.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
-  const s = m[1].replace(/<[^>]*>/g, ''); // innerHTML: nur der Text zählt
-  if (fehlt.has(s) || !sichtbar(s)) continue;
   if (KEIN_TEXT.test(code.slice(Math.max(0, m.index - 40), m.index))) continue;
-  // Bruchstücke wie 'wartet auf: ' werden mit Inhalt zusammengesetzt und dann über ein Muster übersetzt
-  const probe = /\s$/.test(s) ? `${s}X` : /^\s/.test(s) ? `X${s}` : s;
-  if (fueT(probe) === probe) fehlt.set(s, code.slice(0, m.index).split('\n').length);
+  // innerHTML: übersetzt wird jeder Textknoten für sich, also jeder Text zwischen zwei Tags
+  const teile = /<\/?[a-z][^>]*>/i.test(m[1]) ? m[1].split(/<[^>]*>/).filter((t) => t.trim()) : [m[1]];
+  for (const s of teile) {
+    if (fehlt.has(s) || !sichtbar(s)) continue;
+    // Bruchstücke wie 'wartet auf: ' werden mit Inhalt zusammengesetzt und dann über ein Muster übersetzt
+    const probe = /\s$/.test(s) ? `${s}X` : /^\s/.test(s) ? `X${s}` : s;
+    if (fueT(probe) === probe) fehlt.set(s, code.slice(0, m.index).split('\n').length);
+  }
 }
 if (fehlt.size) {
   console.error(`Ohne englische Übersetzung (${fehlt.size}), bitte in frontend-src/i18n-en.js ergänzen:`);

@@ -1,10 +1,8 @@
 // To Do: Karten „Listen“ (todo-app-listen) und „Einkauf“ (todo-app-einkauf) für Home Assistant.
 // Gebaut mit scripts/build.py nach custom_components/todo_app/frontend/todo-app.js; die Integration lädt die Datei
-// auf jeder Seite des Frontends. fue-listen und fue-einkauf sind die alten Namen derselben Karten.
+// auf jeder Seite des Frontends. Ohne eingerichtete Integration zeigen die Karten nur einen Hinweis.
 
 window.customCards = window.customCards || [];
-
-const FUE_PRIVAT = '/api/fue/datei/';
 
 // Sprache: Deutsch wie bisher; jede andere HA-Sprache bekommt Englisch (i18n-en.js). Übersetzt wird in der fertigen
 // Karte (Text, placeholder, title, aria-label), Daten bleiben unberührt. Bei Deutsch ist die Schicht gar nicht aktiv.
@@ -56,8 +54,8 @@ const fueI18n = (root) => {
   }).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: FUE_I18N_ATTR });
 };
 
-// Integration „To Do“ (todo_app): ist sie eingerichtet, kommen Listen, Personen und Läden aus ihrem Sensor und
-// Änderungen laufen über ihre Aktionen. Ohne sie (Fürth bis zur Umstellung) gelten Konfiguration und Skripte wie bisher.
+// Integration TodoBear (todo_app): Listen, Personen und Läden kommen aus ihrem Sensor, Änderungen laufen über ihre
+// Aktionen. Ohne sie zeigen die Karten nur einen Hinweis.
 const fueAppCache = new WeakMap();
 const fueApp = (hass) => {
   if (!hass || !hass.entities) return null;
@@ -69,24 +67,32 @@ const fueApp = (hass) => {
   const st = id && hass.states[id];
   return st && st.attributes.lists ? { id, a: st.attributes } : null;
 };
-// Konfigurationssensor lesen: Integration (englische Attributnamen) oder Fürther Template-Sensor (deutsche)
+// Konfigurationssensor der Integration lesen
 const fueKA = (st) => {
   const a = (st && st.attributes) || {};
-  return { liste: a.stores || a.liste || [], laeden: a.shops || a.laeden || {}, standard: a.default || a.standard || '', emoji: a.emoji || '', personen: a.persons || a.personen || [], wagen: a.cart_hidden_until || 0 };
+  return { liste: a.stores || [], laeden: a.shops || {}, standard: a.default || '', emoji: a.emoji || '', personen: a.persons || [], wagen: a.cart_hidden_until || 0 };
 };
 const fueSonst = (hass) => { const app = fueApp(hass); return (app && app.a.other) || (fueDe() ? 'Sonstiges' : 'Other'); };
-const FUE_FELD = { a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity' };
-// Aufrufe der Fürther Skripte auf die Aktionen der Integration umlenken, wenn sie eingerichtet ist
-const fueAppDienst = (hass, d, s, data) => {
-  if (d !== 'script' || !fueApp(hass)) return [d, s, data];
-  if (s === 'einkauf_setzen') return ['todo_app', 'update_shopping_item', { item: data.uid, field: FUE_FELD[data.feld], value: data.wert }];
-  if (s === 'einkauf_laeden_setzen') return ['todo_app', 'set_stores', { stores: data.liste, default: data.standard || '', ...(data.emoji !== undefined ? { emoji: data.emoji } : {}) }];
-  if (s === 'einkauf_abschliessen') return ['todo_app', 'archive_cart', {}];
-  return [d, s, data];
-};
+const FUE_FELD = { n: 'name', a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity' };
 const fueAufgabenListe = (hass, p) => {
   const app = fueApp(hass);
-  return app ? ((app.a.lists && app.a.lists.persons) || {})[p] || null : `todo.aufgaben_${p.split('.')[1]}`;
+  return app ? ((app.a.lists && app.a.lists.persons) || {})[p] || null : null;
+};
+// Hinweis statt Karte, solange die Integration fehlt (oder beim Start von Home Assistant noch nicht bereit ist)
+const FUE_OHNE_APP_CSS = `:host([ohne-app]) ha-card{display:none}.ohne-app{display:none}
+  :host([ohne-app]) .ohne-app{display:block;padding:16px 18px;border-radius:16px;background:var(--ha-card-background,var(--card-background-color));
+    color:var(--primary-text-color);font:400 14px/1.5 var(--ha-font-family-body,Roboto,sans-serif)}
+  .ohne-app b{display:block;font-size:16px;font-weight:500;margin-bottom:4px}.ohne-app a{color:var(--primary-color)}`;
+const FUE_OHNE_APP_HTML = '<div class="ohne-app"><b>TodoBear ist nicht bereit</b><span>Home Assistant startet noch, oder die Integration ist nicht eingerichtet.</span> <a href="/_my_redirect/config_flow_start?domain=todo_app">TodoBear einrichten</a></div>';
+const fueOhneApp = (el, hass) => {
+  const ohne = !fueApp(hass);
+  if (ohne && el.shadowRoot && !el.shadowRoot.querySelector('.ohne-app')) {
+    const t = document.createElement('template'); t.innerHTML = `<style>${FUE_OHNE_APP_CSS}</style>${FUE_OHNE_APP_HTML}`;
+    el.shadowRoot.append(t.content);
+  }
+  // Erst melden, wenn Home Assistant seine Entitäten geliefert hat, sonst blitzt der Hinweis beim Laden kurz auf
+  el.toggleAttribute('ohne-app', ohne && !!hass.entities);
+  return ohne;
 };
 
 const fueGross = (el) => {
@@ -1614,11 +1620,7 @@ const fueNetzGrund = async () => {
   if (!internet) return { k: 'internet', kurz: 'Kein Internet', lang: 'Mit dem Netz verbunden, aber kein Internet erreichbar.' };
   return { k: 'server', kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
 };
-const fueEingangAbrufen = (hass) => {
-  if (fueApp(hass)) return hass.callService('todo_app', 'fetch_inbox', {}).catch(() => {});
-  const ids = Object.values(hass.states).filter((s) => s.entity_id.startsWith('automation.') && ['fue_aufgaben_alexa', 'fue_einkauf_alexa'].includes(s.attributes.id)).map((s) => s.entity_id);
-  return ids.length ? hass.callService('automation', 'trigger', { entity_id: ids, skip_condition: true }).catch(() => {}) : Promise.resolve();
-};
+const fueEingangAbrufen = (hass) => (fueApp(hass) ? hass.callService('todo_app', 'fetch_inbox', {}).catch(() => {}) : Promise.resolve());
 const fueZiehen = (host, aktion) => {
   if (host._fueZiehen || host.hasAttribute('eingebettet') || !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || !host.shadowRoot) return;
   host._fueZiehen = true;
@@ -1808,8 +1810,8 @@ const fueOffline = (() => {
 })();
 // Text in die Zwischenablage: erst Clipboard-API, sonst (z. B. Android-WebView der HA-App) über ein verstecktes Textfeld.
 const fueMerk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* egal */ } return null; };
-// Material 3 Expressive für die To-Do-App (fue-listen, fue-einkauf): Farbrollen dunkel/hell, Roboto Flex
-// (selbst gehostet unter /local/todo/fonts), gewellte Formen. Die HA-Variablen werden im Shadow-DOM auf die
+// Material 3 Expressive für die To-Do-App (todo-app-listen, todo-app-einkauf): Farbrollen dunkel/hell, Roboto Flex
+// (von der Integration ausgeliefert), gewellte Formen. Die HA-Variablen werden im Shadow-DOM auf die
 // Farbrollen umgelegt, damit alle bestehenden Regeln automatisch passen.
 const FUE_M3_KEKS = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><path d="M14.0 0.4L15.5 1.2L16.7 2.8L17.7 3.9L19.2 3.7L21.1 3.2L22.7 3.6L23.4 5.1L23.2 7.1L23.4 8.6L24.6 9.4L26.4 10.3L27.4 11.6L26.9 13.2L25.5 14.7L24.6 15.9L25.0 17.3L25.8 19.1L25.8 20.8L24.3 21.7L22.4 21.9L20.9 22.3L20.3 23.6L19.8 25.5L18.7 26.8L17.0 26.6L15.3 25.4L14.0 24.8L12.7 25.4L11.0 26.6L9.3 26.8L8.2 25.5L7.7 23.6L7.1 22.3L5.6 21.9L3.7 21.7L2.2 20.8L2.2 19.1L3.0 17.3L3.4 15.9L2.5 14.7L1.1 13.2L0.6 11.6L1.6 10.3L3.4 9.4L4.6 8.6L4.8 7.1L4.6 5.1L5.3 3.6L6.9 3.2L8.8 3.7L10.3 3.9L11.3 2.8L12.5 1.2Z"/></svg>')}")`;
 const fueWahl = (sel, root) => {
@@ -1864,8 +1866,8 @@ const fueWahl = (sel, root) => {
 const fueM3Schrift = () => {
   if (document.getElementById('fue-m3-schrift')) return;
   const st = document.createElement('style'); st.id = 'fue-m3-schrift';
-  // Schrift neben der Handy-App: von der Integration geladen unter /todo_app/app, in Fürth unter /local/todo
-  const schrift = String(import.meta.url).includes('/todo_app/') ? '/todo_app/app/fonts/roboto-flex.woff2' : '/local/todo/fonts/roboto-flex.woff2';
+  // Schrift neben der Handy-App, von der Integration unter /todo_app/app ausgeliefert
+  const schrift = '/todo_app/app/fonts/roboto-flex.woff2';
   st.textContent = `@font-face{font-family:'Roboto Flex';src:url('${schrift}') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}`;
   document.head.appendChild(st);
 };
@@ -2213,7 +2215,7 @@ const FUE_M3_EINKAUF = `
 class FueEinkauf extends HTMLElement {
   setConfig(config) {
     this._user = config || {};
-    this._config = { entity: 'todo.einkauf', konfig: 'sensor.einkauf_konfig', historie: 'todo.einkauf_historie', wagen_zeit: 'input_datetime.einkauf_wagen_geleert', ...config };
+    this._config = { entity: '', konfig: '', historie: '', ...config };
     this._stat = false; this._statArt = 'monat'; this._statVers = 0; this._hItems = null;
     fueM3Schrift();
     this._tab = fueMerk('fue-einkauf-tab'); this._gross = fueMerk('fue-einkauf-gross') === '1'; this._wagen = false; this._offen = null; this._items = []; this._abhaken = new Set();
@@ -2385,15 +2387,16 @@ class FueEinkauf extends HTMLElement {
     this._pf = null;
   }
   set hass(hass) {
+    fueSprache(hass); fueI18n(this.shadowRoot);
+    if (fueOhneApp(this, hass)) return;
     const erst = !this._hass;
     this._hass = hass;
-    fueSprache(hass); fueI18n(this.shadowRoot); this._appAnwenden(hass);
+    this._appAnwenden(hass);
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     if (erst && this.isConnected) this._abo();
     this._platzhalter();
     const k = hass.states[this._config.konfig];
-    const w = hass.states[this._config.wagen_zeit];
-    const key = (k ? JSON.stringify(k.attributes) : '') + (w ? w.state : '');
+    const key = k ? JSON.stringify(k.attributes) : '';
     if (key !== this._kkey) { this._kkey = key; this._zeichnen(); }
   }
   /** Integration eingerichtet: Listen und Konfiguration von ihr (ausdrücklich gesetzte Kartenoptionen haben Vorrang) */
@@ -2401,18 +2404,10 @@ class FueEinkauf extends HTMLElement {
     if (this._appId) return;
     const app = fueApp(hass); if (!app) return;
     this._appId = app.id; const l = app.a.lists || {};
-    this._config = { ...this._config, entity: l.shopping || this._config.entity, konfig: app.id, historie: l.history || this._config.historie, wagen_zeit: '', ...this._user };
+    this._config = { ...this._config, entity: l.shopping || '', konfig: app.id, historie: l.history || '', ...this._user };
   }
-  _wagenBis() {
-    const ka = fueKA(this._hass.states[this._config.konfig]);
-    if (ka.wagen) return ka.wagen * 1000;
-    const wz = this._config.wagen_zeit && this._hass.states[this._config.wagen_zeit];
-    return wz && wz.attributes.timestamp ? wz.attributes.timestamp * 1000 : 0;
-  }
-  _wagenAus() {
-    if (fueApp(this._hass)) return this._svc('todo_app', 'hide_cart', {});
-    return this._svc('input_datetime', 'set_datetime', { entity_id: this._config.wagen_zeit, timestamp: Math.ceil(Date.now() / 1000) });
-  }
+  _wagenBis() { return fueKA(this._hass.states[this._config.konfig]).wagen * 1000; }
+  _wagenAus() { return this._svc('todo_app', 'hide_cart', {}); }
   connectedCallback() {
     if (!this._groesse) this._groesse = () => this._fuellen();
     window.addEventListener('resize', this._groesse);
@@ -2480,7 +2475,7 @@ class FueEinkauf extends HTMLElement {
     const knopf = (t, fn, cls) => { const b = document.createElement('button'); b.className = 'knopf' + (cls ? ' ' + cls : ''); b.textContent = t; b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); return b; };
     const speichern = () => {
       if (!L.some((l) => l.n === cfg.standard)) cfg.standard = L.length ? L[0].n : '';
-      this._svc('script', 'einkauf_laeden_setzen', { liste: L, standard: cfg.standard, emoji: cfg.emoji || '' });
+      this._svc('todo_app', 'set_stores', { stores: L, default: cfg.standard || '', emoji: cfg.emoji || '' });
       this._zeichnen();
     };
     const ed = div('led');
@@ -2492,7 +2487,7 @@ class FueEinkauf extends HTMLElement {
     const ent = this._hass.states[this._config.entity];
     const er = div('add'); er.style.marginBottom = '10px';
     const ei = document.createElement('input'); ei.value = `${cfg.emoji ? cfg.emoji + ' ' : ''}${(ent && ent.attributes.friendly_name) || 'Einkauf'}`; ei.readOnly = true;
-    const ew = fueEmojiWahl(ei, () => { cfg.emoji = fueEmoji(ei.value).e; this._svc('script', 'einkauf_laeden_setzen', { liste: L, standard: cfg.standard, emoji: cfg.emoji }); });
+    const ew = fueEmojiWahl(ei, () => { cfg.emoji = fueEmoji(ei.value).e; this._svc('todo_app', 'set_stores', { stores: L, default: cfg.standard || '', emoji: cfg.emoji }); });
     er.append(ew.knopf, ei); ed.append(div('hint', 'Emoji der Liste'), er, ew.raster);
     const box = div('lliste');
     L.forEach((l, i) => {
@@ -2565,7 +2560,7 @@ class FueEinkauf extends HTMLElement {
     const un = div('unten');
     un.appendChild(knopf('Auf Vorgaben zurücksetzen', (bt) => {
       if (bt.dataset.sicher !== '1') { bt.dataset.sicher = '1'; bt.textContent = 'Sicher? Eigene Änderungen gehen verloren'; return; }
-      this._svc('script', 'einkauf_laeden_setzen', { liste: [], standard: '' });
+      this._svc('todo_app', 'set_stores', { stores: [], default: '' });
       this._lEdit = false; this._zeichnen();
     }));
     ed.appendChild(un);
@@ -2697,7 +2692,7 @@ class FueEinkauf extends HTMLElement {
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(id);
     a.textContent = p ? p.k : '?'; a.title = p ? p.n : id; return a;
   }
-  _svc(d, s, data) { const [d2, s2, data2] = fueAppDienst(this._hass, d, s, data); return fueOffline.svc(this._hass, d2, s2, data2); }
+  _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
   _lListe() {
     const k = this._hass && this._hass.states[this._config.konfig];
     const l = fueKA(k).liste;
@@ -2900,7 +2895,7 @@ class FueEinkauf extends HTMLElement {
     mehr.addEventListener('click', (ev) => { ev.stopPropagation(); this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen(); });
     if (this._offen !== it.uid) return [wr];
     const ed = document.createElement('div'); ed.className = 'ed';
-    const setz = (feld, wert) => this._svc('script', 'einkauf_setzen', { uid: it.uid, feld, wert: String(wert) });
+    const setz = (feld, wert) => this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: FUE_FELD[feld], value: String(wert) });
     wr.classList.add('auf');
     const feld = (titel, inhalt) => { const d = document.createElement('label'); d.className = 'fd'; const b = document.createElement('span'); b.textContent = titel; d.append(b, inhalt); return d; };
     const auswahl = (werte, akt, fn, text) => {
@@ -2943,23 +2938,21 @@ class FueEinkauf extends HTMLElement {
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 'full' }; }
 }
-if (!customElements.get('fue-einkauf')) customElements.define('fue-einkauf', FueEinkauf);
-if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', class extends FueEinkauf {});
+if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', FueEinkauf);
 window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 
-// Listen (Services → Listen): richtet sich nach dem angemeldeten Benutzer. Person mit Label bewohner → Mein Tag,
-// Einkauf (gemeinsam, eingebettete fue-einkauf) und eigene Listen aus todo.aufgaben_<person>; alle anderen
+// Listen: richtet sich nach dem angemeldeten Benutzer. Person, die TodoBear nutzt → Mein Tag,
+// Einkauf (gemeinsam, eingebettete todo-app-einkauf) und eigene Listen aus der Liste der Person; alle anderen
 // (Kiosk, Wall-Display) sehen nur die Einkaufsliste. Aufgaben-Meta als „⚙ {json}“ in der Beschreibung:
 // l Liste, tg Tags, day Mein-Tag-Datum, d fällig (YYYY-MM-DD), r Erinnerung (ISO), rn erinnert, s Kanban-Spalte,
 // sub [[Text, 0/1]], st Stern, no Notiz (Markdown), rp Person der Erinnerung. Listen stehen im erledigten
-// Merker-Eintrag „⚙ Listen“. Geteilte Listen liegen in todo.aufgaben_geteilt (Merker: [{n, p:[person…]}]),
+// Merker-Eintrag „⚙ Listen“. Geteilte Listen liegen in der geteilten Aufgabenliste (Merker: [{n, p:[person…]}]),
 // dort ist „Mein Tag“ je Person in dy {<person>: Datum} gespeichert; sichtbar nur für Mitglieder.
-// Konfiguration: type: custom:fue-listen, einkauf: todo.einkauf, konfig: sensor.einkauf_konfig, label: bewohner,
-// geteilt: todo.aufgaben_geteilt
+// Konfiguration: type: custom:todo-app-listen, keine Optionen nötig (Listen und Personen kommen von der Integration)
 class FueListen extends HTMLElement {
   setConfig(config) {
     this._user = config || {};
-    this._config = { einkauf: 'todo.einkauf', konfig: 'sensor.einkauf_konfig', label: 'bewohner', geteilt: 'todo.aufgaben_geteilt', ...config };
+    this._config = { einkauf: '', konfig: '', geteilt: '', ...config };
     fueM3Schrift();
     { const b = parseInt(fueMerk('fue-listen-detb') || '', 10); if (b >= 260) this.style.setProperty('--detb', b + 'px'); }
     this._sicht = fueMerk('fue-listen-sicht'); this._sel = null; this._items = []; this._gItems = []; this._board = false; this._neuMit = new Set(); this._laeuft = 0;
@@ -3285,8 +3278,10 @@ class FueListen extends HTMLElement {
     }
   }
   set hass(hass) {
+    fueSprache(hass); fueI18n(this.shadowRoot);
+    if (fueOhneApp(this, hass)) return;
     this._hass = hass;
-    fueSprache(hass); fueI18n(this.shadowRoot); this._appAnwenden(hass);
+    this._appAnwenden(hass);
     if (this._ek) this._ek.hass = hass;
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     const p = this._person();
@@ -3367,13 +3362,12 @@ class FueListen extends HTMLElement {
     if (this._appId) return;
     const app = fueApp(hass); if (!app) return;
     this._appId = app.id; const l = app.a.lists || {};
-    this._config = { ...this._config, einkauf: l.shopping || this._config.einkauf, konfig: app.id, geteilt: l.shared || this._config.geteilt, ...this._user };
+    this._config = { ...this._config, einkauf: l.shopping || '', konfig: app.id, geteilt: l.shared || '', ...this._user };
   }
   _slug() { const p = this._person(); return p ? p.split('.')[1] : ''; }
   _bewohner() {
-    const app = fueApp(this._hass); if (app) return [...(app.a.persons || [])].sort();
-    const lab = this._config.label; const ents = this._hass.entities || {};
-    return Object.keys(this._hass.states).filter((e) => e.startsWith('person.') && ((ents[e] || {}).labels || []).includes(lab)).sort();
+    const app = fueApp(this._hass);
+    return app ? [...(app.a.persons || [])].sort() : [];
   }
   _farbe(p) {
     const fest = (this._config.farben || {})[p];
@@ -3408,12 +3402,9 @@ class FueListen extends HTMLElement {
   _titel(k) { return k === 'Einkauf' ? this._ekName() : k.startsWith('g:') ? k.slice(2) : k.startsWith('grp:') ? k.slice(4) : k; }
   _person() {
     const uid = this._hass.user && this._hass.user.id;
-    const lab = this._config.label;
     const p = Object.values(this._hass.states).find((s) => s.entity_id.startsWith('person.') && s.attributes.user_id === uid);
-    if (!p) return null;
-    const app = fueApp(this._hass); if (app) return (app.a.persons || []).includes(p.entity_id) ? p.entity_id : null;
-    const e = (this._hass.entities || {})[p.entity_id];
-    return e && (e.labels || []).includes(lab) ? p.entity_id : null;
+    const app = fueApp(this._hass);
+    return p && app && (app.a.persons || []).includes(p.entity_id) ? p.entity_id : null;
   }
   _rollZiel() {
     if (!this._io) return;
@@ -3563,7 +3554,7 @@ class FueListen extends HTMLElement {
   }
   _gesperrt(x) { if (x.it.status !== 'needs_action') return false; const s = this._sperre(x); return s.offen.length + s.unbekannt > 0; }
   _warten(x) { const r = this._ref(x); return this._aufgaben().filter((y) => y.it.status === 'needs_action' && (y.m.nach || []).includes(r)); }
-  _svc(d, s, data) { const [d2, s2, data2] = fueAppDienst(this._hass, d, s, data); return fueOffline.svc(this._hass, d2, s2, data2); }
+  _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
   _speichern(it, m, extra = {}) {
     const ent = this._entVon(it.uid);
     this._laeuft++;
@@ -3930,15 +3921,14 @@ class FueListen extends HTMLElement {
       nav.push(this._neuListe(listen));
       if (/Windows/.test(navigator.userAgent) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !new URLSearchParams(location.search).has('kiosk')) {
         const app = document.createElement('a'); app.className = 'appdl';
-        // Installer: mit Integration für diese Instanz erzeugt, sonst privat (fue_dateien). Beim Klick einen kurz
-        // gültigen signierten Link holen und laden.
+        // Installer: von der Integration für diese Instanz erzeugt. Beim Klick einen kurz gültigen signierten Link
+        // holen und laden.
         app.href = '#';
         app.addEventListener('click', (ev) => {
           ev.preventDefault();
-          const mitApp = !!fueApp(this._hass);
-          const pfad = mitApp ? `/api/todo_app/windows?origin=${encodeURIComponent(location.origin)}` : `${FUE_PRIVAT}ToDo-installieren.cmd`;
+          const pfad = `/api/todo_app/windows?origin=${encodeURIComponent(location.origin)}`;
           this._hass.callWS({ type: 'auth/sign_path', path: pfad, expires: 120 }).then((r) => {
-            const a = document.createElement('a'); a.href = r.path; a.download = mitApp && !fueDe() ? 'ToDo-install.cmd' : 'ToDo-installieren.cmd';
+            const a = document.createElement('a'); a.href = r.path; a.download = fueDe() ? 'ToDo-installieren.cmd' : 'ToDo-install.cmd';
             document.body.appendChild(a); a.click(); a.remove();
           }).catch(() => {});
         });
@@ -3990,7 +3980,7 @@ class FueListen extends HTMLElement {
     if (this._el.abk) this._el.abk.replaceChildren();
     this._leiste();
     if (this._sicht === 'Einkauf') {
-      if (!this._ek) { this._ek = document.createElement('fue-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
+      if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
       this._el.haupt.classList.remove('voll');
       this._rollZiel();
@@ -4365,8 +4355,7 @@ class FueListen extends HTMLElement {
   _appZiel() {
     // Die HA-App öffnet nur Links auf fremde Adressen im Browser. Läuft sie selbst über die App-Adresse,
     // bekommt der Link den Hostnamen mit Punkt am Ende; index.html leitet in Chrome auf die normale Adresse um.
-    const pwa = fueApp(this._hass) ? '/todo_app/app/index.html' : '/local/todo/index.html';
-    const url = this._config.app_url || (location.protocol === 'https:' ? `${location.origin}${pwa}` : '');
+    const url = this._config.app_url || (location.protocol === 'https:' ? `${location.origin}/todo_app/app/index.html` : '');
     if (!url) return '';
     try { const z = new URL(url); if (z.host === location.host) z.hostname = `${z.hostname}.`; return z.href; } catch (e) { return ''; }
   }
@@ -5281,8 +5270,7 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-if (!customElements.get('fue-listen')) customElements.define('fue-listen', FueListen);
-if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', class extends FueListen {});
+if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);
 // Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
 const fueKiosk = () => new URLSearchParams(location.search).has('kiosk') || window.self !== window.top;
@@ -5336,4 +5324,3 @@ if (!customElements.get('todo-app-panel')) customElements.define('todo-app-panel
 
 window.customCards.push({ type: 'todo-app-listen', name: fueT('TodoBear: Listen'), description: fueT('Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste') });
 
-// Rack-Unterseiten (Display 1280 × 400): Kopf mit Zurück + Rückkehr nach Leerlauf, Seiten Internet/Technik/Sicherheit/Geräte

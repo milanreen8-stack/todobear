@@ -92,27 +92,21 @@ async def setup(hass: HomeAssistant, tmp_path):
     return {"entry": await install(hass), "pushes": pushes}
 
 
-async def test_takes_over_predecessor(hass: HomeAssistant, tmp_path) -> None:
-    """Existing lists are adopted (no duplicates); learned words, stores and cart time are imported once."""
+async def test_takes_over_existing_lists(hass: HomeAssistant, tmp_path) -> None:
+    """Existing lists with the right names are adopted (no duplicates) and keep their items."""
     await prepare(hass, tmp_path)
-    for name in ("Einkauf", "Aufgaben Anna", "Einkauf Wörter"):
+    for name in ("Einkauf", "Aufgaben Anna"):
         await local_list(hass, name)
-    await add(hass, "todo.einkauf", "Butter", '⚙ {"n":"Butter","q":"","l":"Markt","p":"","a":"Kühlregal","u":0}')
-    await add(hass, "todo.einkauf_worter", "hafermilch", "Getränke")
-    hass.states.async_set("sensor.einkauf_laeden", "1", {"liste": [{"n": "Markt", "w": ["markt"], "a": ["Kühlregal", "Getränke", "Sonstiges"]}], "standard": "Markt", "emoji": "🐻"})
-    hass.states.async_set("input_datetime.einkauf_wagen_geleert", "2026-12-17 20:00:00", {"timestamp": 1797534000.0})
+    await add(hass, "todo.einkauf", "Butter", '⚙ {"n":"Butter","q":"","l":"Rewe/Edeka","p":"","a":"Kühlregal","u":0}')
+    await add(hass, "todo.aufgaben_anna", "Steuer")
+    # Leftovers of the former YAML packages are not read any more
+    hass.states.async_set("sensor.einkauf_laeden", "1", {"liste": [{"n": "Markt", "w": ["markt"], "a": ["Sonstiges"]}], "standard": "Markt"})
     await install(hass)
     todo_ids = sorted(s.entity_id for s in hass.states.async_all("todo"))
-    assert todo_ids == ["todo.aufgaben_anna", "todo.aufgaben_ben", "todo.aufgaben_geteilt", "todo.einkauf", "todo.einkauf_historie", "todo.einkauf_worter"]
-    a = hass.states.get("sensor.todobear_einkauf").attributes
-    assert a["default"] == "Markt" and a["emoji"] == "🐻" and a["cart_hidden_until"] == 1797534000.0
-    # learned before shared learning existed: handed over with the first exchange
-    assert hass.config_entries.async_entries(DOMAIN)[0].runtime_data.data["outbox"] == {"hafermilch": "drinks"}
+    assert todo_ids == ["todo.aufgaben_anna", "todo.aufgaben_ben", "todo.aufgaben_geteilt", "todo.einkauf", "todo.einkauf_historie"]
     assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Butter"]
-    await add(hass, "todo.einkauf", "Hafermilch")
-    await hass.async_block_till_done()
-    m = [meta(i) for i in await items(hass, "todo.einkauf") if i["summary"].startswith("Hafermilch")][0]
-    assert (m["a"], m["l"]) == ("Getränke", "Markt")
+    assert [i["summary"] for i in await items(hass, "todo.aufgaben_anna")] == ["Steuer"]
+    assert hass.states.get("sensor.todobear_einkauf").attributes["default"] == "Rewe/Edeka"
 
 
 async def test_lists_created_and_config_sensor(hass: HomeAssistant, setup) -> None:
@@ -138,7 +132,7 @@ async def test_new_person_gets_a_list(hass: HomeAssistant, setup) -> None:
 
 async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) -> None:
     await add(hass, "todo.einkauf", "2 kg Äpfel bei Aldi dringend")
-    await add(hass, "todo.einkauf", "Hafermilch für Anna", "quelle:alexa")
+    await add(hass, "todo.einkauf", "Hafermilch für Anna", "source:alexa")
     await hass.async_block_till_done()
     got = {i["summary"]: meta(i) for i in await items(hass, "todo.einkauf")}
     assert got["Äpfel · 2 kg · Aldi/Netto"] == {"n": "Äpfel", "q": "2 kg", "l": "Aldi/Netto", "p": "", "a": "Obst & Gemüse", "u": 1, "s": "app"}
@@ -172,6 +166,17 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     assert hist[0]["summary"].startswith("Hafermilch · 2026-12-17 ")
     assert meta(hist[0]) == {"n": "Hafermilch", "q": "2×", "a": "Getränke", "l": "Rewe/Edeka", "p": "person.anna", "x": "person.ben", "d": "2026-12-17"}
     assert all(i["uid"] != uid for i in await items(hass, "todo.einkauf"))
+
+
+async def test_rename_shopping_item(hass: HomeAssistant, setup) -> None:
+    """The name can be changed in the card; quantity and store stay."""
+    await add(hass, "todo.einkauf", "Milch 2×")
+    await hass.async_block_till_done()
+    uid = (await items(hass, "todo.einkauf"))[0]["uid"]
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid, "field": "name", "value": "Hafermilch"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid, "field": "name", "value": " "}, blocking=True)
+    it = (await items(hass, "todo.einkauf"))[0]
+    assert it["summary"] == "Hafermilch · 2× · Rewe/Edeka" and meta(it)["n"] == "Hafermilch"
 
 
 async def test_stores_and_cart(hass: HomeAssistant, setup) -> None:

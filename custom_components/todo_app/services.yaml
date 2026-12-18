@@ -10,6 +10,7 @@ update_shopping_item:
         select:
           translation_key: shopping_field
           options:
+            - name
             - department
             - store
             - person

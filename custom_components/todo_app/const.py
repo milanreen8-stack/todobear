@@ -39,9 +39,4 @@ CLOUD_URL = "https://todobear.flat-cloud-04fd.workers.dev"
 STORAGE_KEY = DOMAIN
 
 # Service fields of update_shopping_item → keys in the item's ⚙ block
-SHOPPING_FIELDS = {"department": "a", "store": "l", "person": "p", "urgent": "u", "quantity": "q"}
-
-# Predecessor (YAML packages): taken over once on first start, if present
-LEGACY_LEARNED = "todo.einkauf_worter"
-LEGACY_STORES = "sensor.einkauf_laeden"
-LEGACY_CART = "input_datetime.einkauf_wagen_geleert"
+SHOPPING_FIELDS = {"name": "n", "department": "a", "store": "l", "person": "p", "urgent": "u", "quantity": "q"}

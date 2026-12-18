@@ -136,6 +136,7 @@
   "selector": {
     "shopping_field": {
       "options": {
+        "name": "Name",
         "department": "Abteilung",
         "store": "Laden",
         "person": "Für Person",
