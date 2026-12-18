@@ -253,7 +253,8 @@ const fueFeiern = (wurzel, text, figuren) => {
   const t = document.createElement('div'); t.textContent = text;
   t.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);box-shadow:0 10px 30px rgba(0,0,0,.45);border-radius:12px;padding:14px 22px;font-size:20px;font-weight:600;opacity:0;white-space:nowrap';
   box.appendChild(t); wurzel.appendChild(box);
-  if (figuren === 'wagen' && !ruhig && !fueBaerAus()) fueBaerWagen(box, 4200);
+  const S = fueSzene(wurzel, { box, baer: figuren === 'wagen' });
+  if (figuren === 'wagen' && !ruhig && !fueBaerAus()) fueBaerWagen(S, 4200);
   else if (figuren && figuren.length && figuren !== 'wagen') {
     const f = document.createElement('div');
     f.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-125%);display:flex;align-items:flex-end;gap:6px;font-size:64px;line-height:1;opacity:0';
@@ -290,7 +291,7 @@ const fueFeiern = (wurzel, text, figuren) => {
       ], { duration: 1700 + Math.random() * 900, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
     }
   }
-  setTimeout(() => box.remove(), figuren === 'wagen' ? 4800 : 2800);
+  S.fx.fueZeit(() => S.ende(250), figuren === 'wagen' ? 4550 : 2550);
 };
 const fueRuhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 // Bären-Animationen pro Gerät aus (Schalter hinter dem Avatar in der To-Do-App, localStorage fue-baer-aus).
@@ -305,7 +306,7 @@ const fueZaehl = (k) => {
   const los = s.n >= s.z && !pause; if (los) { s.n = 0; s.z = neuZiel(); window.__fueBaerZuletzt = Date.now() + 60000; }
   fueMerk(k, JSON.stringify(s)); return los;
 };
-const FUE_BAER_CSS = '.fbaer{position:absolute;pointer-events:none}.fbaer svg{display:block;width:100%;height:100%;overflow:visible}.fbaer .l1{transform-origin:33.5px 80px}.fbaer .l2{transform-origin:46.5px 80px}.fbaer .ar{transform-origin:54px 60px}.fbaer .al{transform-origin:26px 60px}.fbaer.lauf .l1{animation:fbs .28s ease-in-out infinite alternate}.fbaer.lauf .l2{animation:fbs .28s ease-in-out infinite alternate-reverse}.fbaer.lauf .kp{animation:fbob .28s ease-in-out infinite alternate}.fbaer.wink .ar{animation:fwk .3s ease-in-out infinite alternate}@keyframes fbs{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}@keyframes fbob{from{transform:translateY(0)}to{transform:translateY(-2px)}}@keyframes fwk{from{transform:rotate(-10deg)}to{transform:rotate(-70deg)}}.fsb{position:absolute;pointer-events:none}.fsb .dreh{width:100%;height:100%}.fsb.links .dreh{transform:scaleX(-1)}.fsb svg{display:block;width:100%;height:100%;overflow:visible}.fsb .nb,.fsb .fb{transform-origin:47px 72px}.fsb .na{transform-origin:58px 44px}.fsb .fa{transform-origin:56px 44px}.fsb.geht .nb{animation:fbs2 .32s ease-in-out infinite alternate}.fsb.geht .fb{animation:fbs2 .32s ease-in-out infinite alternate-reverse}.fsb.geht .kp{animation:fbob .16s ease-in-out infinite alternate}.fsb.geht:not(.schiebt):not(.zieht) .na{animation:farm .32s ease-in-out infinite alternate-reverse}.fsb.geht:not(.schiebt):not(.zieht) .fa{animation:farm .32s ease-in-out infinite alternate}.fsb.schiebt .na,.fsb.schiebt .fa{transform:rotate(-8deg)}.fsb.schiebt .kp{transform:rotate(4deg)}.fsb .rumpf{transform-origin:45px 76px;transition:transform .2s}.fsb.geht .rumpf,.fsb.schiebt .rumpf,.fsb.zieht .rumpf{transform:rotate(12deg)}.fsb.renn .nb{animation-duration:.17s}.fsb.renn .fb{animation-duration:.17s}.fbaer .kopf{transform-origin:40px 34px}.fbaer.klatsch .al{animation:fkl .22s ease-in-out infinite alternate}.fbaer.klatsch .ar{animation:fkr .22s ease-in-out infinite alternate}@keyframes fkl{from{transform:rotate(0)}to{transform:rotate(-45deg)}}@keyframes fkr{from{transform:rotate(0)}to{transform:rotate(45deg)}}.fgans .gb1,.fgans .gb2{transform-origin:48px 74px}.fgans .hals{transform-origin:58px 60px}.fgans .gr{transform-origin:40px 80px}.fgans .fl{transform-origin:52px 56px}.fgans .sn{transform-origin:79px 17px}.fgans.links .dreh{transform:scaleX(-1)}.fgans.watschel .gb1{animation:fgw .22s ease-in-out infinite alternate}.fgans.watschel .gb2{animation:fgw .22s ease-in-out infinite alternate-reverse}.fgans.flatter .fl{animation:ffl .12s ease-in-out infinite alternate}@keyframes fgw{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}@keyframes ffl{from{transform:rotate(10deg)}to{transform:rotate(-60deg)}}.fsb.sitzt .nb,.fsb.sitzt .fb{transform:rotate(-80deg)}.fsb.sitzt .na,.fsb.sitzt .fa{transform:rotate(18deg)}.fsb.hoch.sitzt .na{transform:rotate(-110deg)}.fsb.streich .na{animation:fstr .35s ease-in-out infinite alternate}@keyframes fstr{from{transform:rotate(-10deg)}to{transform:rotate(15deg)}}.fsb.wink .na{animation:fwk2 .3s ease-in-out infinite alternate}@keyframes fwk2{from{transform:rotate(-80deg)}to{transform:rotate(-130deg)}}.fsb .kopf2{transform-origin:46px 30px}.fsb.nick .kopf2{animation:fni .25s ease-in-out 2 alternate}@keyframes fni{from{transform:rotate(0)}to{transform:rotate(12deg)}}.fsb .na,.fsb .fa{transition:transform .15s}.fsb.haengt .na,.fsb.haengt .fa{transform:rotate(75deg)}.fsb.haengt.geht .na{animation:fhg .32s ease-in-out infinite alternate}.fsb.haengt.geht .fa{animation:fhg .32s ease-in-out infinite alternate-reverse}@keyframes fhg{from{transform:rotate(60deg)}to{transform:rotate(90deg)}}.fsb.trag .na,.fsb.trag .fa{transform:rotate(-70deg)}.fsb.hoch .na{transform:rotate(-100deg)}.fbaer .al,.fbaer .ar{transition:transform .15s}.fbaer.fang .al{transform:rotate(70deg)}.fbaer.fang .ar{transform:rotate(-70deg)}.fbaer.zieh .al{transform:rotate(80deg)}.fbaer.zieh .ar{transform:rotate(-80deg)}.fbaer.halt .al{transform:rotate(40deg)}.fbaer.halt .ar{transform:rotate(-40deg)}.fbaer.jubel .al{transform:rotate(100deg)}.fbaer.jubel .ar{transform:rotate(-100deg)}.fbaer.tipp .al{animation:fta .16s ease-in-out infinite alternate}.fbaer.tipp .ar{animation:fta .16s ease-in-out infinite alternate-reverse}.fbaer.bauch .al{animation:fba .3s ease-in-out infinite alternate}@keyframes fba{from{transform:rotate(40deg) translateY(0)}to{transform:rotate(55deg) translateY(3px)}}@keyframes fta{from{transform:translateY(0)}to{transform:translateY(-4px)}}.fsb.zieht .na,.fsb.zieht .fa{transform:rotate(160deg)}.fsb.zieht .kp{transform:rotate(8deg)}.fsb.tippt .na{animation:ftipp .35s ease-in-out 1}@keyframes fbs2{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@keyframes farm{from{transform:rotate(-30deg)}to{transform:rotate(20deg)}}@keyframes ftipp{0%,100%{transform:rotate(0)}50%{transform:rotate(55deg)}}';
+const FUE_BAER_CSS = '.fbaer{position:absolute;pointer-events:none}.fbaer svg{display:block;width:100%;height:100%;overflow:visible}.fbaer .l1{transform-origin:33.5px 80px}.fbaer .l2{transform-origin:46.5px 80px}.fbaer .ar{transform-origin:54px 60px}.fbaer .al{transform-origin:26px 60px}.fbaer.lauf .l1{animation:fbs .28s ease-in-out infinite alternate}.fbaer.lauf .l2{animation:fbs .28s ease-in-out infinite alternate-reverse}.fbaer.lauf .kp{animation:fbob .28s ease-in-out infinite alternate}.fbaer.wink .ar{animation:fwk .3s ease-in-out infinite alternate}@keyframes fbs{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}@keyframes fbob{from{transform:translateY(0)}to{transform:translateY(-2px)}}@keyframes fwk{from{transform:rotate(-10deg)}to{transform:rotate(-70deg)}}.fsb{position:absolute;pointer-events:none}.fsb .dreh{width:100%;height:100%;transition:transform .14s ease-in-out}.fgans .dreh{transition:transform .14s ease-in-out}.fsb.links .dreh{transform:scaleX(-1)}.fsb svg{display:block;width:100%;height:100%;overflow:visible}.fsb .nb,.fsb .fb{transform-origin:47px 72px}.fsb .na{transform-origin:58px 44px}.fsb .fa{transform-origin:56px 44px}.fsb.geht .nb{animation:fbs2 .32s ease-in-out infinite alternate}.fsb.geht .fb{animation:fbs2 .32s ease-in-out infinite alternate-reverse}.fsb.geht .kp{animation:fbob .16s ease-in-out infinite alternate}.fsb.geht:not(.schiebt):not(.zieht) .na{animation:farm .32s ease-in-out infinite alternate-reverse}.fsb.geht:not(.schiebt):not(.zieht) .fa{animation:farm .32s ease-in-out infinite alternate}.fsb.schiebt .na,.fsb.schiebt .fa{transform:rotate(-8deg)}.fsb.schiebt .kp{transform:rotate(4deg)}.fsb .rumpf{transform-origin:45px 76px;transition:transform .2s}.fsb.geht .rumpf,.fsb.schiebt .rumpf,.fsb.zieht .rumpf{transform:rotate(12deg)}.fsb.renn .nb{animation-duration:.17s}.fsb.renn .fb{animation-duration:.17s}.fbaer .kopf{transform-origin:40px 34px}.fbaer.klatsch .al{animation:fkl .22s ease-in-out infinite alternate}.fbaer.klatsch .ar{animation:fkr .22s ease-in-out infinite alternate}@keyframes fkl{from{transform:rotate(0)}to{transform:rotate(-45deg)}}@keyframes fkr{from{transform:rotate(0)}to{transform:rotate(45deg)}}.fgans .gb1,.fgans .gb2{transform-origin:48px 74px}.fgans .hals{transform-origin:58px 60px}.fgans .gr{transform-origin:40px 80px}.fgans .fl{transform-origin:52px 56px}.fgans .sn{transform-origin:79px 17px}.fgans.links .dreh{transform:scaleX(-1)}.fgans.watschel .gb1{animation:fgw .22s ease-in-out infinite alternate}.fgans.watschel .gb2{animation:fgw .22s ease-in-out infinite alternate-reverse}.fgans.flatter .fl{animation:ffl .12s ease-in-out infinite alternate}@keyframes fgw{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}@keyframes ffl{from{transform:rotate(10deg)}to{transform:rotate(-60deg)}}.fsb.sitzt .nb,.fsb.sitzt .fb{transform:rotate(-80deg)}.fsb.sitzt .na,.fsb.sitzt .fa{transform:rotate(18deg)}.fsb.hoch.sitzt .na{transform:rotate(-110deg)}.fsb.streich .na{animation:fstr .35s ease-in-out infinite alternate}@keyframes fstr{from{transform:rotate(-10deg)}to{transform:rotate(15deg)}}.fsb.wink .na{animation:fwk2 .3s ease-in-out infinite alternate}@keyframes fwk2{from{transform:rotate(-80deg)}to{transform:rotate(-130deg)}}.fsb .kopf2{transform-origin:46px 30px}.fsb.nick .kopf2{animation:fni .25s ease-in-out 2 alternate}@keyframes fni{from{transform:rotate(0)}to{transform:rotate(12deg)}}.fsb .na,.fsb .fa{transition:transform .15s}.fsb.haengt .na,.fsb.haengt .fa{transform:rotate(75deg)}.fsb.haengt.geht .na{animation:fhg .32s ease-in-out infinite alternate}.fsb.haengt.geht .fa{animation:fhg .32s ease-in-out infinite alternate-reverse}@keyframes fhg{from{transform:rotate(60deg)}to{transform:rotate(90deg)}}.fsb.trag .na,.fsb.trag .fa{transform:rotate(-70deg)}.fsb.hoch .na{transform:rotate(-100deg)}.fbaer .al,.fbaer .ar{transition:transform .15s}.fbaer.fang .al{transform:rotate(70deg)}.fbaer.fang .ar{transform:rotate(-70deg)}.fbaer.zieh .al{transform:rotate(80deg)}.fbaer.zieh .ar{transform:rotate(-80deg)}.fbaer.halt .al{transform:rotate(40deg)}.fbaer.halt .ar{transform:rotate(-40deg)}.fbaer.jubel .al{transform:rotate(100deg)}.fbaer.jubel .ar{transform:rotate(-100deg)}.fbaer.tipp .al{animation:fta .16s ease-in-out infinite alternate}.fbaer.tipp .ar{animation:fta .16s ease-in-out infinite alternate-reverse}.fbaer.bauch .al{animation:fba .3s ease-in-out infinite alternate}@keyframes fba{from{transform:rotate(40deg) translateY(0)}to{transform:rotate(55deg) translateY(3px)}}@keyframes fta{from{transform:translateY(0)}to{transform:translateY(-4px)}}.fsb.zieht .na,.fsb.zieht .fa{transform:rotate(160deg)}.fsb.zieht .kp{transform:rotate(8deg)}.fsb.tippt .na{animation:ftipp .35s ease-in-out 1}@keyframes fbs2{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@keyframes farm{from{transform:rotate(-30deg)}to{transform:rotate(20deg)}}@keyframes ftipp{0%,100%{transform:rotate(0)}50%{transform:rotate(55deg)}}';
 const FUE_BAER_SVG = '<svg viewBox="0 0 80 100"><g class="l1"><rect x="28" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><g class="l2"><rect x="41" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><g class="kp"><ellipse cx="40" cy="66" rx="19" ry="16" fill="#c98352"/><ellipse cx="40" cy="69" rx="10" ry="9" fill="#ffdbc9"/><g class="al"><ellipse cx="22" cy="62" rx="7" ry="5" fill="#a0602e"/></g><g class="ar"><ellipse cx="58" cy="62" rx="7" ry="5" fill="#a0602e"/></g><circle cx="24" cy="18" r="8" fill="#a0602e"/><circle cx="56" cy="18" r="8" fill="#a0602e"/><g class="kopf"><ellipse cx="40" cy="34" rx="22" ry="18" fill="#c98352"/><ellipse cx="40" cy="40" rx="8" ry="5" fill="#ffdbc9"/><ellipse cx="40" cy="37" rx="3" ry="2.2" fill="#331200"/><circle cx="32" cy="30" r="2.2" fill="#331200"/><circle cx="48" cy="30" r="2.2" fill="#331200"/></g></g></svg>';
 const FUE_WAGEN_SVG = '<svg viewBox="0 0 70 60" style="display:block;width:100%;height:100%"><circle cx="28" cy="30" r="5" fill="#f08a4b"/><path d="M38 33Q44 24 51 28" stroke="#f5c542" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#8d63d6"><circle cx="57" cy="27" r="2.4"/><circle cx="60" cy="31" r="2.4"/><circle cx="55" cy="31" r="2.4"/><circle cx="58" cy="35" r="2.4"/></g><rect x="27" y="0" width="7" height="20" rx="3.5" fill="#e0a15a" transform="rotate(32 30 10)"/><path d="M27 6l3 2M26 10l3 2M25 14l3 2" stroke="#b9773f" stroke-width="1.2" stroke-linecap="round" transform="rotate(32 30 10)"/><circle cx="21" cy="11" r="6" fill="#4f9a5b"/><circle cx="24" cy="8" r="4.5" fill="#7ccf8a"/><path d="M38 5l4-4 4 4v12h-8z" fill="#f1f0f4"/><rect x="38" y="9" width="8" height="4" fill="#4f8fe0"/><rect x="49" y="5" width="6" height="12" rx="2" fill="#4f9a5b"/><rect x="50.5" y="1" width="3" height="5" rx="1" fill="#4f9a5b"/><circle cx="60" cy="12" r="4.6" fill="#ff5449"/><path d="M60 7.5q1-2 3-2" stroke="#4f9a5b" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M17 24H63M19 32H60" stroke="#8e9099" stroke-width="1.5" opacity=".55"/><path d="M2 6h10l8 34h38l8-24H16" stroke="#8e9099" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="26" cy="52" r="5" fill="#5d5f67"/><circle cx="54" cy="52" r="5" fill="#5d5f67"/></svg>';
 const fueBuehne = (wurzel) => {
@@ -323,34 +324,132 @@ const fueBaerSeite = (eltern, g) => {
   e.innerHTML = FUE_BAER_SEITE_SVG; eltern.appendChild(e); return e;
 };
 const fueSchritt = (g) => 2 * 28 * Math.sin(28 * Math.PI / 180) * (g / 100) / 320;
-const fueGehen = (br, von, bis, g) => { br.classList.add('geht'); return fueAn(br, [{ transform: `translateX(${von}px)` }, { transform: `translateX(${bis}px)` }], Math.abs(bis - von) / fueSchritt(g), 'linear'); };
+// Szenen-Werkzeuge. Jede Bären-Szene bekommt eigene Kopien (fueWerkzeug(S)): nach einem Abbruch (S.ab) starten keine
+// neuen Bewegungen, Pausen enden nie und Vibrationen bleiben aus. Die Szene steht damit still, ohne dass jede Szene
+// selbst darauf achten muss; aufgeräumt wird über S.beiAbbruch. Gehen fährt kurz an und bremst ab (linear()-Kurve),
+// in der Mitte bleibt es bei Schrittgeschwindigkeit, damit die Füße nicht rutschen.
+const FUE_NIE = new Promise(() => {});
+const FUE_LIN = (() => { try { return !!(window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)')); } catch (e) { return false; } })();
+const fueRampe = (a) => {
+  if (!FUE_LIN || !(a > 0.01)) return 'linear';
+  a = Math.min(0.45, a); const k = 1 / (1 - a); const p = [];
+  for (let i = 0; i <= 5; i++) { const t = a * i / 5; p.push([k * t * t / (2 * a), t]); }
+  for (let i = 5; i >= 0; i--) { const t = 1 - a * i / 5; const u = 1 - t; p.push([1 - k * u * u / (2 * a), t]); }
+  return `linear(${p.map(([y, t]) => `${y.toFixed(4)} ${(t * 100).toFixed(2)}%`).join(',')})`;
+};
 const fueBaerEl = (eltern, x, y, g) => {
   const e = document.createElement('div'); e.className = 'fbaer';
   e.style.cssText = `left:${x}px;top:${y}px;width:${g * 0.8}px;height:${g}px`;
   e.innerHTML = FUE_BAER_SVG; eltern.appendChild(e); return e;
 };
-const fueAn = (el, k, d, ease) => el.animate(k, { duration: d, easing: ease || 'ease', fill: 'forwards' }).finished.catch(() => {});
-const fuePause = (ms) => new Promise((r) => setTimeout(r, ms));
 const fueSpur = (b, r, rund) => {
   const l = document.createElement('div');
   l.style.cssText = `position:absolute;left:${r.left - b._o.x}px;top:${r.top - b._o.y}px;width:${r.width}px;height:${r.height}px;overflow:hidden;border-radius:${rund}px`;
   b.appendChild(l); return l;
 };
 const fueEl = (l, x, y, wd, ht, html) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;pointer-events:none;left:${x}px;top:${y}px;width:${wd}px;height:${ht}px`; d.innerHTML = html; l.appendChild(d); return d; };
-const fueKruemel = (l, x, y, farbe, n, dx, dy) => { for (let k = 0; k < n; k++) { const d = fueEl(l, x, y, 5, 5, `<div style="width:100%;height:100%;border-radius:50%;background:${farbe}"></div>`); fueAn(d, [{ transform: 'translate(0,0) scale(1)', opacity: 0.7 }, { transform: `translate(${dx()}px,${dy()}px) scale(.3)`, opacity: 0 }], 500).then(() => d.remove()); } };
 const fueSeitBaer = (l, x, y, g, links) => { const b = fueBaerSeite(l, g); b.style.left = `${x}px`; b.style.top = `${y}px`; if (links) b.classList.add('links'); return b; };
-const fueLauf = (b, von, bis, g, f) => { b.classList.add('geht'); if (f) b.classList.add('renn'); return fueAn(b, [{ transform: `translateX(${von}px)` }, { transform: `translateX(${bis}px)` }], Math.abs(bis - von) / (fueSchritt(g) * (f || 1)), 'linear'); };
 const FUE_GANS_SVG = '<div class="dreh" style="position:absolute;inset:0"><svg viewBox="0 0 100 100" style="display:block;width:100%;height:100%;overflow:visible"><g class="gb2"><path d="M48 74V91" stroke="#d9743a" stroke-width="4" stroke-linecap="round"/><rect x="45" y="89" width="13" height="5" rx="2.5" fill="#d9743a"/></g><g class="gr"><path d="M20 56Q10 50 5 52Q8 62 18 66Z" fill="#dfe1e8" stroke="#dfe1e8" stroke-width="3" stroke-linejoin="round"/><g class="hals"><path d="M60 58C70 46 63 32 70 20" stroke="#dfe1e8" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="72" cy="18" r="9" fill="#dfe1e8"/><circle cx="75" cy="15.5" r="2" fill="#1a1c20"/><path class="sn" d="M79 14.5Q86 14 90 17.5Q86 20 79 20Z" fill="#f08a4b"/><path d="M79 19.5Q85 20.5 87 21.5Q84 23.5 79 23Z" fill="#d9743a"/></g><rect x="16" y="47" width="58" height="34" rx="17" fill="#dfe1e8"/><ellipse cx="46" cy="72" rx="20" ry="7" fill="#f4f4f8"/></g><g class="gb1"><path d="M44 74V91" stroke="#f08a4b" stroke-width="4" stroke-linecap="round"/><rect x="41" y="89" width="13" height="5" rx="2.5" fill="#f08a4b"/></g></svg></div>';
 const FUE_GANS_FLUEGEL_SVG = '<div class="dreh" style="position:absolute;inset:0"><svg viewBox="0 0 100 100" style="display:block;width:100%;height:100%;overflow:visible"><g class="fl"><path d="M24 60Q34 48 56 55Q46 70 24 60Z" fill="#c4c6d0"/></g></svg></div>';
-const fuePicken = async (ga) => {
-  const sn = ga.querySelector('.sn'); const hals = ga.querySelector('.hals'); const gr = ga.querySelector('.gr');
-  await fueAn(sn, [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(0)' }], 260);
-  fueAn(gr, [{ transform: 'rotate(0)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(8deg)', offset: 0.75 }, { transform: 'rotate(0)' }], 620, 'ease-in-out');
-  await fueAn(hals, [{ transform: 'rotate(0)' }, { transform: 'rotate(78deg)', offset: 0.35 }, { transform: 'rotate(70deg)', offset: 0.5 }, { transform: 'rotate(78deg)', offset: 0.62 }, { transform: 'rotate(0)' }], 620, 'ease-in-out');
+const fueWerkzeug = (S) => {
+  const fueAn = (el, k, d, ease) => {
+    if (S.ab) return FUE_NIE;
+    const a = el.animate(k, { duration: d, easing: ease || 'ease', fill: 'forwards' });
+    const w = () => (S.ab ? FUE_NIE : undefined);
+    return a.finished.then(w, w);
+  };
+  const fuePause = (ms) => (S.ab ? FUE_NIE : new Promise((r) => { const t = setTimeout(() => { S.zeiten.delete(t); if (!S.ab) r(); }, ms); S.zeiten.add(t); }));
+  const fueZeit = (fn, ms) => { const t = setTimeout(() => { S.zeiten.delete(t); if (!S.ab) fn(); }, ms); S.zeiten.add(t); return t; };
+  const fueTakt = (fn, ms) => { const t = setInterval(() => { if (!S.ab) fn(); }, ms); S.takte.add(t); return t; };
+  const fueRaf = (dauer, fn) => (S.ab ? FUE_NIE : new Promise((r) => {
+    const t0 = performance.now();
+    const bild = (jetzt) => { if (S.ab) return; const t = Math.min(1, (jetzt - t0) / dauer); fn(t); if (t < 1) requestAnimationFrame(bild); else r(); };
+    requestAnimationFrame(bild);
+  }));
+  const fueVibra = (art) => { if (!S.ab) fueHaptik(art); };
+  const fueWegZeit = (dist, v) => { const D = Math.abs(dist) / v; const r = FUE_LIN ? Math.min(110, D * 0.25) : 0; const d = Math.max(1, D + r); return { d, ease: fueRampe(r / d) }; };
+  const fueWeg = (el, von, bis, v) => { const z = fueWegZeit(bis - von, v); return fueAn(el, [{ transform: `translateX(${von}px)` }, { transform: `translateX(${bis}px)` }], z.d, z.ease); };
+  const fueGehen = (br, von, bis, g) => { br.classList.add('geht'); return fueWeg(br, von, bis, fueSchritt(g)); };
+  const fueLauf = (b, von, bis, g, f) => { b.classList.add('geht'); if (f) b.classList.add('renn'); return fueWeg(b, von, bis, fueSchritt(g) * (f || 1)); };
+  const fueKruemel = (l, x, y, farbe, n, dx, dy) => { for (let k = 0; k < n; k++) { const d = fueEl(l, x, y, 5, 5, `<div style="width:100%;height:100%;border-radius:50%;background:${farbe}"></div>`); fueAn(d, [{ transform: 'translate(0,0) scale(1)', opacity: 0.7 }, { transform: `translate(${dx()}px,${dy()}px) scale(.3)`, opacity: 0 }], 500).then(() => d.remove()); } };
+  const fuePicken = async (ga) => {
+    const sn = ga.querySelector('.sn'); const hals = ga.querySelector('.hals'); const gr = ga.querySelector('.gr');
+    await fueAn(sn, [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(0)' }], 260);
+    fueAn(gr, [{ transform: 'rotate(0)' }, { transform: 'rotate(8deg)' }, { transform: 'rotate(8deg)', offset: 0.75 }, { transform: 'rotate(0)' }], 620, 'ease-in-out');
+    await fueAn(hals, [{ transform: 'rotate(0)' }, { transform: 'rotate(78deg)', offset: 0.35 }, { transform: 'rotate(70deg)', offset: 0.5 }, { transform: 'rotate(78deg)', offset: 0.62 }, { transform: 'rotate(0)' }], 620, 'ease-in-out');
+  };
+  const fueHupe = (l, x, y) => { const t = fueEl(l, x, y, 44, 16, '<div style="font-size:12px;font-weight:600;color:var(--secondary-text-color)">Hupp!</div>'); fueAn(t, [{ transform: 'translateY(0) scale(.6)', opacity: 0 }, { transform: 'translateY(-10px) scale(1)', opacity: 1, offset: 0.4 }, { transform: 'translateY(-18px)', opacity: 0 }], 700).then(() => t.remove()); };
+  const fueHerz = (l, x, y) => { const h = fueEl(l, x, y, 10, 10, '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 9L1 5A2.2 2.2 0 1 1 5 2A2.2 2.2 0 1 1 9 5Z" fill="#ff6f61"/></svg>'); fueAn(h, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-24px)', opacity: 0 }], 900).then(() => h.remove()); };
+  return { fueAn, fuePause, fueZeit, fueTakt, fueRaf, fueHaptik: fueVibra, fueWeg, fueWegZeit, fueGehen, fueLauf, fueKruemel, fuePicken, fueHupe, fueHerz };
 };
-const fueHupe = (l, x, y) => { const t = fueEl(l, x, y, 44, 16, '<div style="font-size:12px;font-weight:600;color:var(--secondary-text-color)">Hupp!</div>'); fueAn(t, [{ transform: 'translateY(0) scale(.6)', opacity: 0 }, { transform: 'translateY(-10px) scale(1)', opacity: 1, offset: 0.4 }, { transform: 'translateY(-18px)', opacity: 0 }], 700).then(() => t.remove()); };
+const { fueAn, fuePause } = fueWerkzeug({ ab: false, zeiten: new Set(), takte: new Set() });
+// Rahmen einer Bären-Szene: eigene Bühne (oder o.box), Werkzeuge in S.fx, sanftes Ein- und Ausblenden.
+// Macht der Nutzer weiter (Tippen, Klicken, Scrollen, Taste), blendet die Bühne in 0,2 s aus und S.beiAbbruch räumt auf.
+// o.ignorier(ev) nimmt Eingaben aus (Tipp-Bären: Tippen ins Eingabefeld), o.baer: false für Szenen ohne Bär.
+const fueSzene = (wurzel, o = {}) => {
+  const b = o.box || fueBuehne(wurzel);
+  const S = { b, ab: false, zu: false, zeiten: new Set(), takte: new Set(), beiAbbruch: [], ignorier: o.ignorier || null };
+  S.vorbei = new Promise((r) => { S.vorbeiR = r; }); S.fx = fueWerkzeug(S);
+  if (!o.box) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' });
+  const EV = ['pointerdown', 'keydown', 'wheel', 'touchstart']; const opt = { capture: true, passive: true };
+  const hoer = (ev) => { if (S.ab || S.zu || (S.ignorier && S.ignorier(ev))) return; S.abbrechen(); };
+  const an = setTimeout(() => EV.forEach((t) => window.addEventListener(t, hoer, opt)), o.schonzeit || 220);
+  const ruhe = () => {
+    clearTimeout(an); EV.forEach((t) => window.removeEventListener(t, hoer, opt));
+    S.zeiten.forEach((t) => clearTimeout(t)); S.zeiten.clear(); S.takte.forEach((t) => clearInterval(t)); S.takte.clear();
+    if (o.baer !== false) window.__fueBaerZuletzt = Date.now();
+  };
+  const ausblenden = (ms) => {
+    const weg = () => b.remove(); let op = 1; try { op = parseFloat(getComputedStyle(b).opacity); } catch (e) { /* egal */ }
+    b.animate([{ opacity: op }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).finished.then(weg, weg);
+    setTimeout(weg, ms + 500);
+  };
+  S.abbrechen = () => {
+    if (S.ab || S.zu) return; S.ab = true; ruhe();
+    S.beiAbbruch.forEach((f) => { try { f(); } catch (e) { /* egal */ } });
+    ausblenden(200); S.vorbeiR();
+  };
+  S.ende = (ms) => { if (S.ab || S.zu) return; S.zu = true; ruhe(); ausblenden(ms || 180); S.vorbeiR(); };
+  return S;
+};
+// Eine Zeile verschwindet: Höhe und Abstände klappen zu, damit die Lücke sofort zugeht und nach dem Neuzeichnen
+// nichts springt. Solange ein Finger oder eine Maustaste unten ist, hält das Zuklappen an, sonst rutscht die nächste
+// Zeile unter dem Finger weg und der Tipp geht ins Leere.
+const fueGedrueckt = new Set(); const fueKlapp = new Set(); let fueKlappT = 0;
+const fueKlappHalt = (halt) => fueKlapp.forEach((a) => { try { if (halt) { const t = a.currentTime; a.pause(); a.currentTime = t; } else if (a.playState === 'paused') a.play(); } catch (e) { /* egal */ } });
+const fueKlappLos = () => { fueGedrueckt.clear(); clearTimeout(fueKlappT); fueKlappHalt(false); };
+window.addEventListener('pointerdown', (ev) => { fueGedrueckt.add(ev.pointerId); fueKlappHalt(true); clearTimeout(fueKlappT); fueKlappT = setTimeout(fueKlappLos, 1200); }, { capture: true, passive: true });
+['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, (ev) => { fueGedrueckt.delete(ev.pointerId); if (!fueGedrueckt.size) { clearTimeout(fueKlappT); fueKlappT = setTimeout(fueKlappLos, 40); } }, { capture: true, passive: true }));
+const fueZuklappen = (wr, ms) => new Promise((fertig) => {
+  if (!wr || !wr.isConnected || fueRuhig()) { fertig(); return; }
+  if (wr._zu) { wr._zu.then(fertig); return; }
+  const h = wr.offsetHeight; const cs = getComputedStyle(wr);
+  wr.style.overflow = 'hidden'; wr.style.pointerEvents = 'none';
+  const a = wr.animate([{ height: `${h}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 }, { height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 }], { duration: ms || 220, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+  fueKlapp.add(a); if (fueGedrueckt.size) a.pause();
+  const los = () => { fueKlapp.delete(a); fertig(); };
+  wr._zu = a.finished.then(los, los); setTimeout(los, 2500);
+});
+// War es die letzte Zeile unter einer Überschrift (Klasse kls), klappt die Überschrift mit zu.
+const fueKopfZu = (wr, kls) => {
+  let k = wr && wr.previousElementSibling; while (k && !k.classList.contains(kls)) k = k.previousElementSibling;
+  if (!k) return;
+  for (let n = k.nextElementSibling; n && !n.classList.contains(kls); n = n.nextElementSibling) if (n !== wr && n.classList.contains('wr') && !n._zu && n.style.display !== 'none') return;
+  fueZuklappen(k);
+};
+// Löschen mit Rückfrage: das erste Tippen klappt den Mülleimer zur roten Pille „Sicher?“ auf, das zweite löscht.
+// Ohne zweites Tippen klappt sie nach 3 s wieder zu.
+const fueSicherKnopf = (k, los) => {
+  const t = document.createElement('span'); t.className = 'sk'; t.textContent = 'Sicher?'; k.appendChild(t);
+  const label = k.getAttribute('aria-label') || '';
+  const zu = () => { k.classList.remove('sicher'); k.setAttribute('aria-label', label); };
+  k.addEventListener('click', () => {
+    if (!k.classList.contains('sicher')) { k.classList.add('sicher'); k.setAttribute('aria-label', 'Nochmal tippen zum Löschen'); fueHaptik('warning'); clearTimeout(k._t); k._t = setTimeout(zu, 3000); return; }
+    clearTimeout(k._t); los();
+  });
+};
 const FUE_BAER_NEU = [
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const g = 58; const b = fueBaerEl(l, W / 2 - 24, RT - g + 14, g);
     await fueAn(b, [{ transform: 'translateY(-90px)' }, { transform: 'translateY(0)' }], 420, 'cubic-bezier(.5,0,1,.6)');
     tick(); fueHaptik('medium');
@@ -360,27 +459,30 @@ const FUE_BAER_NEU = [
     await fuePause(200);
     await fueAn(e, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.2)', opacity: 0 }], 450, 'ease-in');
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const g = Math.min(64, H); const y = RT + H - g; const b = fueSeitBaer(l, 0, y, g);
     const bs = fueEl(l, 0, y + 10, 40, 52, '<svg viewBox="0 0 40 52" style="display:block;width:100%;height:100%"><line x1="4" y1="2" x2="26" y2="40" stroke="#a0602e" stroke-width="3" stroke-linecap="round"/><path d="M18 38l20-4 2 16-22 2z" fill="#e8b43a"/></svg>');
     tick();
-    const zg = (v, bis) => Promise.all([fueLauf(b, v, bis, g), fueAn(bs, [{ transform: `translateX(${v + 40}px)` }, { transform: `translateX(${bis + 40}px)` }], Math.abs(bis - v) / fueSchritt(g), 'linear')]);
-    await zg(-70, -20); let pos = 0;
-    for (let k = 0; k < 3; k++) {
-      b.classList.remove('geht');
-      await fueAn(bs, [{ transform: `translateX(${20 + pos}px) rotate(0)` }, { transform: `translateX(${50 + pos}px) rotate(-25deg)` }], 220, 'ease-out');
-      pos += 34; fueHaptik('light');
-      fueAn(e, [{ transform: `translateX(${pos - 34}px)` }, { transform: `translateX(${pos}px)` }], 220, 'ease-out');
+    const f = 2.2; let bsx = -30; let bsr = 0;
+    const zg = (v, bis) => { const z = fueWegZeit(bis - v, fueSchritt(g) * f); const a = `translateX(${bsx}px) rotate(${bsr}deg)`; bsx = bis + 40; bsr = 0; return Promise.all([fueLauf(b, v, bis, g, f), fueAn(bs, [{ transform: a }, { transform: `translateX(${bsx}px) rotate(0)` }], z.d, z.ease)]); };
+    await zg(-70, -20); let pos = 0; const schlag = 44;
+    for (let k = 0; k < 2; k++) {
+      b.classList.remove('geht', 'renn');
+      const a = `translateX(${bsx}px) rotate(0)`; bsx += 30; bsr = -25;
+      await fueAn(bs, [{ transform: a }, { transform: `translateX(${bsx}px) rotate(-25deg)` }], 200, 'ease-out');
+      pos += schlag; fueHaptik('light');
+      fueAn(e, [{ transform: `translateX(${pos - schlag}px)` }, { transform: `translateX(${pos}px)` }], 200, 'ease-out');
       fueKruemel(l, pos + 30, RT + H - 10, 'var(--secondary-text-color)', 5, () => 10 + Math.random() * 30, () => -10 - Math.random() * 25);
-      await zg(-20 + pos - 34, -20 + pos);
+      if (k === 0) await zg(-20, -20 + schlag);
     }
-    fueAn(e, [{ transform: `translateX(${pos}px)`, opacity: 1 }, { transform: `translateX(${W}px)`, opacity: 0 }], 500, 'ease-in');
-    await fueAn(bs, [{ transform: `translateX(${20 + pos}px) rotate(0)` }, { transform: `translateX(${60 + pos}px) rotate(-35deg)` }], 250);
-    await fuePause(300); b.classList.remove('geht'); b.classList.add('links');
-    await Promise.all([fueLauf(b, -20 + pos, -90, g), fueAn(bs, [{ opacity: 1 }, { opacity: 0 }], 300)]);
+    fueAn(e, [{ transform: `translateX(${pos}px)`, opacity: 1 }, { transform: `translateX(${W}px)`, opacity: 0 }], 420, 'ease-in');
+    await fueAn(bs, [{ transform: `translateX(${bsx}px) rotate(-25deg)` }, { transform: `translateX(${bsx + 10}px) rotate(-38deg)` }], 220);
+    await fuePause(120); b.classList.add('links');
+    await Promise.all([fueLauf(b, -20 + schlag, -90, g, 3.2), fueAn(bs, [{ opacity: 1 }, { opacity: 0 }], 260)]);
   },
-  async ({ l, e, wr, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, wr, W, H, RT, tick }) => {
     const b = fueBaerEl(l, 10, RT + H - 58, 58);
+    fueAn(b, [{ transform: 'translateY(60px)' }, { transform: 'translateY(0)' }], 380, 'cubic-bezier(.3,1.4,.6,1)');
     const bl = fueEl(l, 40, RT - 20, 30, 60, '<svg viewBox="0 0 30 60" style="display:block;width:100%;height:100%"><ellipse cx="15" cy="13" rx="12" ry="14" fill="#ff5449"/><path d="M15 27 q-5 15 0 32" stroke="var(--secondary-text-color)" stroke-width="1.2" fill="none"/></svg>');
     await fueAn(bl, [{ transform: 'translateY(30px) scale(.2)' }, { transform: 'translateY(0) scale(1)' }], 450, 'cubic-bezier(.3,1.5,.5,1)');
     await fueAn(bl, [{ transform: 'translate(0,0)' }, { transform: `translate(${W / 2 - 60}px,-30px)` }], 600, 'ease-in-out');
@@ -390,14 +492,14 @@ const FUE_BAER_NEU = [
     await fueAn(e, [{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(-30px) rotate(-3deg)', opacity: 1, offset: 0.3 }, { transform: `translateY(-${RT + 100}px) rotate(4deg)`, opacity: 0 }], 1400, 'ease-in');
     wr.style.overflow = of; wr.style.zIndex = zi; await fuePause(300);
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const g = Math.min(64, H); const y = RT + H - g; const b = fueSeitBaer(l, W - g - 6, y, g, true);
     const NS = 'http://www.w3.org/2000/svg'; const sv = document.createElementNS(NS, 'svg');
     sv.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${RT + H}px;pointer-events:none;overflow:visible`;
     const ox = W - g * 0.6; const oy = y + g * 0.4; const sx = W - 110; const sy = RT - 50;
     sv.innerHTML = `<line x1="${ox}" y1="${oy}" x2="${sx}" y2="${sy}" stroke="#7b4218" stroke-width="3" stroke-linecap="round"/><path stroke="var(--secondary-text-color)" stroke-width="1" fill="none"/>`;
     l.appendChild(sv); const sn = sv.querySelector('path'); const ziel = 40;
-    for (let t = 0; t <= 1.001; t += 0.05) { const xx = sx - (sx - ziel) * t; sn.setAttribute('d', `M${sx} ${sy} Q ${(sx + xx) / 2} ${sy + 40 * t} ${xx} ${sy + (RT + H / 2 - sy) * t}`); await fuePause(18); }
+    await fueRaf(380, (u) => { const t = 1 - (1 - u) * (1 - u); const xx = sx - (sx - ziel) * t; sn.setAttribute('d', `M${sx} ${sy} Q ${(sx + xx) / 2} ${sy + 40 * t} ${xx} ${sy + (RT + H / 2 - sy) * t}`); });
     tick(); await fuePause(200);
     const zieh = W - 200; let s = 0;
     for (let k = 0; k < 4; k++) {
@@ -409,39 +511,42 @@ const FUE_BAER_NEU = [
     sv.remove();
     await fueAn(b, [{ transform: 'translateY(0)' }, { transform: 'translateY(-18px)' }, { transform: 'translateY(0)' }], 400);
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     tick(); const g = Math.min(64, H); const y = RT + H - g; const b = fueSeitBaer(l, 0, y, g);
     const rolle = fueEl(l, 0, RT + H - 44, 40, 40, '<svg viewBox="0 0 40 40" style="display:block;width:100%;height:100%"><circle cx="20" cy="20" r="18" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1.5"/><path d="M20 20 m0 -12 a12 12 0 1 1 -12 12 a8 8 0 1 1 8 -8 a4 4 0 1 1 -4 4" stroke="var(--divider-color)" stroke-width="1.5" fill="none"/></svg>');
-    await fueLauf(b, -70, -30, g); b.classList.add('schiebt');
-    const d = (W - 40) / fueSchritt(g) * 0.6;
+    await fueLauf(b, -70, -30, g, 2); b.classList.add('schiebt');
+    const d = Math.min(2000, Math.max(1300, (W - 40) * 5.2));
     fueAn(rolle, [{ transform: 'translateX(0) rotate(0) scale(.4)' }, { transform: `translateX(${W - 40}px) rotate(${W * 2}deg) scale(1)` }], d, 'linear');
     fueAn(e, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], d, 'linear');
     await fueAn(b, [{ transform: 'translateX(-30px)' }, { transform: `translateX(${W - 110}px)` }], d, 'linear');
-    b.classList.remove('schiebt', 'geht'); fueHaptik('medium');
-    await fueAn(rolle, [{ transform: `translateX(${W - 40}px) rotate(${W * 2}deg)` }, { transform: `translateX(${W + 40}px) rotate(${W * 2 + 300}deg)` }], 500, 'ease-in');
+    b.classList.remove('schiebt', 'geht', 'renn'); fueHaptik('medium');
+    fueAn(b, [{ transform: `translateX(${W - 110}px)` }, { transform: `translate(${W - 110}px,-14px)` }, { transform: `translateX(${W - 110}px)` }], 320, 'ease-out');
+    await fueAn(rolle, [{ transform: `translateX(${W - 40}px) rotate(${W * 2}deg)` }, { transform: `translateX(${W + 40}px) rotate(${W * 2 + 300}deg)` }], 420, 'ease-in');
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const b = fueBaerEl(l, 4, RT + H - 60, 60); tick();
+    await fueAn(b, [{ transform: 'translateY(62px)' }, { transform: 'translateY(0)' }], 360, 'cubic-bezier(.3,1.4,.6,1)');
     const kopf = b.querySelector('.kopf');
     await fueAn(kopf, [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }], 400);
     [0, 1, 2].forEach((k) => { const li = fueEl(l, 52, RT + 18 + k * 12, 30, 4, '<div style="height:2px;border-radius:2px;background:var(--secondary-text-color)"></div>'); fueAn(li, [{ transform: 'translateX(0) scaleX(.3)', opacity: 0 }, { transform: `translateX(${W * 0.4}px) scaleX(1.4)`, opacity: 1, offset: 0.5 }, { transform: `translateX(${W}px) scaleX(.6)`, opacity: 0 }], 700 + k * 80, 'ease-out'); });
     fueAn(kopf, [{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], 400); fueHaptik('light');
     await fueAn(e, [{ transform: 'translateX(0) skewX(0)', opacity: 1 }, { transform: 'translateX(30px) skewX(-12deg)', offset: 0.3 }, { transform: `translateX(${W}px) skewX(-25deg)`, opacity: 0 }], 800, 'ease-in');
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     tick(); const g = Math.min(64, H); const y = RT + H - g; const b = fueSeitBaer(l, 0, y, g);
     const ball = fueEl(l, 90, RT + H / 2 - 20, 40, 40, '<div style="width:100%;height:100%;border-radius:50%;background:var(--card-background-color);border:2px solid var(--primary-color);box-sizing:border-box"></div>');
-    fueAn(e, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.15)', opacity: 0 }], 450, 'ease-in-out');
-    await fueAn(ball, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 450, 'cubic-bezier(.3,1.5,.5,1)');
-    await fueLauf(b, -70, 30, g, 2.5); b.classList.remove('geht', 'renn');
-    fueAn(b.querySelector('.nb'), [{ transform: 'rotate(28deg)' }, { transform: 'rotate(-60deg)' }, { transform: 'rotate(0)' }], 300);
-    await fuePause(110); fueHaptik('medium');
-    await fueAn(ball, [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${W * 0.5}px,-${RT}px) rotate(400deg)`, offset: 0.6 }, { transform: `translate(${W}px,-${RT * 0.6}px) rotate(720deg)` }], 800, 'ease-out');
-    await fueAn(b, [{ transform: 'translate(30px,0)' }, { transform: 'translate(30px,-16px)' }, { transform: 'translate(30px,0)' }], 300);
-    b.classList.add('links'); await fueLauf(b, 30, -80, g, 1.6);
+    fueAn(e, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.15)', opacity: 0 }], 420, 'ease-in-out');
+    await Promise.all([fueAn(ball, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 420, 'cubic-bezier(.3,1.5,.5,1)'), fueLauf(b, -70, 30, g, 2.5)]); b.classList.remove('geht', 'renn');
+    fueAn(b.querySelector('.nb'), [{ transform: 'rotate(28deg)' }, { transform: 'rotate(-60deg)' }, { transform: 'rotate(0)' }], 280);
+    await fuePause(100); fueHaptik('medium');
+    fueAn(ball, [{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${W * 0.5}px,-${RT}px) rotate(400deg)`, offset: 0.6 }, { transform: `translate(${W}px,-${RT * 0.6}px) rotate(720deg)` }], 750, 'ease-out');
+    await fuePause(250);
+    await fueAn(b, [{ transform: 'translate(30px,0)' }, { transform: 'translate(30px,-16px)' }, { transform: 'translate(30px,0)' }], 300, 'ease-out');
+    b.classList.add('links'); await fueLauf(b, 30, -80, g, 2.6);
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     tick(); const b = fueBaerEl(l, 0, RT - 40, 54);
+    await fueAn(b, [{ transform: 'translate(-10px,-60px)', opacity: 0 }, { transform: 'translate(-10px,8px)', opacity: 1 }], 320, 'cubic-bezier(.3,1.4,.6,1)');
     const gu = fueEl(l, 0, RT + H / 2 - 10, 34, 20, '<div style="width:100%;height:100%;background:#ff9fbf;border-radius:4px;border-bottom:5px solid #7b7fd1;box-sizing:border-box"></div>');
     let bis = 0;
     for (let k = 0; k < 6; k++) {
@@ -454,25 +559,28 @@ const FUE_BAER_NEU = [
       await fuePause(240); bis = z;
     }
     e.style.opacity = '0'; b.classList.add('wink');
-    await fueAn(gu, [{ opacity: 1 }, { opacity: 0 }], 400); await fuePause(500);
+    await fueAn(gu, [{ opacity: 1 }, { opacity: 0 }], 350); await fuePause(300);
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     tick(); const g = Math.min(64, H);
     const gr = fueEl(l, 0, RT + H - g, 130, g, ''); const b = fueBaerSeite(gr, g);
     const kar = fueEl(gr, g * 0.8, g * 0.4, 64, 38, '<svg viewBox="0 0 64 38" style="display:block;width:100%;height:100%;transform:scaleX(-1)"><path d="M2 8h44l-6 18H8z" fill="#8e9099"/><line x1="44" y1="8" x2="62" y2="2" stroke="#7b4218" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="6" fill="#44474e"/></svg>');
     b.classList.add('schiebt', 'geht');
-    await fueAn(gr, [{ transform: 'translateX(-130px)' }, { transform: 'translateX(10px)' }], 140 / fueSchritt(g), 'linear'); b.classList.remove('geht');
+    b.classList.add('renn'); const zin = { d: 1000, ease: fueRampe(0.15) };
+    await fueAn(gr, [{ transform: 'translateX(-130px)' }, { transform: 'translateX(10px)' }], zin.d, zin.ease); b.classList.remove('geht', 'renn');
     const kx = 10 + g * 0.8 + 20 - W / 2; fueHaptik('medium');
-    await fueAn(e, [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${kx / 2}px,-14px) scale(.5) rotate(-10deg)`, offset: 0.5 }, { transform: `translate(${kx}px,-4px) scale(.18) rotate(5deg)` }], 650, 'ease-in-out');
+    await fueAn(e, [{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${kx / 2}px,-14px) scale(.5) rotate(-10deg)`, offset: 0.5 }, { transform: `translate(${kx}px,-4px) scale(.18) rotate(5deg)` }], 560, 'ease-in-out');
     e.style.opacity = '0';
     const pa = fueEl(gr, g * 0.8 + 14, g * 0.4 - 6, 30, 12, '<div style="width:100%;height:100%;border-radius:3px;background:var(--card-background-color);border:1px solid var(--primary-color);box-sizing:border-box"></div>');
-    fueAn(pa, [{ transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }], 200); b.classList.add('geht');
-    await fueAn(gr, [{ transform: 'translateX(10px)' }, { transform: `translateX(${W + 20}px)` }], (W + 20) / fueSchritt(g) * 0.5, 'linear');
+    fueAn(pa, [{ transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }], 200); b.classList.add('geht', 'renn');
+    await fueAn(gr, [{ transform: 'translateX(10px)' }, { transform: `translateX(${W + 20}px)` }], 1350, 'cubic-bezier(.45,0,.85,.7)');
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const b = fueBaerEl(l, 2, RT + H - 56, 56);
+    fueAn(b, [{ transform: 'translateY(58px)' }, { transform: 'translateY(0)' }], 360, 'cubic-bezier(.3,1.4,.6,1)');
     const ka = fueEl(l, 44, RT + H - 34, 46, 30, '<svg viewBox="0 0 46 30" style="display:block;width:100%;height:100%"><rect x="6" y="4" width="36" height="16" rx="4" fill="#5d5f67" transform="rotate(-18 24 12)"/><circle cx="14" cy="24" r="6" fill="#44474e"/></svg>');
-    await fueAn(ka, [{ transform: 'scale(1)' }, { transform: 'scale(.9,1.1)' }, { transform: 'scale(1)' }], 400);
+    fueAn(ka, [{ transform: 'translateY(34px)' }, { transform: 'translateY(0)' }], 360, 'cubic-bezier(.3,1.4,.6,1)'); await fuePause(380);
+    await fueAn(ka, [{ transform: 'scale(1)' }, { transform: 'scale(.9,1.1)' }, { transform: 'scale(1)' }], 320);
     tick(); fueHaptik('medium');
     const farben = ['#ff5449', '#f5c542', '#4f9a5b', '#4f8fe0', '#8d63d6', '#f08a4b'];
     for (let k = 0; k < 26; k++) {
@@ -483,9 +591,9 @@ const FUE_BAER_NEU = [
     fueAn(ka, [{ transform: 'translateX(0)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(0)' }], 300);
     b.classList.add('klatsch');
     await fueAn(e, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.2 }, { transform: 'scale(.6)', opacity: 0 }], 700, 'ease-in');
-    await fuePause(900); b.classList.remove('klatsch');
+    await fuePause(500); b.classList.remove('klatsch');
   },
-  async ({ l, e, wr, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, wr, W, H, RT, tick }) => {
     tick(); const g = 64; const b = fueBaerEl(l, W - 58, RT + H - g, g);
     await fueAn(b, [{ transform: 'translateX(80px)' }, { transform: 'translateX(0)' }], 400, 'ease-out'); await fuePause(150);
     const k1 = e.cloneNode(true); const k2 = e.cloneNode(true);
@@ -503,7 +611,7 @@ const FUE_BAER_NEU = [
     fueAn(pk, [{ transform: `translate(${W / 4 - 30}px,-6px) scale(.25)` }, { transform: `translate(${W / 2 + 40}px,0) scale(.2)` }], 500, 'ease-in');
     await fueAn(b, [{ transform: 'translateX(0)' }, { transform: 'translateX(90px)' }], 500, 'ease-in');
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     tick(); const g = 60; const y = RT + H - g;
     const b1 = fueBaerEl(l, 4, y, g); const b2 = fueBaerEl(l, W - 52, y, g);
     await Promise.all([fueAn(b1, [{ transform: 'translateX(-70px)' }, { transform: 'translateX(0)' }], 350, 'ease-out'), fueAn(b2, [{ transform: 'translateX(70px)' }, { transform: 'translateX(0)' }], 350, 'ease-out')]);
@@ -511,14 +619,14 @@ const FUE_BAER_NEU = [
     fueAn(e, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.1)', opacity: 0 }], 350, 'ease-in');
     await fueAn(ball, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 350, 'cubic-bezier(.3,1.5,.5,1)');
     const xl = -(W / 2 - 60); const xr = W / 2 - 60; let pos = 0;
-    const wurf = async (zu, bz) => { bz.classList.add('fang'); await fueAn(ball, [{ transform: `translate(${pos}px,0) rotate(0)` }, { transform: `translate(${(pos + zu) / 2}px,-${RT * 0.65}px) rotate(180deg)` }, { transform: `translate(${zu}px,-6px) rotate(360deg)` }], 600, 'linear'); pos = zu; fueHaptik('light'); await fuePause(120); bz.classList.remove('fang'); };
-    await wurf(xl, b1); await wurf(xr, b2); await wurf(xl, b1); await wurf(xr, b2);
+    const wurf = async (zu, bz) => { bz.classList.add('fang'); const mx = (pos + zu) / 2; await fueAn(ball, [{ transform: `translate(${pos}px,0) rotate(0)`, easing: 'cubic-bezier(.3,.6,.6,1)' }, { transform: `translate(${mx}px,-${RT * 0.65}px) rotate(180deg)`, easing: 'cubic-bezier(.4,0,.7,.4)' }, { transform: `translate(${zu}px,-6px) rotate(360deg)` }], 520, 'linear'); pos = zu; fueHaptik('light'); await fuePause(90); bz.classList.remove('fang'); };
+    await wurf(xl, b1); await wurf(xr, b2);
     fueAn(b2.querySelector('.ar'), [{ transform: 'rotate(0)' }, { transform: 'rotate(60deg)' }, { transform: 'rotate(-120deg)' }], 300);
-    await fueAn(ball, [{ transform: `translate(${pos}px,-6px) rotate(0)` }, { transform: `translate(${pos + 60}px,-${RT + 60}px) rotate(540deg) scale(.6)` }], 600, 'ease-out');
-    b1.classList.add('wink'); b2.classList.add('wink'); await fuePause(900);
+    fueAn(ball, [{ transform: `translate(${pos}px,-6px) rotate(0)` }, { transform: `translate(${pos + 60}px,-${RT + 60}px) rotate(540deg) scale(.6)` }], 600, 'ease-out');
+    await fuePause(250); b1.classList.add('wink'); b2.classList.add('wink'); await fuePause(550);
     await Promise.all([fueAn(b1, [{ transform: 'translateX(0)' }, { transform: 'translateX(-70px)' }], 350, 'ease-in'), fueAn(b2, [{ transform: 'translateX(0)' }, { transform: 'translateX(70px)' }], 350, 'ease-in')]);
   },
-  async ({ l, e, wr, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, wr, W, H, RT, tick }) => {
     tick(); const g = Math.min(62, H); const y = RT + H - g;
     const b1 = fueSeitBaer(l, 0, y, g); const b2 = fueSeitBaer(l, 0, y, g, true);
     await Promise.all([fueLauf(b1, -70, 24, g, 2.2), fueLauf(b2, W + 10, W - g - 30, g, 2.2)]);
@@ -526,13 +634,13 @@ const FUE_BAER_NEU = [
     b1.classList.add('trag'); b2.classList.add('trag');
     const of = wr.style.overflow; const zi = wr.style.zIndex; wr.style.overflow = 'visible'; wr.style.zIndex = '5';
     await fueAn(e, [{ transform: 'translateY(0) scale(1)' }, { transform: 'translateY(-40px) scale(.92)' }], 350, 'cubic-bezier(.3,1.4,.6,1)');
-    fueHaptik('medium'); const d = (W + 60) / (fueSchritt(g) * 2.2);
-    fueAn(e, [{ transform: 'translateY(-40px) scale(.92)', opacity: 1 }, { transform: `translate(${W + 60}px,-40px) scale(.92)`, opacity: 1 }], d, 'linear');
+    fueHaptik('medium'); const d = 1500; const ea = 'cubic-bezier(.45,0,.8,.6)';
+    fueAn(e, [{ transform: 'translateY(-40px) scale(.92)', opacity: 1 }, { transform: `translate(${W + 60}px,-40px) scale(.92)`, opacity: 1 }], d, ea);
     b1.classList.add('geht', 'renn'); b2.classList.add('geht', 'renn');
-    await Promise.all([fueAn(b1, [{ transform: 'translateX(24px)' }, { transform: `translateX(${W + 84}px)` }], d, 'linear'), fueAn(b2, [{ transform: `translateX(${W - g - 30}px)` }, { transform: `translateX(${2 * W - g + 30}px)` }], d, 'linear')]);
+    await Promise.all([fueAn(b1, [{ transform: 'translateX(24px)' }, { transform: `translateX(${W + 84}px)` }], d, ea), fueAn(b2, [{ transform: `translateX(${W - g - 30}px)` }, { transform: `translateX(${2 * W - g + 30}px)` }], d, ea)]);
     e.style.opacity = '0'; wr.style.overflow = of; wr.style.zIndex = zi;
   },
-  async ({ l, e, wr, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, wr, W, H, RT, tick }) => {
     tick(); const g = 64; const y = RT + H - g;
     const b1 = fueBaerEl(l, -4, y, g); const b2 = fueBaerEl(l, W - 48, y, g);
     await Promise.all([fueAn(b1, [{ transform: 'translateX(-60px)' }, { transform: 'translateX(0)' }], 350), fueAn(b2, [{ transform: 'translateX(60px)' }, { transform: 'translateX(0)' }], 350)]);
@@ -552,34 +660,34 @@ const FUE_BAER_NEU = [
     await fuePause(600); li.remove(); re.remove();
     await Promise.all([fueAn(b1, [{ opacity: 1 }, { opacity: 0 }], 300), fueAn(b2, [{ opacity: 1 }, { opacity: 0 }], 300)]);
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     tick(); const g = 62; const y = RT - g + 20; const m = W / 2;
     const b1 = fueSeitBaer(l, 0, y, g); const b2 = fueSeitBaer(l, 0, y, g, true);
-    await Promise.all([fueLauf(b1, -70, m - 58, g, 2.2), fueLauf(b2, W + 10, m - 4, g, 2.2)]);
+    await Promise.all([fueLauf(b1, -70, m - 58, g, 3.6), fueLauf(b2, W + 10, m - 4, g, 3.6)]);
     b1.classList.remove('geht', 'renn'); b2.classList.remove('geht', 'renn');
-    b1.classList.add('hoch'); b2.classList.add('hoch'); await fuePause(160); fueHaptik('medium');
+    b1.classList.add('hoch'); b2.classList.add('hoch'); await fuePause(140); fueHaptik('medium');
     const farben = ['#f5c542', '#4f8fe0', '#ff5449', '#4f9a5b'];
     for (let k = 0; k < 14; k++) { const s = fueEl(l, m - 3, y + 14, 6, 6, `<div style="width:100%;height:100%;border-radius:50%;background:${farben[k % 4]}"></div>`); const a = k / 14 * Math.PI * 2; fueAn(s, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 60}px,${Math.sin(a) * 40}px) scale(.3)`, opacity: 0 }], 600, 'ease-out'); }
     fueAn(e, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.05)', opacity: 1, offset: 0.25 }, { transform: 'scale(.7)', opacity: 0 }], 600, 'ease-in');
     await Promise.all([fueAn(b1, [{ transform: `translateX(${m - 58}px)` }, { transform: `translate(${m - 64}px,-8px)` }, { transform: `translateX(${m - 58}px)` }], 300), fueAn(b2, [{ transform: `translateX(${m - 4}px)` }, { transform: `translate(${m + 2}px,-8px)` }, { transform: `translateX(${m - 4}px)` }], 300)]);
-    await fuePause(300); b1.classList.remove('hoch'); b2.classList.remove('hoch');
+    await fuePause(180); b1.classList.remove('hoch'); b2.classList.remove('hoch');
     b1.classList.add('links'); b2.classList.remove('links');
-    await Promise.all([fueLauf(b1, m - 58, -80, g, 1.5), fueLauf(b2, m - 4, W + 20, g, 1.5)]);
+    await Promise.all([fueLauf(b1, m - 58, -80, g, 3.6), fueLauf(b2, m - 4, W + 20, g, 3.6)]);
   },
-  async ({ l, e, wr, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, wr, W, H, RT, tick }) => {
     tick(); const g = 62; const y = RT + H - g + 6;
     const b1 = fueBaerEl(l, -6, y, g); const b2 = fueBaerEl(l, W - 44, y, g);
     await Promise.all([fueAn(b1, [{ transform: 'translateX(-60px)' }, { transform: 'translateX(0)' }], 350), fueAn(b2, [{ transform: 'translateX(60px)' }, { transform: 'translateX(0)' }], 350)]);
     b1.classList.add('halt'); b2.classList.add('halt');
     const of = wr.style.overflow; const zi = wr.style.zIndex; wr.style.overflow = 'visible'; wr.style.zIndex = '5';
-    for (let k = 0; k < 2; k++) { fueHaptik('light'); await fueAn(e, [{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(12px) scaleY(.85)' }, { transform: 'translateY(-18px) scaleY(1)' }, { transform: 'translateY(0)' }], 600, 'ease-in-out'); }
+    for (let k = 0; k < 2; k++) { fueHaptik('light'); await fueAn(e, [{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(12px) scaleY(.85)' }, { transform: 'translateY(-18px) scaleY(1)' }, { transform: 'translateY(0)' }], 520, 'ease-in-out'); }
     b1.classList.add('jubel'); b2.classList.add('jubel'); fueHaptik('medium');
     await fueAn(e, [{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(12px)', opacity: 1, offset: 0.15 }, { transform: `translateY(-${RT + 80}px) rotate(-8deg) scale(.8)`, opacity: 0 }], 800, 'ease-out');
     wr.style.overflow = of; wr.style.zIndex = zi;
-    await fuePause(500); b1.classList.remove('halt', 'jubel'); b2.classList.remove('halt', 'jubel');
+    await fuePause(250); b1.classList.remove('halt', 'jubel'); b2.classList.remove('halt', 'jubel');
     await Promise.all([fueAn(b1, [{ transform: 'translateX(0)' }, { transform: 'translateX(-70px)' }], 350), fueAn(b2, [{ transform: 'translateX(0)' }, { transform: 'translateX(70px)' }], 350)]);
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const G = Math.min(100, H + 36); const gy = RT + H - G * 0.95;
     const grp = fueEl(l, 0, 0, G, RT + H, '');
     const ga = fueEl(grp, 0, gy, G, G, FUE_GANS_SVG); ga.classList.add('fgans');
@@ -587,53 +695,77 @@ const FUE_BAER_NEU = [
     const fl = fueEl(grp, 0, gy, G, G, FUE_GANS_FLUEGEL_SVG); fl.classList.add('fgans');
     ga.classList.add('watschel');
     const bob = grp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-3px)' }], { duration: 220, iterations: Infinity, direction: 'alternate', composite: 'add' });
-    await fueAn(grp, [{ transform: 'translateX(-110px)' }, { transform: 'translateX(0)' }], 900, 'linear');
+    await fueAn(grp, [{ transform: 'translateX(-110px)' }, { transform: 'translateX(0)' }], 800, fueRampe(0.18));
     ga.classList.remove('watschel'); bob.pause(); fueHupe(l, G * 0.84, gy - 18);
     await fuePicken(ga);
     tick(); fueHaptik('medium');
     br.classList.add('hoch'); ga.classList.add('watschel'); fl.classList.add('flatter'); bob.play(); fueHupe(l, G * 0.9, gy - 28);
-    fueAn(e, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${W * 0.3}px)`, opacity: 1, offset: 0.35 }, { transform: `translateX(${W}px)`, opacity: 0 }], 1300, 'ease-in');
-    await fueAn(grp, [{ transform: 'translate(0,0)' }, { transform: `translate(${W * 0.35}px,0)`, offset: 0.45 }, { transform: `translate(${W + 40}px,-${RT}px) rotate(-12deg)` }], 1300, 'ease-in');
+    fueAn(e, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${W * 0.3}px)`, opacity: 1, offset: 0.35 }, { transform: `translateX(${W}px)`, opacity: 0 }], 1150, 'ease-in');
+    await fueAn(grp, [{ transform: 'translate(0,0)' }, { transform: `translate(${W * 0.35}px,0)`, offset: 0.45 }, { transform: `translate(${W + 40}px,-${RT}px) rotate(-12deg)` }], 1150, 'ease-in');
     bob.cancel();
   },
-  async ({ l, e, W, H, RT, tick }) => {
+  async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const G = Math.min(92, H + 28); const gy = RT + H - G * 0.95; const bg = Math.round(G * 0.9);
     const ga = fueEl(l, 0, gy, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"'));
-    ga.classList.add('fgans', 'links', 'watschel');
-    await fueAn(ga, [{ transform: `translateX(${W + 20}px)` }, { transform: `translateX(${W / 2 + 10}px)` }], 1100, 'linear');
-    ga.classList.remove('watschel');
+    ga.classList.add('fgans', 'links', 'watschel'); tick();
     const br = fueBaerSeite(l, bg); br.style.top = `${RT + H - bg + 2}px`; br.classList.add('geht');
-    await fueAn(br, [{ transform: 'translateX(-90px)' }, { transform: `translateX(${W / 2 - bg * 0.78}px)` }], 1100, 'linear');
-    br.classList.remove('geht'); br.classList.add('streich');
-    fueAn(ga.querySelector('.hals'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(0)' }], 1400, 'ease-in-out');
-    for (let k = 0; k < 3; k++) {
+    const gx = W / 2 + 10; const bx = W / 2 - bg * 0.78;
+    await Promise.all([fueAn(ga, [{ transform: `translateX(${W + 20}px)` }, { transform: `translateX(${gx}px)` }], 850, fueRampe(0.18)), fueAn(br, [{ transform: 'translateX(-90px)' }, { transform: `translateX(${bx}px)` }], 850, fueRampe(0.18))]);
+    ga.classList.remove('watschel'); br.classList.remove('geht'); br.classList.add('streich');
+    fueAn(ga.querySelector('.hals'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(0)' }], 800, 'ease-in-out');
+    for (let k = 0; k < 2; k++) {
       const h = fueEl(l, W / 2 + 30 + k * 8, gy - 10, 14, 14, '<svg viewBox="0 0 24 24" style="display:block;width:100%;height:100%"><path d="M12 21s-7-4.4-9.3-9C1.2 8.6 3.4 5 7 5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 5.8 3.6 4.3 7-2.3 4.6-9.3 9-9.3 9z" fill="#ff897d"/></svg>');
-      fueAn(h, [{ transform: 'translateY(0) scale(.5)', opacity: 0 }, { transform: 'translateY(-24px) scale(1)', opacity: 1, offset: 0.5 }, { transform: 'translateY(-40px) scale(.8)', opacity: 0 }], 900).then(() => h.remove());
+      fueAn(h, [{ transform: 'translateY(0) scale(.5)', opacity: 0 }, { transform: 'translateY(-24px) scale(1)', opacity: 1, offset: 0.5 }, { transform: 'translateY(-40px) scale(.8)', opacity: 0 }], 800).then(() => h.remove());
       if (k === 0) fueHaptik('light');
-      await fuePause(380);
+      await fuePause(170);
     }
-    br.classList.remove('streich'); fueHupe(l, W / 2 + 60, gy - 20);
-    await fueAn(ga.querySelector('.sn'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(0)' }], 260);
-    ga.classList.add('watschel');
-    await fueAn(ga, [{ transform: `translateX(${W / 2 + 10}px)` }, { transform: 'translateX(30px)' }], 900, 'linear');
-    ga.classList.remove('watschel');
+    await fuePause(120); br.classList.remove('streich'); fueHupe(l, gx + 10, gy - 20);
     await fuePicken(ga);
-    tick(); fueHaptik('medium');
-    ga.classList.add('watschel'); ga.classList.remove('links'); br.classList.add('wink');
-    fueAn(e, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(40px,-20px) scale(.3)', opacity: 1, offset: 0.3 }, { transform: `translate(${W}px,-20px) scale(.3)`, opacity: 0 }], 1500, 'linear');
-    await fueAn(ga, [{ transform: 'translateX(30px)' }, { transform: `translateX(${W + 20}px)` }], 1500, 'linear');
-    await fuePause(300); br.classList.remove('wink'); br.classList.add('links', 'geht');
-    await fueAn(br, [{ transform: `translateX(${W / 2 - bg * 0.78}px)` }, { transform: `translateX(${-bg - 10}px)` }], 1000, 'linear');
+    fueHaptik('medium'); ga.classList.add('watschel'); ga.classList.remove('links'); br.classList.add('wink');
+    const by = RT + H - G * 0.78 - (RT + H / 2);
+    fueAn(e, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${gx + G * 0.2 - W / 2}px,${by}px) scale(.22)`, opacity: 1, offset: 0.25 }, { transform: `translate(${W / 2 + 60}px,${by}px) scale(.22)`, opacity: 0.6 }], 1000, 'ease-in');
+    await fueAn(ga, [{ transform: `translateX(${gx}px)` }, { transform: `translateX(${W + 20}px)` }], 1000, 'ease-in');
   },
 ];
 const FUE_LAPTOP_SVG = '<svg viewBox="0 0 70 50" style="display:block;width:100%;height:100%"><rect x="6" y="2" width="58" height="36" rx="4" fill="#8e9099" stroke="#74777f"/><circle cx="35" cy="20" r="5" fill="#c4c6d0"/><circle cx="31" cy="15" r="2" fill="#c4c6d0"/><circle cx="39" cy="15" r="2" fill="#c4c6d0"/><path d="M0 38h70l-3 8H3z" fill="#74777f"/></svg>';
+// Folger: eine Figur läuft dem Textende hinterher, pro Bild gerechnet. Geschwindigkeit begrenzt, kritisch gedämpft
+// (sanft anfahren und abbremsen, kein Überschwingen); Lauf-, Renn- und Blickrichtung folgen der Bewegung.
+const fueFolger = (S) => {
+  const L = []; let letzt = 0; let aktiv = false;
+  const bild = (jetzt) => {
+    if (S.ab || S.zu || !L.length) { aktiv = false; return; }
+    const dt = Math.min(50, letzt ? jetzt - letzt : 16); letzt = jetzt;
+    L.forEach((f) => {
+      const soll = f.ziel(); if (f.pos === null) f.pos = soll;
+      const vz = Math.max(-f.vmax, Math.min(f.vmax, (soll - f.pos) / 220));
+      f.v += (vz - f.v) * Math.min(1, dt / 55); f.pos += f.v * dt;
+      const sp = Math.abs(f.v);
+      if (f.geh) { if (sp > 0.02) f.laeuft = true; else if (sp < 0.008) f.laeuft = false; f.e.classList.toggle(f.geh, f.laeuft); }
+      if (f.renn) f.e.classList.toggle(f.renn, sp > f.vmax * 0.6);
+      if (f.dreh && sp > 0.04) f.e.classList.toggle('links', f.v < 0);
+      f.e.style.transform = `translateX(${f.pos.toFixed(1)}px)`;
+    });
+    requestAnimationFrame(bild);
+  };
+  return {
+    neu(e, ziel, o = {}) {
+      const f = { e, ziel, geh: o.geh, renn: o.renn, dreh: o.dreh, vmax: o.v || 0.2, pos: o.pos === undefined ? null : o.pos, v: 0, laeuft: false };
+      if (f.pos !== null) e.style.transform = `translateX(${f.pos}px)`;
+      L.push(f); if (!aktiv) { aktiv = true; letzt = 0; requestAnimationFrame(bild); }
+      return f;
+    },
+    stopp() { L.forEach((f) => { if (f.geh) f.e.classList.remove(f.geh); if (f.renn) f.e.classList.remove(f.renn); }); L.length = 0; },
+  };
+};
 const fueTippBaer = (wurzel, leiste, inp, art) => {
-  const b = fueBuehne(wurzel); const HO = 96;
+  const S = fueSzene(wurzel, { ignorier: (ev) => ev.composedPath().includes(leiste) }); const b = S.b; const HO = 96;
+  const { fueAn, fuePause, fueTakt, fueLauf } = S.fx; const F = fueFolger(S);
   const l = document.createElement('div'); l.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none'; b.appendChild(l);
   const lage = () => { const r = leiste.getBoundingClientRect(); l.style.left = `${r.left - b._o.x}px`; l.style.top = `${r.top - b._o.y - HO + 6}px`; l.style.width = `${r.width}px`; l.style.height = `${HO}px`; return r; };
-  let r = lage(); let fertig = false; let tippZeit = 0; let x = 0;
-  const g = 62; let br; let lap; let schimmer;
+  let r = lage(); let fertig = false; let tippZeit = 0;
+  const g = 62; let br; let lap; let schimmer; let fo = null; let zx = 0;
   const messen = (() => { const c = document.createElement('canvas').getContext('2d'); return () => { const cs = getComputedStyle(inp); c.font = cs.font; const ir = inp.getBoundingClientRect(); return ir.left - r.left + (parseFloat(cs.paddingLeft) || 0) + c.measureText(inp.value).width - inp.scrollLeft; }; })();
+  const zielX = () => Math.max(10, Math.min(r.width - 80, messen() - 40));
   const rein = (async () => {
     if (art === 'computer') {
       br = fueBaerEl(l, r.width - 112, HO - 70, 56); lap = fueEl(l, r.width - 126, HO - 50, 76, 50, FUE_LAPTOP_SVG);
@@ -641,61 +773,63 @@ const fueTippBaer = (wurzel, leiste, inp, art) => {
       await Promise.all([fueAn(br, [{ transform: 'translateY(80px)' }, { transform: 'translateY(0)' }], 350, 'cubic-bezier(.3,1.4,.6,1)'), fueAn(lap, [{ transform: 'translateY(80px)' }, { transform: 'translateY(0)' }], 350, 'cubic-bezier(.3,1.4,.6,1)')]);
       schimmer.style.transition = 'opacity .3s'; schimmer.style.opacity = '1';
     } else {
-      br = fueSeitBaer(l, 0, HO - g - 2, g); br.classList.add('haengt'); x = Math.max(10, Math.min(r.width - 80, messen() - 40));
-      await fueLauf(br, -70, x, g); br.classList.remove('geht');
+      br = fueSeitBaer(l, 0, HO - g - 2, g); br.classList.add('haengt'); zx = zielX();
+      fo = F.neu(br, () => zx, { geh: 'geht', renn: 'renn', dreh: true, v: 0.2, pos: -70 });
     }
   })();
-  const takt = setInterval(() => { if (br && art === 'computer') br.classList.toggle('tipp', Date.now() - tippZeit < 450); }, 120);
-  let laufen = Promise.resolve();
-  const update = () => {
-    if (fertig) return; r = lage(); tippZeit = Date.now();
-    if (art !== 'computer' && br) {
-      const ziel = Math.max(10, Math.min(r.width - 80, messen() - 40));
-      if (Math.abs(ziel - x) > 6) { const v = x; x = ziel; if (ziel < v) br.classList.add('links'); else br.classList.remove('links'); laufen = fueLauf(br, v, ziel, g).then(() => { if (x === ziel) br.classList.remove('geht'); }); }
-    }
-  };
+  fueTakt(() => { if (br && art === 'computer') br.classList.toggle('tipp', Date.now() - tippZeit < 450); }, 120);
+  const update = () => { if (fertig || S.ab) return; r = lage(); tippZeit = Date.now(); if (fo) zx = zielX(); };
   const ende = async () => {
-    if (fertig) return; fertig = true; clearInterval(takt);
-    try {
-      await rein; await laufen;
-      if (art === 'computer') {
-        br.classList.remove('tipp'); schimmer.style.opacity = '0';
-        await fueAn(br.querySelector('.kopf'), [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }], 400);
-        await Promise.all([fueAn(br, [{ transform: 'translateY(0)' }, { transform: 'translateY(80px)' }], 300, 'ease-in'), fueAn(lap, [{ transform: 'translateY(0)' }, { transform: 'translateY(80px)' }], 300, 'ease-in')]);
-      } else {
-        br.classList.remove('geht'); br.classList.add('nick'); await fuePause(600); br.classList.remove('nick', 'links');
-        await fueLauf(br, x, r.width + 20, g, 1.4);
-      }
-    } finally { b.remove(); window.__fueBaerZuletzt = Date.now(); }
+    if (fertig || S.ab) return; fertig = true; S.ignorier = null;
+    await rein;
+    if (art === 'computer') {
+      br.classList.remove('tipp'); schimmer.style.opacity = '0';
+      await fueAn(br.querySelector('.kopf'), [{ transform: 'translateY(0)' }, { transform: 'translateY(3px)' }, { transform: 'translateY(0)' }], 400);
+      await Promise.all([fueAn(br, [{ transform: 'translateY(0)' }, { transform: 'translateY(80px)' }], 300, 'ease-in'), fueAn(lap, [{ transform: 'translateY(0)' }, { transform: 'translateY(80px)' }], 300, 'ease-in')]);
+    } else {
+      F.stopp(); br.classList.add('nick'); await fuePause(500); br.classList.remove('nick');
+      const x = fo.pos; const links = x < r.width / 2; br.classList.toggle('links', links);
+      await fueLauf(br, x, links ? -g - 10 : r.width + 20, g, 2.6);
+    }
+    S.ende();
   };
   return { update, ende };
 };
-const fueBaerAbhaken = async (wurzel, wr, e, tick) => {
-  const b = fueBuehne(wurzel); const r = wr.getBoundingClientRect();
+// Abhak-Bär: löst auf, sobald die Zeile weg ist (Szene zu Ende) oder der Nutzer weitermacht. Beim Abbruch wird sofort
+// abgehakt, die Zeile blendet in 0,16 s aus und die Bühne in 0,2 s; danach klappt die Karte die Zeile zu und speichert.
+const fueBaerAbhaken = (wurzel, wr, e, tick) => new Promise((fertig) => {
+  const S = fueSzene(wurzel); const b = S.b; const { fueAn, fuePause, fueHaptik, fueZeit, fueLauf } = S.fx;
+  const r = wr.getBoundingClientRect();
   const W = r.width; const H = r.height;
+  S.beiAbbruch.push(() => {
+    tick();
+    [...wr.children].filter((c) => !c.classList.contains('wbg')).forEach((c) => {
+      let op = 1; try { op = parseFloat(getComputedStyle(c).opacity); } catch (x) { /* egal */ }
+      c.animate([{ opacity: op }, { opacity: 0 }], { duration: 160, easing: 'ease-out', fill: 'forwards' });
+    });
+    setTimeout(fertig, 160);
+  });
   const v = Math.floor(Math.random() * (4 + FUE_BAER_NEU.length));
+  (async () => {
   if (v >= 4) {
     const RT = 90; const l2 = fueSpur(b, { left: r.left, top: r.top - RT, width: W, height: H + RT }, 13);
-    try { await FUE_BAER_NEU[v - 4]({ l: l2, e, wr, W, H, RT, tick }); } finally { tick(); b.remove(); window.__fueBaerZuletzt = Date.now(); }
+    await FUE_BAER_NEU[v - 4]({ ...S.fx, S, l: l2, e, wr, W, H, RT, tick });
     return;
   }
   const l = fueSpur(b, r, 13);
-  try {
+  {
     if (v === 0) {
-      const g = Math.min(64, H); const br = fueBaerSeite(l, g); br.style.top = `${H - g}px`; const tempo = fueSchritt(g);
-      await fueGehen(br, -g, -g * 0.22, g); br.classList.remove('geht');
-      br.classList.add('tippt'); await fuePause(350); br.classList.remove('tippt'); tick(); await fuePause(200);
-      br.classList.add('links'); await fueGehen(br, -g * 0.22, -g * 0.75, g); br.classList.remove('geht', 'links');
-      const st = -g * 0.72; const weg = fueSchritt(g) * 320 * 4;
-      br.classList.add('schiebt', 'geht'); fueHaptik('medium');
-      fueAn(e, [{ transform: 'translateX(0)' }, { transform: `translateX(${weg}px)` }], weg / tempo, 'linear');
-      await fueAn(br, [{ transform: `translateX(${st}px)` }, { transform: `translateX(${st + weg}px)` }], weg / tempo, 'linear');
+      const g = Math.min(64, H); const br = fueBaerSeite(l, g); br.style.top = `${H - g}px`;
+      const st = -g * 0.72; const weg = W * 0.28; const d = 900;
+      tick();
+      await fueLauf(br, -g - 6, st, g, 1.6); br.classList.remove('renn'); br.classList.add('schiebt'); fueHaptik('medium');
+      fueAn(e, [{ transform: 'translateX(0)' }, { transform: `translateX(${weg}px)` }], d, 'cubic-bezier(.45,0,.55,1)');
+      await fueAn(br, [{ transform: `translateX(${st}px)` }, { transform: `translateX(${st + weg}px)` }], d, 'cubic-bezier(.45,0,.55,1)');
       br.classList.remove('geht');
-      await fueAn(br.querySelector('.kp'), [{ transform: 'rotate(10deg)' }, { transform: 'rotate(18deg)' }, { transform: 'rotate(10deg)' }], 260);
-      fueHaptik('medium');
-      fueAn(e, [{ transform: `translateX(${weg}px)`, opacity: 1 }, { transform: `translateX(${W + 20}px)`, opacity: 0 }], 650, 'cubic-bezier(.2,.6,.3,1)');
-      await fuePause(500); br.classList.remove('schiebt'); br.classList.add('links');
-      await fueGehen(br, st + weg, -g - 10, g);
+      fueAn(br.querySelector('.kp'), [{ transform: 'rotate(10deg)' }, { transform: 'rotate(20deg)' }, { transform: 'rotate(10deg)' }], 240); fueHaptik('medium');
+      await fueAn(e, [{ transform: `translateX(${weg}px)`, opacity: 1 }, { transform: `translateX(${W + 20}px)`, opacity: 0 }], 460, 'cubic-bezier(.2,.6,.3,1)');
+      br.classList.remove('schiebt'); br.classList.add('links');
+      await fueLauf(br, st + weg, -g - 10, g, 3.4);
     } else if (v === 1) {
       const g = Math.min(60, H - 4); const br = fueBaerEl(l, 6, H - g * 0.75, g);
       await fueAn(br, [{ transform: `translateY(${H}px)` }, { transform: 'translateY(0)' }], 380, 'cubic-bezier(.3,1.4,.6,1)');
@@ -706,24 +840,27 @@ const fueBaerAbhaken = async (wurzel, wr, e, tick) => {
     } else if (v === 2) {
       const g = Math.min(50, H - 8); const br = fueBaerEl(l, 0, (H - g) / 2, g); const d = 1300;
       const rollen = fueAn(br, [{ transform: 'translateX(-60px) rotate(0)' }, { transform: `translateX(${W + 20}px) rotate(${(W + 80) * 1.4}deg)` }], d, 'cubic-bezier(.4,0,.7,1)');
-      setTimeout(tick, d * 0.15);
-      setTimeout(() => { fueHaptik('medium'); fueAn(e, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${W}px)`, opacity: 0 }], d * 0.6, 'cubic-bezier(.4,0,.7,1)'); }, d * 0.32);
+      fueZeit(tick, d * 0.15);
+      fueZeit(() => { fueHaptik('medium'); fueAn(e, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${W}px)`, opacity: 0 }], d * 0.6, 'cubic-bezier(.4,0,.7,1)'); }, d * 0.32);
       await rollen;
     } else {
-      const g = Math.min(64, H); const br = fueBaerSeite(l, g); br.style.top = `${H - g}px`; br.classList.add('links'); const tempo = fueSchritt(g);
-      await fueGehen(br, W + 10, W - g - 6, g); br.classList.remove('geht'); tick(); await fuePause(250);
-      br.classList.remove('links'); const st = W - g * 0.82; br.style.transform = `translateX(${st}px)`; await fuePause(200);
-      br.classList.add('zieht', 'geht'); fueHaptik('medium');
-      const weg = W * 0.55;
-      fueAn(e, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${weg}px)`, opacity: 0.15 }], weg / tempo, 'linear');
-      await fueAn(br, [{ transform: `translateX(${st}px)` }, { transform: `translateX(${st + weg + g}px)` }], (weg + g) / tempo, 'linear');
+      const g = Math.min(64, H); const br = fueBaerSeite(l, g); br.style.top = `${H - g}px`; br.classList.add('links'); const tempo = Math.max(0.15, fueSchritt(g) * 2.4);
+      await fueLauf(br, W + 10, W - g - 6, g, 2.6); br.classList.remove('geht', 'renn'); tick(); await fuePause(150);
+      const st = W - g * 0.82; br.classList.remove('links');
+      await fueAn(br, [{ transform: `translateX(${W - g - 6}px)` }, { transform: `translateX(${st}px)` }], 200, 'ease-in-out');
+      br.classList.add('zieht', 'geht', 'renn'); fueHaptik('medium');
+      const weg = W * 0.45;
+      fueAn(e, [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${weg}px)`, opacity: 0.15 }], weg / tempo, 'cubic-bezier(.4,0,.8,.8)');
+      await fueAn(br, [{ transform: `translateX(${st}px)` }, { transform: `translateX(${st + weg + g}px)` }], (weg + g) / tempo, 'cubic-bezier(.4,0,.8,.8)');
       e.style.opacity = '0';
     }
-  } finally { tick(); b.remove(); window.__fueBaerZuletzt = Date.now(); }
-};
+  }
+  })().catch((x) => { console.warn('TodoBear: Bären-Szene', v, x); }).then(() => { if (S.ab) return; tick(); S.ende(); fertig(); });
+});
 const FUE_BAER_RUECKEN_SVG = '<svg viewBox="0 0 80 100"><g class="l1"><rect x="28" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><g class="l2"><rect x="41" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><ellipse cx="40" cy="66" rx="19" ry="16" fill="#c98352"/><g class="rs"><rect x="27" y="54" width="26" height="16" rx="3" fill="var(--secondary-background-color,#262626)" stroke="var(--primary-color,#4a4a4a)"/><rect x="31" y="59" width="18" height="2" fill="#8e9099"/><rect x="31" y="63" width="11" height="2" fill="#8e9099"/></g><circle cx="40" cy="81" r="4" fill="#a0602e"/><g class="al"><ellipse cx="22" cy="62" rx="7" ry="5" fill="#a0602e"/></g><g class="ar"><ellipse cx="58" cy="62" rx="7" ry="5" fill="#a0602e"/></g><circle cx="24" cy="18" r="8" fill="#a0602e"/><circle cx="56" cy="18" r="8" fill="#a0602e"/><ellipse cx="40" cy="34" rx="22" ry="18" fill="#c98352"/><ellipse cx="40" cy="30" rx="15" ry="9" fill="#a0602e" opacity=".35"/></svg>';
 const FUE_HINZU_CSS = '.fbaer.ffern .ar{transform:rotate(-35deg)}.fbaer.fputz .ar{animation:fpu2 .36s ease-in-out infinite alternate}.fbaer.fstreu .al{animation:fst3 .25s ease-in-out infinite alternate}.fbaer.fpuste .kopf{animation:fps2 .5s ease-in-out infinite alternate}.fbaer.fdruck .al{transform:rotate(30deg)}.fbaer.fdruck .ar{transform:rotate(-30deg)}@keyframes fpu2{from{transform:translateX(0) rotate(-5deg)}to{transform:translateX(26px) rotate(5deg)}}@keyframes fst3{from{transform:rotate(20deg)}to{transform:rotate(80deg)}}@keyframes fps2{from{transform:scale(1)}to{transform:scale(1.05,.97)}}.frue{position:absolute;pointer-events:none}.frue svg{display:block;width:100%;height:100%;overflow:visible}.frue .l1{transform-origin:32px 74px}.frue .l2{transform-origin:48px 74px}.frue .al{transform-origin:26px 60px;transform:rotate(140deg)}.frue .ar{transform-origin:54px 60px;transform:rotate(-140deg)}.frue.kl .al{animation:fkla .5s ease-in-out infinite alternate}.frue.kl .ar{animation:fklr .5s ease-in-out infinite alternate}.frue.kl .l1{animation:fklb .5s ease-in-out infinite alternate}.frue.kl .l2{animation:fklb .5s ease-in-out infinite alternate-reverse}.frue.leer .rs{display:none}@keyframes fkla{from{transform:rotate(120deg)}to{transform:rotate(155deg) translateY(-3px)}}@keyframes fklr{from{transform:rotate(-155deg) translateY(-3px)}to{transform:rotate(-120deg)}}@keyframes fklb{from{transform:translateY(0)}to{transform:translateY(-8px)}}.fgans .hals{transition:transform .12s}.fgans.fpk .hals{transform:rotate(95deg)}.fgans.flatter .gb1,.fgans.flatter .gb2{transform:rotate(40deg)}.fsb.vor .na,.fsb.vor .fa{transform:rotate(-15deg)}.fgans.fsitzt .gb1,.fgans.fsitzt .gb2{opacity:0}.fgans.fsitzt .gr{animation:fsz .45s ease-in-out infinite alternate;transform-origin:44px 80px}.fgans.fstolz .hals{transform:rotate(-12deg)}@keyframes fsz{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}.fblase{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),rgba(173,216,255,.12) 45%,rgba(200,170,255,.18) 70%,rgba(255,255,255,.35));border:1px solid rgba(255,255,255,.35);box-sizing:border-box}';
-const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
+const fueEinfliegenNeu = async (S, k, v, z, fertig) => {
+  const b = S.b; const { fueAn, fuePause, fueHaptik, fueTakt, fueLauf, fueKruemel } = S.fx;
   const { L, T0, T1, Wd, H } = z; const W = window.innerWidth; const VH = window.innerHeight;
   const st = document.createElement('style'); st.textContent = FUE_HINZU_CSS; b.appendChild(st);
   k.style.overflow = 'hidden'; k.style.zIndex = 'auto';
@@ -734,7 +871,7 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
   const P = (e, x, y) => { e._x = x; e._y = y; e.style.left = px(x); e.style.top = px(y); return e; };
   const zu = (e, x, y, d, ea) => { const a = { left: px(e._x), top: px(e._y) }; e._x = x; e._y = y; return fueAn(e, [a, { left: px(x), top: px(y) }], d, ea || 'ease-in-out'); };
   const ein = (e, d) => fueAn(e, [{ opacity: 0 }, { opacity: 1 }], d || 300);
-  const aus = (...e) => Promise.all(e.map((x) => fueAn(x, [{ opacity: 1 }, { opacity: 0 }], 400)));
+  const aus = (...e) => Promise.all(e.map((x) => fueAn(x, [{ opacity: 1 }, { opacity: 0 }], 320)));
   const baer = (x, y, g, cls) => { const e = P(fueBaerEl(b, 0, 0, g), x, y); if (cls) e.classList.add(...cls.split(' ')); return e; };
   const glanz = (x, y) => { const e = fueEl(b, x, y, 14, 14, '<div style="color:#fff3d6;font-size:14px;line-height:14px">✦</div>'); fueAn(e, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.6) rotate(90deg)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }], 600).then(() => e.remove()); };
   const ziel = (d) => kz({ x: L, y: T1, w: Wd, r: 0 }, d || 450);
@@ -744,45 +881,43 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
     let g = ''; for (let y = jy + 12; y < VH; y += 30) g += `M${tx - 7} ${y}l14 15l-14 15`;
     let j = ''; for (let x = hx - 50; x < tx; x += 26) j += `M${x} ${jy}l13 12`;
     const kran = fueEl(b, 0, 0, W, VH, `<svg width="${W}" height="${VH}" style="display:block"><g stroke="#e0a42a" stroke-width="3" fill="none"><path d="M${tx - 7} ${VH}V${jy}M${tx + 7} ${VH}V${jy}${g}"/><path d="M${hx - 60} ${jy}H${W}M${hx - 60} ${jy + 12}H${tx}${j}"/><path d="M${tx} ${jy}V${jy - 22}L${hx} ${jy}"/></g><rect x="${tx + 9}" y="${jy}" width="14" height="22" fill="#74777f"/></svg>`);
-    await ein(kran, 400);
     const gb = 40; const bw = gb * 0.8; const bx = L + Wd * 0.2; const by = T0 - gb + 4;
-    const br = baer(-50, by, gb, 'lauf'); await zu(br, bx, by, 700, 'linear'); br.classList.replace('lauf', 'ffern');
+    const br = baer(-50, by, gb, 'lauf'); await Promise.all([ein(kran, 300), zu(br, bx, by, 620, fueRampe(0.2))]); br.classList.replace('lauf', 'ffern');
     const fb = P(fueEl(b, 0, 0, 12, 20, '<svg width="12" height="20" viewBox="0 0 12 20"><line x1="9" y1="0" x2="9" y2="8" stroke="#bbb" stroke-width="1.5"/><circle cx="9" cy="1" r="1.6" fill="#ff5449" class="led"/><rect x="1" y="7" width="10" height="13" rx="2" fill="#44474e"/><circle cx="6" cy="12" r="1.5" fill="#8e9099"/><circle cx="6" cy="16.5" r="1.5" fill="#8e9099"/></svg>'), bx + bw * 0.78, by + gb * 0.4);
     fb.querySelector('.led').animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 300, iterations: Infinity, direction: 'alternate' });
     const seil = fueEl(b, hx - 1, jy + 12, 2, 10, '<div style="width:100%;height:100%;background:#bbb"></div>');
     const hak = P(fueEl(b, 0, 0, 16, 18, '<svg width="16" height="18" viewBox="0 0 16 18"><path d="M8 0v8a5 5 0 1 1-5 5" stroke="#bbb" stroke-width="2.5" fill="none"/></svg>'), hx - 8, jy + 18);
-    await Promise.all([fueAn(seil, [{ height: '10px' }, { height: px(T0 - jy - 16) }], 1000), zu(hak, hx - 8, T0 - 6, 1000)]);
-    await fuePause(200); fueHaptik('light');
-    const t = Math.min(2200, Math.max(1100, dy * 3));
+    await Promise.all([fueAn(seil, [{ height: '10px' }, { height: px(T0 - jy - 16) }], 700), zu(hak, hx - 8, T0 - 6, 700)]);
+    await fuePause(100); fueHaptik('light');
+    const t = Math.min(1600, Math.max(900, dy * 2.2));
     await Promise.all([fueAn(seil, [{ height: px(T0 - jy - 16) }, { height: px(Math.max(4, T1 - jy - 16)) }], t), zu(hak, hx - 8, T1 - 6, t), kz({ y: T1 }, t), zu(br, bx, by - dy, t), zu(fb, fb._x, fb._y - dy, t)]);
-    await kz({ r: 2 }, 160); await kz({ r: -2 }, 160); await kz({ r: 0 }, 160);
-    fertig(); br.classList.replace('ffern', 'jubel'); aus(seil, hak, fb); await fuePause(600); await aus(kran, br);
+    await kz({ r: 2 }, 130); await kz({ r: -2 }, 130); await kz({ r: 0 }, 130);
+    fertig(); br.classList.replace('ffern', 'jubel'); aus(seil, hak, fb); await fuePause(350); await aus(kran, br);
   } else if (v === 5) {
     const cw = Math.min(200, Wd * 0.6); const cx = L + 70; const cy = T0 - 70;
-    await kz({ x: cx, y: cy, w: cw }, 450);
     const g = 64; const bw = g * 0.8; const bx = cx - 29; const by = cy + H / 2 - g * 0.62;
-    const br = baer(-60, by, g, 'lauf'); await zu(br, bx, by, 600, 'linear'); br.classList.replace('lauf', 'fputz');
+    const br = baer(-60, by, g, 'lauf'); await Promise.all([kz({ x: cx, y: cy, w: cw }, 420), zu(br, bx, by, 600, fueRampe(0.2))]); br.classList.replace('lauf', 'fputz');
     const tuch = fueEl(b, cx + 2, cy + H / 2 - 7, 22, 14, '<div style="width:100%;height:100%;border-radius:4px;background:#6fd0ea"></div>');
     tuch.animate([{ transform: 'translateX(0) rotate(-6deg)' }, { transform: `translateX(${26 * bw / 80}px) rotate(6deg)` }], { duration: 360, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-    for (let i = 0; i < 8; i++) { glanz(cx + 10 + Math.random() * (cw - 20), cy - 8 + Math.random() * (H + 6)); await fuePause(220); }
+    for (let i = 0; i < 5; i++) { glanz(cx + 10 + Math.random() * (cw - 20), cy - 8 + Math.random() * (H + 6)); await fuePause(180); }
     k.animate([{ boxShadow: '0 0 0 rgba(255,255,255,0)' }, { boxShadow: '0 0 18px rgba(255,248,196,.8)' }, { boxShadow: '0 0 0 rgba(255,255,255,0)' }], { duration: 600 });
-    tuch.remove(); br.classList.replace('fputz', 'halt'); await fuePause(250); br.classList.replace('halt', 'jubel'); fueHaptik('light');
+    fueAn(tuch, [{ opacity: 1 }, { opacity: 0 }], 150).then(() => tuch.remove()); br.classList.replace('fputz', 'halt'); await fuePause(150); br.classList.replace('halt', 'jubel'); fueHaptik('light');
     const a = ks; ks = { x: L, y: T1, w: Wd, r: 0 };
-    await fueAn(k, [fr(a), fr({ x: L + Wd * 0.15, y: T1 - 70, w: cw + 20, r: -200 }), fr({ x: L, y: T1, w: Wd, r: -360 })], 1100, 'cubic-bezier(.3,.6,.4,1)');
-    fertig(); await fuePause(400); await aus(br);
+    await fueAn(k, [fr(a), fr({ x: L + Wd * 0.15, y: T1 - 70, w: cw + 20, r: -200 }), fr({ x: L, y: T1, w: Wd, r: -360 })], 950, 'cubic-bezier(.3,.6,.4,1)');
+    fertig(); await fuePause(250); await aus(br);
   } else if (v === 6) {
     const g1 = 64; const lw = g1 * 0.8; const lx = L + 16; const ly = T0 - g1 + 6;
     const g2 = 48; const uw = g2 * 0.8; const ux = L + Wd - uw - 30; const uy = T1 - g2 * 0.75;
     const ob = baer(ux, uy, g2, 'fang'); fueAn(ob, [{ transform: 'translateY(-90px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 450, 'cubic-bezier(.3,1.4,.6,1)');
-    const ub = baer(-70, ly, g1, 'lauf'); await zu(ub, lx, ly, 700, 'linear'); ub.classList.replace('lauf', 'jubel');
+    const ub = baer(-70, ly, g1, 'lauf'); await zu(ub, lx, ly, 600, fueRampe(0.2)); ub.classList.replace('lauf', 'jubel');
     const p1 = { x: lx + lw / 2, y: ly + g1 * 0.12 }; const p2 = { x: ux + uw / 2, y: uy + g2 * 0.92 };
     const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y); const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
     k.style.transformOrigin = '12px 50%';
-    await kz({ x: p1.x - 12, y: p1.y - H / 2, w: 140, r: 0 }, 450);
-    await kz({ w: dist + 24, r: ang }, 900, 'cubic-bezier(.4,1.3,.5,1)');
-    fueHaptik('light'); await fuePause(300); ub.classList.replace('jubel', 'fang');
-    await Promise.all([ziel(750), fueAn(ob, [{ transform: 'translateY(0)' }, { transform: 'translateY(-20px)' }, { transform: 'translateY(0)' }], 750)]);
-    fertig(); ob.classList.replace('fang', 'jubel'); ub.classList.replace('fang', 'jubel'); await fuePause(500); await aus(ob, ub);
+    await kz({ x: p1.x - 12, y: p1.y - H / 2, w: 140, r: 0 }, 400);
+    await kz({ w: dist + 24, r: ang }, 750, 'cubic-bezier(.4,1.3,.5,1)');
+    fueHaptik('light'); await fuePause(150); ub.classList.replace('jubel', 'fang');
+    await Promise.all([ziel(650), fueAn(ob, [{ transform: 'translateY(0)' }, { transform: 'translateY(-20px)' }, { transform: 'translateY(0)' }], 750)]);
+    fertig(); ob.classList.replace('fang', 'jubel'); ub.classList.replace('fang', 'jubel'); await fuePause(350); await aus(ob, ub);
   } else if (v === 7) {
     const sx = W - 76; const sy = T1 - 54;
     const sch = fueEl(b, sx, sy, 64, T0 + H - sy, '<div style="width:100%;height:100%;border:2px dashed rgba(127,127,127,.5);border-radius:6px;box-sizing:border-box"></div>');
@@ -791,62 +926,61 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
     const cb = P(fueBaerEl(c, 0, 0, 44), 8, 14);
     const tl = fueEl(c, 0, 0, 30, 84, '<div style="width:100%;height:100%;background:#8e9099;border-right:1px solid #666"></div>');
     const tr = fueEl(c, 30, 0, 30, 84, '<div style="width:100%;height:100%;background:#8e9099"></div>');
-    const auf = () => Promise.all([fueAn(tl, [{ transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }], 400), fueAn(tr, [{ transform: 'translateX(0)' }, { transform: 'translateX(30px)' }], 400)]);
-    const zuT = () => Promise.all([fueAn(tl, [{ transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }], 400), fueAn(tr, [{ transform: 'translateX(30px)' }, { transform: 'translateX(0)' }], 400)]);
+    const auf = () => Promise.all([fueAn(tl, [{ transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }], 300), fueAn(tr, [{ transform: 'translateX(0)' }, { transform: 'translateX(30px)' }], 300)]);
+    const zuT = () => Promise.all([fueAn(tl, [{ transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }], 300), fueAn(tr, [{ transform: 'translateX(30px)' }, { transform: 'translateX(0)' }], 300)]);
     await Promise.all([ein(sch), ein(c)]); await auf(); cb.classList.add('fang');
-    await kz({ x: sx + 6, y: c0 + 36, w: 52 }, 600);
+    await kz({ x: sx + 6, y: c0 + 36, w: 52 }, 500);
     await Promise.all([zuT(), fueAn(k, [{ opacity: 1 }, { opacity: 0 }], 300)]);
-    await zu(c, sx + 2, c1, Math.min(2000, Math.max(900, dy * 3)));
+    await zu(c, sx + 2, c1, Math.min(1400, Math.max(800, dy * 2)));
     await auf(); cb.classList.replace('fang', 'jubel');
     ks = { x: sx + 6, y: c1 + 36, w: 52, r: 0 };
-    await Promise.all([fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 200), ziel(600)]);
-    fertig(); fueHaptik('light'); await fuePause(400); await aus(sch, c);
+    await Promise.all([fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 200), ziel(520)]);
+    fertig(); fueHaptik('light'); await fuePause(250); await aus(sch, c);
   } else if (v === 8) {
     const g = 60; const bw = g * 0.8; const bx = W / 2 - bw / 2; const by = T0 - g + 4;
-    const br = baer(bx, by, g, 'fpuste'); await ein(br);
+    const br = baer(bx, by, g, 'fpuste');
     const cy0 = by - 52;
-    await kz({ x: W / 2 - 50, y: cy0, w: 100 }, 500);
+    await Promise.all([fueAn(br, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 350, 'cubic-bezier(.3,1.4,.6,1)'), kz({ x: W / 2 - 50, y: cy0, w: 100 }, 420)]);
     const m = cy0 + H / 2;
     const bl = P(fueEl(b, 0, 0, 0, 0, '<div class="fblase"></div>'), W / 2, m);
-    await fueAn(bl, [{ left: px(W / 2), top: px(m), width: '0px', height: '0px' }, { left: px(W / 2 - 60), top: px(m - 60), width: '120px', height: '120px' }], 1200);
+    await fueAn(bl, [{ left: px(W / 2), top: px(m), width: '0px', height: '0px' }, { left: px(W / 2 - 60), top: px(m - 60), width: '120px', height: '120px' }], 800, 'cubic-bezier(.3,1.2,.6,1)');
     br.classList.replace('fpuste', 'jubel');
     const yE = T1 - 10; const d = cy0 - yE; const ox = [0, -30, 20, -20, 0];
     const kb = ox.map((o, i) => fr({ x: W / 2 - 50 + o, y: cy0 - d * i / 4, w: 100, r: 0 }));
     const bb = ox.map((o, i) => ({ left: px(W / 2 - 60 + o), top: px(m - 60 - d * i / 4), width: '120px', height: '120px' }));
-    const t = Math.min(2600, Math.max(1400, d * 4));
+    const t = Math.min(1800, Math.max(1000, d * 2.6));
     await Promise.all([fueAn(k, kb, t, 'ease-in-out'), fueAn(bl, bb, t, 'ease-in-out')]);
     ks = { x: W / 2 - 50, y: yE, w: 100, r: 0 };
     await fueAn(bl, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], 180);
     for (let i = 0; i < 6; i++) { const e = fueEl(b, W / 2 + Math.cos(i) * 50, yE + H / 2 + Math.sin(i) * 50, 6, 6, '<div style="width:100%;height:100%;border-radius:50%;background:rgba(200,230,255,.8)"></div>'); fueAn(e, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], 500).then(() => e.remove()); }
-    await ziel(400); fertig(); fueHaptik('light'); await fuePause(300); await aus(br);
+    await ziel(380); fertig(); fueHaptik('light'); await fuePause(200); await aus(br);
   } else if (v === 9) {
     const rx = W / 2 - 22; const ry = T0 + H / 2 - 96;
     const r = P(fueEl(b, 0, 0, 44, 96, '<svg width="44" height="96" viewBox="0 0 44 96"><path d="M22 2C34 14 36 34 34 70H10C8 34 10 14 22 2Z" fill="#f0f0f7" stroke="#c4c6d0"/><path d="M22 2C28 8 31 14 32 20H12C13 14 16 8 22 2Z" fill="#ff5449"/><circle cx="22" cy="38" r="7" fill="#6aa5f0" stroke="#a8abb4" stroke-width="2"/><path d="M10 54L0 74L10 70Z M34 54L44 74L34 70Z" fill="#ff5449"/><rect x="15" y="70" width="14" height="6" fill="#8e9099"/></svg>'), rx, VH + 10);
-    await zu(r, rx, ry, 600, 'cubic-bezier(.2,.8,.3,1)');
-    const cy = ry - H + 4; await kz({ x: W / 2 - 50, y: cy, w: 100 }, 500);
+    const cy = ry - H + 4; await Promise.all([zu(r, rx, ry, 600, 'cubic-bezier(.2,.8,.3,1)'), kz({ x: W / 2 - 50, y: cy, w: 100 }, 520)]);
     const zx = L + 12; const zy = T0 - 22;
     const kiste = fueEl(b, zx, zy, 30, 22, '<div style="width:100%;height:100%;background:#c4252a;border-radius:3px"></div>');
     const griff = fueEl(b, zx + 4, zy - 26, 22, 26, '<svg width="22" height="26" viewBox="0 0 22 26"><rect x="0" y="0" width="22" height="6" rx="3" fill="#8e9099"/><rect x="8" y="4" width="6" height="22" fill="#8e9099"/></svg>');
-    const g = 56; const br = baer(-60, T0 - g + 4, g, 'lauf'); await zu(br, zx + 22, T0 - g + 4, 600, 'linear'); br.classList.replace('lauf', 'fdruck');
+    const g = 56; const br = baer(-60, T0 - g + 4, g, 'lauf'); await zu(br, zx + 22, T0 - g + 4, 520, fueRampe(0.2)); br.classList.replace('lauf', 'fdruck');
     for (const n of ['3', '2', '1']) {
       const e = fueEl(b, W / 2 + 40, ry + 10, 50, 50, `<div style="font-size:40px;font-weight:700;color:var(--primary-text-color,#fff);text-shadow:0 2px 6px rgba(0,0,0,.5)">${n}</div>`);
-      await fueAn(e, [{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scale(.8)', opacity: 0 }], 600); e.remove();
+      await fueAn(e, [{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scale(.8)', opacity: 0 }], 350); e.remove();
     }
     await Promise.all([fueAn(griff, [{ transform: 'translateY(0)' }, { transform: 'translateY(14px)' }], 150), fueAn(br, [{ transform: 'translateY(0)' }, { transform: 'translateY(8px)' }], 150)]);
     fueHaptik('medium');
     const fl = P(fueEl(b, 0, 0, 24, 34, '<svg width="24" height="34" viewBox="0 0 24 34"><path d="M2 0Q12 40 22 0Z" fill="#f08a4b"/><path d="M7 0Q12 24 17 0Z" fill="#f5c542"/></svg>'), rx + 10, ry + 76);
     fl.firstChild.animate([{ transform: 'scaleY(.7)' }, { transform: 'scaleY(1.25)' }], { duration: 80, iterations: Infinity, direction: 'alternate' });
     const puff = () => { const e = fueEl(b, rx + 10 + Math.random() * 12, fl._y + 24, 18, 18, '<div style="width:100%;height:100%;border-radius:50%;background:#8e9099"></div>'); fueAn(e, [{ opacity: 0.7, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(2.6)' }], 1000).then(() => e.remove()); };
-    for (let i = 0; i < 4; i++) { puff(); r.animate([{ transform: 'translateX(-1.5px)' }, { transform: 'translateX(1.5px)' }], { duration: 60, iterations: 2 }); await fuePause(130); }
+    for (let i = 0; i < 3; i++) { puff(); r.animate([{ transform: 'translateX(-1.5px)' }, { transform: 'translateX(1.5px)' }], { duration: 60, iterations: 2 }); await fuePause(110); }
     br.classList.replace('fdruck', 'jubel');
-    const iv = setInterval(() => { fl._y = parseFloat(getComputedStyle(fl).top); puff(); }, 70);
+    const iv = fueTakt(() => { fl._y = parseFloat(getComputedStyle(fl).top); puff(); }, 70);
     const d = cy - T1;
     try {
       await Promise.all([zu(r, rx, ry - d, 650, 'cubic-bezier(.6,0,.9,.6)'), zu(fl, rx + 10, ry + 76 - d, 650, 'cubic-bezier(.6,0,.9,.6)'), kz({ y: T1 }, 650, 'cubic-bezier(.6,0,.9,.6)')]);
       await Promise.all([ziel(450), zu(r, rx + 40, -220, 550, 'ease-in'), zu(fl, rx + 50, -144, 550, 'ease-in')]);
     } finally { clearInterval(iv); }
     fertig(); for (let i = 0; i < 4; i++) glanz(L + Wd * (0.15 + i * 0.22), T1 - 6);
-    await fuePause(500); await aus(br, kiste, griff);
+    await fuePause(300); await aus(br, kiste, griff);
   } else if (v === 10) {
     const lx = W - 74; const ly = T1 - 24; const lh = T0 + H - ly;
     let s = ''; for (let y = 14; y < lh; y += 30) s += `<path d="M6 ${y}H50"/>`;
@@ -855,23 +989,23 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
     const g = 64; const bw = g * 0.8; const bx = lx + 28 - bw / 2; const y0 = T0 + H - g; const y1 = T1 - g * 0.4;
     const br = P(fueEl(b, 0, 0, bw, g, FUE_BAER_RUECKEN_SVG), bx, y0); br.className = 'frue';
     const rx = bx + bw * 0.34; const rw = bw * 0.33;
-    await Promise.all([ein(br), kz({ x: rx, y: y0 + g * 0.54, w: rw }, 600)]);
+    await Promise.all([ein(br), kz({ x: rx, y: y0 + g * 0.54, w: rw }, 500)]);
     await fueAn(k, [{ opacity: 1 }, { opacity: 0 }], 150);
     br.classList.add('kl');
-    await zu(br, bx, y1, Math.min(2800, Math.max(1200, (y0 - y1) * 5)), 'linear');
+    await zu(br, bx, y1, Math.min(1700, Math.max(900, (y0 - y1) * 2.8)), fueRampe(0.12));
     br.classList.remove('kl'); br.classList.add('leer');
     ks = { x: rx, y: y1 + g * 0.54, w: rw, r: 0 };
-    await Promise.all([fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 150), ziel(550)]);
-    fertig(); fueHaptik('light'); await fuePause(400); await aus(br, lei);
+    await Promise.all([fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 150), ziel(480)]);
+    fertig(); fueHaptik('light'); await fuePause(250); await aus(br, lei);
   } else if (v === 11) {
     const tx = W / 2 - 70; const ty = T0 - 30;
     const tr = fueEl(b, tx, ty, 140, 40, '<svg width="140" height="40" viewBox="0 0 140 40"><path d="M14 18L4 40M126 18L136 40M40 22L36 40M100 22L104 40" stroke="#74777f" stroke-width="4"/><ellipse cx="70" cy="16" rx="66" ry="10" fill="#3a6fb8"/><ellipse cx="70" cy="14" rx="56" ry="6" fill="#2d5da1"/></svg>');
-    tr.style.transformOrigin = '50% 40%'; await ein(tr);
+    tr.style.transformOrigin = '50% 40%';
     const g = 60; const bw = g * 0.8; const bx = W / 2 - bw / 2; const by = ty - g + 18;
-    const br = baer(bx, by, g, 'jubel'); await ein(br);
+    const br = baer(bx, by, g, 'jubel'); await Promise.all([ein(tr), fueAn(br, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 380, 'cubic-bezier(.3,1.4,.6,1)')]);
     const c0 = by - H + 6; await kz({ x: W / 2 - 50, y: c0, w: 100 }, 400);
     const hF = c0 - T1;
-    for (const h of [50, 95, hF]) {
+    for (const h of [90, hF]) {
       const t1 = 300 + Math.min(h, 400) * 1.4;
       await Promise.all([fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }], t1, 'cubic-bezier(.2,.7,.4,1)'), kz({ y: c0 - h }, t1, 'cubic-bezier(.2,.7,.4,1)')]);
       if (h !== hF) {
@@ -883,36 +1017,33 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
     await Promise.all([ziel(400), fueAn(br, [{ transform: `translateY(${-hF}px)` }, { transform: 'translateY(0)' }], 300 + Math.min(hF, 500) * 1.2, 'cubic-bezier(.6,0,.8,.3)')]);
     fertig(); fueHaptik('light');
     tr.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.5)' }, { transform: 'scaleY(1)' }], { duration: 250 });
-    await fuePause(400); await aus(br, tr);
+    await fuePause(250); await aus(br, tr);
   } else if (v === 12) {
     const g = 56; const bw = g * 0.8; const bx = L + Wd - bw - 6; const by = T0 - g + 4;
-    const br = baer(W + 10, by, g, 'lauf'); await zu(br, bx, by, 700, 'linear'); br.classList.replace('lauf', 'fstreu');
+    const br = baer(W + 10, by, g, 'lauf'); await zu(br, bx, by, 600, fueRampe(0.2)); br.classList.replace('lauf', 'fstreu');
     const kk = [];
-    for (let i = 0; i < 9; i++) {
-      const x = L + 24 + i * (Wd - 90) / 8 + Math.random() * 8; const y = T0 + H * 0.45 + Math.random() * H * 0.3;
+    for (let i = 0; i < 6; i++) {
+      const x = L + 24 + i * (Wd - 90) / 5 + Math.random() * 8; const y = T0 + H * 0.45 + Math.random() * H * 0.3;
       const e = P(fueEl(b, 0, 0, 5, 4, '<div style="width:100%;height:100%;border-radius:50%;background:#e0a15a"></div>'), x, y);
       fueAn(e, [{ left: px(bx + bw * 0.25), top: px(by + g * 0.6) }, { left: px((bx + x) / 2), top: px(T0 - 30), offset: 0.5 }, { left: px(x), top: px(y) }], 500, 'ease-out');
-      kk.push(e); await fuePause(110);
+      kk.push(e); await fuePause(85);
     }
-    br.classList.replace('fstreu', 'jubel'); await fuePause(300);
+    br.classList.replace('fstreu', 'jubel'); await fuePause(150);
     const G = 58; const gy = T0 + H - G * 0.93;
     const gans = (x, y, links) => { const e = P(fueEl(b, 0, 0, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"')), x, y); e.classList.add('fgans', 'flatter'); if (links) e.classList.add('links'); return e; };
     const g1 = gans(-70, gy - 140, false); const g2 = gans(W + 10, gy - 140, true);
-    await Promise.all([zu(g1, L + 6, gy, 900), zu(g2, L + Wd - G - 6, gy, 900)]); fueHaptik('light');
+    await Promise.all([zu(g1, L + 6, gy, 750, 'ease-out'), zu(g2, L + Wd - G - 6, gy, 750, 'ease-out')]); fueHaptik('light');
     aus(br);
-    const t = Math.min(2200, Math.max(1100, dy * 3));
+    const t = Math.min(1600, Math.max(900, dy * 2.2));
     await Promise.all([zu(g1, g1._x, g1._y - dy, t), zu(g2, g2._x, g2._y - dy, t), kz({ y: T1 }, t), ...kk.map((e) => zu(e, e._x, e._y - dy, t))]);
     fertig();
     g1.classList.remove('flatter'); g2.classList.remove('flatter');
-    const so = kk.slice().sort((a, c) => a._x - c._x); let li = 0; let re = so.length - 1;
-    while (li <= re) {
-      const a = so[li++]; const c = li <= re ? so[re--] : null;
-      const w = [zu(g1, a._x - G * 1.06, g1._y, 220)]; if (c) w.push(zu(g2, c._x + G * 0.06, g2._y, 220));
-      await Promise.all(w); g1.classList.add('fpk'); if (c) g2.classList.add('fpk'); await fuePause(150);
-      a.remove(); if (c) c.remove(); g1.classList.remove('fpk'); g2.classList.remove('fpk'); await fuePause(120);
-    }
+    const so = kk.slice().sort((a, c) => a._x - c._x); const a = so[0]; const c = so[so.length - 1];
+    await Promise.all([zu(g1, a._x - G * 1.06, g1._y, 220), zu(g2, c._x + G * 0.06, g2._y, 220)]);
+    g1.classList.add('fpk'); g2.classList.add('fpk'); await fuePause(130);
+    a.remove(); c.remove(); g1.classList.remove('fpk'); g2.classList.remove('fpk'); aus(...so.slice(1, -1)); await fuePause(80);
     g1.classList.add('flatter'); g2.classList.add('flatter');
-    await Promise.all([zu(g1, -90, g1._y - 100, 900), zu(g2, W + 30, g2._y - 100, 900)]);
+    await Promise.all([zu(g1, -90, g1._y - 100, 650, 'ease-in'), zu(g2, W + 30, g2._y - 100, 650, 'ease-in')]);
   } else if (v >= 13) {
     ks = { x: L, y: T1, w: Wd, r: 0 }; k.style.left = px(L); k.style.top = px(T1); k.style.opacity = '0';
     const g = Math.max(48, Math.min(64, H * 1.25)); const bw = g * 0.8;
@@ -923,7 +1054,7 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
       const sb = fueSeitBaer(b, 0, T1 + H - g, g); sb.classList.add('trag');
       const ro = fueEl(b, 0, T1 + 2, 12, H - 4, '<div style="width:100%;height:100%;border-radius:4px;background:var(--primary-color,#4f8fe0);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)"></div>');
       const x0 = L - g; const x1 = L + Wd - g * 0.3; const vor = g * 0.85;
-      const t = Math.min(2600, Math.max(1400, (x1 - x0) * 6));
+      const t = Math.min(2000, Math.max(1200, (x1 - x0) * 5));
       const t1 = Math.min(1, Math.max(0, (L + Wd - (x0 + vor)) / (x1 - x0)));
       fueAn(ro, [{ transform: `translateX(${x0 + vor}px)` }, { transform: `translateX(${x1 + vor}px)` }], t, 'linear');
       fueAn(k, [{ clipPath: `inset(0 ${px(Wd)} 0 0)` }, { clipPath: 'inset(0 0px 0 0)', offset: t1 }, { clipPath: 'inset(0 0px 0 0)' }], t, 'linear');
@@ -951,17 +1082,17 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
       const box = fueEl(b, bx, by + 10, 56, 40, '<svg width="56" height="40" viewBox="0 0 56 40"><rect x="2" y="0" width="52" height="40" rx="3" fill="#ff5449"/><rect x="24" y="0" width="8" height="40" fill="#f5c542"/></svg>');
       const lid = fueEl(b, bx - 3, by - 20, 62, 34, '<svg width="62" height="34" viewBox="0 0 62 34"><path d="M31 22C21 6 13 14 25 22M31 22C41 6 49 14 37 22" stroke="#f5c542" stroke-width="3.5" fill="none"/><rect x="0" y="20" width="62" height="14" rx="3" fill="#d0342c"/><rect x="27" y="20" width="8" height="14" fill="#f5c542"/></svg>');
       await Promise.all([box, lid].map((e) => fueAn(e, [{ transform: 'translateY(-100px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: 0.7 }, { transform: 'translateY(-8px)', offset: 0.85 }, { transform: 'translateY(0)', opacity: 1 }], 600, 'ease-in')));
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, L - g, bx - g * 0.68, g, 3); sb.classList.remove('geht', 'renn');
-      sb.style.transform = `translateX(${bx - g * 0.68}px)`; sb.classList.add('vor'); await fuePause(250);
+      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, Math.min(L - g, -g - 4), bx - g * 0.68, g, 4); sb.classList.remove('geht', 'renn');
+      sb.style.transform = `translateX(${bx - g * 0.68}px)`; sb.classList.add('vor'); await fuePause(150);
       sb.classList.replace('vor', 'zieht');
       const band = fueEl(b, bx + 20, by - 6, 40, 4, '<div style="width:100%;height:100%;background:#f5c542;border-radius:2px"></div>');
       await Promise.all([fueAn(sb, [{ transform: `translateX(${bx - g * 0.68}px)` }, { transform: `translateX(${bx - g * 1.05}px)` }], 300), fueAn(band, [{ transform: 'translateX(0)' }, { transform: `translateX(${-20 - g * 0.25}px)` }], 300)]);
       band.remove(); fueHaptik('light');
-      await fueAn(lid, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(50px,-80px) rotate(60deg)', opacity: 0 }], 600, 'ease-out');
+      fueAn(lid, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(50px,-80px) rotate(60deg)', opacity: 0 }], 600, 'ease-out'); await fuePause(220);
       for (const c of ['#f5c542', '#6aa5f0', '#7ccf8a', '#ff6f61']) fueKruemel(b, bx + 28, by + 10, c, 6, () => (Math.random() - 0.5) * 120, () => -30 - Math.random() * 60);
       k.style.transformOrigin = '50% 50%';
       await Promise.all([fueAn(k, [{ opacity: 0, transform: 'scale(.12,.5) translateY(-10px)' }, { opacity: 1, transform: 'scale(1.03)', offset: 0.75 }, { opacity: 1, transform: 'scale(1)' }], 550, 'ease-out'), fueAn(box, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.4)', opacity: 0 }], 350)]);
-      fertig(); sb.classList.replace('zieht', 'hoch'); await fuePause(700); await aus(sb);
+      fertig(); sb.classList.replace('zieht', 'hoch'); await fuePause(400); await aus(sb);
     } else if (v === 16) {
       k.style.transformOrigin = '100% 50%';
       ks = { x: L, y: T1 - 8, w: Wd, r: -7 }; k.style.top = px(T1 - 8); k.style.transform = 'rotate(-7deg)';
@@ -990,16 +1121,16 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
       const sb = fueSeitBaer(b, 0, T1 + H - g, g, true); await fueLauf(sb, L + Wd + 10, L + Wd - g * 0.55, g); sb.classList.remove('geht');
       sb.style.transform = `translateX(${L + Wd - g * 0.55}px)`; sb.classList.add('hoch');
       const sch = fueEl(b, L + Wd - g * 0.35, T1 - 12, 3, 40, '<div style="width:100%;height:100%;background:#f0b429"></div>');
-      await fuePause(300);
+      await fuePause(180);
       await Promise.all([fueAn(sch, [{ transform: 'translateY(0)' }, { transform: 'translateY(14px)' }], 250), fueAn(sb, [{ transform: `translateX(${L + Wd - g * 0.55}px) translateY(0)` }, { transform: `translateX(${L + Wd - g * 0.55}px) translateY(6px)` }], 250)]);
       fueHaptik('light');
       await Promise.all([v1, v2].map((e) => fueAn(e, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(.08)' }], 900, 'cubic-bezier(.5,0,.3,1)')));
       for (let i = 0; i < 5; i++) glanz(L + Wd * (0.12 + i * 0.18), T1 - 10 + Math.random() * (H + 10));
-      fertig(); await fuePause(400); await aus(v1, v2, st2, sch, sb);
+      fertig(); await fuePause(250); await aus(v1, v2, st2, sch, sb);
     } else if (v === 18) {
       const ys = T1 + H; const bx = L + Wd / 2 - g * 1.25; const pawX = bx + g * 0.79; const pawY = T1 + H - g + g * 0.45;
       const kx = pawX - 3; const ky = pawY - 12;
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, L - g, bx, g, 3); sb.classList.remove('geht', 'renn');
+      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, Math.min(L - g, -g - 4), bx, g, 4); sb.classList.remove('geht', 'renn');
       sb.style.transform = `translateX(${bx}px)`; sb.classList.add('vor');
       const kan = fueEl(b, kx, ky, 36, 26, '<svg width="36" height="26" viewBox="0 0 36 26" style="overflow:visible"><path d="M0 12Q-4 18 2 20" stroke="#4f8fe0" stroke-width="2.5" fill="none"/><rect x="2" y="8" width="20" height="16" rx="3" fill="#6aa5f0"/><path d="M22 14L34 4" stroke="#6aa5f0" stroke-width="4"/><rect x="31" y="1" width="6" height="5" rx="1" fill="#4f8fe0" transform="rotate(-40 34 4)"/></svg>');
       kan.style.transformOrigin = '10% 70%'; await ein(kan, 150);
@@ -1007,16 +1138,16 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
       const sx = ox + tx * Math.cos(a) - ty * Math.sin(a); const sy = oy + tx * Math.sin(a) + ty * Math.cos(a);
       const sp = fueEl(b, sx - 6, ys - 4, 14, 4, '<div style="width:100%;height:100%;background:#7b4218;border-radius:6px"></div>'); ein(sp, 200);
       await fueAn(kan, [{ transform: 'rotate(0)' }, { transform: 'rotate(35deg)' }], 300);
-      for (let i = 0; i < 12; i++) { const d = fueEl(b, sx - 1, sy, 3, 6, '<div style="width:100%;height:100%;background:#a6c8ff;border-radius:2px"></div>'); fueAn(d, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 6}px,${ys - sy - 4}px)`, opacity: 0.2 }], 420, 'ease-in').then(() => d.remove()); await fuePause(80); }
-      await fueAn(kan, [{ transform: 'rotate(35deg)' }, { transform: 'rotate(0)' }], 300);
+      for (let i = 0; i < 6; i++) { const d = fueEl(b, sx - 1, sy, 3, 6, '<div style="width:100%;height:100%;background:#a6c8ff;border-radius:2px"></div>'); fueAn(d, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 6}px,${ys - sy - 4}px)`, opacity: 0.2 }], 420, 'ease-in').then(() => d.remove()); await fuePause(70); }
+      fueAn(kan, [{ transform: 'rotate(35deg)' }, { transform: 'rotate(0)' }], 300);
       const stg = fueEl(b, sx - 1, ys - 2, 4, 0, '<div style="width:100%;height:100%;background:#7ccf8a;border-radius:2px"></div>');
-      await fueAn(stg, [{ height: '0px', top: px(ys - 2) }, { height: '30px', top: px(ys - 32) }], 500, 'ease-out');
+      await fueAn(stg, [{ height: '0px', top: px(ys - 2) }, { height: '30px', top: px(ys - 32) }], 400, 'ease-out');
       const bl = fueEl(b, sx - 13, ys - 40, 28, 14, '<svg width="28" height="14" viewBox="0 0 28 14"><path d="M14 12Q4 14 0 2Q10 0 14 12Z M14 12Q24 14 28 2Q18 0 14 12Z" fill="#7ccf8a"/></svg>');
       bl.style.transformOrigin = '50% 100%';
-      await fueAn(bl, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 350, 'cubic-bezier(.3,1.6,.5,1)');
-      await fuePause(250);
+      await fueAn(bl, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 300, 'cubic-bezier(.3,1.6,.5,1)');
+      await fuePause(120);
       await Promise.all([wachsen(`${((sx + 1 - L) / Wd * 100).toFixed(1)}%`), aus(stg, bl, sp, kan)]);
-      fertig(); fueHaptik('light'); sb.classList.replace('vor', 'trag'); await fuePause(500); await aus(sb);
+      fertig(); fueHaptik('light'); sb.classList.replace('vor', 'trag'); await fuePause(300); await aus(sb);
     } else if (v === 19) {
       const ex = L + Wd / 2 - 20; const ey = T1 + H - 46; const G = Math.max(60, Math.min(72, H * 1.5));
       const ei = fueEl(b, ex, ey, 40, 46, '<svg width="40" height="46" viewBox="0 0 40 46" style="overflow:visible"><path d="M2 26Q2 46 20 46Q38 46 38 26L32 22L26 28L20 22L14 28L8 22Z" fill="#fff3d6" stroke="#ffdbc9"/><g class="o"><path d="M2 26Q4 0 20 0Q36 0 38 26L32 22L26 28L20 22L14 28L8 22Z" fill="#fff8e6" stroke="#ffdbc9"/><circle cx="14" cy="12" r="2.5" fill="#ffdbc9"/><circle cx="26" cy="16" r="2" fill="#ffdbc9"/></g></svg>');
@@ -1024,32 +1155,32 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
       await fueAn(ei, [{ transform: 'translateY(-60px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 450, 'cubic-bezier(.3,1.4,.6,1)');
       const gx = ex + 20 - G * 0.44; const gy = ey + 46 - G * 0.78;
       const gn = P(fueEl(b, 0, 0, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"')), -90, gy - 80); gn.classList.add('fgans', 'flatter');
-      await zu(gn, gx, gy - 12, 900, 'ease-out');
+      await zu(gn, gx, gy - 12, 700, 'ease-out');
       gn.classList.remove('flatter'); gn.classList.add('fsitzt'); await zu(gn, gx, gy, 200);
-      for (let i = 0; i < 3; i++) { const h = fueEl(b, gx + G * 0.7, gy + 4, 10, 10, '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 9L1 5A2.2 2.2 0 1 1 5 2A2.2 2.2 0 1 1 9 5Z" fill="#ff6f61"/></svg>'); fueAn(h, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translate(6px,-26px)', opacity: 0 }], 900).then(() => h.remove()); await fuePause(380); }
+      for (let i = 0; i < 1; i++) { const h = fueEl(b, gx + G * 0.7, gy + 4, 10, 10, '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 9L1 5A2.2 2.2 0 1 1 5 2A2.2 2.2 0 1 1 9 5Z" fill="#ff6f61"/></svg>'); fueAn(h, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translate(6px,-26px)', opacity: 0 }], 900).then(() => h.remove()); await fuePause(300); }
       gn.classList.remove('fsitzt');
-      await fueAn(gn, [{ left: px(gx), top: px(gy) }, { left: px(gx - 70), top: px(gy - 16), offset: 0.5 }, { left: px(gx - 110), top: px(gy + 8) }], 600, 'ease-out');
+      await fueAn(gn, [{ left: px(gx), top: px(gy) }, { left: px(gx - 70), top: px(gy - 16), offset: 0.5 }, { left: px(gx - 110), top: px(gy + 8) }], 450, 'ease-out');
       gn._x = gx - 110; gn._y = gy + 8; gn.classList.add('fstolz');
-      for (let i = 0; i < 3; i++) { await fueAn(ei, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(0)' }], 260); await fuePause(140); }
+      await fueAn(ei, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0)' }], 360);
       const o = ei.querySelector('.o'); o.style.transformBox = 'fill-box'; o.style.transformOrigin = '50% 100%'; fueHaptik('light');
-      await fueAn(o, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(14px,-44px) rotate(70deg)', opacity: 0 }], 500, 'ease-out');
+      fueAn(o, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(14px,-44px) rotate(70deg)', opacity: 0 }], 500, 'ease-out'); await fuePause(180);
       await Promise.all([wachsen('50%'), fueAn(ei, [{ opacity: 1 }, { opacity: 0 }], 400)]);
-      fertig(); gn.classList.remove('fstolz'); gn.classList.add('flatter'); await zu(gn, -110, gy - 90, 800, 'ease-in');
+      fertig(); gn.classList.remove('fstolz'); gn.classList.add('flatter'); await zu(gn, -110, gy - 90, 650, 'ease-in');
     } else if (v === 20) {
       const pw = 84; const ph = H + 34; const dx = L - 4; const dy2 = T1 + H / 2 - ph / 2 - 6;
       const dr = fueEl(b, dx, dy2, pw, ph, `<svg width="${pw}" height="${ph}" viewBox="0 0 84 ${ph}"><rect x="12" y="0" width="52" height="14" rx="2" fill="#f0f0f7" transform="rotate(-12 38 14)"/><rect x="0" y="12" width="84" height="${ph - 24}" rx="8" fill="#dfe2eb"/><rect x="0" y="12" width="84" height="12" rx="6" fill="#c4c6d0"/><rect x="70" y="${ph / 2 + 6 - H / 2 - 4}" width="10" height="${H + 8}" rx="2" fill="#44474e"/><circle cx="14" cy="30" r="3.5" fill="#7ccf8a" class="led"/><rect x="10" y="40" width="26" height="8" rx="2" fill="#a8abb4"/><rect x="4" y="${ph - 12}" width="76" height="8" rx="3" fill="#a8abb4"/></svg>`);
       await fueAn(dr, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)');
       const br = baer(dx + 8, dy2 - g * 0.8 + 18, g * 0.8, 'tipp');
       await fueAn(br, [{ transform: 'translateY(20px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 300);
-      dr.animate([{ transform: 'translateX(-1px)' }, { transform: 'translateX(1px)' }], { duration: 60, iterations: 20 });
+      dr.animate([{ transform: 'translateX(-1px)' }, { transform: 'translateX(1px)' }], { duration: 60, iterations: 18 });
       dr.querySelector('.led').animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 150, iterations: 10, direction: 'alternate' });
       const sx = dx + pw - 10;
       k.style.opacity = '1';
-      await fueAn(k, [{ transform: `translateX(${sx - L - Wd}px)`, clipPath: `inset(0 0 0 ${px(Wd)})` }, { transform: 'translateX(0)', clipPath: `inset(0 0 0 ${px(sx - L)})` }], 1500, 'linear');
+      await fueAn(k, [{ transform: `translateX(${sx - L - Wd}px)`, clipPath: `inset(0 0 0 ${px(Wd)})` }, { transform: 'translateX(0)', clipPath: `inset(0 0 0 ${px(sx - L)})` }], 1200, 'linear');
       br.classList.replace('tipp', 'jubel'); fueHaptik('light');
       await fueAn(dr, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 400, 'ease-in');
       await fueAn(k, [{ transform: 'translateX(0)', clipPath: `inset(0 0 0 ${px(sx - L)})` }, { transform: 'translateX(0)', clipPath: 'inset(0 0 0 0px)' }], 250);
-      leuchten(); fertig(); await fuePause(400); await aus(br);
+      leuchten(); fertig(); await fuePause(250); await aus(br);
     } else {
       const teile = [[0, 0.34], [0.34, 0.67], [0.67, 1]]; const sp = [[-120, -60, -25], [0, -110, 15], [120, -70, 30]];
       const pz = teile.map(([a, e]) => {
@@ -1058,20 +1189,21 @@ const fueEinfliegenNeu = async (b, k, v, z, fertig) => {
         t.style.clipPath = `inset(0 ${px((1 - e) * Wd)} 0 ${px(a * Wd)})`; return t;
       });
       await Promise.all(pz.map((t, i) => fueAn(t, [{ transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 0 }, { transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 1 }], 300)));
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, L - g, L - g * 0.3, g); sb.classList.remove('geht');
+      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, Math.min(L - g, -g - 4), L - g * 0.3, g, 2); sb.classList.remove('geht', 'renn');
       sb.style.transform = `translateX(${L - g * 0.3}px)`; sb.classList.add('schiebt');
       for (let i = 0; i < 3; i++) {
-        await fueAn(pz[i], [{ transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 1 }, { transform: 'translate(0,0) rotate(0)', opacity: 1 }], 450, 'cubic-bezier(.3,1.3,.5,1)');
-        fueHaptik('light'); glanz(L + Wd * teile[i][1] - 8, T1 + H / 2 - 7); await fuePause(120);
+        await fueAn(pz[i], [{ transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 1 }, { transform: 'translate(0,0) rotate(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.3,.5,1)');
+        fueHaptik('light'); glanz(L + Wd * teile[i][1] - 8, T1 + H / 2 - 7); await fuePause(80);
       }
       k.style.opacity = '1'; pz.forEach((t) => t.remove()); leuchten();
-      fertig(); sb.classList.replace('schiebt', 'hoch'); await fuePause(500); await aus(sb);
+      fertig(); sb.classList.replace('schiebt', 'hoch'); await fuePause(300); await aus(sb);
     }
   }
 };
 const fueFlugStart = (quelle, text, v) => { const r = quelle.getBoundingClientRect(); return { r, text, v, phase: 'warten', t: Date.now() }; };
-const fueEinfliegen = async (wurzel, f, z, landen) => {
-  const b = fueBuehne(wurzel); const s = f.r;
+const fueEinfliegen = (wurzel, f, z, landen) => {
+  const S = fueSzene(wurzel, { baer: !!f.v }); const b = S.b; const s = f.r; const { fueAn, fuePause } = S.fx;
+  return Promise.race([S.vorbei, (async () => {
   const L = z.left - b._o.x; const T0 = s.top + s.height / 2 - z.height / 2 - b._o.y; const T1 = z.top - b._o.y; const dy = T1 - T0;
   const k = document.createElement('div');
   k.style.cssText = `position:absolute;left:${L}px;top:${T0}px;width:${z.width}px;height:${z.height}px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:13px;border:1px solid var(--primary-color);background:var(--secondary-background-color,var(--card-background-color));color:var(--primary-text-color);font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:2`;
@@ -1081,12 +1213,13 @@ const fueEinfliegen = async (wurzel, f, z, landen) => {
   const fertig = () => { if (gelandet) return; gelandet = true; landen(); k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); };
   if (f.v >= 4 && fueRuhig()) f.v = 1 + (f.v % 3);
   else if (f.v >= 4 && f.v <= 12 && dy > -140) f.v = 13 + Math.floor(Math.random() * 9);
-  const notbremse = setTimeout(() => { fertig(); b.remove(); }, f.v >= 4 ? 16000 : 6000);
+  const notbremse = setTimeout(() => { fertig(); S.ende(); }, f.v >= 4 ? 16000 : 6000);
+  S.beiAbbruch.push(() => { clearTimeout(notbremse); fertig(); });
   const hoch = dy < 0 ? -1 : 1;
   try {
     if (f.v >= 4) {
       b.appendChild(k);
-      await fueEinfliegenNeu(b, k, f.v, { L, T0, T1, Wd: z.width, H: z.height }, fertig);
+      await fueEinfliegenNeu(S, k, f.v, { L, T0, T1, Wd: z.width, H: z.height }, fertig);
     } else if (!f.v) {
       b.appendChild(k);
       await fueAn(k, [{ transform: 'translateY(0) scale(1)' }, { transform: `translateY(${dy * 0.55}px) scale(1.04)`, offset: 0.6 }, { transform: `translateY(${dy}px) scale(1)` }], 480, 'cubic-bezier(.2,.8,.2,1)');
@@ -1115,14 +1248,15 @@ const fueEinfliegen = async (wurzel, f, z, landen) => {
     } else {
       const g = 62; const bx = Math.max(4, L + 4);
       const br = fueBaerEl(b, bx, T0 + z.height / 2 - g * 0.75, g); b.appendChild(k); br.classList.add('lauf');
-      await fueAn(br, [{ transform: `translateX(${-(bx + g)}px)` }, { transform: 'translateX(0)' }], 600, 'linear');
+      await fueAn(br, [{ transform: `translateX(${-(bx + g)}px)` }, { transform: 'translateX(0)' }], 600, fueRampe(0.15));
       br.classList.remove('lauf');
       await fueAn(br.querySelector('.ar'), [{ transform: 'rotate(0)' }, { transform: 'rotate(40deg)' }, { transform: 'rotate(-90deg)' }], 350);
       await fueAn(k, [{ transform: 'translateY(0) rotate(0) scale(1)' }, { transform: `translateY(${dy - hoch * 60}px) rotate(200deg) scale(.8)`, offset: 0.55 }, { transform: `translateY(${dy}px) rotate(360deg) scale(1)`, offset: 0.88 }, { transform: `translateY(${dy - hoch * 8}px) rotate(360deg) scale(1)`, offset: 0.94 }, { transform: `translateY(${dy}px) rotate(360deg) scale(1)` }], 900, 'ease-out');
-      fertig(); br.classList.add('wink'); await fuePause(900); br.classList.remove('wink'); br.classList.add('lauf');
-      await fueAn(br, [{ transform: 'translateX(0)' }, { transform: `translateX(${-(bx + g)}px)` }], 650, 'linear');
+      fertig(); br.classList.add('wink'); await fuePause(600); br.classList.remove('wink'); br.classList.add('lauf');
+      await fueAn(br, [{ transform: 'translateX(0)' }, { transform: `translateX(${-(bx + g)}px)` }], 650, fueRampe(0.15));
     }
-  } finally { clearTimeout(notbremse); fertig(); b.remove(); if (f.v) window.__fueBaerZuletzt = Date.now(); }
+  } finally { clearTimeout(notbremse); fertig(); S.ende(); }
+  })()]);
 };
 const fueFlugPruefen = (wurzel, box, f, fertig) => {
   if (!f || f.phase !== 'warten') return;
@@ -1171,30 +1305,32 @@ const fueSeitMit = (l, x, y, g, teil) => { const e = fueSeitBaer(l, x, y, g); e.
 const fueGansEl = (l, x, y, G, links) => { const e = fueEl(l, x, y, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"')); e.classList.add('fgans'); if (links) e.classList.add('links'); return e; };
 const FUE_EXTRA_CSS = '.fbaer .al,.fbaer .ar,.fbaer .kopf{transition:transform .25s}.fbaer .gm{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0);transition:transform .35s}.fbaer.gaehn .gm{transform:scale(1)}.fbaer.gaehn .kopf{transform:rotate(-8deg) translateY(-2px)}.fbaer.streck .al{transform:rotate(150deg)}.fbaer.streck .ar{transform:rotate(-150deg)}.fbaer.schreib .ar{animation:fsc4 .14s ease-in-out infinite alternate}@keyframes fsc4{from{transform:rotate(-10deg) translateX(-3px)}to{transform:rotate(-20deg) translateX(3px)}}.fbaer.fnick .kopf{animation:fnk4 .35s ease-in-out 2 alternate}@keyframes fnk4{from{transform:rotate(0)}to{transform:rotate(10deg) translateY(2px)}}.fbaer.legt .ar{transform:rotate(-60deg)}.fsb.fglas .na{transform:rotate(-50deg)}.fsb.fglas .fa{transform:rotate(-46deg)}.fsb .na,.fsb .fa{transition:transform .25s}.fsb .fg{transition:opacity .2s}.fsb:not(.fglas) .fg{opacity:0}.fgans.guck .hals{transform:rotate(18deg)}.fkueken{position:absolute;pointer-events:none}.fkueken .bn{transform-origin:12px 20px}.fkueken.lauf .bn{animation:fgw .18s ease-in-out infinite alternate}.fdampf{position:absolute;width:6px;height:14px;border-radius:3px;border-left:2px solid rgba(255,255,255,.6);pointer-events:none}.fnote{position:absolute;color:#d5b8ff;font-size:16px;line-height:16px;pointer-events:none}';
 const fueStil = (b) => { const s = document.createElement('style'); s.textContent = FUE_HINZU_CSS + FUE_EXTRA_CSS; b.appendChild(s); };
-const fueHerz = (l, x, y) => { const h = fueEl(l, x, y, 10, 10, '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 9L1 5A2.2 2.2 0 1 1 5 2A2.2 2.2 0 1 1 9 5Z" fill="#ff6f61"/></svg>'); fueAn(h, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-24px)', opacity: 0 }], 900).then(() => h.remove()); };
-const fueBaerWinken = async (wurzel, ziel) => {
-  if (fueRuhig() || fueBaerAus() || !ziel.isConnected) return;
-  const b = fueBuehne(wurzel); fueStil(b); const r = ziel.getBoundingClientRect();
+const fueBaerWinken = (wurzel, ziel) => {
+  if (fueRuhig() || fueBaerAus() || !ziel.isConnected) return Promise.resolve();
+  const S = fueSzene(wurzel); const b = S.b; fueStil(b); const r = ziel.getBoundingClientRect();
+  return Promise.race([S.vorbei, (async () => {
+  const { fueAn, fuePause, fueHaptik, fueTakt, fueHerz } = S.fx;
   const l = fueSpur(b, r, 12); const W = r.width; const H = r.height;
   const zeilen = [...ziel.querySelectorAll('.vz')].slice(0, 3);
   const markier = (z, an) => { if (!z) return; z.style.transition = 'background .3s,box-shadow .3s'; z.style.background = an ? 'rgba(var(--rgb-primary-color,3,169,244),.2)' : ''; z.style.boxShadow = an ? 'inset 0 0 0 1.5px var(--primary-color)' : ''; z.style.borderRadius = an ? '10px' : ''; };
+  S.beiAbbruch.push(() => zeilen.forEach((z) => markier(z, false)));
   const v = Math.floor(Math.random() * 5);
   try {
     if (v === 0) {
       const g = 70; const br = fueBaerEl(l, W - g * 0.8 - 14, H, g);
       await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.72}px)` }], 450, 'cubic-bezier(.3,1.4,.6,1)');
-      br.classList.add('wink'); fueHaptik('light'); await fuePause(1500); br.classList.remove('wink');
+      br.classList.add('wink'); fueHaptik('light'); await fuePause(1100); br.classList.remove('wink');
       await fueAn(br, [{ transform: `translateY(${-g * 0.72}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in');
     } else if (v === 1) {
       const g = 84; const sb = fueSeitMit(l, 20, H, g, FUE_FERNGLAS); sb.classList.add('fglas'); const h = -g * 0.5; const x2 = Math.max(60, Math.min(W - g - 10, W * 0.45)); const x3 = Math.max(40, x2 * 0.5);
       const t = (a, c) => ({ transform: `translate(${a}px,${c}px)` });
       await fueAn(sb, [t(0, 0), t(0, h)], 500, 'cubic-bezier(.3,1.4,.6,1)');
-      await fueAn(sb, [t(0, h), t(x2, h)], 1300);
-      sb.classList.add('links'); await fuePause(300);
-      await fueAn(sb, [t(x2, h), t(x3, h)], 800);
-      sb.classList.remove('links'); await fuePause(350); markier(zeilen[0], true); fueHaptik('light');
+      await fueAn(sb, [t(0, h), t(x2, h)], 1050, 'ease-in-out');
+      sb.classList.add('links'); await fuePause(220);
+      await fueAn(sb, [t(x2, h), t(x3, h)], 650, 'ease-in-out');
+      sb.classList.remove('links'); await fuePause(250); markier(zeilen[0], true); fueHaptik('light');
       await fueAn(sb, [t(x3, h), t(x3, h - 6), t(x3, h)], 300);
-      sb.classList.remove('fglas'); await fuePause(250); sb.classList.add('wink'); await fuePause(1300); sb.classList.remove('wink'); markier(zeilen[0], false);
+      sb.classList.remove('fglas'); await fuePause(200); sb.classList.add('wink'); await fuePause(1000); sb.classList.remove('wink'); markier(zeilen[0], false);
       await fueAn(sb, [t(x3, h), t(x3, 0)], 400, 'ease-in');
     } else if (v === 2) {
       const g = 78; const bw = g * 0.8; const s = bw / 80; const bx = W - bw - 12; const hoch = g * 0.6;
@@ -1209,24 +1345,24 @@ const fueBaerWinken = async (wurzel, ziel) => {
         const ang = Math.atan2(ty - py0, tx - px0) * 180 / Math.PI - 180;
         await fueAn(stock, [{ transform: `rotate(${alt}deg)` }, { transform: `rotate(${ang}deg)` }], 380); alt = ang; markier(z, true); fueHaptik('light');
         await fueAn(stock, [{ transform: `rotate(${ang}deg) translateX(0)` }, { transform: `rotate(${ang}deg) translateX(-6px)` }, { transform: `rotate(${ang}deg) translateX(0)` }], 260);
-        await fuePause(450); markier(z, false);
+        await fuePause(320); markier(z, false);
       }
       await fueAn(stock, [{ transform: `rotate(${alt}deg)` }, { transform: 'rotate(-70deg)' }], 300);
-      br.classList.add('fnick'); await fuePause(700);
+      br.classList.add('fnick'); await fuePause(500);
       await fueAn(br, [{ transform: `translateY(${-hoch}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in');
     } else if (v === 3) {
       const g = 80; const bw = g * 0.8; const s = bw / 80; const bx = W - bw - 24; const br = fueBaerMit(l, bx, H, g, 'tasse');
       const ar = br.querySelector('.ar'); let hub = 0;
       await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.62}px)` }], 500, 'cubic-bezier(.3,1.4,.6,1)');
       const dampf = () => { const d = fueEl(l, bx + (66 + Math.random() * 6) * s, H - g * 0.62 + (46 + hub) * g / 100 - 14, 6, 14, ''); d.className = 'fdampf'; fueAn(d, [{ transform: 'translateY(0) scaleX(1)', opacity: 0.8 }, { transform: 'translateY(-20px) scaleX(-1)', opacity: 0 }], 900).then(() => d.remove()); };
-      const iv = setInterval(dampf, 230);
+      const iv = fueTakt(dampf, 230);
       try {
-        await fuePause(600);
+        await fuePause(400);
         const heb = (a, c, d) => { hub = c; return fueAn(ar, [{ transform: `translate(0px,${a}px)` }, { transform: `translate(${c ? 2 : 0}px,${c}px)` }], d); };
         await heb(0, -14, 300); fueHaptik('light');
         for (let i = 0; i < 2; i++) { await heb(-14, -19, 170); await heb(-19, -14, 170); }
         for (let i = 0; i < 3; i++) { fueHerz(l, bx + bw * 0.15 + i * 12, H - g * 0.62 - 8); await fuePause(200); }
-        await fuePause(600); await heb(-14, 0, 300);
+        await fuePause(400); await heb(-14, 0, 300);
       } finally { clearInterval(iv); }
       await fueAn(br, [{ transform: `translateY(${-g * 0.62}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in');
     } else {
@@ -1234,16 +1370,18 @@ const fueBaerWinken = async (wurzel, ziel) => {
       const so = fueEl(l, W - 130, H + 30, 70, 70, '<svg width="70" height="70" viewBox="0 0 70 70"><path d="M64.2 35.0L62.5 37.4L59.0 39.2L57.0 40.9L57.9 43.3L60.0 46.7L60.3 49.6L57.6 50.8L53.7 50.7L51.1 51.1L50.7 53.7L50.8 57.6L49.6 60.3L46.7 60.0L43.3 57.9L40.9 57.0L39.2 59.0L37.4 62.5L35.0 64.2L32.6 62.5L30.8 59.0L29.1 57.0L26.7 57.9L23.3 60.0L20.4 60.3L19.2 57.6L19.3 53.7L18.9 51.1L16.3 50.7L12.4 50.8L9.7 49.6L10.0 46.7L12.1 43.3L13.0 40.9L11.0 39.2L7.5 37.4L5.8 35.0L7.5 32.6L11.0 30.8L13.0 29.1L12.1 26.7L10.0 23.3L9.7 20.4L12.4 19.2L16.3 19.3L18.9 18.9L19.3 16.3L19.2 12.4L20.4 9.7L23.3 10.0L26.7 12.1L29.1 13.0L30.8 11.0L32.6 7.5L35.0 5.8L37.4 7.5L39.2 11.0L40.9 13.0L43.3 12.1L46.7 10.0L49.6 9.7L50.8 12.4L50.7 16.3L51.1 18.9L53.7 19.3L57.6 19.2L60.3 20.4L60.0 23.3L57.9 26.7L57.0 29.1L59.0 30.8L62.5 32.6Z" fill="#f5c542"/><circle cx="35" cy="35" r="15" fill="#ffe08a"/></svg>');
       const tn = fueEl(l, 0, 0, W, H, '<div style="width:100%;height:100%;background:rgba(255,183,77,.1)"></div>'); tn.style.opacity = '0';
       const br = fueBaerMit(l, W - bw - 30, H, g, '');
-      await Promise.all([fueAn(so, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-110px) rotate(90deg)' }], 1200, 'ease-out'), fueAn(tn, [{ opacity: 0 }, { opacity: 1 }], 1200)]);
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.62}px)` }], 700, 'ease-out');
-      br.classList.add('streck', 'gaehn'); await fuePause(1100); br.classList.remove('streck', 'gaehn'); await fuePause(300);
-      br.classList.add('wink'); fueHaptik('light'); await fuePause(1100); br.classList.remove('wink');
+      await Promise.all([fueAn(so, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-110px) rotate(90deg)' }], 1000, 'ease-out'), fueAn(tn, [{ opacity: 0 }, { opacity: 1 }], 1000)]);
+      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.62}px)` }], 600, 'ease-out');
+      br.classList.add('streck', 'gaehn'); await fuePause(900); br.classList.remove('streck', 'gaehn'); await fuePause(150);
+      br.classList.add('wink'); fueHaptik('light'); await fuePause(900); br.classList.remove('wink');
       await Promise.all([fueAn(br, [{ transform: `translateY(${-g * 0.62}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in'), fueAn(so, [{ transform: 'translateY(-110px) rotate(90deg)' }, { transform: 'translateY(0) rotate(180deg)' }], 700, 'ease-in'), fueAn(tn, [{ opacity: 1 }, { opacity: 0 }], 600)]);
     }
-  } finally { zeilen.forEach((z) => markier(z, false)); b.remove(); }
+  } finally { zeilen.forEach((z) => markier(z, false)); S.ende(); }
+  })()]);
 };
 const fueTippNeu = (wurzel, leiste, inp, art) => {
-  const b = fueBuehne(wurzel); fueStil(b); const HO = 110;
+  const S = fueSzene(wurzel, { ignorier: (ev) => ev.composedPath().includes(leiste) }); const b = S.b; fueStil(b); const HO = 110;
+  const { fueAn, fuePause, fueHaptik, fueZeit, fueTakt } = S.fx; const F = fueFolger(S);
   const l = document.createElement('div'); l.style.cssText = 'position:absolute;overflow:hidden;pointer-events:none'; b.appendChild(l);
   let r;
   const lage = () => { r = leiste.getBoundingClientRect(); l.style.left = `${r.left - b._o.x}px`; l.style.top = `${r.top - b._o.y - HO}px`; l.style.width = `${r.width}px`; l.style.height = `${HO + r.height}px`; return r; };
@@ -1252,13 +1390,9 @@ const fueTippNeu = (wurzel, leiste, inp, art) => {
   const messen = () => { const cs = getComputedStyle(inp); cv.font = cs.font; const ir = inp.getBoundingClientRect(); return ir.left - r.left + (parseFloat(cs.paddingLeft) || 0) + cv.measureText(inp.value).width - inp.scrollLeft; };
   const textY = () => { const ir = inp.getBoundingClientRect(); return ir.top - r.top + HO + ir.height / 2; };
   const caret = () => Math.max(8, Math.min(W - 8, messen()));
-  let fertig = false; let tippZeit = 0; let laenge = inp.value.length; let zeichen = 0;
-  const T = {}; const folger = [];
-  const folge = (e, ziel, geh, k) => { const f = { e, ziel, geh, k: k || 0.22, pos: null }; folger.push(f); return f; };
-  const lp = setInterval(() => {
-    folger.forEach((f) => { const soll = f.ziel(); if (f.pos === null) f.pos = soll; const d = soll - f.pos; if (Math.abs(d) > 1.2) { f.pos += d * f.k; if (f.geh) f.e.classList.add(f.geh); } else if (f.geh) f.e.classList.remove(f.geh); f.e.style.transform = `translateX(${f.pos}px)`; });
-    if (T.br && (art === 'notiz')) T.br.classList.toggle('schreib', Date.now() - tippZeit < 450);
-  }, 40);
+  let fertig = false; let tippZeit = 0; let laenge = inp.value.length; let zeichen = 0; let cx = caret();
+  const T = {};
+  fueTakt(() => { if (T.br && art === 'notiz') T.br.classList.toggle('schreib', Date.now() - tippZeit < 450); }, 100);
   const rein = (async () => {
     if (art === 'notiz') {
       const g = 58; const bx = W - 110; const by = HO - g + 6;
@@ -1268,10 +1402,10 @@ const fueTippNeu = (wurzel, leiste, inp, art) => {
       await Promise.all([T.br, T.nb].map((e) => fueAn(e, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)')));
     } else if (art === 'lupe') {
       const g = 58; T.br = fueSeitMit(l, 0, textY() - g * 0.45, g, FUE_LUPE);
-      T.f = folge(T.br, () => caret() - 4 - g * 1.08, 'geht'); T.f.pos = -g * 1.3;
+      T.f = F.neu(T.br, () => cx - 4 - g * 1.08, { geh: 'geht', renn: 'renn', v: 0.2, pos: -g * 1.3 });
     } else if (art === 'pick') {
       const G = 46; T.g = fueGansEl(l, 0, textY() - 4 - G * 0.93 + 10, G); T.G = G;
-      T.f = folge(T.g, () => caret() - G * 1.04, 'watschel', 0.3); T.f.pos = -G * 1.2;
+      T.f = F.neu(T.g, () => cx - G * 1.04, { geh: 'watschel', v: 0.22, pos: -G * 1.2 });
     } else if (art === 'musik') {
       const g = 62; T.bx = W - 90; T.by = HO - g + 8; T.br = fueBaerMit(l, T.bx, T.by, g, 'kopfhoerer');
       await fueAn(T.br, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)');
@@ -1279,7 +1413,7 @@ const fueTippNeu = (wurzel, leiste, inp, art) => {
       T.gs = []; T.G = 40;
     } else if (art === 'marsch') {
       const G = 44; T.mu = fueGansEl(l, 0, HO - G * 0.93 + 2, G); T.kk = [];
-      T.f = folge(T.mu, () => caret() - G * 0.85, 'watschel', 0.25); T.f.pos = -G * 1.3;
+      T.f = F.neu(T.mu, () => cx - G * 0.85, { geh: 'watschel', v: 0.2, pos: -G * 1.3 });
     } else if (art === 'turm') {
       const g = 58; T.tx = W - 52; T.br = fueBaerEl(l, W - 104, HO - g + 8, g); T.st = [];
       await fueAn(T.br, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)');
@@ -1287,21 +1421,21 @@ const fueTippNeu = (wurzel, leiste, inp, art) => {
         if (T.st.length >= 7) return;
         const fa = ['#ff6f61', '#6aa5f0', '#7ccf8a', '#f5c542', '#a77fe6', '#ff8a65', '#4fb3a6'][T.st.length];
         const s = fueEl(l, T.tx, HO - 14 - T.st.length * 14, 30, 14, `<div style="width:100%;height:100%;border-radius:3px;background:${fa};box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)"></div>`); T.st.push(s);
-        T.br.classList.add('legt'); fueHaptik('light');
+        s.style.opacity = '0'; T.br.classList.add('legt'); fueHaptik('light');
         await fueAn(s, [{ transform: 'translate(-24px,-30px) rotate(-20deg)', opacity: 0 }, { transform: 'translate(0,0) rotate(0)', opacity: 1 }], 320, 'cubic-bezier(.3,1.4,.6,1)'); T.br.classList.remove('legt');
       };
       await T.stein();
     }
   })();
   const update = () => {
-    if (fertig) return; lage(); tippZeit = Date.now();
+    if (fertig || S.ab) return; lage(); tippZeit = Date.now(); cx = caret();
     const neu = inp.value.length > laenge; const letzt = inp.value.slice(-1); laenge = inp.value.length; if (!neu) return; zeichen++;
     if (art === 'notiz' && T.nb) {
       const zl = Math.floor(zeichen / 8); const x = 2 + (zeichen % 8) * 3;
       if (zl < 4) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', `M${x} ${8 + zl * 4}h${(2 + Math.random() * 1.5).toFixed(1)}`); T.nb.querySelector('.z').appendChild(p); }
     } else if (art === 'pick' && T.g) {
-      setTimeout(() => {
-        if (fertig) return; T.g.classList.add('fpk'); setTimeout(() => T.g.classList.remove('fpk'), 120);
+      fueZeit(() => {
+        if (fertig) return; T.g.classList.add('fpk'); fueZeit(() => T.g.classList.remove('fpk'), 120);
         const cs = getComputedStyle(inp); cv.font = cs.font; const cw = cv.measureText(letzt).width; const x = messen() - cw; const lh = parseFloat(cs.fontSize) * 1.3;
         if (letzt.trim() && x > 0) {
           const bg = getComputedStyle(leiste).backgroundColor;
@@ -1311,54 +1445,54 @@ const fueTippNeu = (wurzel, leiste, inp, art) => {
         }
       }, 80);
     } else if (art === 'musik' && T.br) {
-      T.br.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(-5px) rotate(${zeichen % 2 ? 6 : -6}deg)` }, { transform: 'translateY(0) rotate(0)' }], { duration: 220 });
-      if (zeichen % 2) { const n = fueEl(l, T.bx + 10 + Math.random() * 30, T.by, 16, 16, ''); n.className = 'fnote'; n.textContent = zeichen % 4 === 1 ? '♪' : '♫'; fueAn(n, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 40}px,-50px) rotate(20deg)`, opacity: 0 }], 1100).then(() => n.remove()); }
+      T.br.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(-5px) rotate(${zeichen % 2 ? 6 : -6}deg)` }, { transform: 'translateY(0) rotate(0)' }], { duration: 220, easing: 'ease-out' });
+      if (zeichen % 2) { const n = fueEl(l, T.bx + 10 + Math.random() * 30, T.by, 16, 16, ''); n.className = 'fnote'; n.textContent = zeichen % 4 === 1 ? '♪' : '♫'; fueAn(n, [{ transform: 'translate(0,0) rotate(0)', opacity: 0 }, { transform: 'translate(0,-8px) rotate(4deg)', opacity: 1, offset: 0.15 }, { transform: `translate(${(Math.random() - 0.5) * 40}px,-50px) rotate(20deg)`, opacity: 0 }], 1100, 'ease-out').then(() => n.remove()); }
     } else if (art === 'gaense') {
       const G = T.G;
       if (zeichen % 5 === 2 && T.gs.length < 7) {
-        const x = Math.max(6, caret() - G * 0.9); const gn = fueGansEl(l, -50, HO - G * 0.93 + 2, G); gn.classList.add('watschel'); T.gs.push(gn);
-        fueAn(gn, [{ left: '-50px' }, { left: `${x}px` }], (x + 50) * 6, 'linear').then(() => { gn.classList.remove('watschel'); if (Math.random() < 0.5) gn.classList.add('guck'); });
-      } else if (T.gs.length && Math.random() < 0.3) { T.gs[Math.floor(Math.random() * T.gs.length)].animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 220 }); }
+        const x = Math.max(6, cx - G * 0.9); const gn = fueGansEl(l, -50, HO - G * 0.93 + 2, G); gn.classList.add('watschel'); T.gs.push(gn);
+        const d = (x + 50) * 6; fueAn(gn, [{ left: '-50px' }, { left: `${x}px` }], d, fueRampe(Math.min(110, d * 0.25) / d)).then(() => { gn.classList.remove('watschel'); if (Math.random() < 0.5) gn.classList.add('guck'); });
+      } else if (T.gs.length && Math.random() < 0.3) { T.gs[Math.floor(Math.random() * T.gs.length)].animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' }); }
     } else if (art === 'marsch' && T.mu) {
       if (zeichen % 4 === 0 && T.kk.length < 6) {
-        const k = fueEl(l, 0, HO - 22, 24, 24, FUE_KUEKEN_SVG); k.className = 'fkueken lauf';
-        const vor = T.kk.length ? T.kk[T.kk.length - 1] : T.f; const kf = folge(k, () => (vor.pos === null ? 0 : vor.pos) - 24 + (vor === T.f ? 4 : 0), 'lauf', 0.25); kf.pos = -40; T.kk.push(kf);
+        const k = fueEl(l, 0, HO - 22, 24, 24, FUE_KUEKEN_SVG); k.className = 'fkueken';
+        const vor = T.kk.length ? T.kk[T.kk.length - 1] : T.f; T.kk.push(F.neu(k, () => vor.pos - 24 + (vor === T.f ? 4 : 0), { geh: 'lauf', v: 0.3, pos: -40 }));
       }
     } else if (art === 'turm' && T.stein && letzt === ' ') { T.stein(); }
   };
   const ende = async () => {
-    if (fertig) return; fertig = true;
-    try {
-      await rein;
-      if (art === 'notiz') { T.br.classList.remove('schreib'); T.br.classList.add('fnick'); await fuePause(800); await Promise.all([T.br, T.nb].map((e) => fueAn(e, [{ opacity: 1 }, { opacity: 0 }], 400))); }
-      else if (art === 'lupe') {
-        await fuePause(300); clearInterval(lp); T.br.classList.remove('geht');
-        const na = T.br.querySelector('.na'); const lu = T.br.querySelector('.lp'); [na, lu].forEach((e) => { e.style.transformOrigin = '58px 44px'; });
-        await Promise.all([na, lu].map((e) => fueAn(e, [{ transform: 'rotate(0)' }, { transform: 'rotate(-35deg)' }, { transform: 'rotate(0)' }], 600)));
-        await fueAn(T.br, [{ opacity: 1 }, { opacity: 0 }], 400);
-      } else if (art === 'pick') {
-        await fuePause(300); clearInterval(lp); T.g.classList.remove('watschel'); T.g.classList.add('guck'); await fuePause(600); T.g.classList.remove('guck'); T.g.classList.add('flatter');
-        await fueAn(T.g, [{ transform: `translateX(${T.f.pos}px)` }, { transform: `translate(${T.f.pos + 80}px,-200px)` }], 900, 'ease-in');
-      } else if (art === 'musik') { T.br.classList.add('jubel'); await fuePause(800); await fueAn(T.br, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }], 400, 'ease-in'); }
-      else if (art === 'gaense') {
-        await fuePause(500); T.gs.forEach((gn) => gn.classList.remove('guck', 'watschel'));
-        await Promise.all(T.gs.map((gn, i) => { gn.classList.add('flatter'); return fueAn(gn, [{ transform: 'translate(0,0)' }, { transform: `translate(${120 + i * 20}px,${-220 - i * 15}px)` }], 900 + i * 80, 'ease-in'); }));
-      } else if (art === 'marsch') {
-        await fuePause(500); clearInterval(lp);
-        const alle = [T.f, ...T.kk]; T.mu.classList.add('watschel'); T.kk.forEach((k) => k.e.classList.add('lauf'));
-        await Promise.all(alle.map((f) => fueAn(f.e, [{ transform: `translateX(${f.pos}px)` }, { transform: `translateX(${f.pos + W + 60}px)` }], 1800, 'linear')));
-      } else if (art === 'turm') {
-        await T.stein();
-        for (let i = 0; i < 2; i++) await Promise.all(T.st.map((s, j) => fueAn(s, [{ transform: 'translateX(0)' }, { transform: `translateX(${(j + 1) * 1.2}px)` }, { transform: `translateX(${-(j + 1) * 1.2}px)` }, { transform: 'translateX(0)' }], 400)));
-        T.br.classList.add('jubel'); await fuePause(800); await Promise.all([T.br, ...T.st].map((e) => fueAn(e, [{ opacity: 1 }, { opacity: 0 }], 400)));
-      }
-    } finally { clearInterval(lp); b.remove(); window.__fueBaerZuletzt = Date.now(); }
+    if (fertig || S.ab) return; fertig = true; S.ignorier = null;
+    await rein;
+    if (art === 'notiz') { T.br.classList.remove('schreib'); T.br.classList.add('fnick'); await fuePause(600); await Promise.all([T.br, T.nb].map((e) => fueAn(e, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(30px)', opacity: 0 }], 350, 'ease-in'))); }
+    else if (art === 'lupe') {
+      await fuePause(250); F.stopp();
+      const na = T.br.querySelector('.na'); const lu = T.br.querySelector('.lp'); [na, lu].forEach((e) => { e.style.transformOrigin = '58px 44px'; });
+      await Promise.all([na, lu].map((e) => fueAn(e, [{ transform: 'rotate(0)' }, { transform: 'rotate(-35deg)' }, { transform: 'rotate(0)' }], 550)));
+      await fueAn(T.br, [{ opacity: 1 }, { opacity: 0 }], 350);
+    } else if (art === 'pick') {
+      await fuePause(250); F.stopp(); T.g.classList.add('guck'); await fuePause(450); T.g.classList.remove('guck'); T.g.classList.add('flatter');
+      await fueAn(T.g, [{ transform: `translateX(${T.f.pos}px)` }, { transform: `translate(${T.f.pos + 80}px,-200px)` }], 850, 'ease-in');
+    } else if (art === 'musik') { T.br.classList.add('jubel'); await fuePause(600); await fueAn(T.br, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }], 350, 'ease-in'); }
+    else if (art === 'gaense') {
+      await fuePause(350); T.gs.forEach((gn) => gn.classList.remove('guck', 'watschel'));
+      await Promise.all(T.gs.map((gn, i) => { gn.classList.add('flatter'); return fueAn(gn, [{ transform: 'translate(0,0)' }, { transform: `translate(${120 + i * 20}px,${-220 - i * 15}px)` }], 850 + i * 60, 'ease-in'); }));
+    } else if (art === 'marsch') {
+      await fuePause(300); const alle = [T.f, ...T.kk]; F.stopp();
+      T.mu.classList.add('watschel'); T.kk.forEach((k) => k.e.classList.add('lauf'));
+      const d = 1500; await Promise.all(alle.map((f) => fueAn(f.e, [{ transform: `translateX(${f.pos}px)` }, { transform: `translateX(${f.pos + W + 60}px)` }], d, fueRampe(120 / d))));
+    } else if (art === 'turm') {
+      await T.stein();
+      await Promise.all(T.st.map((s, j) => fueAn(s, [{ transform: 'translateX(0)' }, { transform: `translateX(${(j + 1) * 1.2}px)` }, { transform: `translateX(${-(j + 1) * 1.2}px)` }, { transform: 'translateX(0)' }], 400)));
+      T.br.classList.add('jubel'); await fuePause(600); await Promise.all([T.br, ...T.st].map((e) => fueAn(e, [{ opacity: 1 }, { opacity: 0 }], 350)));
+    }
+    S.ende();
   };
   return { update, ende };
 };
 const FUE_TUETE_SVG = (f) => `<svg viewBox="0 0 30 36" style="display:block;width:100%;height:100%"><path d="M3 10h24l-2 24H5z" fill="${f}"/><path d="M9 10 q6-10 12 0" stroke="#a0602e" stroke-width="2" fill="none"/><rect x="16" y="0" width="5" height="16" rx="2" fill="#ffdbc9" transform="rotate(18 18 8)"/></svg>`;
 const FUE_HONIG_SVG = '<svg viewBox="0 0 26 30" style="display:block;width:100%;height:100%"><rect x="3" y="6" width="20" height="22" rx="5" fill="#f0b429"/><rect x="5" y="2" width="16" height="6" rx="2" fill="#7b4218"/><rect x="6" y="14" width="14" height="7" rx="1.5" fill="#fff3d6"/></svg>';
-const fueBaerWagen = (box, dauer) => {
+const fueBaerWagen = (S, dauer) => {
+  const box = S.b; const { fueAn, fuePause, fueHaptik } = S.fx;
   const st = document.createElement('style'); st.textContent = FUE_BAER_CSS; box.appendChild(st);
   const W = window.innerWidth; const Y = Math.round(window.innerHeight * 0.38 + 40); const tempo = fueSchritt(66);
   const v = Math.floor(Math.random() * 6);
@@ -1383,7 +1517,8 @@ const fueBaerWagen = (box, dauer) => {
       await fueAn(g, [{ transform: 'translateX(-170px)' }, { transform: `translateX(${a}px)` }], (a + 170) / (tempo * 2.2), 'linear');
       br.classList.remove('geht', 'renn', 'schiebt'); br.classList.add('hoch');
       await fueAn(br, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(40px,-50px) rotate(20deg)', offset: 0.5 }, { transform: 'translate(80px,-18px) rotate(0)' }], 500, 'ease-out');
-      br.remove(); const fr = fueBaerEl(g, 86, -2, 64); fr.style.zIndex = '-1'; fr.classList.add('jubel'); fueHaptik('light');
+      const fr = fueBaerEl(g, 86, -2, 64); fr.style.zIndex = '-1'; fr.classList.add('jubel'); fueHaptik('light');
+      fueAn(fr, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], 180, 'ease-out'); fueAn(br, [{ opacity: 1 }, { opacity: 0 }], 140).then(() => br.remove());
       await fueAn(g, [{ transform: `translateX(${a}px) rotate(0)` }, { transform: `translateX(${a + 30}px) rotate(-3deg)`, offset: 0.2 }, { transform: `translateX(${W + 20}px) rotate(0)` }], dauer - 1700, 'cubic-bezier(.3,0,.8,.6)');
     } else if (v === 2) {
       const g = fueEl(box, 0, Y, 110, 90, ''); const br = fueSeitBaer(g, 18, 0, 84); br.classList.add('haengt', 'geht');
@@ -1392,7 +1527,7 @@ const fueBaerWagen = (box, dauer) => {
       const m = W / 2 - 55; const lauf = (dauer - 1300) / 2;
       await fueAn(g, [{ transform: 'translateX(-120px)' }, { transform: `translateX(${m}px)` }], lauf, 'linear');
       br.classList.remove('geht'); fueHaptik('light');
-      await fueAn(g, [{ transform: `translateX(${m}px) rotateY(0)` }, { transform: `translateX(${m}px) rotateY(180deg)` }, { transform: `translateX(${m}px) rotateY(360deg)` }], 700, 'ease-in-out');
+      await fueAn(g, [{ transform: `translateX(${m}px) rotateY(0)` }, { transform: `translateX(${m}px) rotateY(180deg)` }, { transform: `translateX(${m}px) rotateY(360deg)` }], 850, 'ease-in-out');
       await fueAn(g, [{ transform: `translateX(${m}px) translateY(0)` }, { transform: `translateX(${m}px) translateY(-18px)` }, { transform: `translateX(${m}px) translateY(0)` }], 400);
       br.classList.add('geht');
       await fueAn(g, [{ transform: `translateX(${m}px)` }, { transform: `translateX(${W + 20}px)` }], lauf, 'linear');
@@ -1748,7 +1883,7 @@ const FUE_M3_BASIS = `
   button,input,select,textarea{font-family:inherit}
   .cb path{stroke:var(--m-onp)}
   .ok .cb,.ok > .cb,.it.ok .cb,.sub.ok .cb,.dkopf.ok .cb,.t.ok .cb{border:none !important;border-radius:0 !important;background:var(--m-p) !important;-webkit-mask:${FUE_M3_KEKS} center/100% 100% no-repeat;mask:${FUE_M3_KEKS} center/100% 100% no-repeat}
-  .tick .cb{animation:fue-m3-keks .5s var(--m-feder) !important}
+  .tick .cb{animation:fue-m3-keks .3s var(--m-feder) !important}
   @keyframes fue-m3-keks{0%{transform:rotate(-60deg) scale(.55)}100%{transform:rotate(0) scale(1)}}
   .tick{background:rgba(var(--m-rgbp),.18) !important}
   @media (prefers-reduced-motion: reduce){.tick .cb{animation:none !important}}
@@ -2115,7 +2250,7 @@ class FueEinkauf extends HTMLElement {
       .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;opacity:0}
       .wbg.rot .wd{opacity:1}
       .wr > .it{position:relative;margin:0;touch-action:pan-y}
-      .it{display:flex;align-items:center;gap:12px;background:var(--secondary-background-color);border-radius:13px;padding:13px 12px;margin:5px 0;cursor:pointer;border-left:3px solid transparent;user-select:none;font-size:16px;transition:opacity .25s ease, transform .25s ease, background-color .2s;-webkit-tap-highlight-color:transparent}
+      .it{display:flex;align-items:center;gap:12px;background:var(--secondary-background-color);border-radius:13px;padding:13px 12px;margin:5px 0;cursor:pointer;border-left:3px solid transparent;user-select:none;font-size:16px;transition:opacity .2s ease, transform .2s ease, background-color .2s;-webkit-tap-highlight-color:transparent}
       .it:active{transform:scale(.985)}
       .gross .it{padding:17px 14px;font-size:19px}
       .lkopf{display:flex;align-items:center;gap:12px;padding:2px 4px 6px;width:100%}
@@ -2123,9 +2258,9 @@ class FueEinkauf extends HTMLElement {
       .lkopf select option{font-size:16px;background:var(--card-background-color)}
       .lkopf span{margin-left:auto;font-size:14px;color:var(--secondary-text-color);white-space:nowrap}
       .it.tick{background:rgba(var(--rgb-green-color,76,175,80),.16)}
-      .it.tick .cb{animation:fue-ek-pop .38s cubic-bezier(.3,1.6,.5,1)}
-      .it.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .32s .06s ease-out forwards}
-      .it.tick .nm{animation:fue-ek-grau .3s ease-out}
+      .it.tick .cb{animation:fue-ek-pop .3s cubic-bezier(.3,1.6,.5,1)}
+      .it.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .2s ease-out forwards}
+      .it.tick .nm{animation:fue-ek-grau .2s ease-out}
       .it.raus{opacity:0;transform:translateX(28px)}
       @keyframes fue-ek-pop{0%{transform:scale(.7)}55%{transform:scale(1.25)}100%{transform:scale(1)}}
       @keyframes fue-ek-haken{to{stroke-dashoffset:0}}
@@ -2157,8 +2292,10 @@ class FueEinkauf extends HTMLElement {
       .fuer .sp{flex:1}
       .fl{display:inline-flex;align-items:center;gap:5px;--mdc-icon-size:17px;font:inherit;font-size:13px;height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);cursor:pointer}
       .fl.an{border-color:var(--orange-color,#ef6c00);color:var(--orange-color,#ff9800);background:rgba(255,152,0,.1)}
-      .eweg{width:34px;height:34px;border-radius:50%;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:19px;transition:background-color .15s}
-      .eweg.sicher{background:var(--red-color,#f44336);color:#fff}
+      .eweg{min-width:34px;height:34px;padding:0;border-radius:17px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:19px;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
+      .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:13px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
+      .eweg.sicher{background:var(--red-color,#f44336);color:#fff;padding:0 12px 0 9px}
+      .eweg.sicher .sk{max-width:80px;opacity:1;margin-left:5px}
       .chip{font:inherit;font-size:12px;padding:4px 9px;border-radius:5px;border:1px solid var(--divider-color);background:none;color:var(--primary-text-color);cursor:pointer}
       .chip.an{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}
       .chip.weg{color:var(--red-color,#f44336)}
@@ -2701,13 +2838,17 @@ class FueEinkauf extends HTMLElement {
       if (it.status === 'needs_action' && rest.length === 0) { setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450); if (this._gross) setTimeout(() => { if (this._gross) this._modus(false); }, 4000); }
       this._abhaken.add(it.uid);
       e.classList.add('ok', 'tick'); cb.innerHTML = haken;
-      setTimeout(() => e.classList.add('raus'), 420);
+      const zst = (z) => { (this._abZ = this._abZ || new Map()).set(it.uid, z); };
+      const akt = () => { const w = this._abW && this._abW.get(it.uid); return w && w.isConnected ? w : wr; };
+      setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .it') || e).classList.add('raus'); }, 200);
       setTimeout(() => {
-        this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'completed', ...mitWer(fueIch(this._hass), new Date().toISOString()) })
-          .finally(() => { this._abhaken.delete(it.uid); this._zeichnen(); });
-      }, 650);
+        zst('zu'); fueKopfZu(akt(), 'grp');
+        fueZuklappen(akt()).then(() => this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'completed', ...mitWer(fueIch(this._hass), new Date().toISOString()) })
+          .finally(() => { this._abhaken.delete(it.uid); this._abZ.delete(it.uid); if (this._abW) this._abW.delete(it.uid); this._zeichnen(); }));
+      }, 260);
     };
     const wr = document.createElement('div'); wr.className = 'wr';
+    if (laeuft) { (this._abW = this._abW || new Map()).set(it.uid, wr); const z = this._abZ && this._abZ.get(it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
     if (this._flug && this._flug.phase !== 'fertig' && !this._flug.vorher.has(it.uid) && it.status === 'needs_action') { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
     const bg = document.createElement('div'); bg.className = 'wbg';
     const wl = document.createElement('span'); wl.className = 'wl'; wl.textContent = it.status === 'completed' ? '↺ zurück' : '✓ Im Wagen';
@@ -2791,10 +2932,7 @@ class FueEinkauf extends HTMLElement {
     fl.addEventListener('click', () => { fueHaptik('light'); setz('u', m.u ? 0 : 1); }); fuer.appendChild(fl);
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Löschen');
     del.innerHTML = '<ha-icon icon="mdi:trash-can-outline"></ha-icon>';
-    del.addEventListener('click', () => {
-      if (!del.classList.contains('sicher')) { del.classList.add('sicher'); fueHaptik('light'); setTimeout(() => del.classList.remove('sicher'), 3000); return; }
-      this._offen = null; this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid });
-    });
+    fueSicherKnopf(del, () => { this._offen = null; this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
     fuer.appendChild(del);
     ed.append(nr, g2, fuer);
     return [wr, ed];
@@ -2943,18 +3081,18 @@ class FueListen extends HTMLElement {
       .wbg .wl{opacity:0}.wbg.gruen .wl{opacity:1}
       .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;opacity:0}
       .wbg.rot .wd{opacity:1}
-      .t{position:relative;display:flex;align-items:flex-start;gap:12px;background:var(--secondary-background-color);border-radius:13px;padding:12px 12px;cursor:pointer;border:1px solid transparent;touch-action:pan-y;transition:opacity .25s ease, transform .25s ease, background-color .2s;-webkit-tap-highlight-color:transparent}
+      .t{position:relative;display:flex;align-items:flex-start;gap:12px;background:var(--secondary-background-color);border-radius:13px;padding:12px 12px;cursor:pointer;border:1px solid transparent;touch-action:pan-y;transition:opacity .2s ease, transform .2s ease, background-color .2s;-webkit-tap-highlight-color:transparent}
       .t.raus{opacity:0;transform:translateX(28px)}
       .t.sel{border-color:var(--primary-color)}
       .cb{width:22px;height:22px;border-radius:50%;border:2px solid var(--secondary-text-color);flex:none;margin-top:0;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;transition:background-color .15s,border-color .15s}
       .t > .cb::after{content:'';position:absolute;inset:-10px}
-      .t.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .32s .06s ease-out forwards}
-      .t.tick .tt{animation:fue-ek-grau .3s ease-out}
+      .t.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .2s ease-out forwards}
+      .t.tick .tt{animation:fue-ek-grau .2s ease-out}
       @keyframes fue-ek-haken{to{stroke-dashoffset:0}}
       @keyframes fue-ek-grau{from{color:var(--primary-text-color)}to{color:var(--secondary-text-color)}}
       @media (prefers-reduced-motion: reduce){.t,.t.tick .cb,.t.tick .cb path,.t.tick .tt{animation:none;transition:none}.t.tick .cb path{stroke-dashoffset:0}}
       .t.ok .cb{background:var(--green-color);border-color:var(--green-color)}
-      .t.tick .cb{animation:fue-ek-pop .38s cubic-bezier(.3,1.6,.5,1)}
+      .t.tick .cb{animation:fue-ek-pop .3s cubic-bezier(.3,1.6,.5,1)}
       .t.tick{background:rgba(var(--rgb-green-color,76,175,80),.16);transition:background-color .2s}
       @keyframes fue-ek-pop{0%{transform:scale(.7)}55%{transform:scale(1.25)}100%{transform:scale(1)}}
       .t.ok .tt{text-decoration:line-through;color:var(--secondary-text-color)}
@@ -3017,9 +3155,11 @@ class FueListen extends HTMLElement {
       .det input.tgn{width:90px;height:30px;padding:4px 9px;font-size:13px;border-radius:6px;border:1px dashed var(--divider-color);background:transparent}
       .det input.tgn:focus{border:1px solid var(--primary-color);padding:4px 9px}
       .dfuss{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--divider-color);font-size:12px;color:var(--secondary-text-color)}
-      .eweg{width:36px;height:36px;border-radius:10px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:21px;margin-left:auto;transition:background-color .15s}
+      .eweg{min-width:36px;height:36px;padding:0;border-radius:10px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:21px;margin-left:auto;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
       .eweg:hover{background:rgba(244,67,54,.1)}
-      .eweg.sicher{background:var(--red-color,#f44336);color:#fff}
+      .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:14px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
+      .eweg.sicher{background:var(--red-color,#f44336);color:#fff;padding:0 13px 0 9px}
+      .eweg.sicher .sk{max-width:80px;opacity:1;margin-left:6px}
       .weg{color:var(--red-color,#f44336)}
       .kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
       .col{background:var(--secondary-background-color);border-radius:11px;padding:8px;min-height:300px;display:flex;flex-direction:column;gap:6px}
@@ -4595,15 +4735,17 @@ class FueListen extends HTMLElement {
       if (!fertig) { fueHaptik('light'); daten(); return; }
       fueHaptik('success');
       this._abhaken.add(x.it.uid);
-      const fertigMachen = () => { daten().finally(() => { this._abhaken.delete(x.it.uid); this._zeichnen(); }); };
+      const uid = x.it.uid; const zst = (z) => { (this._abZ = this._abZ || new Map()).set(uid, z); };
+      const akt = () => { const w = this._abW && this._abW.get(uid); return w && w.isConnected ? w : (e.parentNode || e); };
+      const fertigMachen = () => { zst('zu'); fueZuklappen(akt()).then(() => daten().finally(() => { this._abhaken.delete(uid); this._abZ.delete(uid); if (this._abW) this._abW.delete(uid); this._zeichnen(); })); };
       if (!fueRuhig() && fueZaehl('fue-baer-ab')) {
         let getickt = false; const tick = () => { if (getickt) return; getickt = true; e.classList.add('ok', 'tick'); cb.innerHTML = haken; };
         fueBaerAbhaken(this.shadowRoot, e.parentNode || e, e, tick).then(fertigMachen, fertigMachen);
         return;
       }
       e.classList.add('ok', 'tick'); cb.innerHTML = haken;
-      setTimeout(() => e.classList.add('raus'), 420);
-      setTimeout(fertigMachen, 650);
+      setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
+      setTimeout(fertigMachen, 260);
     });
     const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = x.it.summary; tt.appendChild(this._metaZeile(x, mitListe));
     const heuteAn = x.m.day === this._heute();
@@ -4617,6 +4759,7 @@ class FueListen extends HTMLElement {
       e.appendChild(g);
     }
     const wr = document.createElement('div'); wr.className = 'wr';
+    if (laeuft) { (this._abW = this._abW || new Map()).set(x.it.uid, wr); const z = this._abZ && this._abZ.get(x.it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
     if (ziehbar) { wr.classList.add('sort'); wr.dataset.key = x.it.uid; }
     if (gesp) {
       const sp2 = this._sperre(x); hinEl = document.createElement('div'); hinEl.className = 'hin';
@@ -4753,7 +4896,7 @@ class FueListen extends HTMLElement {
     mn.appendChild(knopf('mdi:content-copy', 'Text kopieren', () => { zu(); try { navigator.clipboard.writeText(x.it.summary); fueHaptik('light'); } catch (e2) { /* egal */ } }));
     const tr2 = document.createElement('div'); tr2.className = 'kmt'; mn.appendChild(tr2);
     mn.appendChild(knopf('mdi:trash-can-outline', 'Löschen', (b) => {
-      if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.querySelector('span').textContent = 'Wirklich löschen? Nochmal tippen'; fueHaptik('warning'); return; }
+      if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.querySelector('span').textContent = 'Sicher?'; fueHaptik('warning'); return; }
       zu(); this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid });
     }, 'rot'));
     sc.addEventListener('click', (ev) => { if (frei(ev)) zu(); });
@@ -4980,10 +5123,7 @@ class FueListen extends HTMLElement {
     const info = document.createElement('span');
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Aufgabe löschen'); del.title = 'Aufgabe löschen';
     del.appendChild(icon('mdi:trash-can-outline'));
-    del.addEventListener('click', () => {
-      if (!del.classList.contains('sicher')) { del.classList.add('sicher'); del.title = 'Nochmal tippen zum Löschen'; fueHaptik('light'); setTimeout(() => del.classList.remove('sicher'), 3000); return; }
-      this._sel = null; this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid });
-    });
+    fueSicherKnopf(del, () => { this._sel = null; this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }); });
     fuss.append(info, del); d.appendChild(fuss);
     const ui = () => {
       const h = new Date(); const mo = new Date(h); mo.setDate(h.getDate() + 1);

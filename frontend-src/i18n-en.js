@@ -138,6 +138,7 @@ const FUE_EN = {
   'Schritt bearbeiten': 'Edit step',
   'Schritt entfernen': 'Remove step',
   'Schritt hinzufügen': 'Add step',
+  'Sicher?': 'Sure?',
   'Sicher? Eigene Änderungen gehen verloren': 'Sure? Your changes will be lost',
   'Sonstiges': 'Other',
   'Speichern': 'Save',
