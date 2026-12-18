@@ -37,7 +37,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
   <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat.</td></tr>
   <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit Knopf „Erledigt“.</td></tr>
-  <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa, Google Tasks oder Gemini wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna.</td></tr>
+  <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa und Google Tasks (auch über Gemini befüllt) wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna. <a href="#spracheingabe-alexa-google">Einrichten</a></td></tr>
   <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol, funktioniert offline und gleicht später ab.</td></tr>
   <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
   <tr><td width="28%">📊 <b>Statistik</b></td><td>Was gekauft wurde, wie oft, wo und von wem.</td></tr>
@@ -100,6 +100,28 @@ Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren.
 | Person für Aufgaben ohne Namen | Bekommt Eingangsaufgaben, in denen niemand genannt ist. |
 
 Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet).
+
+## Spracheingabe (Alexa, Google)
+
+TodoBear übernimmt die Listen eines Sprachassistenten als Eingangslisten: Alle 2 Minuten wandern ihre Einträge in die
+App, danach sind sie dort leer. In der Alexa- oder Google-App bleiben diese Listen deshalb leer, das ist so gewollt.
+
+1. **Listen als To-do-Listen in Home Assistant holen:**
+   - **Alexa:** Integration **Alexa Devices** hinzufügen (ab Home Assistant 2026.7; das Amazon-Konto braucht eine
+     Authenticator-App als zweiten Faktor). Alexa-Einkaufsliste und Alexa-To-do-Liste erscheinen als To-do-Listen.
+   - **Google Tasks:** Integration **Google Tasks** hinzufügen (braucht ein Google-Cloud-Projekt mit der Tasks-API,
+     die Seite der Integration erklärt es Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
+   - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten
+     legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration.
+2. **Label vergeben:** Einstellungen → Entitäten, Liste öffnen, der Einkaufsliste ein Label wie „Eingang Einkauf“
+   geben, den Aufgabenlisten eines wie „Eingang Aufgaben“.
+3. **TodoBear Bescheid geben:** Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren: die beiden Labels
+   wählen und die Person, die Aufgaben ohne Namen bekommt.
+
+Danach zum Beispiel: „Alexa, setz Hafermilch auf die Einkaufsliste“ oder „Alexa, füg Anna: Zahnarzt anrufen morgen
+zu meiner To-do-Liste hinzu“. Ein Name am Anfang („Anna: …“) oder „für Anna“ schickt die Aufgabe zu Anna, „für uns“
+in die geteilte Liste, Wörter wie „morgen“ oder „am Freitag“ setzen das Fälligkeitsdatum. Neue Listen mit dem Label
+werden automatisch mitgenommen.
 
 ## Automationen
 

@@ -37,7 +37,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>
   <tr><td width="28%">👥 <b>Shared</b></td><td>One shopping list for the household, shared task lists for some or all people, who checked off what.</td></tr>
   <tr><td width="28%">⏰ <b>Reminders</b></td><td>Push to the phone of the person who set them, with a "Done" button.</td></tr>
-  <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Alexa, Google Tasks or Gemini lists are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna.</td></tr>
+  <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
   <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon, works offline and syncs later.</td></tr>
   <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon; the installer is made for your Home Assistant address.</td></tr>
   <tr><td width="28%">📊 <b>Statistics</b></td><td>What was bought, how often, where and by whom.</td></tr>
@@ -99,6 +99,27 @@ Settings → Devices & services → TodoBear → Configure.
 | Person for unnamed tasks | Gets inbox tasks that name nobody. |
 
 Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker).
+
+## Voice input (Alexa, Google)
+
+TodoBear takes over the lists of a voice assistant as inbox lists: every 2 minutes it moves their items into the app
+and empties them. In the Alexa or Google app these lists therefore stay empty; that is intended.
+
+1. **Bring the lists into Home Assistant as to-do lists:**
+   - **Alexa:** add the integration **Alexa Devices** (Home Assistant 2026.7 or later; the Amazon account needs an
+     authenticator app as second factor). Your Alexa shopping list and to-do list appear as to-do lists.
+   - **Google Tasks:** add the integration **Google Tasks** (needs a Google Cloud project with the Tasks API, the
+     integration's page explains it step by step). Every task list appears as a to-do list.
+   - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with
+     Gemini go to Google Keep, which Home Assistant has no built-in integration for.
+2. **Label them:** Settings → Entities, open the list, give the shopping list a label such as "Inbox shopping" and
+   the to-do lists a label such as "Inbox tasks".
+3. **Tell TodoBear:** Settings → Devices & services → TodoBear → Configure: choose the two labels, and the person
+   who gets tasks that name nobody.
+
+Then, for example: "Alexa, put oat milk on my shopping list", or "Alexa, add Anna: call the dentist tomorrow to my
+to-do list". A name at the start ("Anna: …") or "for Anna" sends the task to Anna, "for us" to the shared list,
+words like "tomorrow" or "on Friday" set the due date. New lists with the label are picked up automatically.
 
 ## Automations
 
