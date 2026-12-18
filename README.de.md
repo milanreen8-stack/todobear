@@ -90,6 +90,11 @@ Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhanden
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/images/baer-de.gif" width="330" alt="Honig für Ben am Handy eintragen: Der Bär bringt ihn, TodoBear sortiert ihn in die Trockenware"><br>
+  <sub>Feld antippen für Vorschläge, eintippen, und der Bär bringt den Artikel. TodoBear sortiert ihn in die richtige Abteilung.</sub>
+</p>
+
 ## Einstellungen
 
 Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein Menü: **Personen und Push**,

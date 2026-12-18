@@ -88,6 +88,11 @@ history, shared tasks and one task list per person. Existing lists with the same
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/images/baer-en.gif" width="330" alt="Adding honey for Ben on the phone: the bear brings it in, TodoBear sorts it into the pantry"><br>
+  <sub>Tap the field for suggestions, type, and the bear brings the item. TodoBear sorts it into the right aisle.</sub>
+</p>
+
 ## Options
 
 Settings → Devices & services → TodoBear → Configure opens a menu: **People and push**, **Voice assistants**,
