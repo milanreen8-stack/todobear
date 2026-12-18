@@ -40,8 +40,8 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">🛍️ <b>"Anna is out shopping"</b></td><td>When someone starts shopping, the others get a push and can add what is missing right in it.</td></tr>
   <tr><td width="28%">⏰ <b>Reminders</b></td><td>Push to the phone of the person who set them, with "Done", "1 hr" and "Tomorrow".</td></tr>
   <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
-  <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon, works offline and syncs later.</td></tr>
-  <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon; the installer is made for your Home Assistant address.</td></tr>
+  <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon. Works fully offline: the whole app with steps and details, changes are synced later, field by field.</td></tr>
+  <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; the installer is made for your Home Assistant address.</td></tr>
   <tr><td width="28%">📊 <b>Statistics</b></td><td>What was bought, how often, where and by whom.</td></tr>
   <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant, in light and dark mode.</td></tr>
   <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
@@ -203,9 +203,11 @@ Yes. Lists named like the ones TodoBear would create (for example "Shopping" or 
 
 - Integration: `custom_components/todo_app/`. Tests: `pytest` (uses a real Home Assistant with Local To-do).
 - Cards: `frontend-src/todo-app.js` and the English dictionary `frontend-src/i18n-en.js`, built with
-  `python3 scripts/build.py` into `custom_components/todo_app/frontend/todo-app.js`. Commit both.
-- Phone app: `custom_components/todo_app/app/`, Windows installer template: `custom_components/todo_app/windows/`.
-- Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs"`,
+  `python3 scripts/build.py` into `custom_components/todo_app/frontend/todo-app.js` (plus the icons the app needs
+  offline, `app/mdi.json`). Commit both.
+- App shell of the phone and Windows app: `custom_components/todo_app/app/` (live page in a frame; without Home
+  Assistant it runs the cards itself from its cache). Windows installer template: `custom_components/todo_app/windows/`.
+- Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
   `node scripts/check_i18n.mjs` (every text of the cards has an English entry).
 

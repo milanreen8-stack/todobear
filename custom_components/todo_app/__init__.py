@@ -63,7 +63,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
     url = f"{URL_FRONTEND}/{CARDS_FILE}?v={integration.version}"
     add_extra_js_url(hass, url)
     data["cards_url"] = url
-    # Own page in the sidebar; the phone and Windows apps open it in kiosk mode
+    # Own page in the sidebar; the phone and Windows apps show it in kiosk mode inside their shell (app/index.html)
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_URL,

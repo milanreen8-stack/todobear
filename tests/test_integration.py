@@ -273,7 +273,7 @@ async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_c
     assert resp.status == 200
     body = (await resp.read()).decode()
     assert "{{" not in body and "\r\n" in body and body.count("\r\n") == body.count("\n")
-    assert "$Url     = 'https://ha.example.org/todo-app?kiosk'" in body
+    assert "$Url     = 'https://ha.example.org/todo_app/app/index.html?win'" in body
     assert "$Titel   = 'To Do - Haeuschen'" in body
     assert "To Do ist auf diesem Rechner schon eingerichtet." in body
     resp = await client.get("/api/todo_app/windows?origin=javascript:alert(1)")

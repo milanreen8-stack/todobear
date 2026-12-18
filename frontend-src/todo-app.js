@@ -1608,9 +1608,9 @@ const fueWach = (() => {
     if (video) { video.pause(); video.remove(); video = null; }
   };
 })();
-// Offline-Puffer für die Listen: Änderungen ohne Verbindung landen in einer Warteschlange (localStorage),
-// werden sofort lokal angezeigt und beim Wiederverbinden der Reihe nach an HA geschickt. Letzter Serverstand
-// je Liste wird mitgeschrieben, damit die To-Do-App ihn auch ohne Netz anzeigen kann.
+// Als App-Seite gezeigt: HA-Seite mit ?kiosk (Handy- und Windows-App) oder die Karten direkt in der App ohne HA
+const fueAppSeite = () => new URLSearchParams(location.search).has('kiosk') || !!window.__fueHuelle;
+// Warum gerade keine Verbindung besteht (für den Netz-Chip)
 const fueNetzGrund = async () => {
   if (navigator.onLine === false) return { k: 'netz', kurz: 'Kein Netz', lang: 'Keine Netzverbindung – WLAN und mobile Daten prüfen.' };
   const internet = await Promise.race([
@@ -1703,13 +1703,55 @@ const fueFenster = () => {
   window.addEventListener('pagehide', merken);
 };
 const fueNeuAbo = (obj, k, abo) => { if (obj[k]) { obj[k].then((u) => u && u()).catch(() => {}); obj[k] = null; } abo(); return obj[k]; };
+// Beschreibung eines Eintrags (⚙ + JSON) beim Abgleich feldgenau zusammenführen: Nur was offline geändert wurde
+// (basis → mein), landet auf dem aktuellen Serverstand (jetzt); was andere inzwischen geändert haben, bleibt.
+// Objekte (z. B. „Mein Tag“ je Person in geteilten Listen) werden eine Ebene tiefer zusammengeführt.
+// <fueMetaMischen>
+const fueMetaMischen = (basis, mein, jetzt) => {
+  const lies = (s) => {
+    if (typeof s !== 'string' || !s.startsWith('⚙')) return null;
+    try { const v = JSON.parse(s.slice(1).trim()); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; }
+  };
+  const b = lies(basis); const m = lies(mein); const j = lies(jetzt);
+  if (!b || !m || !j) return mein;
+  const gleich = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const obj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  const mischen = (bb, mm, jj) => {
+    const r = { ...jj };
+    for (const k of new Set([...Object.keys(bb), ...Object.keys(mm)])) {
+      if (gleich(bb[k], mm[k])) continue;
+      if (obj(mm[k]) && obj(jj[k]) && (obj(bb[k]) || bb[k] === undefined)) r[k] = mischen(bb[k] || {}, mm[k], jj[k]);
+      else if (mm[k] === undefined) delete r[k];
+      else r[k] = mm[k];
+    }
+    return r;
+  };
+  return '⚙ ' + JSON.stringify(mischen(b, m, j));
+};
+// </fueMetaMischen>
+// Kleine Marke an Einträgen, deren Änderung noch nicht bei Home Assistant angekommen ist
+const fueWartet = () => {
+  const s = document.createElement('span'); s.className = 'sync';
+  const i = document.createElement('ha-icon'); i.setAttribute('icon', 'mdi:cloud-upload-outline');
+  s.append(i, document.createTextNode('wartet')); return s;
+};
+// Offline-Puffer: Änderungen ohne Verbindung landen in einer Warteschlange (localStorage), werden sofort lokal
+// angezeigt und beim Wiederverbinden der Reihe nach an HA geschickt. Mitgeschrieben werden der letzte Stand jeder
+// Liste und ein Abbild der nötigen Teile von hass (Personen, Listen, Einstellungen der Integration): Damit startet
+// die Handy- und Windows-App die Karten auch ganz ohne Home Assistant (window.__fueHuelle, siehe app/index.html).
 const fueOffline = (() => {
-  const QK = 'fue-off-queue'; const IK = 'fue-off-items'; const CK = 'fue-off-cfg';
+  const QK = 'fue-off-queue'; const IK = 'fue-off-items'; const CK = 'fue-off-cfg'; const HK = 'fue-off-hass'; const UK = 'fue-off-uids';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* voll */ } };
+  const huelle = () => !!window.__fueHuelle;
   const roh = {}; const verb = new WeakSet();
+  const FELD = { name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q' };
+  const metaLesen = (s) => { if (typeof s !== 'string' || !s.startsWith('⚙')) return null; try { const v = JSON.parse(s.slice(1).trim()); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
   let hass = null; let leert = false; let pille = null; let aktiv = false;
+  let hinweisText = ''; let hinweisBis = 0;
   const queue = () => lies(QK, []);
+  const opEnt = (op) => op.e || op.d.entity_id;
+  const gleichOp = (o, op) => (op.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item));
   const verbunden = () => !!(hass && hass.connection && hass.connection.connected) && navigator.onLine !== false;
   const melden = () => { window.dispatchEvent(new CustomEvent('fue-offline')); zeigen(); };
   let offenSeit = 0; let zeigUhr = null; let grund = null; let grundZeit = 0; let grundLaeuft = false;
@@ -1718,17 +1760,22 @@ const fueOffline = (() => {
     grundLaeuft = true;
     fueNetzGrund().then((g) => { grund = g; grundZeit = Date.now(); }).finally(() => { grundLaeuft = false; zeigen(); });
   };
+  // In der App eingebettet: der Hülle melden, wann diese Seite live ist und nichts mehr wartet (dann darf sie von den
+  // Offline-Karten auf diese Seite wechseln)
+  const huelleMelden = (bereit) => { try { if (window.parent !== window) window.parent.postMessage({ fueLive: bereit ? 1 : 0 }, location.origin); } catch (e) { /* egal */ } };
   function zeigen() {
     if (!aktiv) return;
     const n = queue().length; const on = verbunden();
+    huelleMelden(on && !n && !leert);
     if (on) { offenSeit = 0; grund = null; } else { if (!offenSeit) offenSeit = Date.now(); grundPruefen(); }
     // Kurze Verbindungsaussetzer (z. B. beim Start der App) nicht melden: erst nach 2 s ohne Verbindung, auch wenn Änderungen warten.
-    const offlineLange = !on && Date.now() - offenSeit > 2000;
+    const offlineLange = !on && (huelle() || Date.now() - offenSeit > 2000);
     const was = grund ? grund.kurz : 'Offline';
-    const text = !on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : '');
+    const hinweis = Date.now() < hinweisBis ? hinweisText : '';
+    const text = hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : ''));
     clearTimeout(zeigUhr);
     if (!on && !offlineLange) zeigUhr = setTimeout(zeigen, 2100);
-    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
+    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
     if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
       pille = document.createElement('div');
@@ -1736,47 +1783,111 @@ const fueOffline = (() => {
       pille.innerHTML = '<span style="width:7px;height:7px;border-radius:50%;display:inline-block"></span><span></span>';
       document.body.appendChild(pille);
     }
-    pille.style.top = new URLSearchParams(location.search).has('kiosk') ? 'calc(env(safe-area-inset-top) + 14px)' : '64px';
+    pille.style.top = fueAppSeite() ? 'calc(env(safe-area-inset-top) + 14px)' : '64px';
     pille.firstChild.style.background = on ? 'var(--primary-color,#4f8fe0)' : '#d9743a';
     pille.lastChild.textContent = fueT(text); pille.title = !on && grund ? fueT(grund.lang) : ''; pille.style.display = 'flex';
     if (!on) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); }
   }
+  // Offline hinzugefügter Einkaufsartikel: bis HA ihn einordnet, Laden und Abteilung aus früheren Käufen raten
+  function vorlaeufig(ent, text) {
+    const cfg = lies(CK, {}); if (!ent || ent !== cfg.einkauf) return null;
+    let n = String(text || '').trim(); let l = '';
+    const b = n.match(/^(.+?)\s+(?:bei|at)\s+(\S.*)$/i); if (b) { n = b[1].trim(); l = b[2].trim(); }
+    const key = n.toLowerCase();
+    const alle = lies(IK, {});
+    const kandidaten = [...(((alle[cfg.historie] || {}).items) || []), ...(((alle[ent] || {}).items) || [])];
+    let treffer = null;
+    for (const it of kandidaten) { const m = metaLesen(it.description); if (m && m.a && String(m.n || '').toLowerCase().trim() === key) treffer = m; }
+    return { n, l: l || (treffer && treffer.l) || '', a: (treffer && treffer.a) || '' };
+  }
   function sicht(ent) {
-    const basis = roh[ent] || ((lies(IK, {})[ent]) || {}).items || [];
+    const basis = (!huelle() && roh[ent]) || ((lies(IK, {})[ent]) || {}).items || [];
     const l = basis.map((i) => ({ ...i }));
+    const finde = (k) => l.findIndex((x) => x.uid === k || x.summary === k);
     for (const op of queue()) {
-      if (op.d.entity_id !== ent) continue;
-      if (op.s === 'add_item') { l.push({ uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', due: op.d.due_date }); continue; }
-      const i = l.findIndex((x) => x.uid === op.d.item || x.summary === op.d.item);
-      if (i < 0) continue;
-      if (op.s === 'remove_item') { l.splice(i, 1); continue; }
-      if (op.d.status) l[i].status = op.d.status;
-      if ('description' in op.d) l[i].description = op.d.description;
-      if (op.d.rename) l[i].summary = op.d.rename;
+      if (opEnt(op) !== ent) continue;
+      const dom = op.dom || 'todo';
+      if (op.ws) {
+        const i = finde(op.d.uid); if (i < 0) continue;
+        const [it] = l.splice(i, 1); it.wartet = 1;
+        l.splice(op.d.previous_uid ? finde(op.d.previous_uid) + 1 : 0, 0, it);
+        continue;
+      }
+      if (dom === 'todo' && op.s === 'add_item') {
+        const it = { uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', due: op.d.due_date, wartet: 1 };
+        if (!it.description) it.vorl = vorlaeufig(ent, op.d.item);
+        if (op.oben) l.unshift(it); else l.push(it);
+        continue;
+      }
+      if (dom === 'todo' && op.s === 'remove_item') { [].concat(op.d.item).forEach((k) => { const i = finde(k); if (i >= 0) l.splice(i, 1); }); continue; }
+      const i = finde(op.d.item); if (i < 0) continue;
+      const it = l[i]; it.wartet = 1;
+      if (dom === 'todo_app') {
+        const m = metaLesen(it.description); const k = FELD[op.d.field];
+        if (op.s === 'update_shopping_item' && m && k) { m[k] = k === 'u' ? (parseInt(op.d.value, 10) || 0) : String(op.d.value == null ? '' : op.d.value); it.description = '⚙ ' + JSON.stringify(m); }
+        continue;
+      }
+      if (op.d.status) it.status = op.d.status;
+      if ('description' in op.d) it.description = op.d.description;
+      if (op.d.rename) it.summary = op.d.rename;
+      if ('due_date' in op.d) it.due = op.d.due_date;
     }
     return l;
   }
-  function einreihen(s, data) {
-    let q = queue(); const d = { ...data };
-    if (s !== 'add_item' && typeof d.item === 'string' && d.item.startsWith('off-')) {
-      const a = q.find((o) => o.tmp === d.item);
-      if (!a) return;
-      if (s === 'remove_item') { q = q.filter((o) => o !== a && !(o.d.item === a.d.item && o.d.entity_id === a.d.entity_id && o.s !== 'add_item')); schreib(QK, q); melden(); return; }
-      d.item = a.d.item;
+  function einreihen(s, data, x = {}) {
+    let q = queue(); const d = { ...data }; const dom = x.dom || 'todo';
+    const ref = x.ws ? d.uid : d.item;
+    // Offline angelegt und gleich wieder gelöscht: fällt ganz weg, samt allen Änderungen dazwischen
+    if (dom === 'todo' && s === 'remove_item' && typeof ref === 'string' && ref.startsWith('off-')) {
+      q = q.filter((o) => o.tmp !== ref && o.d.item !== ref && o.d.uid !== ref && o.d.previous_uid !== ref);
+      schreib(QK, q); melden(); return;
     }
-    q.push({ s, d, t: Date.now(), tmp: s === 'add_item' ? `off-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : undefined });
-    schreib(QK, q); melden();
+    const op = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, s, d, t: Date.now() };
+    if (dom !== 'todo') op.dom = dom;
+    if (x.ws) op.ws = 1;
+    if (x.e) op.e = x.e;
+    if (x.oben) op.oben = 1;
+    if (dom === 'todo' && !x.ws && s === 'add_item') op.tmp = `off-${op.id}`;
+    // Stand vor der Änderung merken: beim Abgleich wird nur übertragen, was sich gegenüber diesem Stand geändert hat
+    if (dom === 'todo' && s === 'update_item' && 'description' in d) {
+      const it = sicht(d.entity_id).find((y) => y.uid === d.item || y.summary === d.item);
+      if (it) op.b = it.description || '';
+    }
+    q.push(op); schreib(QK, q); melden();
   }
   async function leeren() {
-    if (leert || !verbunden() || !queue().length) { zeigen(); return; }
+    if (leert || huelle() || !verbunden() || !queue().length) { zeigen(); return; }
     leert = true; zeigen();
+    const liste = async (ent) => { const r = await hass.callWS({ type: 'todo/item/list', entity_id: ent }); return (r && r.items) || []; };
+    const echt = (k) => { if (typeof k !== 'string' || !k.startsWith('off-')) return k; const u = lies(UK, {})[k]; if (!u) throw new Error('unbekannt'); return u; };
     try {
       while (verbunden()) {
         const q = queue(); if (!q.length) break;
-        const op = q[0];
-        try { await hass.callService('todo', op.s, op.d); } catch (e) { if (!verbunden()) break; }
-        schreib(QK, queue().filter((o) => !(o.t === op.t && o.s === op.s && o.d.item === op.d.item)));
+        const op = q[0]; const ent = opEnt(op); const d = { ...op.d };
+        try {
+          if (op.ws) {
+            d.uid = echt(d.uid); if (d.previous_uid) d.previous_uid = echt(d.previous_uid);
+            await hass.callWS({ type: op.s, ...d });
+          } else if (!op.dom && op.s === 'add_item') {
+            // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden
+            const vor = new Set((await liste(ent)).map((i) => i.uid));
+            await hass.callService('todo', 'add_item', d);
+            const neu = (await liste(ent)).filter((i) => !vor.has(i.uid));
+            const it = neu.find((i) => i.summary === d.item) || (neu.length === 1 ? neu[0] : null);
+            if (it && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: it.uid });
+            if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
+          } else {
+            if (Array.isArray(d.item)) d.item = d.item.map(echt); else if (d.item !== undefined) d.item = echt(d.item);
+            if (!op.dom && op.s === 'update_item' && 'description' in d && op.b !== undefined) {
+              const jetzt = (await liste(ent)).find((i) => i.uid === d.item || i.summary === d.item);
+              if (jetzt) d.description = fueMetaMischen(op.b, d.description, jetzt.description || '');
+            }
+            await hass.callService(op.dom || 'todo', op.s, d);
+          }
+        } catch (e) { if (!verbunden()) break; /* sonst ungültig, z. B. inzwischen gelöscht: verwerfen */ }
+        schreib(QK, queue().filter((o) => !gleichOp(o, op)));
       }
+      if (!queue().length) schreib(UK, {});
     } finally { leert = false; melden(); }
   }
   function anmelden(h) {
@@ -1789,22 +1900,69 @@ const fueOffline = (() => {
     }
     if (queue().length) setTimeout(leeren, 300); else zeigen();
   }
+  // Abbild der Teile von hass, die die Karten brauchen; ohne Standorte o. Ä. der Personen
+  let abbildText = ''; let abbildZeit = 0; let abbildUhr = null;
+  function abbild(h) {
+    if (huelle() || !h || !h.states || !h.entities || !h.user || !(h.connection && h.connection.connected)) return;
+    hass = hass || h;
+    const jetzt = Date.now();
+    if (jetzt - abbildZeit < 10000) { clearTimeout(abbildUhr); abbildUhr = setTimeout(() => abbild(h), 10000 - (jetzt - abbildZeit) + 50); return; }
+    abbildZeit = jetzt;
+    const entities = {}; const states = {};
+    Object.values(h.entities).forEach((e) => { if (e.platform === 'todo_app') entities[e.entity_id] = { entity_id: e.entity_id, platform: e.platform, translation_key: e.translation_key }; });
+    const nur = (a, keys) => Object.fromEntries(keys.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]));
+    Object.entries(h.states).forEach(([id, s]) => {
+      let a = null;
+      if (entities[id]) a = s.attributes;
+      else if (id.startsWith('person.')) a = nur(s.attributes, ['friendly_name', 'user_id', 'entity_picture']);
+      else if (id.startsWith('todo.')) a = nur(s.attributes, ['friendly_name', 'supported_features', 'icon']);
+      if (a) states[id] = { entity_id: id, state: s.state, attributes: a, last_changed: s.last_changed, last_updated: s.last_updated };
+    });
+    const t = h.selectedTheme;
+    const abb = { user: { id: h.user.id, name: h.user.name, is_admin: h.user.is_admin, is_owner: h.user.is_owner }, language: h.language,
+      dunkel: t && typeof t.dark === 'boolean' ? t.dark : null, dark: !!(h.themes && h.themes.darkMode), entities, states };
+    const text = JSON.stringify(abb);
+    if (text === abbildText) return;
+    abbildText = text; schreib(HK, { ...abb, t: jetzt });
+  }
   window.addEventListener('online', () => setTimeout(leeren, 1500));
   window.addEventListener('offline', () => zeigen());
+  // In der App ohne HA: was die eingebettete HA-Seite im Hintergrund abgleicht, sofort hier anzeigen
+  if (huelle()) window.addEventListener('storage', (e) => { if (e.key === QK || e.key === IK) melden(); });
+  // Die App fragt nach, ob diese (eingebettete) Seite schon live ist
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) zeigen(); });
   return {
-    anmelden, sicht, leeren, verbunden,
+    anmelden, sicht, leeren, verbunden, abbild,
     speichern(ent, items) {
+      if (huelle()) return;
       roh[ent] = items;
       const alle = lies(IK, {}); alle[ent] = { items, t: Date.now() }; schreib(IK, alle);
     },
+    // Wann der Wagen zuletzt offline ausgeblendet wurde (ms), bis der Abgleich es an HA weitergibt
+    alt(ent, ms) { const e = lies(IK, {})[ent]; return !e || !e.t || Date.now() - e.t > ms; },
+    wagen() { return Math.max(0, ...queue().filter((o) => o.dom === 'todo_app' && o.s === 'hide_cart').map((o) => o.t)); },
+    hinweis(text) { hinweisText = text; hinweisBis = Date.now() + 3500; zeigen(); setTimeout(zeigen, 3600); },
     konfig(teil) { schreib(CK, { ...lies(CK, {}), ...teil }); },
-    svc(h, d, s, data) {
+    svc(h, d, s, data, x = {}) {
       if (h) anmelden(h);
-      if (d !== 'todo' || !['add_item', 'update_item', 'remove_item'].includes(s)) return h.callService(d, s, data);
-      if (verbunden() && !queue().length) {
-        return h.callService(d, s, data).catch((e) => { if (!verbunden()) { einreihen(s, data); return undefined; } throw e; });
+      const puffer = (d === 'todo' && ['add_item', 'update_item', 'remove_item'].includes(s)) || (d === 'todo_app' && ['update_shopping_item', 'hide_cart'].includes(s));
+      if (!puffer) {
+        // Einstellungen (Läden u. Ä.) gehen nur mit Verbindung; Hintergrundaufrufe (Eingang abrufen, kauft gerade ein) still
+        if (!verbunden() && d === 'todo_app' && !['shopping_started', 'fetch_inbox'].includes(s)) { this.hinweis('Offline nicht möglich'); return Promise.reject(new Error('offline')); }
+        return h.callService(d, s, data);
       }
-      einreihen(s, data); leeren(); return Promise.resolve();
+      const extra = { dom: d, oben: x.oben, e: d === 'todo_app' ? lies(CK, {}).einkauf : undefined };
+      if (verbunden() && !queue().length) {
+        return h.callService(d, s, data).catch((e) => { if (!verbunden()) { einreihen(s, data, extra); return undefined; } throw e; });
+      }
+      einreihen(s, data, extra); leeren(); return Promise.resolve();
+    },
+    // Websocket-Befehl, der offline warten darf (Reihenfolge: todo/item/move)
+    ws(h, msg) {
+      if (h) anmelden(h);
+      const { type, ...d } = msg;
+      if (verbunden() && !queue().length) return h.callWS(msg).catch((e) => { if (!verbunden()) { einreihen(type, d, { ws: 1 }); return null; } throw e; });
+      einreihen(type, d, { ws: 1 }); leeren(); return Promise.resolve(null);
     },
   };
 })();
@@ -1890,6 +2048,8 @@ const FUE_M3_BASIS = `
   @keyframes fue-m3-keks{0%{transform:rotate(-60deg) scale(.55)}100%{transform:rotate(0) scale(1)}}
   .tick{background:rgba(var(--m-rgbp),.18) !important}
   @media (prefers-reduced-motion: reduce){.tick .cb{animation:none !important}}
+  .nm span.sync,.mt span.sync{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px 0 5px;border-radius:8px;font-size:11px;font-weight:500;line-height:18px;white-space:nowrap;vertical-align:middle;background:var(--m-tcc);color:var(--m-ontcc);--mdc-icon-size:13px}
+  .mt span.sync{margin-left:0}
 `;
 const FUE_M3_LISTEN = `
   :host{background:var(--m-sf)}
@@ -2450,6 +2610,11 @@ class FueEinkauf extends HTMLElement {
     this._appAnwenden(hass);
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     if (erst && this.isConnected) this._abo();
+    fueOffline.abbild(hass);
+    // Historie für Vorschläge, Statistik und das Einordnen ohne Netz höchstens alle 12 Stunden neu merken
+    if (!this._hUnsub && !this._hPlan && this._config.historie && fueOffline.verbunden() && fueOffline.alt(this._config.historie, 12 * 3600000)) {
+      this._hPlan = setTimeout(() => { this._hPlan = null; if (this.isConnected && fueOffline.verbunden()) this._hAbo(); }, 5000);
+    }
     this._platzhalter();
     const k = hass.states[this._config.konfig];
     const key = k ? JSON.stringify(k.attributes) : '';
@@ -2462,7 +2627,7 @@ class FueEinkauf extends HTMLElement {
     this._appId = app.id; const l = app.a.lists || {};
     this._config = { ...this._config, entity: l.shopping || '', konfig: app.id, historie: l.history || '', ...this._user };
   }
-  _wagenBis() { return fueKA(this._hass.states[this._config.konfig]).wagen * 1000; }
+  _wagenBis() { return Math.max(fueKA(this._hass.states[this._config.konfig]).wagen * 1000, fueOffline.wagen()); }
   _wagenAus() { return this._svc('todo_app', 'hide_cart', {}); }
   connectedCallback() {
     if (!this._groesse) this._groesse = () => this._fuellen();
@@ -2514,7 +2679,7 @@ class FueEinkauf extends HTMLElement {
     return Promise.all([fueNeuAbo(this, '_unsub', () => this._abo()), fueEingangAbrufen(this._hass)]).then(() => fuePause(3500));
   }
   _abo() {
-    fueOffline.anmelden(this._hass); fueOffline.konfig({ einkauf: this._config.entity });
+    fueOffline.anmelden(this._hass); fueOffline.konfig({ einkauf: this._config.entity, historie: this._config.historie || '' });
     if (!this._offH) { this._offH = () => { this._items = fueOffline.sicht(this._config.entity); this._zeichnen(); }; window.addEventListener('fue-offline', this._offH); }
     if (!(this._items && this._items.length)) { const c = fueOffline.sicht(this._config.entity); if (c.length) { this._items = c; this._zeichnen(); } }
     this._unsub = this._hass.connection.subscribeMessage((m) => { fueOffline.speichern(this._config.entity, (m && m.items) || []); this._items = fueOffline.sicht(this._config.entity); this._zeichnen(); },
@@ -2522,7 +2687,7 @@ class FueEinkauf extends HTMLElement {
   }
   _hAbo() {
     if (this._hUnsub || !this._hass.states[this._config.historie]) return;
-    this._hUnsub = this._hass.connection.subscribeMessage((m) => { this._hItems = (m && m.items) || []; this._statZeichnen(); if (this._vkOffen) this._vorschlaege(); },
+    this._hUnsub = this._hass.connection.subscribeMessage((m) => { this._hItems = (m && m.items) || []; fueOffline.speichern(this._config.historie, this._hItems); this._statZeichnen(); if (this._vkOffen) this._vorschlaege(); },
       { type: 'todo/item/subscribe', entity_id: this._config.historie });
   }
   _laedenEditor() {
@@ -2897,7 +3062,10 @@ class FueEinkauf extends HTMLElement {
     const pers = this._personen();
     if (!this._pf) this._pf = new Set(['', ...pers.map((p) => p.id)]);
     if (!this._tab || (this._tab !== 'Alle' && Object.keys(laeden).length && !(this._tab in laeden))) this._tab = std;
-    const alle = this._items.map((it) => { const m = this._meta(it); return { it, m: m ? { ...m, l: this._laden(m.l) } : { n: it.summary, q: '', l: std, p: '', a: fueSonst(this._hass), u: 0, roh: true } }; });
+    const alle = this._items.map((it) => {
+      const m = this._meta(it); const v = it.vorl || {};
+      return { it, m: m ? { ...m, l: this._laden(m.l) } : { n: v.n || it.summary, q: '', l: (v.l && this._laden(v.l)) || std, p: '', a: v.a || fueSonst(this._hass), u: 0, roh: true } };
+    });
     if (this._lEdit && !this._gross) {
       [this._el.tabs, this._el.eingabe, this._el.fil, this._el.wagen, this._el.stk, this._el.st].forEach((x) => { x.style.display = 'none'; });
       this._el.liste.replaceChildren(this._laedenEditor());
@@ -2988,7 +3156,7 @@ class FueEinkauf extends HTMLElement {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.n;
     if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
     const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.u ? 'dringend' : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
-    if (sub) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; nm.appendChild(s); }
+    if (sub || it.wartet) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.wartet) s.appendChild(fueWartet()); nm.appendChild(s); }
     e.append(cb, nm);
     if (m.p) e.appendChild(this._av(m.p));
     const mehr = document.createElement('button'); mehr.className = 'mehr'; mehr.textContent = '⋯'; mehr.setAttribute('aria-label', 'Bearbeiten');
@@ -3407,7 +3575,7 @@ class FueListen extends HTMLElement {
     const r = this.shadowRoot;
     this._el = { leiste: r.querySelector('.leiste'), chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blattZu(this._el.haupt.querySelector(':scope > .det')); });
-    if (new URLSearchParams(location.search).has('kiosk')) {
+    if (fueAppSeite()) {
       const card = this._el.card; card.classList.add('app');
       fueFenster();
       const leiste = r.querySelector('.appbar');
@@ -3449,6 +3617,7 @@ class FueListen extends HTMLElement {
     if (fueOhneApp(this, hass)) return;
     this._hass = hass;
     this._appAnwenden(hass);
+    fueOffline.abbild(hass);
     if (this._ek) this._ek.hass = hass;
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     const p = this._person();
@@ -3721,7 +3890,7 @@ class FueListen extends HTMLElement {
   }
   _gesperrt(x) { if (x.it.status !== 'needs_action') return false; const s = this._sperre(x); return s.offen.length + s.unbekannt > 0; }
   _warten(x) { const r = this._ref(x); return this._aufgaben().filter((y) => y.it.status === 'needs_action' && (y.m.nach || []).includes(r)); }
-  _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
+  _svc(d, s, data, x) { return fueOffline.svc(this._hass, d, s, data, x); }
   _speichern(it, m, extra = {}) {
     const ent = this._entVon(it.uid);
     this._laeuft++;
@@ -3824,7 +3993,7 @@ class FueListen extends HTMLElement {
       const f = fueFlugStart(inp, p.n, fueZaehl('fue-baer-hinzu') ? 1 + Math.floor(Math.random() * 21) : 0); f.n = p.n; f.c = m.c; this._flug = f;
       setTimeout(() => { if (this._flug === f && f.phase === 'warten') { this._flug = null; fueFlugVerpuffen(this.shadowRoot, f); } }, 2500);
     }
-    this._svc('todo', 'add_item', { entity_id: ent, item: p.n, description: '⚙ ' + JSON.stringify(this._fuerEnt(m, ent)) });
+    this._svc('todo', 'add_item', { entity_id: ent, item: p.n, description: '⚙ ' + JSON.stringify(this._fuerEnt(m, ent)) }, { oben: true });
     inp.value = '';
   }
   _addZiel() {
@@ -4057,7 +4226,7 @@ class FueListen extends HTMLElement {
       av.addEventListener('click', (ev) => { ev.stopPropagation(); this._einstOffen = !this._einstOffen; this._zeichnen(); });
       me.append(av, mt, nz);
       if (this._einstOffen) me.appendChild(this._einstellungen());
-      nav.push(me); this._netzMalen();
+      nav.push(me); this._netzMalen(me);
     }
     const eintrag = (sicht, icon, zahl, mit) => {
       const e = document.createElement('div'); e.className = 'li' + (sicht === this._sicht && !this._neuOffen ? ' an' : '');
@@ -4086,7 +4255,7 @@ class FueListen extends HTMLElement {
         gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), (l.p || []).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
       }
       nav.push(this._neuListe(listen));
-      if (/Windows/.test(navigator.userAgent) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !new URLSearchParams(location.search).has('kiosk')) {
+      if (/Windows/.test(navigator.userAgent) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !fueAppSeite()) {
         const app = document.createElement('a'); app.className = 'appdl';
         // Installer: von der Integration für diese Instanz erzeugt. Beim Klick einen kurz gültigen signierten Link
         // holen und laden.
@@ -4364,7 +4533,7 @@ class FueListen extends HTMLElement {
     }
     const msg = { type: 'todo/item/move', entity_id: ent, uid };
     if (prev) msg.previous_uid = prev;
-    this._hass.callWS(msg).catch(() => this._zeichnen());
+    fueOffline.ws(this._hass, msg).catch(() => this._zeichnen());
   }
   _neuListe(listen, offen) {
     if (!offen) {
@@ -4801,14 +4970,15 @@ class FueListen extends HTMLElement {
     w.classList.toggle('ueber', ueber);
     if (ueber) this.style.setProperty('--detl', `${Math.max(0, Math.round(r.left))}px`);
   }
-  _netzMalen() {
+  _netzMalen(neu) {
     const z = this._netz;
-    this.shadowRoot.querySelectorAll('.netz').forEach((n) => {
+    // neu: gerade gebauter Teil, der noch nicht im Shadow-DOM hängt (Kopf der Navigation)
+    [...this.shadowRoot.querySelectorAll('.netz'), ...(neu ? neu.querySelectorAll('.netz') : [])].forEach((n) => {
       n.hidden = !z; if (!z) return;
       n.classList.toggle('off', !z.on); n.title = z.lang || '';
       n.innerHTML = `<ha-icon icon="${z.on ? 'mdi:sync' : 'mdi:cloud-off-outline'}"></ha-icon><span></span>`; n.lastChild.textContent = z.text;
     });
-    const me = this.shadowRoot.querySelector('.me .met'); if (me) me.hidden = !!z;
+    const me = (neu && neu.querySelector('.met')) || this.shadowRoot.querySelector('.me .met'); if (me) me.hidden = !!z;
   }
   _leiste() {
     if (this._sicht === 'Einkauf' || !this._sel) { document.documentElement.style.overscrollBehaviorY = ''; if (document.body) document.body.style.overscrollBehaviorY = ''; }
@@ -4864,6 +5034,7 @@ class FueListen extends HTMLElement {
       else if (this._bereit && this._bereit[x.it.uid] > Date.now()) mk('bereit', 'mdi:lock-open-variant-outline', 'bereit');
       const w = this._warten(x).length; if (w) mk('wart', 'mdi:arrow-right-bold', `${w} ${w > 1 ? 'warten' : 'wartet'} darauf`);
     }
+    if (x.it.wartet) mt.appendChild(fueWartet());
     return mt;
   }
   _zeile(x, mitListe, sortierbar) {
@@ -5440,7 +5611,7 @@ class FueListen extends HTMLElement {
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);
 // Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
-const fueKiosk = () => new URLSearchParams(location.search).has('kiosk') || window.self !== window.top;
+const fueKiosk = () => fueAppSeite() || window.self !== window.top;
 const fueKioskHuelle = (versuch = 0) => {
   const ha = document.querySelector('home-assistant');
   const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');

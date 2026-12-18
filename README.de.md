@@ -40,8 +40,8 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">🛍️ <b>„Anna kauft gerade ein“</b></td><td>Geht jemand einkaufen, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt.</td></tr>
   <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit „Erledigt“, „1 Std.“ und „Morgen“.</td></tr>
   <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa und Google Tasks (auch über Gemini befüllt) wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna. <a href="#spracheingabe-alexa-google">Einrichten</a></td></tr>
-  <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol, funktioniert offline und gleicht später ab.</td></tr>
-  <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
+  <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol. Funktioniert ganz offline: die volle App mit Schritten und Details, Änderungen werden später feldgenau abgeglichen.</td></tr>
+  <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste, funktioniert offline wie die Handy-App; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
   <tr><td width="28%">📊 <b>Statistik</b></td><td>Was gekauft wurde, wie oft, wo und von wem.</td></tr>
   <tr><td width="28%">🌙 <b>Hell und dunkel</b></td><td>Folgt dem Design von Home Assistant, im hellen und im dunklen Modus.</td></tr>
   <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, schiebt den Einkaufswagen, tippt mit und winkt. Sobald du weitermachst, macht er Platz. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
@@ -208,9 +208,11 @@ Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder 
 
 - Integration: `custom_components/todo_app/`. Tests: `pytest` (mit echtem Home Assistant und Local To-do).
 - Karten: `frontend-src/todo-app.js` und das englische Wörterbuch `frontend-src/i18n-en.js`, gebaut mit
-  `python3 scripts/build.py` nach `custom_components/todo_app/frontend/todo-app.js`. Beides committen.
-- Handy-App: `custom_components/todo_app/app/`, Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
-- Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs"`,
+  `python3 scripts/build.py` nach `custom_components/todo_app/frontend/todo-app.js` (dazu die Symbole, die die App
+  offline braucht, `app/mdi.json`). Beides committen.
+- App-Hülle der Handy- und Windows-App: `custom_components/todo_app/app/` (Live-Seite in einem Rahmen; ohne Home
+  Assistant startet sie die Karten selbst aus ihrem Speicher). Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
+- Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle)
   und `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag).
 

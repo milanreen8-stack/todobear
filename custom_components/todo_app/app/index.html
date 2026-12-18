@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="To Do">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script>if (location.hostname.endsWith('.')) location.replace('https://' + location.hostname.slice(0, -1) + '/todo_app/app/index.html');</script>
+<script>if (location.hostname.endsWith('.')) location.replace('https://' + location.hostname.slice(0, -1) + '/todo_app/app/index.html' + location.search);</script>
 <link rel="manifest" href="/todo_app/manifest.webmanifest">
 <link rel="icon" href="icon-192-baer.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,84 +27,53 @@
   #inst button{height:36px;padding:0 16px;border-radius:18px;border:none;font:inherit;font-weight:500;cursor:pointer}
   #inst .ja{background:var(--p);color:var(--onp)}
   #inst .nein{background:none;color:var(--text2);padding:0 8px}
-  #off{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + env(keyboard-inset-height, 0px))}
-  #off .kopf{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
-  #off .kopf b{font-size:32px;font-weight:800;font-variation-settings:'wdth' 118;flex:1}
-  #off .pill{background:var(--tc);color:var(--ontc);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:500}
-  #off .stand{padding:0 16px 8px;color:var(--text2);font-size:12px}
-  #off .tabs{display:flex;gap:8px;padding:4px 16px 10px}
-  #off .tabs button{flex:1;height:40px;border-radius:8px;border:none;background:var(--feld);color:var(--text);font:inherit;font-weight:500}
-  #off .tabs button.an{background:var(--p);color:var(--onp);border-radius:20px;font-weight:700}
-  #off .liste{flex:1;overflow:auto;padding:0 12px 12px}
-  #off .gr{color:var(--text);font-size:18px;font-weight:700;margin:18px 6px 8px;text-transform:none}
-  #off .z{display:flex;align-items:center;gap:12px;background:var(--karte);border-radius:6px;padding:14px 16px;margin-bottom:2px}
-  #off .gr + .z{border-top-left-radius:20px;border-top-right-radius:20px}
-  #off .z:has(+ .gr),#off .z:last-child{border-bottom-left-radius:20px;border-bottom-right-radius:20px}
-  #off .z .k{width:22px;height:22px;border-radius:50%;border:2px solid var(--text3);flex:0 0 22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
-  #off .z.fertig .k{background:var(--p);border-color:var(--p);color:var(--onp)}
-  #off .z.fertig .n{text-decoration:line-through;color:var(--text3)}
-  #off .z .n{flex:1}
-  #off .z .q{color:var(--text2);font-size:13px}
-  #off .z .w{color:var(--warn);font-size:11px}
-  #off .leer{color:var(--text3);text-align:center;padding:30px 0}
-  #off .add{display:flex;gap:8px;margin:8px 16px 16px;padding:8px 8px 8px 20px;background:var(--feld);border-radius:32px}
-  #off .add input{flex:1;height:48px;border:none;background:none;color:var(--hell);font:inherit;font-size:17px;outline:none}
-  #off .add button{width:48px;height:48px;border-radius:16px;border:none;background:var(--tc);color:var(--ontc);font-size:26px}
-  #schnell{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 20px) 16px 16px}
-  #schnell .sk{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-  #schnell .sk img{width:40px;height:40px}
-  #schnell .sk b{font-size:26px;font-weight:800;font-variation-settings:'wdth' 115;flex:1}
-  #schnell .sk a{color:var(--p);text-decoration:none;font-size:14px}
-  #schnell .se{display:flex;gap:8px}
-  #schnell input{flex:1;height:60px;border-radius:30px;border:none;background:var(--feld);color:var(--hell);font:inherit;font-size:17px;padding:0 16px;outline:none}
-  #schnell button{width:60px;height:60px;border-radius:20px;border:none;background:var(--tc);color:var(--ontc);font-size:28px}
-  #schnell .sh{color:var(--text2);font-size:13px;margin:10px 4px 14px}
-  #schnell .sl div{display:flex;justify-content:space-between;gap:10px;background:var(--karte);border-radius:16px;padding:12px 16px;margin-bottom:2px}
-  #schnell .sl span{color:var(--text2);font-size:13px;white-space:nowrap}
-  #schnell .sl span.ok{color:var(--gut)}
+  #karten{position:fixed;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--bg)}
+  #karten todo-app-listen{display:block;min-height:100%}
+  #leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;gap:6px;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px}
+  #leer .kopf{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  #leer .kopf b{font-size:32px;font-weight:800;font-variation-settings:'wdth' 118;flex:1}
+  #leer .pill{background:var(--tc);color:var(--ontc);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:500}
+  #leer .klein{color:var(--text3);font-size:11px}
 </style>
 </head>
 <body>
 <div id="schnell"><div class="sk"><img id="sicon" alt=""><b id="stitel"></b><a href="index.html">To Do öffnen</a></div>
 <div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen">+</button></div>
 <div class="sh" id="shin"></div><div class="sl" id="sliste"></div></div>
-<div id="off"><div class="kopf"><b>To Do</b><span class="pill" id="offpill">Offline</span></div><div class="stand" id="offgrund" style="color:var(--text);padding-bottom:2px"></div><div class="stand" id="offstand"></div>
-<div class="stand" id="offver" style="color:var(--text3);font-size:11px;padding-top:0"></div>
-<div class="tabs"><button data-t="e" class="an">Einkauf</button><button data-t="a">Aufgaben</button></div>
-<div class="liste" id="offliste"></div>
-<div class="add"><input id="offin" placeholder="Hinzufügen" enterkeyhint="done" autocapitalize="sentences"><button id="offadd" aria-label="Hinzufügen">+</button></div></div>
+<div id="karten"></div>
+<div id="leer"><div class="kopf"><b>To Do</b><span class="pill" id="leerpill">Offline</span></div><div id="leergrund"></div><div>Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.</div><div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v18';
+  const STAND = 'v19';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
+  // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
+  const KARTEN = '/todo_app/frontend/todo-app.js';
+  // Windows-App (Chrome/Edge mit --app, siehe windows/install.cmd)
+  const WIN = new URLSearchParams(location.search).has('win');
   // Sprache wie Home Assistant (dort gewählt) oder wie das Gerät; alles außer Deutsch wird Englisch. Übersetzt wird
   // die fertige Seite (Text, placeholder, aria-label), wie in den Karten.
   const LANG = (() => { try { return String(JSON.parse(localStorage.getItem('selectedLanguage') || 'null') || navigator.language || 'de'); } catch (e) { return navigator.language || 'de'; } })().toLowerCase();
   const DE = LANG.startsWith('de');
-  const LOC = DE ? 'de-DE' : LANG;
   const EN = new Map(Object.entries({
-    'To Do öffnen': 'Open To Do', 'Hinzufügen': 'Add', 'Einkauf': 'Shopping', 'Aufgaben': 'Tasks', 'To Do installieren': 'Install To Do',
+    'To Do öffnen': 'Open To Do', 'Hinzufügen': 'Add', 'To Do installieren': 'Install To Do',
     'Als eigene App auf dem Startbildschirm.': 'As its own app on the home screen.', 'Später': 'Later', 'Installieren': 'Install',
-    'Nichts offen': 'Nothing open', 'Einkauf hinzufügen': 'Add shopping item', 'Aufgabe hinzufügen': 'Add task',
+    'Einkauf hinzufügen': 'Add shopping item', 'Aufgabe hinzufügen': 'Add task',
     'z. B. 2 Liter Milch': 'e.g. 2 litres of milk', 'z. B. Paket abholen morgen': 'e.g. pick up parcel tomorrow',
     'To Do bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.': 'Please open To Do normally once, then quick add works.',
     'Landet in der Einkaufsliste und wird automatisch einsortiert.': 'Goes to the shopping list and is sorted automatically.',
     'Landet in Mein Tag.': 'Goes to My Day.', 'wird gesendet …': 'sending …', 'gespeichert ✓': 'saved ✓',
-    'wartet – wird gesendet, sobald Netz da ist': 'waiting – sent once there is a connection', 'wartet': 'waiting',
+    'wartet – wird gesendet, sobald Netz da ist': 'waiting – sent once there is a connection',
     'Kein Netz': 'No network', 'Kein Internet': 'No internet', 'Server antwortet nicht': 'Server not responding',
     'Keine Netzverbindung – WLAN und mobile Daten prüfen.': 'No network connection – check Wi-Fi and mobile data.',
     'Mit dem Netz verbunden, aber kein Internet erreichbar.': 'Connected to the network, but no internet.',
     'Internet geht, aber Home Assistant antwortet nicht.': 'Internet works, but Home Assistant does not respond.',
     'Teilen-Symbol antippen, dann Zum Home-Bildschirm.': 'Tap the share icon, then Add to Home Screen.',
     'Menü (drei Punkte oben rechts), dann Zum Startbildschirm hinzufügen, dann Installieren.': 'Menu (three dots top right), then Add to Home screen, then Install.',
-    'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.': 'Nothing saved yet – open once with a connection.',
-    'Ohne Laden': 'No store', '☀ Mein Tag': '☀ My Day', 'Offline': 'Offline',
+    'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.': 'Nothing saved yet – open once with a connection.', 'Offline': 'Offline',
   }));
   const EN_RX = [
-    [/^Letzter Stand (.+?)(?: · (\d+) Änderungen? warten?)?$/, (m, d, n) => `Last saved ${d}${n ? ` · ${n} change${n === '1' ? '' : 's'} waiting` : ''}`],
     [/^App (v\d+)(?: · Speicher (.+))?$/, (m, v, k) => `App ${v}${k ? ` · cache ${k}` : ''}`],
-    [/^Geteilt · (.+)$/, (m, l) => `Shared · ${l}`],
   ];
   const T = (s) => {
     if (DE || typeof s !== 'string') return s;
@@ -132,91 +101,24 @@
     navigator.serviceWorker.register('sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
     let gewechselt = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (gewechselt || document.getElementById('off').style.display !== 'flex') return; gewechselt = true; location.reload();
+      if (gewechselt || document.getElementById('leer').style.display !== 'flex') return; gewechselt = true; location.reload();
     });
   }
 
-  const QK = 'fue-off-queue', IK = 'fue-off-items', CK = 'fue-off-cfg';
-  const MT = '☀ Mein Tag';
+  const QK = 'fue-off-queue', IK = 'fue-off-items', CK = 'fue-off-cfg', HK = 'fue-off-hass';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const meta = (it) => { const d = it.description || ''; if (d.startsWith('⚙')) { try { return JSON.parse(d.slice(1).trim()); } catch (e) {} } return {}; };
-  const sicht = (ent) => {
-    const l = (((lies(IK, {})[ent]) || {}).items || []).map((i) => ({ ...i }));
-    for (const op of lies(QK, [])) {
-      if (op.d.entity_id !== ent) continue;
-      if (op.s === 'add_item') { l.push({ uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', neu: 1 }); continue; }
-      const i = l.findIndex((x) => x.uid === op.d.item || x.summary === op.d.item); if (i < 0) continue;
-      if (op.s === 'remove_item') { l.splice(i, 1); continue; }
-      if (op.d.status) l[i].status = op.d.status; l[i].geaendert = 1;
-    }
-    return l;
+  const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
+  // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen
+  const ersteListe = (ent) => {
+    const mk = (((lies(IK, {})[ent]) || {}).items || []).find((i) => i.summary === '⚙ Listen');
+    try { const l = JSON.parse((mk && mk.description) || '[]'); if (l.length) return typeof l[0] === 'string' ? l[0] : (l[0].n || 'Aufgaben'); } catch (e) {}
+    return 'Aufgaben';
   };
-  const einreihen = (s, d) => {
-    let q = lies(QK, []);
-    if (s !== 'add_item' && String(d.item).startsWith('off-')) {
-      const a = q.find((o) => o.tmp === d.item); if (!a) return;
-      if (s === 'update_item' && d.status === 'completed') { q = q.filter((o) => o !== a); schreib(QK, q); return; }
-      d = { ...d, item: a.d.item };
-    }
-    q.push({ s, d, t: Date.now(), tmp: s === 'add_item' ? 'off-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : undefined });
-    schreib(QK, q);
-  };
-  let tab = 'e';
-  const versionZeigen = () => {
-    const el = document.getElementById('offver'); if (!el) return;
-    const sp = (window.caches ? caches.keys() : Promise.resolve([])).then((ks) => ks.filter((k) => k.startsWith('todo-app-')).map((k) => k.replace('todo-app-', '')).join(', ')).catch(() => '');
-    sp.then((k) => { el.textContent = 'App ' + STAND + (k ? ' · Speicher ' + k : ''); });
-  };
-  const offRender = () => {
-    const cfg = lies(CK, {}); const items = lies(IK, {}); const q = lies(QK, []);
-    const t = Math.max(0, ...Object.values(items).map((x) => x.t || 0));
-    document.getElementById('offstand').textContent = t ? 'Letzter Stand ' + new Date(t).toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (q.length ? ' · ' + q.length + (q.length === 1 ? ' Änderung wartet' : ' Änderungen warten') : '') : 'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.';
-    versionZeigen();
-    document.querySelectorAll('#off .tabs button').forEach((b) => b.classList.toggle('an', b.dataset.t === tab));
-    const box = document.getElementById('offliste'); box.innerHTML = '';
-    let zeilen = [];
-    if (tab === 'e' && cfg.einkauf) zeilen = sicht(cfg.einkauf).map((it) => { const m = meta(it); return { it, ent: cfg.einkauf, g: m.l || 'Ohne Laden', n: m.n || it.summary, q: m.q || '' }; });
-    if (tab === 'a') {
-      // Wie in der App: Mein Tag = für heute markiert (geteilte Listen: eigener Tag in dy[person]) oder heute/früher fällig
-      const jetzt = new Date(); const h = jetzt.getFullYear() + '-' + String(jetzt.getMonth() + 1).padStart(2, '0') + '-' + String(jetzt.getDate()).padStart(2, '0');
-      const ich = String(cfg.ich || '').split('.')[1] || '';
-      for (const ent of [cfg.aufgaben, cfg.geteilt].filter(Boolean)) {
-        zeilen.push(...sicht(ent).filter((it) => it.summary !== '⚙ Listen').map((it) => {
-          const m = meta(it); const tag = ent === cfg.geteilt ? (m.dy || {})[ich] : m.day;
-          const heute = tag === h || (m.d && m.d <= h);
-          return { it, ent, g: heute ? MT : (ent === cfg.geteilt ? 'Geteilt · ' : '') + (m.l || 'Aufgaben'), n: it.summary, q: '' };
-        }));
-      }
-    }
-    zeilen = zeilen.filter((z) => z.it.status === 'needs_action' || z.it.geaendert);
-    if (!zeilen.length) { box.innerHTML = '<div class="leer">Nichts offen</div>'; return; }
-    const gruppen = {}; zeilen.forEach((z) => { (gruppen[z.g] = gruppen[z.g] || []).push(z); });
-    Object.keys(gruppen).sort((a, b) => (a === MT ? -1 : b === MT ? 1 : a < b ? -1 : a > b ? 1 : 0)).forEach((g) => {
-      const h = document.createElement('div'); h.className = 'gr'; h.textContent = g; box.appendChild(h);
-      gruppen[g].forEach((z) => {
-        const r = document.createElement('div'); r.className = 'z' + (z.it.status === 'completed' ? ' fertig' : '');
-        r.innerHTML = '<span class="k"></span><span class="n"></span><span class="q"></span>';
-        r.querySelector('.k').textContent = z.it.status === 'completed' ? '✓' : '';
-        r.querySelector('.n').textContent = z.n; r.querySelector('.q').textContent = z.q;
-        if (String(z.it.uid).startsWith('off-') || z.it.geaendert) { const w = document.createElement('span'); w.className = 'w'; w.textContent = 'wartet'; r.appendChild(w); }
-        r.onclick = () => { einreihen('update_item', { entity_id: z.ent, item: z.it.uid, status: z.it.status === 'completed' ? 'needs_action' : 'completed' }); offRender(); };
-        box.appendChild(r);
-      });
-    });
-  };
-  const offHinzu = () => {
-    const inp = document.getElementById('offin'); const t = inp.value.trim(); if (!t) return;
-    const cfg = lies(CK, {});
-    if (tab === 'e' && cfg.einkauf) einreihen('add_item', { entity_id: cfg.einkauf, item: t });
-    if (tab === 'a' && cfg.aufgaben) {
-      const mk = sicht(cfg.aufgaben).find((i) => i.summary === '⚙ Listen');
-      let l0 = 'Aufgaben'; try { const l = JSON.parse((mk && mk.description) || '[]'); if (l.length) l0 = typeof l[0] === 'string' ? l[0] : (l[0].n || l0); } catch (e) {}
-      const heute = new Date(); const h = heute.getFullYear() + '-' + String(heute.getMonth() + 1).padStart(2, '0') + '-' + String(heute.getDate()).padStart(2, '0');
-      const m = { l: l0, tg: [], day: h, d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: heute.toISOString(), cp: cfg.ich || '' };
-      einreihen('add_item', { entity_id: cfg.aufgaben, item: t, description: '⚙ ' + JSON.stringify(m) });
-    }
-    inp.value = ''; offRender();
+  // Gleiche Warteschlange wie die Karten (fueOffline): neue Einträge, die beim Wiederverbinden gesendet werden
+  const einreihen = (d) => {
+    const q = lies(QK, []); const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    q.push({ id, s: 'add_item', d, t: Date.now(), tmp: 'off-' + id }); schreib(QK, q);
   };
 
   const zugang = async () => {
@@ -230,6 +132,8 @@
     }
     return t.access_token;
   };
+  // Schnell-Hinzufügen schickt neue Einträge selbst (REST). Alles andere in der Warteschlange (Änderungen,
+  // Verschieben, Felder) gleichen die Karten ab, weil nur sie es feldgenau zusammenführen können.
   let sendet = false;
   const senden = async () => {
     if (sendet) return lies(QK, []).length === 0; sendet = true;
@@ -237,9 +141,10 @@
       const tok = await zugang(); if (!tok) return false;
       for (let q = lies(QK, []); q.length; q = lies(QK, [])) {
         const op = q[0];
-        let r; try { r = await fetch('/api/services/todo/' + op.s, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(op.d) }); } catch (e) { return false; }
+        if (op.dom || op.ws || op.s !== 'add_item') return false;
+        let r; try { r = await fetch('/api/services/todo/add_item', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(op.d) }); } catch (e) { return false; }
         if (!r.ok && r.status !== 400) return false;
-        schreib(QK, lies(QK, []).filter((o) => !(o.t === op.t && o.s === op.s && o.d.item === op.d.item)));
+        schreib(QK, lies(QK, []).filter((o) => !(o.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item))));
       }
       return true;
     } finally { sendet = false; }
@@ -262,16 +167,11 @@
     const zeile = (text) => { const d = document.createElement('div'); const n = document.createElement('b'); n.style.fontWeight = '400'; n.textContent = text; const st = document.createElement('span'); st.textContent = 'wird gesendet …'; d.append(n, st); liste.prepend(d); return st; };
     const los = async () => {
       const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus();
-      if (ek) einreihen('add_item', { entity_id: ent, item: t });
-      else {
-        const mk = sicht(ent).find((i) => i.summary === '⚙ Listen');
-        let l0 = 'Aufgaben'; try { const l = JSON.parse((mk && mk.description) || '[]'); if (l.length) l0 = typeof l[0] === 'string' ? l[0] : (l[0].n || l0); } catch (e) {}
-        const jetzt = new Date(); const tag = jetzt.getFullYear() + '-' + String(jetzt.getMonth() + 1).padStart(2, '0') + '-' + String(jetzt.getDate()).padStart(2, '0');
-        einreihen('add_item', { entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: l0, tg: [], day: tag, d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: jetzt.toISOString(), cp: cfg.ich || '' }) });
-      }
+      if (ek) einreihen({ entity_id: ent, item: t });
+      else einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), tg: [], day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
       const st = zeile(t);
       let ok = await senden();
-      if (!ok && navigator.onLine !== false && !lies('hassTokens', null)) ok = await ueberApp();
+      if (!ok && navigator.onLine !== false && await erreichbar(2500)) ok = await ueberApp();
       st.textContent = ok ? 'gespeichert ✓' : 'wartet – wird gesendet, sobald Netz da ist'; st.className = ok ? 'ok' : '';
     };
     document.getElementById('sadd').onclick = los;
@@ -286,7 +186,7 @@
   try { const d = new URLSearchParams(location.search).get('diag'); if (d !== null) { if (d === '0') localStorage.removeItem('fue-diag'); else localStorage.setItem('fue-diag', '1'); } } catch (e) {}
   let tastatur = 0;
   const hoehe = () => {
-    const f = document.querySelector('iframe'); const vv = window.visualViewport; if (!f || !vv) return;
+    const f = document.querySelector('iframe#live'); const vv = window.visualViewport; if (!f || !vv) return;
     f.style.height = Math.round(vv.height) + 'px';
     const oben = parseFloat(getComputedStyle(f).paddingTop) || 0;
     const sicht = Math.min(vv.height + vv.offsetTop, window.innerHeight - tastatur);
@@ -300,9 +200,18 @@
   }
   setInterval(hoehe, 1000);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', hoehe); }
-  const zeigeIframe = () => {
-    const f = document.createElement('iframe'); f.src = ZIEL; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
-    document.body.insertBefore(f, document.body.firstChild); hoehe();
+
+  // Live: die Seite der Integration in Home Assistant. Ohne Home Assistant: dieselben Karten direkt hier, mit dem
+  // zuletzt gemerkten Stand (fue-off-hass, fue-off-items); Änderungen warten in der Warteschlange. Sobald Home
+  // Assistant wieder antwortet, lädt die Live-Seite unsichtbar dahinter, gleicht die Warteschlange ab und übernimmt,
+  // wenn gerade nichts getippt oder geöffnet ist.
+  let modus = 'live'; let karte = null; let live = null; let liveBereit = false; let liveSicht = ''; let liveSeit = 0; let beruehrt = 0;
+  const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab')].join('|');
+  const zeigeLive = (versteckt) => {
+    const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
+    if (versteckt) f.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSicht = sichtSchluessel(); liveSeit = Date.now(); hoehe();
+    return f;
   };
   const netzGrund = async () => {
     if (navigator.onLine === false) return { kurz: 'Kein Netz', lang: 'Keine Netzverbindung – WLAN und mobile Daten prüfen.' };
@@ -313,24 +222,123 @@
     if (!internet) return { kurz: 'Kein Internet', lang: 'Mit dem Netz verbunden, aber kein Internet erreichbar.' };
     return { kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
   };
-  const grundZeigen = async () => {
-    const g = await netzGrund();
-    document.getElementById('offpill').textContent = g.kurz;
-    document.getElementById('offgrund').textContent = g.lang;
+  // Ersatz für die Bausteine der HA-Oberfläche, die die Karten benutzen; Symbole aus mdi.json (scripts/build.py)
+  const bausteine = async () => {
+    let pfade = {};
+    try { pfade = await (await fetch('mdi.json')).json(); } catch (e) {}
+    if (!customElements.get('ha-icon')) {
+      customElements.define('ha-icon', class extends HTMLElement {
+        static get observedAttributes() { return ['icon']; }
+        set icon(v) { this.setAttribute('icon', v); }
+        get icon() { return this.getAttribute('icon'); }
+        connectedCallback() { this.malen(); }
+        attributeChangedCallback() { this.malen(); }
+        malen() {
+          if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:none;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor}svg{width:100%;height:100%;display:block}</style><svg viewBox="0 0 24 24" aria-hidden="true"><path></path></svg>';
+          this.shadowRoot.querySelector('path').setAttribute('d', pfade[(this.getAttribute('icon') || '').replace(/^mdi:/, '')] || '');
+        }
+      });
+    }
+    if (!customElements.get('ha-card')) customElements.define('ha-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;position:relative}</style><slot></slot>'; } });
+    if (!customElements.get('ha-menu-button')) customElements.define('ha-menu-button', class extends HTMLElement {});
   };
-  const zeigeOffline = () => {
-    const o = document.getElementById('off'); o.style.display = 'flex'; grundZeigen();
-    document.querySelectorAll('#off .tabs button').forEach((b) => { b.onclick = () => { tab = b.dataset.t; offRender(); }; });
-    document.getElementById('offadd').onclick = offHinzu;
-    document.getElementById('offin').addEventListener('keydown', (e) => { if (e.key === 'Enter') offHinzu(); });
-    offRender();
-    let prueft = false;
-    const pruefen = async () => {
-      if (prueft) return; prueft = true;
-      try { if (await erreichbar(2500)) location.reload(); else grundZeigen(); } finally { prueft = false; }
+  // hass ohne Verbindung: Zustände und Listen aus dem gemerkten Stand, Aufrufe scheitern (die Karten reihen sie ein)
+  const offlineHass = (abb) => {
+    const items = (ent) => ((lies(IK, {})[ent] || {}).items) || [];
+    const dunkel = abb.dunkel == null ? !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) : abb.dunkel;
+    return {
+      states: abb.states, entities: abb.entities, user: abb.user, language: abb.language, locale: { language: abb.language },
+      themes: { darkMode: dunkel }, selectedTheme: null,
+      connection: {
+        connected: false, addEventListener() {}, removeEventListener() {}, reconnect() { pruefen(); },
+        subscribeMessage(cb, msg) {
+          if (msg && msg.type === 'todo/item/subscribe') setTimeout(() => cb({ items: items(msg.entity_id) }), 0);
+          return Promise.resolve(() => {});
+        },
+      },
+      callService: () => Promise.reject(new Error('offline')),
+      callWS: (m) => (m && m.type === 'todo/item/list' ? Promise.resolve({ items: items(m.entity_id) }) : Promise.reject(new Error('offline'))),
     };
-    setInterval(pruefen, 3000); window.addEventListener('online', pruefen); window.addEventListener('offline', grundZeigen);
   };
+  const zeigeKarten = async () => {
+    const abb = lies(HK, null);
+    if (!abb || !abb.states || !abb.entities || !abb.user) return false;
+    try {
+      await bausteine();
+      window.__fueHuelle = true; window.__fueFenster = true;
+      await import(KARTEN);
+    } catch (e) { return false; }
+    if (!customElements.get('todo-app-listen')) return false;
+    const box = document.getElementById('karten');
+    karte = document.createElement('todo-app-listen'); karte.setConfig({}); karte.hass = offlineHass(abb);
+    box.replaceChildren(karte); box.style.display = 'block';
+    if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (karte) karte.hass = offlineHass(abb); });
+    return true;
+  };
+  const versionZeigen = () => {
+    const el = document.getElementById('leerver');
+    const sp = (window.caches ? caches.keys() : Promise.resolve([])).then((ks) => ks.filter((k) => k.startsWith('todo-app-')).map((k) => k.replace('todo-app-', '')).join(', ')).catch(() => '');
+    sp.then((k) => { el.textContent = 'App ' + STAND + (k ? ' · Speicher ' + k : ''); });
+  };
+  const zeigeLeer = async () => {
+    document.getElementById('leer').style.display = 'flex'; versionZeigen();
+    const g = await netzGrund();
+    document.getElementById('leerpill').textContent = g.kurz; document.getElementById('leergrund').textContent = g.lang;
+  };
+  // Gerade beschäftigt (Tippen, Detail oder Menü offen, eben berührt)? Dann noch nicht auf die Live-Seite wechseln.
+  const beschaeftigt = () => {
+    if (Date.now() - beruehrt < 4000) return true;
+    if (!karte) return false;
+    if (document.activeElement && document.activeElement !== document.body && document.getElementById('karten').contains(document.activeElement)) return true;
+    const r = karte.shadowRoot; if (!r) return false;
+    if (r.querySelector('.haupt > .det, ha-card.menu, .wahl-s')) return true;
+    const ek = r.querySelector('todo-app-einkauf');
+    return !!(ek && ek.shadowRoot && ek.shadowRoot.querySelector('.ed, .wahl-s'));
+  };
+  ['pointerdown', 'keydown', 'wheel'].forEach((t) => document.addEventListener(t, () => { beruehrt = Date.now(); }, { capture: true, passive: true }));
+  // Live-Seite will eine Anmeldung (oder meldet sich nach 45 s nicht): dann trotzdem zeigen, die Warteschlange
+  // bleibt erhalten und wird nach der Anmeldung abgeglichen
+  const liveHaengt = () => {
+    try { if (/^\/(auth|onboarding)/.test(live.contentWindow.location.pathname)) return true; } catch (e) {}
+    return Date.now() - liveSeit > 45000;
+  };
+  const uebernehmen = (trotzdem) => {
+    if (modus !== 'karten' || !live || !(liveBereit || trotzdem)) return;
+    if (beschaeftigt()) return;
+    // Inzwischen eine andere Ansicht gewählt: Live-Seite damit neu laden, dann wechseln
+    if (!trotzdem && sichtSchluessel() !== liveSicht) { liveBereit = false; liveSicht = sichtSchluessel(); liveSeit = Date.now(); live.src = ZIEL; return; }
+    modus = 'live';
+    live.removeAttribute('aria-hidden');
+    const box = document.getElementById('karten'); box.style.display = 'none'; box.replaceChildren(); karte = null;
+    document.getElementById('leer').style.display = 'none';
+    hoehe();
+  };
+  window.addEventListener('message', (e) => {
+    if (e.origin !== location.origin || !e.data || !('fueLive' in e.data) || !live || e.source !== live.contentWindow) return;
+    liveBereit = !!e.data.fueLive;
+    if (liveBereit) uebernehmen();
+  });
+  let prueft = false;
+  const pruefen = async () => {
+    if (prueft || modus !== 'karten') return; prueft = true;
+    try {
+      if (live) {
+        if (liveBereit) uebernehmen();
+        else if (liveHaengt()) uebernehmen(true);
+        else try { live.contentWindow.postMessage({ fueFrage: 1 }, location.origin); } catch (e) {}
+        return;
+      }
+      if (await erreichbar(2500)) zeigeLive(true);
+    } finally { prueft = false; }
+  };
+  const offlineStarten = async () => {
+    if (live) { live.remove(); live = null; }
+    modus = 'karten';
+    if (!(await zeigeKarten())) { karte = null; zeigeLeer(); }
+    setInterval(pruefen, 3000); window.addEventListener('online', pruefen);
+  };
+  // Karten für ohne Netz aktuell halten (der Service Worker legt sie im Speicher der App ab)
+  const kartenMerken = () => setTimeout(() => { fetch(KARTEN, { cache: 'no-cache' }).catch(() => {}); fetch('mdi.json', { cache: 'no-cache' }).catch(() => {}); }, 8000);
   const schnellArt = new URLSearchParams(location.search).get('schnell');
   // Nach dem Aufwachen braucht das WLAN oft ein paar Sekunden: bis zu 6 s lang immer wieder versuchen, erst dann offline.
   const erreichbarMitGeduld = async () => {
@@ -344,11 +352,32 @@
   };
   (async () => {
     if (schnellArt) { zeigeSchnell(schnellArt); return; }
-    zeigeIframe();
-    if (!(await erreichbarMitGeduld())) { const f = document.querySelector('iframe'); if (f) f.remove(); zeigeOffline(); }
+    // Gar kein Netz: sofort ohne Home Assistant starten
+    if (navigator.onLine === false) { offlineStarten(); return; }
+    zeigeLive(false);
+    if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
+  // Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
+  if (WIN && window.top === window) {
+    const K = 'fue-fenster'; const ruhe = Date.now() + 2500;
+    const jetzt = () => ({ w: window.outerWidth, h: window.outerHeight, x: window.screenX, y: window.screenY });
+    const merken = () => { if (Date.now() < ruhe) return; const a = jetzt(); if (a.w < 300 || a.h < 300) return; schreib(K, a); };
+    const g = lies(K, null);
+    if (g && g.w >= 300 && g.h >= 300) {
+      const a = jetzt();
+      try {
+        if (Math.abs(a.w - g.w) > 4 || Math.abs(a.h - g.h) > 4) window.resizeTo(g.w, g.h);
+        if (Math.abs(a.x - g.x) > 4 || Math.abs(a.y - g.y) > 4) window.moveTo(g.x, g.y);
+      } catch (e) {}
+    }
+    let uhr = null; let letzte = jetzt();
+    const bald = () => { clearTimeout(uhr); uhr = setTimeout(merken, 600); };
+    window.addEventListener('resize', bald);
+    setInterval(() => { const a = jetzt(); if (a.x !== letzte.x || a.y !== letzte.y) { letzte = a; bald(); } }, 1500);
+    window.addEventListener('pagehide', merken);
+  }
   (() => {
-    const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const app = WIN || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (app) return;
     const box = document.getElementById('inst'), ja = document.getElementById('ja'), txt = document.getElementById('txt');
     let angebot = null;
@@ -362,9 +391,14 @@
     };
     setTimeout(() => { if (!angebot && /Android|iPhone|iPad/.test(navigator.userAgent)) box.style.display = 'flex'; }, 4000);
   })();
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && Date.now() - (window.__weg || 0) > 30 * 60 * 1000) location.reload();
-    if (document.visibilityState === 'hidden') window.__weg = Date.now();
+  // Nach über 30 Minuten im Hintergrund neu laden, aber nur, wenn Home Assistant antwortet; sonst weiter wie gehabt
+  // (die Live-Seite arbeitet dann selbst offline weiter, die Offline-Karten sowieso).
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') { window.__weg = Date.now(); return; }
+    if (Date.now() - (window.__weg || 0) <= 30 * 60 * 1000 || schnellArt) return;
+    window.__weg = Date.now();
+    if (modus === 'karten') { pruefen(); return; }
+    if (await erreichbar(2500)) location.reload();
   });
 </script>
 </body>

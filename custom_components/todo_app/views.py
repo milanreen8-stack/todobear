@@ -14,7 +14,7 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
-from .const import DOMAIN, PANEL_URL, URL_APP
+from .const import DOMAIN, URL_APP
 
 INSTALLER = Path(__file__).parent / "windows" / "install.cmd"
 
@@ -90,7 +90,8 @@ def base_url(hass: HomeAssistant, origin: str) -> str:
 def installer(hass: HomeAssistant, template: str, origin: str) -> str:
     base = base_url(hass, origin)
     values = {
-        "URL": f"{base}/{PANEL_URL}?kiosk".replace("'", "''"),
+        # The app shell: live page of the integration, and the same cards from its own cache when Home Assistant is offline
+        "URL": f"{base}{URL_APP}/index.html?win".replace("'", "''"),
         "TITLE": _ascii(f"To Do - {hass.config.location_name or 'Home Assistant'}"),
         **WINDOWS_TEXT[_lang(hass)],
     }
