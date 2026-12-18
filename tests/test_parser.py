@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.todo_app.lexicon import lex
+from custom_components.todo_app.lexicon import default_stores
 from custom_components.todo_app.parser import (
     default_store,
     department,
@@ -43,7 +43,7 @@ def test_learned_department_wins():
 
 
 def test_english_shopping():
-    stores = lex("en")["stores"]
+    stores = default_stores("en")
     std = default_store(stores, None)
     assert parse_item("2 bottles of water at Lidl urgent", "en", stores, std) == {
         "n": "Water", "q": "2 bottles", "l": "Supermarket", "p": "", "a": "Drinks", "u": 1}
@@ -83,3 +83,31 @@ def test_meta_roundtrip_and_display():
     assert read_meta("⚙ kaputt") == {}
     assert display(m) == "Äpfel · 2 kg · Aldi/Netto"
     assert display({"n": "Milch", "q": "", "l": "Rewe/Edeka"}) == "Milch · Rewe/Edeka"
+
+
+def test_default_stores_by_country():
+    """Stores follow the country, department names the language; unknown countries get the language defaults."""
+    de = default_stores("de", "DE")
+    assert [s["n"] for s in de] == ["Rewe/Edeka", "Aldi/Netto", "dm/Rossmann", "Baumarkt", "Metro", "IKEA"]
+    assert default_stores("de", None) == de and default_stores("de", "FR") == de
+    en_de = default_stores("en", "DE")
+    assert en_de[0]["n"] == "Rewe/Edeka" and en_de[0]["a"][0] == "Fruit & Vegetables"
+    es = default_stores("de", "ES")
+    assert es[0]["n"] == "Mercadona" and es[0]["a"][0] == "Obst & Gemüse"
+    assert default_stores("en", "ES")[0]["a"][0] == "Fruit & Vegetables"
+    assert default_stores("en", "GB")[0]["n"] == "Tesco/Sainsbury's"
+    assert default_stores("en", "us")[1]["n"] == "Costco"
+    assert default_stores("en", "NL")[0]["n"] == "Supermarket"
+    for country in ("DE", "AT", "CH", "ES", "GB", "US", None):
+        for lang in ("de", "en"):
+            for s in default_stores(lang, country):
+                assert s["a"][-1] in ("Sonstiges", "Other") and all(w == w.lower() for w in s["w"])
+
+
+def test_mallorca_store_words():
+    """Spanish chains in German: "bei Mercadona" picks the store, the department stays German."""
+    stores = default_stores("de", "ES")
+    got = parse_item("Milch bei Mercadona", "de", stores, default_store(stores, None))
+    assert (got["n"], got["l"], got["a"]) == ("Milch", "Mercadona", "Kühlregal")
+    got = parse_item("Schrauben", "de", stores, default_store(stores, None))
+    assert got["l"] == "Bricolaje"

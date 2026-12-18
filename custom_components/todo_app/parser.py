@@ -7,7 +7,7 @@ import json
 import re
 from typing import Any
 
-from .lexicon import lex
+from .lexicon import default_stores, lex
 
 META = "⚙"
 MARKER = "⚙ Listen"
@@ -30,9 +30,9 @@ def write_meta(meta: dict[str, Any]) -> str:
     return f"{META} {json.dumps(meta, ensure_ascii=False, separators=(',', ':'))}"
 
 
-def stores_or_default(stores: list[dict[str, Any]] | None, language: str) -> list[dict[str, Any]]:
-    """The saved stores, or the language defaults if none are saved."""
-    return stores if stores else lex(language)["stores"]
+def stores_or_default(stores: list[dict[str, Any]] | None, language: str, country: str | None = None) -> list[dict[str, Any]]:
+    """The saved stores, or the defaults for the country (else the language) if none are saved."""
+    return stores if stores else default_stores(language, country)
 
 
 def default_store(stores: list[dict[str, Any]], wanted: str | None) -> str:

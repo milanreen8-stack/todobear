@@ -39,6 +39,7 @@ async def add(hass: HomeAssistant, eid: str, text: str, description: str | None 
 async def prepare(hass: HomeAssistant, tmp_path) -> Any:
     """German HA with Anna (labelled, phone), Ben (labelled), Gast (not labelled)."""
     hass.config.language = "de"
+    hass.config.country = "DE"
     hass.config.config_dir = str(tmp_path)
     (tmp_path / ".storage").mkdir()
     lr.async_get(hass).async_create("Bewohner")

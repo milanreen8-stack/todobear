@@ -332,7 +332,7 @@ class ToDoApp:
     # ------------------------------------------------------------------ shopping
 
     def stores(self) -> list[dict[str, Any]]:
-        return stores_or_default(self.data["stores"], self.language)
+        return stores_or_default(self.data["stores"], self.language, self.hass.config.country)
 
     def standard(self) -> str:
         return default_store(self.stores(), self.data["default"])
