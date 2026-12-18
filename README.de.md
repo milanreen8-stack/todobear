@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS Custom"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace%20%2F%20HACS-custom-41BDF5.svg" alt="Marketplace / HACS: benutzerdefiniertes Repository"></a>
   <a href="https://github.com/milanreen8-stack/ha-todo-app/releases"><img src="https://img.shields.io/github/v/release/milanreen8-stack/ha-todo-app?label=release" alt="Release"></a>
   <a href="https://github.com/milanreen8-stack/ha-todo-app/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/milanreen8-stack/ha-todo-app/validate.yml?label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2.svg" alt="Home Assistant 2025.1+">
@@ -52,10 +52,14 @@ Deutsch und Englisch, nach der Sprache von Home Assistant.
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=milanreen8-stack&repository=ha-todo-app&category=integration)
 
-1. Auf den Knopf oben klicken (oder in HACS: ⋮ → Benutzerdefinierte Repositories →
-   `https://github.com/milanreen8-stack/ha-todo-app`, Typ „Integration“).
-2. „HA To Do“ herunterladen und Home Assistant neu starten.
-3. Integration hinzufügen:
+Der Knopf öffnet HA To Do im Marketplace (ab Home Assistant 2026.11) bzw. in HACS (ältere Versionen).
+
+1. **Repository hinzufügen.** Knopf oben, oder von Hand: **Einstellungen → Marketplace → Über Link hinzufügen**,
+   `milanreen8-stack/ha-todo-app` eintragen, **Hinzufügen**. Dafür muss ein GitHub-Konto verbunden sein, der
+   Marketplace fragt danach. Vor 2026.11: HACS → ⋮ → Benutzerdefinierte Repositories, Typ „Integration“.
+2. **Installieren.** Auf der Seite des Repositorys **Installieren**, Version prüfen, nochmals **Installieren**. Danach
+   Home Assistant neu starten (eine Reparaturmeldung unter Einstellungen → System → Reparaturen erinnert daran).
+3. **Einrichten:**
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
@@ -119,9 +123,13 @@ Die Seite in der Seitenleiste reicht. Wer die App zusätzlich im Dashboard haben
 
 ## Fragen
 
-**Muss ich die Repository-Adresse immer in HACS eintragen?**
-Solange HA To Do nicht im Standard-Katalog von HACS steht: ja, einmal je Home Assistant. Der Knopf unter Installation
-erledigt das mit einem Klick. Danach zeigt HACS Updates wie bei jeder anderen Integration.
+**Muss ich die Repository-Adresse immer eintragen?**
+Solange HA To Do nicht im Katalog des Marketplace steht: ja, einmal je Home Assistant. Der Knopf unter Installation
+erledigt das mit einem Klick. Danach zeigt der Marketplace Updates wie bei jeder anderen Integration.
+
+**Ich habe es hinzugefügt, finde es im Marketplace aber nicht.**
+Die Suche nimmt jedes Wort einzeln, und „HA“, „To“ und „Do“ stehen fast überall; sortiert wird nach Sternen. Such
+stattdessen nach `quirky` oder nimm den Knopf unter Installation, der die Seite direkt öffnet.
 
 **Wo liegen meine Daten?**
 Nur in deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die
