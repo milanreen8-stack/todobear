@@ -3,16 +3,35 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "Die Karten „To Do: Listen“ und „To Do: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. TodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen.",
+        "description": "Wer nutzt TodoBear? Die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. TodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen.",
         "data": {
-          "person_label": "Personen",
+          "persons": "Personen",
+          "person_label": "Oder: Personen mit diesem Label",
           "push_prefix": "Kennung für Push"
         },
         "data_description": {
-          "person_label": "Nur Personen mit diesem Label nutzen die App. Leer: alle Personen.",
+          "persons": "Jede bekommt eine eigene Aufgabenliste und sieht nur ihre Aufgaben. Vorausgewählt: alle mit Handy (Geräte-Tracker).",
+          "person_label": "Ersetzt die Auswahl darüber: Neue Personen mit dem Label kommen automatisch dazu.",
           "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses."
         }
+      },
+      "inbox": {
+        "title": "Eingangslisten",
+        "description": "Eingangslisten werden alle 2 Minuten geleert: Einkäufe wandern auf die Einkaufsliste, Aufgaben zu der Person, die im Text steht („für Anna“, „Anna: …“), oder in die geteilte Liste („für uns“).",
+        "data": {
+          "inbox_shopping_label": "Eingangslisten für Einkauf",
+          "inbox_tasks_label": "Eingangslisten für Aufgaben",
+          "inbox_person": "Person für Aufgaben ohne Namen"
+        },
+        "data_description": {
+          "inbox_shopping_label": "To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern auf die Einkaufsliste.",
+          "inbox_tasks_label": "To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern in die Aufgabenlisten.",
+          "inbox_person": "Bekommt Eingangsaufgaben, in denen niemand genannt ist. Leer: die erste Person."
+        }
       }
+    },
+    "error": {
+      "no_people": "Wähle mindestens eine Person oder ein Label."
     },
     "abort": {
       "single_instance_allowed": "TodoBear ist bereits eingerichtet."
@@ -24,20 +43,25 @@
         "title": "TodoBear",
         "description": "Eingangslisten werden alle 2 Minuten geleert: Einkäufe wandern auf die Einkaufsliste, Aufgaben zu der Person, die im Text steht („für Anna“, „Anna: …“), oder in die geteilte Liste („für uns“).",
         "data": {
-          "person_label": "Personen",
+          "persons": "Personen",
+          "person_label": "Oder: Personen mit diesem Label",
           "push_prefix": "Kennung für Push",
           "inbox_shopping_label": "Eingangslisten für Einkauf",
           "inbox_tasks_label": "Eingangslisten für Aufgaben",
           "inbox_person": "Person für Aufgaben ohne Namen"
         },
         "data_description": {
-          "person_label": "Nur Personen mit diesem Label nutzen die App. Leer: alle Personen.",
+          "persons": "Jede bekommt eine eigene Aufgabenliste und sieht nur ihre Aufgaben. Vorausgewählt: alle mit Handy (Geräte-Tracker).",
+          "person_label": "Ersetzt die Auswahl darüber: Neue Personen mit dem Label kommen automatisch dazu.",
           "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses.",
           "inbox_shopping_label": "To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern auf die Einkaufsliste.",
           "inbox_tasks_label": "To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern in die Aufgabenlisten.",
           "inbox_person": "Bekommt Eingangsaufgaben, in denen niemand genannt ist. Leer: die erste Person."
         }
       }
+    },
+    "error": {
+      "no_people": "Wähle mindestens eine Person oder ein Label."
     }
   },
   "entity": {

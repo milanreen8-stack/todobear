@@ -3,16 +3,35 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "The cards \"To Do: Lists\" and \"To Do: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. TodoBear creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names.",
+        "description": "Who uses TodoBear? The cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. TodoBear creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names.",
         "data": {
-          "person_label": "People",
+          "persons": "People",
+          "person_label": "Or: people with this label",
           "push_prefix": "Push prefix"
         },
         "data_description": {
-          "person_label": "Only people with this label use the app. Empty: all people.",
+          "persons": "Each gets their own task list and only sees their own tasks. Preselected: everyone with a phone (device tracker).",
+          "person_label": "Takes the place of the choice above: new people with the label join automatically.",
           "push_prefix": "Put in front of every push notification, e.g. the name of the home."
         }
+      },
+      "inbox": {
+        "title": "Inbox lists",
+        "description": "Inbox lists are emptied every 2 minutes: shopping items go to the shopping list, tasks to the person named in the text (\"for Anna\", \"Anna: …\") or to the shared list (\"for us\").",
+        "data": {
+          "inbox_shopping_label": "Inbox lists for shopping",
+          "inbox_tasks_label": "Inbox lists for tasks",
+          "inbox_person": "Person for unnamed tasks"
+        },
+        "data_description": {
+          "inbox_shopping_label": "To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list.",
+          "inbox_tasks_label": "To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the task lists.",
+          "inbox_person": "Gets inbox tasks that name nobody. Empty: the first person."
+        }
       }
+    },
+    "error": {
+      "no_people": "Choose at least one person or a label."
     },
     "abort": {
       "single_instance_allowed": "TodoBear is already set up."
@@ -24,20 +43,25 @@
         "title": "TodoBear",
         "description": "Inbox lists are emptied every 2 minutes: shopping items go to the shopping list, tasks to the person named in the text (\"for Anna\", \"Anna: …\") or to the shared list (\"for us\").",
         "data": {
-          "person_label": "People",
+          "persons": "People",
+          "person_label": "Or: people with this label",
           "push_prefix": "Push prefix",
           "inbox_shopping_label": "Inbox lists for shopping",
           "inbox_tasks_label": "Inbox lists for tasks",
           "inbox_person": "Person for unnamed tasks"
         },
         "data_description": {
-          "person_label": "Only people with this label use the app. Empty: all people.",
+          "persons": "Each gets their own task list and only sees their own tasks. Preselected: everyone with a phone (device tracker).",
+          "person_label": "Takes the place of the choice above: new people with the label join automatically.",
           "push_prefix": "Put in front of every push notification, e.g. the name of the home.",
           "inbox_shopping_label": "To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list.",
           "inbox_tasks_label": "To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the task lists.",
           "inbox_person": "Gets inbox tasks that name nobody. Empty: the first person."
         }
       }
+    },
+    "error": {
+      "no_people": "Choose at least one person or a label."
     }
   },
   "entity": {

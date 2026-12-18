@@ -29,6 +29,7 @@ from .const import (
     CONF_INBOX_SHOPPING,
     CONF_INBOX_TASKS,
     CONF_PERSON_LABEL,
+    CONF_PERSONS,
     CONF_PUSH_PREFIX,
     LEGACY_CART,
     LEGACY_LEARNED,
@@ -218,8 +219,9 @@ class ToDoApp:
     # ------------------------------------------------------------------ people and lists
 
     def persons(self) -> list[str]:
-        """Person entities in scope: all, or those with the configured label."""
+        """Person entities in scope: those with the configured label, else the chosen ones, else all."""
         label = self.options.get(CONF_PERSON_LABEL)
+        chosen = self.options.get(CONF_PERSONS) or []
         reg = er.async_get(self.hass)
         out = []
         for st in self.hass.states.async_all("person"):
@@ -227,6 +229,8 @@ class ToDoApp:
                 e = reg.async_get(st.entity_id)
                 if not e or label not in e.labels:
                     continue
+            elif chosen and st.entity_id not in chosen:
+                continue
             out.append(st.entity_id)
         return sorted(out)
 

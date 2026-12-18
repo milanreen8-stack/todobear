@@ -13,6 +13,7 @@ URL_APP = "/todo_app/app"
 PANEL_URL = "todo-app"
 
 # Options
+CONF_PERSONS = "persons"
 CONF_PERSON_LABEL = "person_label"
 CONF_PUSH_PREFIX = "push_prefix"
 CONF_INBOX_SHOPPING = "inbox_shopping_label"

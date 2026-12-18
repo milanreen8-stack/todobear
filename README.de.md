@@ -63,9 +63,13 @@ Der Knopf öffnet TodoBear im Marketplace (ab Home Assistant 2026.11) bzw. in HA
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die nötigen To-do-Listen an (Local To-do): Einkauf,
-Historie, geteilte Aufgaben und je Person eine Aufgabenliste, auch für später hinzukommende Personen. Vorhandene
-Listen mit gleichem Namen werden übernommen.
+Die Einrichtung fragt zwei Dinge. Zuerst, wer TodoBear nutzt: Vorausgewählt sind alle mit Handy; stattdessen geht
+auch ein Label, dann kommen Personen, die es später bekommen, automatisch dazu. Danach die Eingangslisten (Alexa,
+Google Tasks), die man leer lassen kann.
+
+Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die nötigen To-do-Listen an (Local To-do):
+Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhandene Listen mit gleichem Namen werden
+übernommen.
 
 ## Bilder
 
@@ -88,7 +92,8 @@ Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren.
 
 | Einstellung | Wirkung |
 |---|---|
-| Personen | Label der Personen, die die App nutzen. Leer: alle Personen. |
+| Personen | Wer die App nutzt; jede Person bekommt eine eigene Aufgabenliste. Wer herausgenommen wird, behält seine Liste. |
+| Oder: Personen mit diesem Label | Ersetzt die Auswahl darüber: Personen, die das Label später bekommen, kommen automatisch dazu. |
 | Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
 | Eingangslisten für Einkauf | To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern alle 2 Minuten auf die Einkaufsliste. |
 | Eingangslisten für Aufgaben | To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern zur genannten Person oder in die geteilte Liste („für uns“). |
@@ -118,8 +123,10 @@ Der Sensor „Erinnerungen fällig“ zählt Erinnerungen, deren Zeit gekommen i
 
 ## Dashboard-Karten
 
-Die Seite in der Seitenleiste reicht. Wer die App zusätzlich im Dashboard haben will: `type: custom:todo-app-listen`
-(alles) oder `type: custom:todo-app-einkauf` (nur Einkauf), ohne weitere Optionen.
+Die Seite in der Seitenleiste reicht. Wer die App zusätzlich im Dashboard haben will, nimmt unter „Karte hinzufügen“
+die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf), ohne weitere Optionen. In YAML:
+`type: custom:todo-app-listen` bzw. `type: custom:todo-app-einkauf`. Für eine eigene Seite eine Ansicht vom Typ
+„Panel (einzelne Karte)“ mit der Listen-Karte anlegen.
 
 ## Fragen
 

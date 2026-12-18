@@ -66,6 +66,8 @@ async def prepare(hass: HomeAssistant, tmp_path) -> Any:
 async def install(hass: HomeAssistant) -> Any:
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"person_label": "bewohner", "push_prefix": "FÜ"})
+    assert result["step_id"] == "inbox"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
@@ -250,3 +252,32 @@ async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_c
     resp = await client.get("/todo_app/manifest.webmanifest")
     m = await resp.json(content_type=None)
     assert m["lang"] == "de" and m["shortcuts"][0]["name"] == "Einkauf hinzufügen"
+
+
+def _suggested(result: dict[str, Any], key: str) -> Any:
+    for k in result["data_schema"].schema:
+        if k == key:
+            return (k.description or {}).get("suggested_value")
+    return None
+
+
+async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
+    """Setup preselects people with a phone, needs someone, then asks for the inbox lists; only the chosen get lists."""
+    await prepare(hass, tmp_path)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["step_id"] == "user" and _suggested(result, "persons") == ["person.anna"]
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": []})
+    assert result["errors"] == {"base": "no_people"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ"})
+    assert result["step_id"] == "inbox"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"inbox_person": "person.ben"})
+    assert result["type"] == "create_entry"
+    assert result["result"].options == {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ", "inbox_person": "person.ben"}
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.todobear_einkauf").attributes["persons"] == ["person.anna", "person.ben"]
+    assert "todo.aufgaben_gast" not in [s.entity_id for s in hass.states.async_all("todo")]
+    options = await hass.config_entries.options.async_init(result["result"].entry_id)
+    assert _suggested(options, "persons") == ["person.anna", "person.ben"]
+    options = await hass.config_entries.options.async_configure(options["flow_id"], {"push_prefix": "FÜ"})
+    assert options["errors"] == {"base": "no_people"}

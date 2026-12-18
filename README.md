@@ -63,9 +63,12 @@ The button opens TodoBear in the Marketplace (Home Assistant 2026.11 and later) 
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
+Setup asks two things. First, who uses TodoBear: everyone with a phone is preselected; instead you can give a label,
+then people who get the label later join automatically. Second, the inbox lists (Alexa, Google Tasks), which you can
+leave empty.
+
 The page "To Do" then appears in the sidebar. The integration creates the to-do lists it needs (Local To-do): shopping,
-history, shared tasks and one task list per person, also for people added later. Existing lists with the same names
-are taken over.
+history, shared tasks and one task list per person. Existing lists with the same names are taken over.
 
 ## Screenshots
 
@@ -88,7 +91,8 @@ Settings → Devices & services → TodoBear → Configure.
 
 | Option | What it does |
 |---|---|
-| People | Label of the people who use the app. Empty: all people. |
+| People | Who uses the app; each person gets their own task list. Removing someone keeps their list. |
+| Or: people with this label | Takes the place of the choice above: people who get the label later join automatically. |
 | Push prefix | Put in front of every notification, e.g. the name of the home. |
 | Inbox lists for shopping | To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list every 2 minutes. |
 | Inbox lists for tasks | To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the person named in the text, or to the shared list ("for us"). |
@@ -118,8 +122,10 @@ The sensor "Reminders due" counts reminders whose time has come.
 
 ## Dashboard cards
 
-The page in the sidebar is all you need. To put the app into a dashboard as well: `type: custom:todo-app-listen`
-(everything) or `type: custom:todo-app-einkauf` (shopping list only), no options needed.
+The page in the sidebar is all you need. To put the app into a dashboard as well, add the card **TodoBear: Lists**
+(everything) or **TodoBear: Shopping** (shopping list only) from the card picker, no options needed. In YAML:
+`type: custom:todo-app-listen` or `type: custom:todo-app-einkauf`. For a page of its own, use a view of type
+"Panel (single card)" with the Lists card.
 
 ## Questions
 

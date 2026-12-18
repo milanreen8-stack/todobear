@@ -2804,7 +2804,7 @@ class FueEinkauf extends HTMLElement {
 }
 if (!customElements.get('fue-einkauf')) customElements.define('fue-einkauf', FueEinkauf);
 if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', class extends FueEinkauf {});
-window.customCards.push({ type: 'todo-app-einkauf', name: fueT('To Do: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
+window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 
 // Listen (Services → Listen): richtet sich nach dem angemeldeten Benutzer. Person mit Label bewohner → Mein Tag,
 // Einkauf (gemeinsam, eingebettete fue-einkauf) und eigene Listen aus todo.aufgaben_<person>; alle anderen
@@ -5191,6 +5191,6 @@ class TodoAppPanel extends HTMLElement {
 }
 if (!customElements.get('todo-app-panel')) customElements.define('todo-app-panel', TodoAppPanel);
 
-window.customCards.push({ type: 'todo-app-listen', name: fueT('To Do: Listen'), description: fueT('Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste') });
+window.customCards.push({ type: 'todo-app-listen', name: fueT('TodoBear: Listen'), description: fueT('Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste') });
 
 // Rack-Unterseiten (Display 1280 × 400): Kopf mit Zurück + Rückkehr nach Leerlauf, Seiten Internet/Technik/Sicherheit/Geräte
