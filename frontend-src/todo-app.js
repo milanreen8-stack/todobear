@@ -2245,7 +2245,7 @@ class FueEinkauf extends HTMLElement {
       .wr{position:relative;margin:5px 0;border-radius:13px;overflow:hidden}
       .wr.wartet{opacity:0}
       .wbg{position:absolute;inset:1px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;font-size:13px;color:#fff;background:transparent}
-      .wbg.gruen{background:var(--green-color,#4caf50)}.wbg.rot{background:var(--red-color,#f44336)}
+      .wbg.gruen{background:var(--green-color,#4caf50)}.wbg.rot{background:#dc2626}
       .wbg .wl{opacity:0}.wbg.gruen .wl{opacity:1}
       .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;opacity:0}
       .wbg.rot .wd{opacity:1}
@@ -2294,7 +2294,7 @@ class FueEinkauf extends HTMLElement {
       .fl.an{border-color:var(--orange-color,#ef6c00);color:var(--orange-color,#ff9800);background:rgba(255,152,0,.1)}
       .eweg{min-width:34px;height:34px;padding:0;border-radius:17px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:19px;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
       .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:13px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
-      .eweg.sicher{background:var(--red-color,#f44336);color:#fff;padding:0 12px 0 9px}
+      .eweg.sicher{background:#dc2626;color:#fff;padding:0 12px 0 9px}
       .eweg.sicher .sk{max-width:80px;opacity:1;margin-left:5px}
       .chip{font:inherit;font-size:12px;padding:4px 9px;border-radius:5px;border:1px solid var(--divider-color);background:none;color:var(--primary-text-color);cursor:pointer}
       .chip.an{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}
@@ -3077,7 +3077,7 @@ class FueListen extends HTMLElement {
       .sortiert{transition:transform .18s ease}
       .li.sort,.chp.sort{touch-action:pan-x pan-y}
       .wbg{position:absolute;inset:1px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 14px;font-size:13px;color:#fff;background:transparent}
-      .wbg.gruen{background:var(--orange-color,#ff9800)}.wbg.rot{background:var(--red-color,#f44336)}
+      .wbg.gruen{background:var(--orange-color,#ff9800)}.wbg.rot{background:#dc2626}
       .wbg .wl{opacity:0}.wbg.gruen .wl{opacity:1}
       .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;opacity:0}
       .wbg.rot .wd{opacity:1}
@@ -3158,7 +3158,7 @@ class FueListen extends HTMLElement {
       .eweg{min-width:36px;height:36px;padding:0;border-radius:10px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:21px;margin-left:auto;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
       .eweg:hover{background:rgba(244,67,54,.1)}
       .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:14px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
-      .eweg.sicher{background:var(--red-color,#f44336);color:#fff;padding:0 13px 0 9px}
+      .eweg.sicher{background:#dc2626;color:#fff;padding:0 13px 0 9px}
       .eweg.sicher .sk{max-width:80px;opacity:1;margin-left:6px}
       .weg{color:var(--red-color,#f44336)}
       .kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
