@@ -1,0 +1,46 @@
+# Legt das GitHub-Release automatisch an, sobald auf main eine neue Version in manifest.json steht und
+# „Validate“ grün ist. Der Release-Text kommt aus docs/releases/<version>.md (fehlt er, schlägt der Lauf fehl).
+# Versionen mit Bindestrich (z. B. 0.7.0-beta.1) werden als Vorabversion veröffentlicht.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [Validate]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Release anlegen, wenn die Version neu ist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          v=$(jq -r .version custom_components/todo_app/manifest.json)
+          tag="v$v"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag gibt es schon, nichts zu tun."
+            exit 0
+          fi
+          notes="docs/releases/$v.md"
+          if [ ! -f "$notes" ]; then
+            echo "::error::Release-Text $notes fehlt"
+            exit 1
+          fi
+          extra=""
+          case "$v" in *-*) extra="--prerelease" ;; esac
+          gh release create "$tag" --target "$SHA" --title "TodoBear $v" --notes-file "$notes" $extra
