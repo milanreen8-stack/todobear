@@ -3,11 +3,157 @@
     "step": {
       "user": {
         "title": "To Do",
-        "description": "Richtet To Do ein: Die Karten „To Do: Listen“ (todo-app-listen) und „To Do: Einkauf“ (todo-app-einkauf) stehen danach in jedem Dashboard zur Verfügung, die Handy-App liegt unter /todo_app/app/. Listen, Personen und Push-Benachrichtigungen kommen in einer späteren Version dazu."
+        "description": "Die Karten „To Do: Listen“ und „To Do: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. To Do legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen.",
+        "data": {
+          "person_label": "Personen",
+          "push_prefix": "Kennung für Push"
+        },
+        "data_description": {
+          "person_label": "Nur Personen mit diesem Label nutzen die App. Leer: alle Personen.",
+          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "To Do ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "To Do",
+        "description": "Eingangslisten werden alle 2 Minuten geleert: Einkäufe wandern auf die Einkaufsliste, Aufgaben zu der Person, die im Text steht („für Anna“, „Anna: …“), oder in die geteilte Liste („für uns“).",
+        "data": {
+          "person_label": "Personen",
+          "push_prefix": "Kennung für Push",
+          "inbox_shopping_label": "Eingangslisten für Einkauf",
+          "inbox_tasks_label": "Eingangslisten für Aufgaben",
+          "inbox_person": "Person für Aufgaben ohne Namen"
+        },
+        "data_description": {
+          "person_label": "Nur Personen mit diesem Label nutzen die App. Leer: alle Personen.",
+          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses.",
+          "inbox_shopping_label": "To-do-Listen mit diesem Label (z. B. Alexa-Einkaufsliste) wandern auf die Einkaufsliste.",
+          "inbox_tasks_label": "To-do-Listen mit diesem Label (z. B. Alexa-To-do-Liste, Google Tasks) wandern in die Aufgabenlisten.",
+          "inbox_person": "Bekommt Eingangsaufgaben, in denen niemand genannt ist. Leer: die erste Person."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "shopping": {
+        "name": "Einkauf"
+      },
+      "reminders_due": {
+        "name": "Erinnerungen fällig"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "To Do ist nicht eingerichtet oder nicht geladen."
+    }
+  },
+  "selector": {
+    "shopping_field": {
+      "options": {
+        "department": "Abteilung",
+        "store": "Laden",
+        "person": "Für Person",
+        "urgent": "Dringend (0/1)",
+        "quantity": "Menge"
+      }
+    }
+  },
+  "services": {
+    "update_shopping_item": {
+      "name": "Einkaufsartikel ändern",
+      "description": "Ändert eine Angabe eines Einkaufsartikels. Eine Abteilung merkt sich die App für diesen Artikel.",
+      "fields": {
+        "item": {
+          "name": "Artikel",
+          "description": "UID des Artikels in der Einkaufsliste."
+        },
+        "field": {
+          "name": "Feld",
+          "description": "Was geändert wird."
+        },
+        "value": {
+          "name": "Wert",
+          "description": "Neuer Wert."
+        }
+      }
+    },
+    "set_stores": {
+      "name": "Läden speichern",
+      "description": "Speichert die Läden mit Stichwörtern und der Reihenfolge ihrer Abteilungen. Eine leere Liste stellt die Vorgaben wieder her.",
+      "fields": {
+        "stores": {
+          "name": "Läden",
+          "description": "Liste aus {n: Name, w: Stichwörter, a: Abteilungen in Laufreihenfolge}."
+        },
+        "default": {
+          "name": "Standardladen",
+          "description": "Name des Ladens, wenn keiner genannt ist."
+        },
+        "emoji": {
+          "name": "Emoji",
+          "description": "Emoji der Einkaufsliste."
+        }
+      }
+    },
+    "archive_cart": {
+      "name": "Wagen archivieren",
+      "description": "Übernimmt abgehakte Einkäufe in die Historie (Statistik) und entfernt sie. Läuft jede Nacht um 3:30."
+    },
+    "hide_cart": {
+      "name": "Wagen ausblenden",
+      "description": "Blendet die Artikel im Wagen aus, bis sie nachts archiviert werden."
+    },
+    "create_task": {
+      "name": "Aufgabe anlegen",
+      "description": "Legt aus einer Automation eine Aufgabe an, je Schlüssel nur einmal: bei einer Person oder Liste, oder bei allen.",
+      "fields": {
+        "title": {
+          "name": "Titel",
+          "description": "Titel der Aufgabe."
+        },
+        "key": {
+          "name": "Schlüssel",
+          "description": "Kennzeichnet die Aufgabe, damit sie nicht doppelt entsteht und mit „Aufgabe abhaken“ erledigt werden kann."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Notiz zur Aufgabe."
+        },
+        "due_today": {
+          "name": "Heute fällig",
+          "description": "Setzt heute als Fälligkeit."
+        },
+        "target": {
+          "name": "Für",
+          "description": "Person oder To-do-Liste. Leer: alle."
+        },
+        "list": {
+          "name": "Liste",
+          "description": "Liste in der App, z. B. Wartung."
+        }
+      }
+    },
+    "complete_task": {
+      "name": "Aufgabe abhaken",
+      "description": "Hakt offene Aufgaben mit diesem Schlüssel in allen Aufgabenlisten ab.",
+      "fields": {
+        "key": {
+          "name": "Schlüssel",
+          "description": "Schlüssel, mit dem die Aufgabe angelegt wurde."
+        }
+      }
+    },
+    "fetch_inbox": {
+      "name": "Eingangslisten abrufen",
+      "description": "Übernimmt die Einträge der Eingangslisten sofort, statt auf den nächsten Lauf zu warten."
     }
   }
 }

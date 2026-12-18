@@ -3,11 +3,157 @@
     "step": {
       "user": {
         "title": "To Do",
-        "description": "Sets up To Do: the cards \"To Do: Lists\" (todo-app-listen) and \"To Do: Shopping\" (todo-app-einkauf) become available in every dashboard, and the phone app is served at /todo_app/app/. Lists, people and push notifications are configured in a later version."
+        "description": "The cards \"To Do: Lists\" and \"To Do: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. To Do creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names.",
+        "data": {
+          "person_label": "People",
+          "push_prefix": "Push prefix"
+        },
+        "data_description": {
+          "person_label": "Only people with this label use the app. Empty: all people.",
+          "push_prefix": "Put in front of every push notification, e.g. the name of the home."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "To Do is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "To Do",
+        "description": "Inbox lists are emptied every 2 minutes: shopping items go to the shopping list, tasks to the person named in the text (\"for Anna\", \"Anna: …\") or to the shared list (\"for us\").",
+        "data": {
+          "person_label": "People",
+          "push_prefix": "Push prefix",
+          "inbox_shopping_label": "Inbox lists for shopping",
+          "inbox_tasks_label": "Inbox lists for tasks",
+          "inbox_person": "Person for unnamed tasks"
+        },
+        "data_description": {
+          "person_label": "Only people with this label use the app. Empty: all people.",
+          "push_prefix": "Put in front of every push notification, e.g. the name of the home.",
+          "inbox_shopping_label": "To-do lists with this label (e.g. the Alexa shopping list) are moved to the shopping list.",
+          "inbox_tasks_label": "To-do lists with this label (e.g. Alexa to-do list, Google Tasks) are moved to the task lists.",
+          "inbox_person": "Gets inbox tasks that name nobody. Empty: the first person."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "shopping": {
+        "name": "Shopping"
+      },
+      "reminders_due": {
+        "name": "Reminders due"
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "To Do is not set up or not loaded."
+    }
+  },
+  "selector": {
+    "shopping_field": {
+      "options": {
+        "department": "Department",
+        "store": "Store",
+        "person": "For person",
+        "urgent": "Urgent (0/1)",
+        "quantity": "Quantity"
+      }
+    }
+  },
+  "services": {
+    "update_shopping_item": {
+      "name": "Change shopping item",
+      "description": "Changes one detail of a shopping item. A department is remembered for this item next time.",
+      "fields": {
+        "item": {
+          "name": "Item",
+          "description": "UID of the item in the shopping list."
+        },
+        "field": {
+          "name": "Field",
+          "description": "What to change."
+        },
+        "value": {
+          "name": "Value",
+          "description": "New value."
+        }
+      }
+    },
+    "set_stores": {
+      "name": "Save stores",
+      "description": "Saves the stores with their keywords and the order of their departments. An empty list goes back to the defaults.",
+      "fields": {
+        "stores": {
+          "name": "Stores",
+          "description": "List of {n: name, w: keywords, a: departments in walking order}."
+        },
+        "default": {
+          "name": "Default store",
+          "description": "Name of the store used when none is mentioned."
+        },
+        "emoji": {
+          "name": "Emoji",
+          "description": "Emoji of the shopping list."
+        }
+      }
+    },
+    "archive_cart": {
+      "name": "Archive cart",
+      "description": "Moves checked-off shopping items to the history (statistics) and removes them. Runs every night at 3:30."
+    },
+    "hide_cart": {
+      "name": "Hide cart",
+      "description": "Hides the items already in the cart until they are archived at night."
+    },
+    "create_task": {
+      "name": "Create task",
+      "description": "Adds a task from an automation, once per key: to one person or list, or to everyone.",
+      "fields": {
+        "title": {
+          "name": "Title",
+          "description": "Title of the task."
+        },
+        "key": {
+          "name": "Key",
+          "description": "Identifies the task, so it is not added twice and can be checked off with \"Complete task\"."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Note shown with the task."
+        },
+        "due_today": {
+          "name": "Due today",
+          "description": "Sets today as due date."
+        },
+        "target": {
+          "name": "For",
+          "description": "Person or to-do list. Empty: everyone."
+        },
+        "list": {
+          "name": "List",
+          "description": "List inside the app, e.g. Maintenance."
+        }
+      }
+    },
+    "complete_task": {
+      "name": "Complete task",
+      "description": "Checks off open tasks with this key in all task lists.",
+      "fields": {
+        "key": {
+          "name": "Key",
+          "description": "Key used when the task was created."
+        }
+      }
+    },
+    "fetch_inbox": {
+      "name": "Fetch inbox lists",
+      "description": "Moves the items of the inbox lists now instead of waiting for the next run."
     }
   }
 }

@@ -1,0 +1,86 @@
+"""Actions (services) of To Do. Ordinary services, so users without admin rights can call them from the cards."""
+
+from __future__ import annotations
+
+import voluptuous as vol
+
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+
+from .const import DOMAIN, SHOPPING_FIELDS
+from .manager import ToDoApp
+
+STORE = vol.Schema({vol.Required("n"): cv.string, vol.Optional("w"): [cv.string], vol.Optional("a"): [cv.string]}, extra=vol.ALLOW_EXTRA)
+
+
+def _app(hass: HomeAssistant) -> ToDoApp:
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
+    return entries[0].runtime_data
+
+
+def async_register(hass: HomeAssistant) -> None:
+    """Register all actions once (in async_setup)."""
+
+    async def update_shopping_item(call: ServiceCall) -> None:
+        await _app(hass).async_set_field(call.data["item"], SHOPPING_FIELDS[call.data["field"]], call.data.get("value"))
+
+    async def set_stores(call: ServiceCall) -> None:
+        _app(hass).set_stores(call.data["stores"], call.data.get("default"), call.data.get("emoji"))
+
+    async def archive_cart(call: ServiceCall) -> ServiceResponse:
+        return {"archived": await _app(hass).async_archive()}
+
+    async def hide_cart(call: ServiceCall) -> None:
+        _app(hass).hide_cart()
+
+    async def create_task(call: ServiceCall) -> ServiceResponse:
+        added = await _app(hass).async_create_task(
+            call.data["title"], call.data["key"], call.data.get("note", ""), call.data.get("due_today", False),
+            call.data.get("target"), call.data.get("list", ""),
+        )
+        return {"added": added}
+
+    async def complete_task(call: ServiceCall) -> ServiceResponse:
+        return {"completed": await _app(hass).async_complete_task(call.data["key"])}
+
+    async def fetch_inbox(call: ServiceCall) -> None:
+        await _app(hass).async_fetch_inbox()
+
+    hass.services.async_register(
+        DOMAIN, "update_shopping_item", update_shopping_item,
+        schema=vol.Schema({
+            vol.Required("item"): cv.string,
+            vol.Required("field"): vol.In(list(SHOPPING_FIELDS)),
+            vol.Optional("value"): vol.Any(cv.string, int, None),
+        }),
+    )
+    hass.services.async_register(
+        DOMAIN, "set_stores", set_stores,
+        schema=vol.Schema({
+            vol.Required("stores"): vol.All(cv.ensure_list, [STORE]),
+            vol.Optional("default"): vol.Any(cv.string, None),
+            vol.Optional("emoji"): vol.Any(cv.string, None),
+        }),
+    )
+    hass.services.async_register(DOMAIN, "archive_cart", archive_cart, supports_response=SupportsResponse.OPTIONAL)
+    hass.services.async_register(DOMAIN, "hide_cart", hide_cart)
+    hass.services.async_register(
+        DOMAIN, "create_task", create_task,
+        schema=vol.Schema({
+            vol.Required("title"): cv.string,
+            vol.Required("key"): cv.string,
+            vol.Optional("note", default=""): vol.Any(cv.string, None),
+            vol.Optional("due_today", default=False): cv.boolean,
+            vol.Optional("target"): vol.Any(cv.entity_id, vol.In([""]), None),
+            vol.Optional("list", default=""): vol.Any(cv.string, None),
+        }),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, "complete_task", complete_task, schema=vol.Schema({vol.Required("key"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(DOMAIN, "fetch_inbox", fetch_inbox)

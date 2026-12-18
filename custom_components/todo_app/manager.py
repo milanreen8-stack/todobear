@@ -1,0 +1,667 @@
+"""Runtime of To Do: lists, shopping classification, archive, reminders, push and inbox lists.
+
+All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
+in the description ("⚙ {...}"), which the cards read and write as well.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from datetime import datetime, timedelta
+import json
+import logging
+from typing import Any
+
+from homeassistant.config_entries import SOURCE_USER, ConfigEntry
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util, slugify
+
+from .const import (
+    ACTION_DONE,
+    CONF_INBOX_PERSON,
+    CONF_INBOX_SHOPPING,
+    CONF_INBOX_TASKS,
+    CONF_PERSON_LABEL,
+    CONF_PUSH_PREFIX,
+    LEGACY_CART,
+    LEGACY_LEARNED,
+    LEGACY_STORES,
+    PANEL_URL,
+    STORAGE_KEY,
+    STORAGE_VERSION,
+)
+from .lexicon import lex
+from .parser import (
+    MARKER,
+    default_store,
+    display,
+    parse_item,
+    parse_task,
+    read_meta,
+    shopping_from_task,
+    stores_or_default,
+    write_meta,
+)
+
+_LOGGER = logging.getLogger(__name__)
+
+SOURCES = ("quelle:", "source:")
+INBOX_INTERVAL = timedelta(minutes=2)
+
+
+def _available(state: Any) -> bool:
+    return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+
+
+class _Rerun:
+    """Run a job now; calls while it runs make it run once more afterwards (no waiting, no pile-up)."""
+
+    def __init__(self, hass: HomeAssistant, job: Callable[[], Any]) -> None:
+        self.hass, self.job = hass, job
+        self.running = self.again = False
+
+    @callback
+    def kick(self) -> None:
+        if self.running:
+            self.again = True
+            return
+        self.running = True
+        self.hass.async_create_background_task(self._loop(), "todo_app job")
+
+    async def _loop(self) -> None:
+        try:
+            while True:
+                self.again = False
+                try:
+                    await self.job()
+                except Exception:  # noqa: BLE001
+                    _LOGGER.exception("To Do job failed")
+                if not self.again:
+                    break
+        finally:
+            self.running = False
+
+
+class ToDoApp:
+    """Everything the old YAML packages did, for one config entry."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self.entry = entry
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self.data: dict[str, Any] = {}
+        self.due: list[dict[str, str]] = []
+        self._shop_lock = asyncio.Lock()
+        self._lists_lock = asyncio.Lock()
+        self._ready = False
+        self._inbox_lock = asyncio.Lock()
+        self._unsubs: list[Callable[[], None]] = []
+        self._listeners: list[Callable[[], None]] = []
+        self._watched: set[str] = set()
+        self._classify = _Rerun(hass, self.async_classify)
+        self._inbox = _Rerun(hass, self.async_fetch_inbox)
+
+    # ------------------------------------------------------------------ basics
+
+    @property
+    def language(self) -> str:
+        return self.hass.config.language or "en"
+
+    @property
+    def options(self) -> dict[str, Any]:
+        return {**self.entry.data, **self.entry.options}
+
+    async def async_load(self) -> None:
+        data = await self._store.async_load()
+        self.data = {
+            "stores": [],
+            "default": "",
+            "emoji": "",
+            "learned": {},
+            "lists": {"persons": {}},
+            "cart_hidden_until": None,
+            "imported": False,
+            **(data or {}),
+        }
+        self.data["lists"].setdefault("persons", {})
+
+    @callback
+    def _save(self) -> None:
+        self._store.async_delay_save(lambda: self.data, 1)
+
+    @callback
+    def async_add_listener(self, update: Callable[[], None]) -> Callable[[], None]:
+        self._listeners.append(update)
+        return lambda: self._listeners.remove(update)
+
+    @callback
+    def _changed(self) -> None:
+        for update in list(self._listeners):
+            update()
+
+    # ------------------------------------------------------------------ lifecycle
+
+    async def async_start(self) -> None:
+        """Hook up timers and listeners; lists are checked once Home Assistant has started."""
+        self._unsubs += [
+            async_track_time_change(self.hass, self._minute, second=0),
+            async_track_time_change(self.hass, self._night, hour=3, minute=30, second=0),
+            async_track_time_interval(self.hass, self._inbox_tick, INBOX_INTERVAL),
+            self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state, event_filter=self._state_filter),
+            self.hass.bus.async_listen("mobile_app_notification_action", self._on_push_action),
+            self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._on_registry),
+        ]
+        self._unsubs.append(async_at_started(self.hass, self._started))
+
+    async def _started(self, _hass: HomeAssistant) -> None:
+        if not self.data["imported"]:
+            await self._import_legacy()
+        await self.async_ensure_lists()
+        self._ready = True
+        self._watch()
+        self._classify.kick()
+        await self.async_check_reminders()
+
+    @callback
+    def async_stop(self) -> None:
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+
+    @callback
+    def _minute(self, _now: datetime) -> None:
+        self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
+
+    @callback
+    def _night(self, _now: datetime) -> None:
+        self.hass.async_create_task(self.async_archive(), eager_start=True)
+
+    @callback
+    def _inbox_tick(self, _now: datetime) -> None:
+        self._inbox.kick()
+
+    @callback
+    def _state_filter(self, event_data: Any) -> bool:
+        return event_data["entity_id"] in self._watched
+
+    @callback
+    def _on_state(self, event: Event) -> None:
+        eid = event.data["entity_id"]
+        if eid == self.list_id("shopping"):
+            self._classify.kick()
+            self._changed()
+        else:
+            new = event.data.get("new_state")
+            if _available(new) and str(new.state).isdigit() and int(new.state) > 0:
+                self._inbox.kick()
+
+    @callback
+    def _on_registry(self, event: Event) -> None:
+        """New person, changed label, inbox list added: re-check lists and what is watched."""
+        eid = event.data.get("entity_id", "")
+        if self._ready and eid.startswith(("person.", "todo.")):
+            self._watch()
+            self.hass.async_create_task(self.async_ensure_lists(), eager_start=False)
+
+    @callback
+    def _watch(self) -> None:
+        shop = self.list_id("shopping")
+        self._watched = {e for e in [shop, *self._inbox_sources(CONF_INBOX_SHOPPING), *self._inbox_sources(CONF_INBOX_TASKS)] if e}
+
+    # ------------------------------------------------------------------ people and lists
+
+    def persons(self) -> list[str]:
+        """Person entities in scope: all, or those with the configured label."""
+        label = self.options.get(CONF_PERSON_LABEL)
+        reg = er.async_get(self.hass)
+        out = []
+        for st in self.hass.states.async_all("person"):
+            if label:
+                e = reg.async_get(st.entity_id)
+                if not e or label not in e.labels:
+                    continue
+            out.append(st.entity_id)
+        return sorted(out)
+
+    def _name(self, pid: str) -> str:
+        st = self.hass.states.get(pid)
+        return (st.attributes.get("friendly_name") if st else None) or pid.split(".", 1)[1].replace("_", " ").title()
+
+    def first_name(self, pid: str) -> str:
+        return self._name(pid).split(" ")[0]
+
+    def _person_words(self) -> dict[str, str]:
+        """Lower-case full and first names → person id; full names first so they win."""
+        full = {self._name(p).lower(): p for p in self.persons()}
+        first = {self.first_name(p).lower(): p for p in self.persons()}
+        return {**full, **{k: v for k, v in first.items() if k not in full}}
+
+    def list_id(self, key: str) -> str | None:
+        return self.data["lists"].get(key)
+
+    def person_list(self, pid: str) -> str | None:
+        return self.data["lists"]["persons"].get(pid)
+
+    def task_lists(self) -> dict[str, str | None]:
+        """Task list entity → owner (person id, None for the shared list)."""
+        out: dict[str, str | None] = {}
+        for pid in self.persons():
+            if eid := self.person_list(pid):
+                out[eid] = pid
+        if shared := self.list_id("shared"):
+            out[shared] = None
+        return out
+
+    async def async_ensure_lists(self) -> None:
+        """Adopt or create the to-do lists the app needs (shopping, history, shared, one per person)."""
+        async with self._lists_lock:
+            await self._ensure_lists()
+
+    async def _ensure_lists(self) -> None:
+        lx = lex(self.language)
+        reg = er.async_get(self.hass)
+        wanted: list[tuple[str, str]] = [
+            ("shopping", lx["list_shopping"]),
+            ("history", lx["list_history"]),
+            ("shared", lx["list_shared"]),
+        ] + [(pid, lx["list_person"].format(name=self.first_name(pid))) for pid in self.persons()]
+        changed = False
+        for key, name in wanted:
+            per = key.startswith("person.")
+            cur = self.data["lists"]["persons"].get(key) if per else self.data["lists"].get(key)
+            if cur and reg.async_get(cur):
+                continue
+            eid = f"todo.{slugify(name)}"
+            if not reg.async_get(eid) and not self.hass.states.get(eid):
+                eid = await self._create_list(name)
+            if not eid:
+                continue
+            if per:
+                self.data["lists"]["persons"][key] = eid
+            else:
+                self.data["lists"][key] = eid
+            changed = True
+        if changed:
+            self._save()
+            self._watch()
+            self._changed()
+
+    async def _create_list(self, name: str) -> str | None:
+        """Create a Local To-do list and return its entity id."""
+        try:
+            result = await self.hass.config_entries.flow.async_init(
+                "local_todo", context={"source": SOURCE_USER}, data={"todo_list_name": name}
+            )
+        except Exception:  # noqa: BLE001 - creating a list must never break setup
+            _LOGGER.exception("Could not create the to-do list %s", name)
+            return None
+        if result.get("type") != FlowResultType.CREATE_ENTRY:
+            _LOGGER.warning("To-do list %s was not created: %s", name, result.get("reason"))
+            return None
+        entry_id = result["result"].entry_id
+        reg = er.async_get(self.hass)
+        for _ in range(60):
+            ents = [e.entity_id for e in er.async_entries_for_config_entry(reg, entry_id) if e.domain == "todo"]
+            if ents:
+                _LOGGER.info("Created to-do list %s (%s)", name, ents[0])
+                return ents[0]
+            await asyncio.sleep(0.25)
+        return None
+
+    # ------------------------------------------------------------------ to-do helpers
+
+    async def _items(self, eid: str, status: list[str] | None = None) -> list[dict[str, Any]]:
+        if not _available(self.hass.states.get(eid)):
+            return []
+        data: dict[str, Any] = {"entity_id": eid}
+        if status:
+            data["status"] = status
+        res = await self.hass.services.async_call("todo", "get_items", data, blocking=True, return_response=True)
+        return list((res or {}).get(eid, {}).get("items", []))
+
+    async def _todo(self, service: str, eid: str, **data: Any) -> None:
+        await self.hass.services.async_call("todo", service, {"entity_id": eid, **data}, blocking=True)
+
+    # ------------------------------------------------------------------ shopping
+
+    def stores(self) -> list[dict[str, Any]]:
+        return stores_or_default(self.data["stores"], self.language)
+
+    def standard(self) -> str:
+        return default_store(self.stores(), self.data["default"])
+
+    async def async_classify(self) -> None:
+        """Parse new shopping items (no ⚙ block yet) into name, quantity, store, person, department."""
+        eid = self.list_id("shopping")
+        if not eid:
+            return
+        async with self._shop_lock:
+            items = await self._items(eid, ["needs_action"])
+            new = [i for i in items if i.get("summary") and i["summary"] != MARKER and read_meta(i.get("description")) is None]
+            if not new:
+                return
+            stores, std, persons = self.stores(), self.standard(), self._person_words()
+            for i in new:
+                d = parse_item(i["summary"], self.language, stores, std, persons, self.data["learned"])
+                desc = (i.get("description") or "").strip()
+                src = next((desc[len(p):] for p in SOURCES if desc.startswith(p)), "")
+                d["s"] = src if src in ("alexa", "google") else "app"
+                try:
+                    await self._todo("update_item", eid, item=i["uid"], rename=display(d), description=write_meta(d))
+                except Exception:  # noqa: BLE001 - item may have been removed meanwhile
+                    _LOGGER.debug("Could not classify %s", i.get("summary"), exc_info=True)
+
+    async def async_set_field(self, uid: str, key: str, value: Any) -> None:
+        """Change one field of a shopping item (key a/l/p/u/q); a department is learned for next time."""
+        eid = self.list_id("shopping")
+        if not eid:
+            return
+        async with self._shop_lock:
+            item = next((i for i in await self._items(eid) if i.get("uid") == uid), None)
+            meta = read_meta(item.get("description")) if item else None
+            if meta is None:
+                return
+            if key == "u":
+                try:
+                    meta[key] = int(float(value or 0))
+                except (TypeError, ValueError):
+                    meta[key] = 0
+            else:
+                meta[key] = "" if value is None else str(value)
+            await self._todo("update_item", eid, item=uid, rename=display(meta), description=write_meta(meta))
+            if key == "a" and value and meta.get("n"):
+                self.data["learned"][str(meta["n"]).lower().strip()] = str(value)
+                self._save()
+
+    @callback
+    def set_stores(self, stores: list[dict[str, Any]], default: str | None, emoji: str | None) -> None:
+        """Save the stores edited in the card; an empty list goes back to the defaults."""
+        clean = []
+        for s in stores or []:
+            if isinstance(s, dict) and s.get("n"):
+                clean.append({"n": str(s["n"]), "w": [str(w).lower() for w in s.get("w") or []], "a": [str(a) for a in s.get("a") or []]})
+        self.data["stores"] = clean
+        self.data["default"] = default or ""
+        if emoji is not None:
+            self.data["emoji"] = emoji
+        self._save()
+        self._changed()
+
+    @callback
+    def hide_cart(self) -> None:
+        """Hide the items already in the cart until they are archived at night."""
+        self.data["cart_hidden_until"] = dt_util.utcnow().timestamp()
+        self._save()
+        self._changed()
+
+    async def async_archive(self) -> int:
+        """Move checked-off shopping items into the history list (statistics) and clear them."""
+        shop, hist = self.list_id("shopping"), self.list_id("history")
+        if not shop or not hist or not _available(self.hass.states.get(hist)):
+            return 0
+        other = lex(self.language)["other"]
+        async with self._shop_lock:
+            done = [i for i in await self._items(shop, ["completed"]) if i.get("summary") != MARKER]
+            if not done:
+                return 0
+            stamp = dt_util.now().strftime("%H:%M")
+            for idx, i in enumerate(done, 1):
+                m = read_meta(i.get("description")) or {}
+                t = dt_util.parse_datetime(str(m.get("xt") or ""))
+                day = (dt_util.as_local(t) if t else dt_util.now()).strftime("%Y-%m-%d")
+                name = m.get("n") or i["summary"]
+                summary = f"{name} · {day} {stamp} #{idx}"
+                meta = {"n": name, "q": m.get("q") or "", "a": m.get("a") or other, "l": m.get("l") or "",
+                        "p": m.get("p") or "", "x": m.get("x") or "", "d": day}
+                try:
+                    await self._todo("add_item", hist, item=summary, description=write_meta(meta))
+                    await self._todo("update_item", hist, item=summary, status="completed")
+                except Exception:  # noqa: BLE001
+                    _LOGGER.warning("Could not archive %s", summary, exc_info=True)
+            await self._todo("remove_completed_items", shop)
+            return len(done)
+
+    # ------------------------------------------------------------------ tasks
+
+    async def async_create_task(
+        self, title: str, key: str, note: str = "", due_today: bool = False, target: str | None = None, list_name: str = ""
+    ) -> int:
+        """Add a task from an automation, once per key: to one person (or list), or to everyone in scope."""
+        if target and target.startswith("person."):
+            targets = [self.person_list(target)]
+        elif target and target.startswith("todo."):
+            targets = [target]
+        else:
+            targets = [self.person_list(p) for p in self.persons()]
+        meta = {"l": list_name or "", "d": dt_util.now().date().isoformat() if due_today else "", "no": note or "",
+                "c": dt_util.now().isoformat(), "q": "ha", "k": key, "s": "Offen", "sub": [], "tg": []}
+        added = 0
+        for eid in [t for t in targets if t]:
+            if not _available(self.hass.states.get(eid)):
+                continue
+            if any((read_meta(i.get("description")) or {}).get("k") == key for i in await self._items(eid, ["needs_action"])):
+                continue
+            await self._todo("add_item", eid, item=title, description=write_meta(meta))
+            added += 1
+        return added
+
+    async def async_complete_task(self, key: str) -> int:
+        """Check off open tasks with this key in all task lists."""
+        done = 0
+        for eid in self.task_lists():
+            for i in await self._items(eid, ["needs_action"]):
+                if (read_meta(i.get("description")) or {}).get("k") == key:
+                    await self._todo("update_item", eid, item=i["uid"], status="completed")
+                    done += 1
+        return done
+
+    async def async_check_reminders(self) -> None:
+        """Every minute: push due reminders (once) to the person who set them, else the list owner."""
+        lx = lex(self.language)
+        now_s = dt_util.now().strftime("%Y-%m-%dT%H:%M:%S")
+        due: list[dict[str, str]] = []
+        for eid, owner in self.task_lists().items():
+            try:
+                items = await self._items(eid, ["needs_action"])
+            except Exception:  # noqa: BLE001
+                continue
+            for i in items:
+                m = read_meta(i.get("description"))
+                if not m or not m.get("r") or str(m["r"]) > now_s:
+                    continue
+                due.append({"n": i.get("summary", ""), "list": eid})
+                if m.get("rn"):
+                    continue
+                target = m.get("rp") or owner or m.get("cp")
+                steps = sum(1 for s in m.get("sub") or [] if isinstance(s, list) and len(s) > 1 and s[1] == 0)
+                parts = [m.get("l") or lx["tasks"]]
+                if steps:
+                    parts.append(f"{steps} {lx['step'] if steps == 1 else lx['steps']} {lx['open']}")
+                if m.get("no"):
+                    parts.append(str(m["no"]))
+                for pid in [target] if target else self.persons():
+                    await self.async_push(
+                        pid, f"⏰ {i.get('summary', '')}", " · ".join(parts), f"todo_app_{i['uid']}",
+                        [{"action": f"{ACTION_DONE}|{eid}|{i['uid']}", "title": lx["done"]}],
+                    )
+                m["rn"] = 1
+                try:
+                    await self._todo("update_item", eid, item=i["uid"], description=write_meta(m))
+                except Exception:  # noqa: BLE001
+                    _LOGGER.debug("Could not mark reminder as sent", exc_info=True)
+        if due != self.due:
+            self.due = due
+            self._changed()
+
+    @callback
+    def _on_push_action(self, event: Event) -> None:
+        parts = str(event.data.get("action", "")).split("|")
+        if len(parts) == 3 and parts[0] == ACTION_DONE and parts[1] in self.task_lists():
+            self.hass.async_create_task(
+                self._todo("update_item", parts[1], item=parts[2], status="completed"), eager_start=True
+            )
+
+    # ------------------------------------------------------------------ push
+
+    def notify_services(self, pid: str) -> list[str]:
+        """notify.mobile_app_* services of the phones tracked by this person."""
+        st = self.hass.states.get(pid)
+        trackers = (st.attributes.get("device_trackers") if st else None) or []
+        ents, devs = er.async_get(self.hass), dr.async_get(self.hass)
+        have = self.hass.services.async_services_for_domain("notify")
+        out: list[str] = []
+        for t in trackers:
+            e = ents.async_get(t)
+            if not e or e.platform != "mobile_app" or not e.device_id:
+                continue
+            dev = devs.async_get(e.device_id)
+            for name in (dev.name, dev.name_by_user) if dev else ():
+                svc = f"mobile_app_{slugify(name)}" if name else ""
+                if svc in have and svc not in out:
+                    out.append(svc)
+                    break
+        return out
+
+    async def async_push(self, pid: str, title: str, message: str, tag: str, actions: list[dict[str, str]]) -> None:
+        prefix = (self.options.get(CONF_PUSH_PREFIX) or "").strip()
+        full = f"{prefix}: {title}" if prefix else title
+        data = {
+            "tag": tag, "group": "todo_app", "url": f"/{PANEL_URL}", "clickAction": f"/{PANEL_URL}",
+            "actions": actions, "priority": "high", "ttl": 0, "channel": "To Do",
+            "push": {"interruption-level": "time-sensitive"},
+        }
+        for svc in self.notify_services(pid):
+            try:
+                await self.hass.services.async_call("notify", svc, {"title": full, "message": message, "data": data}, blocking=True)
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Push via notify.%s failed", svc, exc_info=True)
+
+    # ------------------------------------------------------------------ inbox lists (Alexa, Google Tasks, …)
+
+    def _inbox_sources(self, option: str) -> list[str]:
+        label = self.options.get(option)
+        if not label:
+            return []
+        reg = er.async_get(self.hass)
+        own = {self.list_id("shopping"), self.list_id("history"), self.list_id("shared"), *self.data["lists"]["persons"].values()}
+        return sorted(e.entity_id for e in reg.entities.values() if e.domain == "todo" and label in e.labels and e.entity_id not in own)
+
+    async def async_fetch_inbox(self) -> None:
+        """Empty the inbox lists: shopping words go to the shopping list, tasks to the right person."""
+        shop_src, task_src = self._inbox_sources(CONF_INBOX_SHOPPING), self._inbox_sources(CONF_INBOX_TASKS)
+        if not (shop_src or task_src):
+            return
+        async with self._inbox_lock:
+            reg = er.async_get(self.hass)
+            google = [e for e in shop_src + task_src if (r := reg.async_get(e)) and r.platform == "google_tasks"]
+            if google:
+                await self.hass.services.async_call(
+                    "homeassistant", "update_entity", {"entity_id": google}, blocking=True
+                )
+                await asyncio.sleep(3)
+            shop = self.list_id("shopping")
+            for src in shop_src:
+                for i in await self._open_inbox(src):
+                    if shop:
+                        await self._todo("add_item", shop, item=i["summary"], description=f"source:{self._origin(src, google)}")
+                    await self._remove(src, i["uid"])
+            if task_src:
+                await self._task_inbox(task_src, google)
+
+    async def _open_inbox(self, src: str) -> list[dict[str, Any]]:
+        st = self.hass.states.get(src)
+        if not _available(st) or not str(st.state).isdigit() or int(st.state) == 0:
+            return []
+        return [i for i in await self._items(src, ["needs_action"]) if (i.get("summary") or "").strip()]
+
+    @staticmethod
+    def _origin(src: str, google: list[str]) -> str:
+        return "google" if src in google else "alexa"
+
+    async def _remove(self, src: str, uid: str) -> None:
+        try:
+            await self._todo("remove_item", src, item=uid)
+        except Exception:  # noqa: BLE001
+            _LOGGER.debug("Could not remove %s from %s", uid, src, exc_info=True)
+
+    async def _task_inbox(self, sources: list[str], google: list[str]) -> None:
+        shop, shared = self.list_id("shopping"), self.list_id("shared")
+        first_shared = ""
+        if shared:
+            mk = [i for i in await self._items(shared) if i.get("summary") == MARKER]
+            try:
+                lists = json.loads(mk[0].get("description") or "[]") if mk else []
+                first_shared = lists[0].get("n", "") if lists and isinstance(lists[0], dict) else ""
+            except ValueError:
+                first_shared = ""
+        persons = self.persons()
+        fallback = self.options.get(CONF_INBOX_PERSON) or (persons[0] if persons else "")
+        names = [(self.first_name(p), p) for p in persons]
+        today = dt_util.now().date()
+        for src in sources:
+            origin = self._origin(src, google)
+            for i in await self._open_inbox(src):
+                text = i["summary"]
+                buy = shopping_from_task(text, self.language)
+                if buy and shop:
+                    await self._todo("add_item", shop, item=buy, description=f"source:{origin}")
+                    await self._remove(src, i["uid"])
+                    continue
+                d = parse_task(text, self.language, names, today)
+                to_shared = d["target"] == "shared" and bool(first_shared)
+                person = d["target"] if d["target"].startswith("person.") else fallback
+                eid = shared if to_shared else self.person_list(person)
+                due = d["d"] or (str(i.get("due"))[:10] if str(i.get("due") or "")[:4].isdigit() and int(str(i.get("due"))[:4]) > 2000 else "")
+                meta = {"l": first_shared if to_shared else "", "tg": [], "d": due, "r": "", "rn": 0, "s": "Offen",
+                        "sub": [], "st": 0, "no": i.get("description") or "", "c": dt_util.now().isoformat(),
+                        "cp": person, "q": origin}
+                if d["n"] and eid and _available(self.hass.states.get(eid)):
+                    await self._todo("add_item", eid, item=d["n"], description=write_meta(meta))
+                    await self._remove(src, i["uid"])
+
+    # ------------------------------------------------------------------ predecessor
+
+    async def _import_legacy(self) -> None:
+        """Take over learned words, stores and the cart time from the former YAML packages, once."""
+        if _available(self.hass.states.get(LEGACY_LEARNED)):
+            for i in await self._items(LEGACY_LEARNED):
+                if i.get("summary") and i.get("description"):
+                    self.data["learned"].setdefault(i["summary"].lower().strip(), i["description"])
+        st = self.hass.states.get(LEGACY_STORES)
+        if st and not self.data["stores"] and isinstance(st.attributes.get("liste"), list):
+            self.set_stores(st.attributes["liste"], st.attributes.get("standard"), st.attributes.get("emoji") or "")
+        st = self.hass.states.get(LEGACY_CART)
+        if st and st.attributes.get("timestamp"):
+            self.data["cart_hidden_until"] = float(st.attributes["timestamp"])
+        self.data["imported"] = True
+        self._save()
+
+    # ------------------------------------------------------------------ for the cards
+
+    def config_attributes(self) -> dict[str, Any]:
+        lx = lex(self.language)
+        persons = self.persons()
+        return {
+            "stores": self.stores(),
+            "shops": {s["n"]: s.get("a") or [] for s in self.stores()},
+            "default": self.standard(),
+            "emoji": self.data["emoji"],
+            "persons": persons,
+            "lists": {
+                "shopping": self.list_id("shopping"),
+                "history": self.list_id("history"),
+                "shared": self.list_id("shared"),
+                "persons": {p: self.person_list(p) for p in persons if self.person_list(p)},
+            },
+            "cart_hidden_until": self.data["cart_hidden_until"],
+            "other": lx["other"],
+            "inbox": bool(self.options.get(CONF_INBOX_SHOPPING) or self.options.get(CONF_INBOX_TASKS)),
+            "panel": f"/{PANEL_URL}",
+        }

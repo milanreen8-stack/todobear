@@ -1,0 +1,167 @@
+"""Free-text parsing for shopping items and voice tasks. Pure functions, no Home Assistant imports."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+import json
+import re
+from typing import Any
+
+from .lexicon import lex
+
+META = "⚙"
+MARKER = "⚙ Listen"
+
+
+def read_meta(description: str | None) -> dict[str, Any] | None:
+    """Return the ⚙ JSON block of an item description, or None."""
+    d = (description or "").strip()
+    if not d.startswith(META):
+        return None
+    try:
+        m = json.loads(d[1:].strip())
+    except ValueError:
+        return {}
+    return m if isinstance(m, dict) else {}
+
+
+def write_meta(meta: dict[str, Any]) -> str:
+    """Serialise a meta dict to the ⚙ description format."""
+    return f"{META} {json.dumps(meta, ensure_ascii=False, separators=(',', ':'))}"
+
+
+def stores_or_default(stores: list[dict[str, Any]] | None, language: str) -> list[dict[str, Any]]:
+    """The saved stores, or the language defaults if none are saved."""
+    return stores if stores else lex(language)["stores"]
+
+
+def default_store(stores: list[dict[str, Any]], wanted: str | None) -> str:
+    """The configured default store, or the first one."""
+    names = [s.get("n") for s in stores]
+    if wanted and wanted in names:
+        return wanted
+    return names[0] if names else ""
+
+
+def department(name: str, language: str, learned: dict[str, str] | None = None) -> str:
+    """Learned department first, otherwise the longest dictionary keyword contained in the name."""
+    k = name.lower().strip()
+    if learned and k in learned:
+        return learned[k]
+    lx = lex(language)
+    found, size = lx["other"], 0
+    padded = f" {k} "
+    for dept, words in lx["words"].items():
+        for w in words:
+            if w in padded and len(w) > size:
+                found, size = dept, len(w)
+    return found
+
+
+def _capital(t: str) -> str:
+    return t[:1].upper() + t[1:]
+
+
+def parse_item(
+    text: str,
+    language: str,
+    stores: list[dict[str, Any]],
+    standard: str,
+    persons: dict[str, str] | None = None,
+    learned: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Free text → {n name, q quantity, l store, p person, a department, u urgent}."""
+    lx = lex(language)
+    t = f" {text.strip()} "
+    store, person, qty, urgent, fixed = standard, "", "", 0, False
+    rx = rf"\s({lx['urgent']})\s"
+    if re.search(rx, t, re.I):
+        urgent = 1
+        t = re.sub(rx, " ", t, flags=re.I)
+    for s in stores:
+        for w in [s.get("n")] + list(s.get("w") or []):
+            if not w or fixed:
+                continue
+            rx = rf"\s({lx['store_prep']})?\s*{re.escape(w)}(s)?\s"
+            if re.search(rx, t, re.I):
+                store, fixed = s["n"], True
+                t = re.sub(rx, " ", t, flags=re.I)
+    for first, pid in (persons or {}).items():
+        rx = rf"\s({lx['for']})\s+{re.escape(first)}\s"
+        if first and re.search(rx, t, re.I):
+            person = pid
+            t = re.sub(rx, " ", t, flags=re.I)
+    t = t.strip()
+    words = t.split(" ")
+    if words[0].lower() in lx["numbers"] and len(words) > 1:
+        t = lx["numbers"][words[0].lower()] + t[len(words[0]):]
+    m = re.match(rf"^(\d+(?:[.,]\d+)?)\s*({lx['units_front']})?\s+(.+)$", t, re.I)
+    if m:
+        unit = (m.group(2) or "").lower()
+        qty = m.group(1) + ("×" if unit in lx["units_count"] else " " + m.group(2))
+        t = m.group(3)
+    else:
+        m = re.match(rf"^(.+?)\s+(\d+(?:[.,]\d+)?)\s*({lx['units_back']})?$", t, re.I)
+        if m:
+            unit = (m.group(3) or "").lower()
+            qty = m.group(2) + ("×" if unit in lx["units_count"] else " " + m.group(3))
+            t = m.group(1)
+    if qty and lx["qty_filler"]:
+        t = re.sub(lx["qty_filler"], "", t.strip(), flags=re.I)
+    name = _capital(t.strip())
+    dept = department(name, language, learned)
+    if not fixed and dept != lx["other"]:
+        own = next((s for s in stores if s.get("n") == store), None)
+        if not (own and dept in (own.get("a") or [])):
+            fitting = [s["n"] for s in stores if dept in (s.get("a") or [])]
+            if fitting:
+                store = fitting[0]
+    return {"n": name, "q": qty, "l": store, "p": person, "a": dept, "u": urgent}
+
+
+def display(meta: dict[str, Any]) -> str:
+    """Item title shown in lists and widgets: name · quantity · store."""
+    return " · ".join(str(x) for x in (meta.get("n"), meta.get("q"), meta.get("l")) if x)
+
+
+def parse_task(text: str, language: str, persons: list[tuple[str, str]], today: date) -> dict[str, str]:
+    """Voice task → {n title, target person id / "shared" / "", d due date}. persons: (first name, person id)."""
+    lx = lex(language)
+    t = f" {text.strip()} "
+    target, due = "", ""
+    rx = rf"\s({lx['for']})\s+({lx['shared']})\s"
+    if re.search(rx, t, re.I):
+        target = "shared"
+        t = re.sub(rx, " ", t, flags=re.I)
+    for first, pid in persons:
+        if target:
+            break
+        if not first:
+            continue
+        vn, pos = re.escape(first), lx["possessive"]
+        rx = rf"(^\s*{vn}({pos})?\s*:?\s|\s({lx['for']})\s+{vn}\s|\s{vn}{pos}\s)"
+        if re.search(rx, t, re.I):
+            target = pid
+            t = re.sub(rx, " ", t, flags=re.I)
+    days = list(lx["days"]) + lx["weekdays"]
+    alt = "|".join(sorted(days, key=len, reverse=True))
+    m = re.search(rf"\s(?:(?:{lx['day_prep']})\s+)?({alt})\s", t, re.I)
+    if m:
+        w = m.group(1).lower()
+        if w in lx["days"]:
+            due = (today + timedelta(days=lx["days"][w])).isoformat()
+        else:
+            delta = (lx["weekdays"].index(w) - today.weekday()) % 7 or 7
+            due = (today + timedelta(days=delta)).isoformat()
+        t = re.sub(rf"\s(?:(?:{lx['day_prep']})\s+)?{re.escape(m.group(1))}\s", " ", t, flags=re.I)
+    t = re.sub(r"\s+", " ", t).strip()
+    return {"n": _capital(t), "target": target, "d": due}
+
+
+def shopping_from_task(text: str, language: str) -> str:
+    """If a voice task is really a shopping item ("Milch kaufen", "buy milk"), return the item, else ""."""
+    lx = lex(language)
+    s = text.strip()
+    if not re.search(lx["shop_detect"], s):
+        return ""
+    return re.sub(lx["shop_strip"], "", s).strip()

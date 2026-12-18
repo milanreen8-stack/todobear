@@ -1,0 +1,563 @@
+{
+ "source": "Jinja original (custom_templates/einkauf.jinja), rendered in Home Assistant 2026-12-18",
+ "stores": [
+  {
+   "n": "Rewe/Edeka",
+   "w": [
+    "rewe",
+    "edeka"
+   ],
+   "a": [
+    "Obst & Gemüse",
+    "Brot & Backwaren",
+    "Kühlregal",
+    "Fleisch & Wurst",
+    "Trockenware",
+    "Süßes & Snacks",
+    "Tiefkühl",
+    "Getränke",
+    "Drogerie",
+    "Haushalt",
+    "Sonstiges"
+   ]
+  },
+  {
+   "n": "Aldi/Netto",
+   "w": [
+    "aldi",
+    "netto"
+   ],
+   "a": [
+    "Obst & Gemüse",
+    "Kühlregal",
+    "Fleisch & Wurst",
+    "Trockenware",
+    "Süßes & Snacks",
+    "Getränke",
+    "Tiefkühl",
+    "Brot & Backwaren",
+    "Drogerie",
+    "Haushalt",
+    "Sonstiges"
+   ]
+  },
+  {
+   "n": "dm/Rossmann",
+   "w": [
+    "dm",
+    "rossmann"
+   ],
+   "a": [
+    "Drogerie",
+    "Haushalt",
+    "Trockenware",
+    "Süßes & Snacks",
+    "Sonstiges"
+   ]
+  },
+  {
+   "n": "Baumarkt",
+   "w": [
+    "baumarkt",
+    "obi",
+    "hornbach",
+    "bauhaus",
+    "toom",
+    "hagebau"
+   ],
+   "a": [
+    "Werkzeug",
+    "Schrauben & Kleinteile",
+    "Elektro",
+    "Farben & Lacke",
+    "Sanitär",
+    "Holz",
+    "Garten",
+    "Sonstiges"
+   ]
+  },
+  {
+   "n": "Metro",
+   "w": [
+    "metro"
+   ],
+   "a": [
+    "Obst & Gemüse",
+    "Brot & Backwaren",
+    "Kühlregal",
+    "Fleisch & Wurst",
+    "Trockenware",
+    "Süßes & Snacks",
+    "Tiefkühl",
+    "Getränke",
+    "Drogerie",
+    "Haushalt",
+    "Gastro & Großpackungen",
+    "Sonstiges"
+   ]
+  },
+  {
+   "n": "IKEA",
+   "w": [
+    "ikea"
+   ],
+   "a": [
+    "Möbel",
+    "Aufbewahrung",
+    "Küche & Essen",
+    "Textilien",
+    "Beleuchtung",
+    "Deko",
+    "Schwedenshop",
+    "Sonstiges"
+   ]
+  }
+ ],
+ "standard": "Rewe/Edeka",
+ "persons": {
+  "anna": "person.anna",
+  "ben": "person.ben"
+ },
+ "cases": [
+  {
+   "text": "Milch",
+   "expected": {
+    "n": "Milch",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Kühlregal",
+    "u": 0
+   }
+  },
+  {
+   "text": "2 kg Äpfel bei Aldi dringend",
+   "expected": {
+    "n": "Äpfel",
+    "q": "2 kg",
+    "l": "Aldi/Netto",
+    "p": "",
+    "a": "Obst & Gemüse",
+    "u": 1
+   }
+  },
+  {
+   "text": "zwei Brote",
+   "expected": {
+    "n": "Brote",
+    "q": "2×",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Brot & Backwaren",
+    "u": 0
+   }
+  },
+  {
+   "text": "Zahnpasta für Anna",
+   "expected": {
+    "n": "Zahnpasta",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "person.anna",
+    "a": "Drogerie",
+    "u": 0
+   }
+  },
+  {
+   "text": "Schrauben beim Obi",
+   "expected": {
+    "n": "Schrauben",
+    "q": "",
+    "l": "Baumarkt",
+    "p": "",
+    "a": "Schrauben & Kleinteile",
+    "u": 0
+   }
+  },
+  {
+   "text": "3 Flaschen Wasser",
+   "expected": {
+    "n": "Wasser",
+    "q": "3 Flaschen",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Getränke",
+    "u": 0
+   }
+  },
+  {
+   "text": "Bananen 6",
+   "expected": {
+    "n": "Bananen",
+    "q": "6×",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Obst & Gemüse",
+    "u": 0
+   }
+  },
+  {
+   "text": "Butter 250 g",
+   "expected": {
+    "n": "Butter",
+    "q": "250 g",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Kühlregal",
+    "u": 0
+   }
+  },
+  {
+   "text": "Tiefkühlpizza",
+   "expected": {
+    "n": "Tiefkühlpizza",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Tiefkühl",
+    "u": 0
+   }
+  },
+  {
+   "text": "Eier",
+   "expected": {
+    "n": "Eier",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Kühlregal",
+    "u": 0
+   }
+  },
+  {
+   "text": "Kaffee wichtig",
+   "expected": {
+    "n": "Kaffee",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Trockenware",
+    "u": 1
+   }
+  },
+  {
+   "text": "Duschgel bei dm",
+   "expected": {
+    "n": "Duschgel",
+    "q": "",
+    "l": "dm/Rossmann",
+    "p": "",
+    "a": "Drogerie",
+    "u": 0
+   }
+  },
+  {
+   "text": "Köttbullar",
+   "expected": {
+    "n": "Köttbullar",
+    "q": "",
+    "l": "IKEA",
+    "p": "",
+    "a": "Schwedenshop",
+    "u": 0
+   }
+  },
+  {
+   "text": "Holzleim",
+   "expected": {
+    "n": "Holzleim",
+    "q": "",
+    "l": "Baumarkt",
+    "p": "",
+    "a": "Holz",
+    "u": 0
+   }
+  },
+  {
+   "text": "Spülmittel",
+   "expected": {
+    "n": "Spülmittel",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Haushalt",
+    "u": 0
+   }
+  },
+  {
+   "text": "eine Gurke",
+   "expected": {
+    "n": "Gurke",
+    "q": "1×",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Obst & Gemüse",
+    "u": 0
+   }
+  },
+  {
+   "text": "1,5 l Milch",
+   "expected": {
+    "n": "Milch",
+    "q": "1,5 l",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Kühlregal",
+    "u": 0
+   }
+  },
+  {
+   "text": "Klebeband",
+   "expected": {
+    "n": "Klebeband",
+    "q": "",
+    "l": "Baumarkt",
+    "p": "",
+    "a": "Schrauben & Kleinteile",
+    "u": 0
+   }
+  },
+  {
+   "text": "Blumenerde 20 l",
+   "expected": {
+    "n": "Blumenerde",
+    "q": "20 l",
+    "l": "Baumarkt",
+    "p": "",
+    "a": "Garten",
+    "u": 0
+   }
+  },
+  {
+   "text": "Hackfleisch für Ben",
+   "expected": {
+    "n": "Hackfleisch",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "person.ben",
+    "a": "Fleisch & Wurst",
+    "u": 0
+   }
+  },
+  {
+   "text": "Pinsel",
+   "expected": {
+    "n": "Pinsel",
+    "q": "",
+    "l": "Baumarkt",
+    "p": "",
+    "a": "Farben & Lacke",
+    "u": 0
+   }
+  },
+  {
+   "text": "Wandfarbe weiß",
+   "expected": {
+    "n": "Wandfarbe weiß",
+    "q": "",
+    "l": "Baumarkt",
+    "p": "",
+    "a": "Farben & Lacke",
+    "u": 0
+   }
+  },
+  {
+   "text": "Sonnencreme",
+   "expected": {
+    "n": "Sonnencreme",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Drogerie",
+    "u": 0
+   }
+  },
+  {
+   "text": "Toast im Rewe",
+   "expected": {
+    "n": "Toast",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Brot & Backwaren",
+    "u": 0
+   }
+  },
+  {
+   "text": "Bier vom Metro",
+   "expected": {
+    "n": "Bier",
+    "q": "",
+    "l": "Metro",
+    "p": "",
+    "a": "Getränke",
+    "u": 0
+   }
+  },
+  {
+   "text": "Kissen IKEA",
+   "expected": {
+    "n": "Kissen",
+    "q": "",
+    "l": "IKEA",
+    "p": "",
+    "a": "Textilien",
+    "u": 0
+   }
+  },
+  {
+   "text": "Batterien AA",
+   "expected": {
+    "n": "Batterien AA",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Haushalt",
+    "u": 0
+   }
+  },
+  {
+   "text": "Gin",
+   "expected": {
+    "n": "Gin",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Getränke",
+    "u": 0
+   }
+  },
+  {
+   "text": "zehn Brötchen",
+   "expected": {
+    "n": "Brötchen",
+    "q": "10×",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Brot & Backwaren",
+    "u": 0
+   }
+  },
+  {
+   "text": "Brötchen 10x",
+   "expected": {
+    "n": "Brötchen",
+    "q": "10×",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Brot & Backwaren",
+    "u": 0
+   }
+  },
+  {
+   "text": "Eis am Stiel",
+   "expected": {
+    "n": "Eis am Stiel",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Süßes & Snacks",
+    "u": 0
+   }
+  },
+  {
+   "text": "Spinat TK",
+   "expected": {
+    "n": "Spinat TK",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Tiefkühl",
+    "u": 0
+   }
+  },
+  {
+   "text": "Lampe",
+   "expected": {
+    "n": "Lampe",
+    "q": "",
+    "l": "IKEA",
+    "p": "",
+    "a": "Beleuchtung",
+    "u": 0
+   }
+  },
+  {
+   "text": "Croissants",
+   "expected": {
+    "n": "Croissants",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Brot & Backwaren",
+    "u": 0
+   }
+  },
+  {
+   "text": "Nudeln asap",
+   "expected": {
+    "n": "Nudeln",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Trockenware",
+    "u": 1
+   }
+  },
+  {
+   "text": "4 Dosen Tomaten",
+   "expected": {
+    "n": "Tomaten",
+    "q": "4 Dosen",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Obst & Gemüse",
+    "u": 0
+   }
+  },
+  {
+   "text": "Pfeffer",
+   "expected": {
+    "n": "Pfeffer",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Trockenware",
+    "u": 0
+   }
+  },
+  {
+   "text": "Sachen für Anna bei Aldi",
+   "expected": {
+    "n": "Sachen",
+    "q": "",
+    "l": "Aldi/Netto",
+    "p": "person.anna",
+    "a": "Sonstiges",
+    "u": 0
+   }
+  },
+  {
+   "text": "Brot",
+   "expected": {
+    "n": "Brot",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Brot & Backwaren",
+    "u": 0
+   }
+  },
+  {
+   "text": "Wäscheklammern",
+   "expected": {
+    "n": "Wäscheklammern",
+    "q": "",
+    "l": "Rewe/Edeka",
+    "p": "",
+    "a": "Sonstiges",
+    "u": 0
+   }
+  }
+ ]
+}

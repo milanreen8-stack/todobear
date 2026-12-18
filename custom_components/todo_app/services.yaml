@@ -1,0 +1,74 @@
+update_shopping_item:
+  fields:
+    item:
+      required: true
+      selector:
+        text:
+    field:
+      required: true
+      selector:
+        select:
+          translation_key: shopping_field
+          options:
+            - department
+            - store
+            - person
+            - urgent
+            - quantity
+    value:
+      selector:
+        text:
+
+set_stores:
+  fields:
+    stores:
+      required: true
+      selector:
+        object:
+    default:
+      selector:
+        text:
+    emoji:
+      selector:
+        text:
+
+archive_cart:
+
+hide_cart:
+
+create_task:
+  fields:
+    title:
+      required: true
+      selector:
+        text:
+    key:
+      required: true
+      selector:
+        text:
+    note:
+      selector:
+        text:
+          multiline: true
+    due_today:
+      default: false
+      selector:
+        boolean:
+    target:
+      selector:
+        entity:
+          domain:
+            - person
+            - todo
+    list:
+      selector:
+        text:
+
+complete_task:
+  fields:
+    key:
+      required: true
+      selector:
+        text:
+
+fetch_inbox:
