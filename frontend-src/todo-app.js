@@ -1728,7 +1728,9 @@ const fueWahl = (sel, root) => {
 const fueM3Schrift = () => {
   if (document.getElementById('fue-m3-schrift')) return;
   const st = document.createElement('style'); st.id = 'fue-m3-schrift';
-  st.textContent = "@font-face{font-family:'Roboto Flex';src:url('/local/todo/fonts/roboto-flex.woff2') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}";
+  // Schrift neben der Handy-App: von der Integration geladen unter /todo_app/app, in Fürth unter /local/todo
+  const schrift = String(import.meta.url).includes('/todo_app/') ? '/todo_app/app/fonts/roboto-flex.woff2' : '/local/todo/fonts/roboto-flex.woff2';
+  st.textContent = `@font-face{font-family:'Roboto Flex';src:url('${schrift}') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}`;
   document.head.appendChild(st);
 };
 const FUE_M3_BASIS = `
@@ -3785,12 +3787,15 @@ class FueListen extends HTMLElement {
       nav.push(this._neuListe(listen));
       if (/Windows/.test(navigator.userAgent) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !new URLSearchParams(location.search).has('kiosk')) {
         const app = document.createElement('a'); app.className = 'appdl';
-        // Installer liegt privat (fue_dateien): beim Klick einen kurz gültigen signierten Link holen und laden
+        // Installer: mit Integration für diese Instanz erzeugt, sonst privat (fue_dateien). Beim Klick einen kurz
+        // gültigen signierten Link holen und laden.
         app.href = '#';
         app.addEventListener('click', (ev) => {
           ev.preventDefault();
-          this._hass.callWS({ type: 'auth/sign_path', path: `${FUE_PRIVAT}ToDo-installieren.cmd`, expires: 120 }).then((r) => {
-            const a = document.createElement('a'); a.href = r.path; a.download = 'ToDo-installieren.cmd';
+          const mitApp = !!fueApp(this._hass);
+          const pfad = mitApp ? `/api/todo_app/windows?origin=${encodeURIComponent(location.origin)}` : `${FUE_PRIVAT}ToDo-installieren.cmd`;
+          this._hass.callWS({ type: 'auth/sign_path', path: pfad, expires: 120 }).then((r) => {
+            const a = document.createElement('a'); a.href = r.path; a.download = mitApp && !fueDe() ? 'ToDo-install.cmd' : 'ToDo-installieren.cmd';
             document.body.appendChild(a); a.click(); a.remove();
           }).catch(() => {});
         });
@@ -4217,7 +4222,8 @@ class FueListen extends HTMLElement {
   _appZiel() {
     // Die HA-App öffnet nur Links auf fremde Adressen im Browser. Läuft sie selbst über die App-Adresse,
     // bekommt der Link den Hostnamen mit Punkt am Ende; index.html leitet in Chrome auf die normale Adresse um.
-    const url = this._config.app_url || (location.protocol === 'https:' ? `${location.origin}/local/todo/index.html` : '');
+    const pwa = fueApp(this._hass) ? '/todo_app/app/index.html' : '/local/todo/index.html';
+    const url = this._config.app_url || (location.protocol === 'https:' ? `${location.origin}${pwa}` : '');
     if (!url) return '';
     try { const z = new URL(url); if (z.host === location.host) z.hostname = `${z.hostname}.`; return z.href; } catch (e) { return ''; }
   }
@@ -5134,6 +5140,57 @@ class FueListen extends HTMLElement {
 }
 if (!customElements.get('fue-listen')) customElements.define('fue-listen', FueListen);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', class extends FueListen {});
+// Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
+// Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
+const fueKiosk = () => new URLSearchParams(location.search).has('kiosk') || window.self !== window.top;
+const fueKioskHuelle = (versuch = 0) => {
+  const ha = document.querySelector('home-assistant');
+  const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
+  const drawer = main && main.shadowRoot && main.shadowRoot.querySelector('ha-drawer');
+  if (!drawer || !drawer.shadowRoot) { if (versuch < 40) setTimeout(() => fueKioskHuelle(versuch + 1), 250); return; }
+  const stil = (root, css) => {
+    if (root.querySelector('style[data-todo-kiosk]')) return;
+    const st = document.createElement('style'); st.dataset.todoKiosk = ''; st.textContent = css; root.appendChild(st);
+  };
+  stil(main.shadowRoot, 'ha-sidebar{display:none!important}ha-drawer{--mdc-drawer-width:0px!important}');
+  stil(drawer.shadowRoot, '.mdc-drawer{display:none!important}.mdc-drawer-app-content{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}');
+};
+class TodoAppPanel extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' }).innerHTML = `<style>
+      :host{display:block;height:100%;background:var(--primary-background-color)}
+      .kopf{display:none;align-items:center;gap:4px;height:var(--header-height,56px);padding:0 4px;box-sizing:border-box;
+        background:var(--app-header-background-color,var(--primary-background-color));color:var(--app-header-text-color,var(--primary-text-color))}
+      .kopf b{font:400 20px/1 var(--ha-font-family-body,Roboto,sans-serif);margin-left:4px}
+      :host([kopf]) .kopf{display:flex}
+      .inhalt{height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+      :host([kopf]) .inhalt{height:calc(100% - var(--header-height,56px))}
+    </style><div class="kopf"><span class="mb"></span><b>To Do</b></div><div class="inhalt"></div>`;
+  }
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._karte) {
+      this._karte = document.createElement('todo-app-listen'); this._karte.setConfig({});
+      this.shadowRoot.querySelector('.inhalt').appendChild(this._karte);
+    }
+    this._karte.hass = hass;
+    this._kopf();
+  }
+  set narrow(n) { this._narrow = n; this._kopf(); }
+  set panel(p) { this._panel = p; }
+  set route(r) { this._route = r; }
+  connectedCallback() { if (fueKiosk()) fueKioskHuelle(); }
+  _kopf() {
+    const zeigen = !!this._narrow && !fueKiosk();
+    this.toggleAttribute('kopf', zeigen);
+    if (!zeigen || !this._hass) return;
+    if (!this._mb) { this._mb = document.createElement('ha-menu-button'); this.shadowRoot.querySelector('.mb').appendChild(this._mb); }
+    this._mb.hass = this._hass; this._mb.narrow = this._narrow;
+  }
+}
+if (!customElements.get('todo-app-panel')) customElements.define('todo-app-panel', TodoAppPanel);
+
 window.customCards.push({ type: 'todo-app-listen', name: fueT('To Do: Listen'), description: fueT('Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste') });
 
 // Rack-Unterseiten (Display 1280 × 400): Kopf mit Zurück + Rückkehr nach Leerlauf, Seiten Internet/Technik/Sicherheit/Geräte

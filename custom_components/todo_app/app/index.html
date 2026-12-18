@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="To Do">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>if (location.hostname.endsWith('.')) location.replace('https://' + location.hostname.slice(0, -1) + '/todo_app/app/index.html');</script>
-<link rel="manifest" href="manifest.webmanifest?v=5">
+<link rel="manifest" href="/todo_app/manifest.webmanifest">
 <link rel="icon" href="icon-192-baer.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -75,7 +75,59 @@
 <div class="add"><input id="offin" placeholder="Hinzufügen" enterkeyhint="done" autocapitalize="sentences"><button id="offadd" aria-label="Hinzufügen">+</button></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v17';
+  const STAND = 'v18';
+  // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
+  const ZIEL = '/todo-app?kiosk';
+  // Sprache wie Home Assistant (dort gewählt) oder wie das Gerät; alles außer Deutsch wird Englisch. Übersetzt wird
+  // die fertige Seite (Text, placeholder, aria-label), wie in den Karten.
+  const LANG = (() => { try { return String(JSON.parse(localStorage.getItem('selectedLanguage') || 'null') || navigator.language || 'de'); } catch (e) { return navigator.language || 'de'; } })().toLowerCase();
+  const DE = LANG.startsWith('de');
+  const LOC = DE ? 'de-DE' : LANG;
+  const EN = new Map(Object.entries({
+    'To Do öffnen': 'Open To Do', 'Hinzufügen': 'Add', 'Einkauf': 'Shopping', 'Aufgaben': 'Tasks', 'To Do installieren': 'Install To Do',
+    'Als eigene App auf dem Startbildschirm.': 'As its own app on the home screen.', 'Später': 'Later', 'Installieren': 'Install',
+    'Nichts offen': 'Nothing open', 'Einkauf hinzufügen': 'Add shopping item', 'Aufgabe hinzufügen': 'Add task',
+    'z. B. 2 Liter Milch': 'e.g. 2 litres of milk', 'z. B. Paket abholen morgen': 'e.g. pick up parcel tomorrow',
+    'To Do bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.': 'Please open To Do normally once, then quick add works.',
+    'Landet in der Einkaufsliste und wird automatisch einsortiert.': 'Goes to the shopping list and is sorted automatically.',
+    'Landet in Mein Tag.': 'Goes to My Day.', 'wird gesendet …': 'sending …', 'gespeichert ✓': 'saved ✓',
+    'wartet – wird gesendet, sobald Netz da ist': 'waiting – sent once there is a connection', 'wartet': 'waiting',
+    'Kein Netz': 'No network', 'Kein Internet': 'No internet', 'Server antwortet nicht': 'Server not responding',
+    'Keine Netzverbindung – WLAN und mobile Daten prüfen.': 'No network connection – check Wi-Fi and mobile data.',
+    'Mit dem Netz verbunden, aber kein Internet erreichbar.': 'Connected to the network, but no internet.',
+    'Internet geht, aber Home Assistant antwortet nicht.': 'Internet works, but Home Assistant does not respond.',
+    'Teilen-Symbol antippen, dann Zum Home-Bildschirm.': 'Tap the share icon, then Add to Home Screen.',
+    'Menü (drei Punkte oben rechts), dann Zum Startbildschirm hinzufügen, dann Installieren.': 'Menu (three dots top right), then Add to Home screen, then Install.',
+    'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.': 'Nothing saved yet – open once with a connection.',
+    'Ohne Laden': 'No store', '☀ Mein Tag': '☀ My Day', 'Offline': 'Offline',
+  }));
+  const EN_RX = [
+    [/^Letzter Stand (.+?)(?: · (\d+) Änderungen? warten?)?$/, (m, d, n) => `Last saved ${d}${n ? ` · ${n} change${n === '1' ? '' : 's'} waiting` : ''}`],
+    [/^App (v\d+)(?: · Speicher (.+))?$/, (m, v, k) => `App ${v}${k ? ` · cache ${k}` : ''}`],
+    [/^Geteilt · (.+)$/, (m, l) => `Shared · ${l}`],
+  ];
+  const T = (s) => {
+    if (DE || typeof s !== 'string') return s;
+    const t = s.trim(); if (!t) return s;
+    let r = EN.get(t);
+    if (r === undefined) for (const [rx, f] of EN_RX) { if (rx.test(t)) { r = t.replace(rx, f); break; } }
+    return r === undefined ? s : s.replace(t, () => r);
+  };
+  if (!DE) {
+    const attr = (el, a) => { const v = el.getAttribute && el.getAttribute(a); if (v) { const w = T(v); if (w !== v) el.setAttribute(a, w); } };
+    const knoten = (n) => {
+      if (n.nodeType === 3) { if (n.parentNode && !['SCRIPT', 'STYLE'].includes(n.parentNode.nodeName)) { const v = T(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
+      if (n.nodeType !== 1 || n.nodeName === 'SCRIPT' || n.nodeName === 'STYLE' || n.nodeName === 'IFRAME') return;
+      ['placeholder', 'aria-label', 'title'].forEach((a) => attr(n, a));
+      n.querySelectorAll('[placeholder],[aria-label],[title]').forEach((el) => ['placeholder', 'aria-label', 'title'].forEach((a) => attr(el, a)));
+      const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let t; while ((t = w.nextNode())) knoten(t);
+    };
+    document.documentElement.lang = 'en';
+    knoten(document.body);
+    new MutationObserver((ms) => ms.forEach((m) => {
+      if (m.type === 'childList') m.addedNodes.forEach(knoten); else if (m.type === 'characterData') knoten(m.target); else attr(m.target, m.attributeName);
+    })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+  }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
     let gewechselt = false;
@@ -119,7 +171,7 @@
   const offRender = () => {
     const cfg = lies(CK, {}); const items = lies(IK, {}); const q = lies(QK, []);
     const t = Math.max(0, ...Object.values(items).map((x) => x.t || 0));
-    document.getElementById('offstand').textContent = t ? 'Letzter Stand ' + new Date(t).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (q.length ? ' · ' + q.length + (q.length === 1 ? ' Änderung wartet' : ' Änderungen warten') : '') : 'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.';
+    document.getElementById('offstand').textContent = t ? 'Letzter Stand ' + new Date(t).toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + (q.length ? ' · ' + q.length + (q.length === 1 ? ' Änderung wartet' : ' Änderungen warten') : '') : 'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.';
     versionZeigen();
     document.querySelectorAll('#off .tabs button').forEach((b) => b.classList.toggle('an', b.dataset.t === tab));
     const box = document.getElementById('offliste'); box.innerHTML = '';
@@ -194,7 +246,7 @@
   };
   const ueberApp = () => new Promise((fertig) => {
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px';
-    f.src = '/dashboard-services/einkauf?kiosk'; document.body.appendChild(f);
+    f.src = ZIEL; document.body.appendChild(f);
     const t0 = Date.now(); const iv = setInterval(() => { if (!lies(QK, []).length || Date.now() - t0 > 25000) { clearInterval(iv); f.remove(); fertig(!lies(QK, []).length); } }, 700);
   });
   const zeigeSchnell = (art) => {
@@ -249,7 +301,7 @@
   setInterval(hoehe, 1000);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', hoehe); }
   const zeigeIframe = () => {
-    const f = document.createElement('iframe'); f.src = '/dashboard-services/einkauf?kiosk'; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
+    const f = document.createElement('iframe'); f.src = ZIEL; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
     document.body.insertBefore(f, document.body.firstChild); hoehe();
   };
   const netzGrund = async () => {

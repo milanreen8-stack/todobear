@@ -12,7 +12,8 @@
   "config_flow": true,
   "dependencies": [
     "http",
-    "frontend"
+    "frontend",
+    "panel_custom"
   ],
   "documentation": "https://github.com/milanreen8-stack/ha-todo-app",
   "integration_type": "service",

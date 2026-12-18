@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
+from homeassistant.components import panel_custom
+from homeassistant.components.frontend import add_extra_js_url, async_remove_panel, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -19,8 +20,9 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from . import services
-from .const import CARDS_FILE, DOMAIN, URL_APP, URL_FRONTEND
+from .const import CARDS_FILE, DOMAIN, PANEL_URL, URL_APP, URL_FRONTEND
 from .manager import ToDoApp
+from .views import ManifestView, WindowsInstallerView
 
 HERE = Path(__file__).parent
 PLATFORMS = [Platform.SENSOR]
@@ -38,7 +40,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool:
     """Start the app, serve the cards and the phone app, load the cards in the frontend."""
     data = hass.data.setdefault(DOMAIN, {})
-    # Static paths cannot be removed again: register them once per Home Assistant run (reloads skip this)
+    # Static paths and views cannot be removed again: register them once per Home Assistant run (reloads skip this)
     if not data.get("paths"):
         await hass.http.async_register_static_paths(
             [
@@ -46,6 +48,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
                 StaticPathConfig(URL_APP, str(HERE / "app"), cache_headers=False),
             ]
         )
+        hass.http.register_view(WindowsInstallerView())
+        hass.http.register_view(ManifestView())
         data["paths"] = True
 
     app = ToDoApp(hass, entry)
@@ -59,6 +63,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
     url = f"{URL_FRONTEND}/{CARDS_FILE}?v={integration.version}"
     add_extra_js_url(hass, url)
     data["cards_url"] = url
+    # Own page in the sidebar; the phone and Windows apps open it in kiosk mode
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=PANEL_URL,
+        webcomponent_name="todo-app-panel",
+        module_url=url,
+        sidebar_title="To Do",
+        sidebar_icon="mdi:checkbox-marked-circle-outline",
+        require_admin=False,
+    )
     return True
 
 
@@ -69,6 +83,7 @@ async def _options_changed(hass: HomeAssistant, entry: ToDoConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool:
     """Stop the app and stop loading the cards in the frontend."""
     entry.runtime_data.async_stop()
+    async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
     url = hass.data.get(DOMAIN, {}).pop("cards_url", None)
     if url:
         remove_extra_js_url(hass, url)

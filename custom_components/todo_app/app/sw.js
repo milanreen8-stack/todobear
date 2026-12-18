@@ -1,5 +1,5 @@
-const CACHE = 'todo-app-v17';
-const SHELL = ['index.html', 'manifest.webmanifest?v=5', 'kurz-einkauf.png', 'kurz-aufgabe.png', 'icon-192-baer.png', 'icon-512-baer.png', 'icon-maskable-512-baer.png', 'apple-touch-icon.png'];
+const CACHE = 'todo-app-v18';
+const SHELL = ['index.html', 'kurz-einkauf.png', 'kurz-aufgabe.png', 'icon-192-baer.png', 'icon-512-baer.png', 'icon-maskable-512-baer.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 // Die Hülle (index.html) kommt zuerst kurz aus dem Netz (1,5 s) und nur ohne Antwort aus dem Speicher – so bleibt keine
