@@ -223,6 +223,9 @@ def _lang(language: str | None) -> str:
     return "de" if (language or "").lower().startswith("de") else "en"
 
 
+lang_of = _lang
+
+
 def lex(language: str | None) -> dict[str, Any]:
     """Grammar plus keywords by department name, and the name of the catch-all department, for one language."""
     lang = _lang(language)

@@ -128,6 +128,19 @@ die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf),
 `type: custom:todo-app-listen` bzw. `type: custom:todo-app-einkauf`. Für eine eigene Seite eine Ansicht vom Typ
 „Panel (einzelne Karte)“ mit der Listen-Karte anlegen.
 
+## Gemeinsam lernen
+
+Wer einen Artikel in eine andere Abteilung schiebt, bringt das TodoBear fürs nächste Mal bei, und zwar auch allen
+anderen TodoBear-Installationen. Einmal am Tag schickt jede Installation ihre neuen Korrekturen an einen kleinen Dienst
+des TodoBear-Projekts (Cloudflare Worker, Code in [`cloud/`](cloud/)) und holt die Liste aller Korrekturen für ihre
+Sprache und ihr Land. Eigene Korrekturen haben immer Vorrang.
+
+Was gesendet wird: der Artikelname (nur wenn er aus Buchstaben besteht, höchstens 3 Wörter und 30 Zeichen), die
+Abteilung als Kennung wie `chilled`, Sprache und Land von Home Assistant und eine zufällige Installations-ID. Nie
+gesendet werden: Personen, Läden, Notizen, Aufgaben, Mengen, selbst angelegte Abteilungen. Der Dienst speichert keine
+IP-Adressen und von der Installations-ID nur einen Hash mit Salz. Die Wortliste ist öffentlich. Gemeinsames Lernen ist
+immer an; ist der Dienst nicht erreichbar, ändert sich in der App nichts.
+
 ## Fragen
 
 **Muss ich die Repository-Adresse immer eintragen?**

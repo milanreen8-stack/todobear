@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 import json
 import logging
+import uuid
 from typing import Any
 
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
@@ -18,7 +19,7 @@ from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UN
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.event import async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
@@ -39,6 +40,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .lexicon import lex
+from .shared import async_exchange, dept_name, shareable
 from .parser import (
     MARKER,
     default_store,
@@ -102,6 +104,7 @@ class ToDoApp:
         self._shop_lock = asyncio.Lock()
         self._lists_lock = asyncio.Lock()
         self._ready = False
+        self._sharing = False
         self._inbox_lock = asyncio.Lock()
         self._unsubs: list[Callable[[], None]] = []
         self._listeners: list[Callable[[], None]] = []
@@ -129,9 +132,16 @@ class ToDoApp:
             "lists": {"persons": {}},
             "cart_hidden_until": None,
             "imported": False,
+            "install_id": uuid.uuid4().hex,
+            "outbox": {},
+            "shared": {},
+            "shared_at": 0,
+            "seeded": False,
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})
+        if not data or "install_id" not in data:
+            self._save()
 
     @callback
     def _save(self) -> None:
@@ -154,6 +164,8 @@ class ToDoApp:
         self._unsubs += [
             async_track_time_change(self.hass, self._minute, second=0),
             async_track_time_change(self.hass, self._night, hour=3, minute=30, second=0),
+            # Shared learning once a day, at a minute of its own per installation so the service is not hit at once
+            async_track_time_change(self.hass, self._share_tick, hour=4, minute=int(self.data["install_id"][:4], 16) % 60, second=0),
             async_track_time_interval(self.hass, self._inbox_tick, INBOX_INTERVAL),
             self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state, event_filter=self._state_filter),
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_push_action),
@@ -169,6 +181,15 @@ class ToDoApp:
         self._watch()
         self._classify.kick()
         await self.async_check_reminders()
+        if not self.data["seeded"]:
+            # Corrections learned before shared learning existed go out with the first exchange
+            for word, department in self.data["learned"].items():
+                if pair := shareable(word, department, self.language):
+                    self.data["outbox"][pair[0]] = pair[1]
+            self.data["seeded"] = True
+            self._save()
+        if dt_util.utcnow().timestamp() - float(self.data["shared_at"] or 0) > 20 * 3600:
+            self._unsubs.append(async_call_later(self.hass, 120, self._share_tick))
 
     @callback
     def async_stop(self) -> None:
@@ -351,9 +372,9 @@ class ToDoApp:
             new = [i for i in items if i.get("summary") and i["summary"] != MARKER and read_meta(i.get("description")) is None]
             if not new:
                 return
-            stores, std, persons = self.stores(), self.standard(), self._person_words()
+            stores, std, persons, known = self.stores(), self.standard(), self._person_words(), self.known_words()
             for i in new:
-                d = parse_item(i["summary"], self.language, stores, std, persons, self.data["learned"])
+                d = parse_item(i["summary"], self.language, stores, std, persons, known)
                 desc = (i.get("description") or "").strip()
                 src = next((desc[len(p):] for p in SOURCES if desc.startswith(p)), "")
                 d["s"] = src if src in ("alexa", "google") else "app"
@@ -382,7 +403,36 @@ class ToDoApp:
             await self._todo("update_item", eid, item=uid, rename=display(meta), description=write_meta(meta))
             if key == "a" and value and meta.get("n"):
                 self.data["learned"][str(meta["n"]).lower().strip()] = str(value)
+                if pair := shareable(meta["n"], str(value), self.language):
+                    self.data["outbox"][pair[0]] = pair[1]
                 self._save()
+
+    def known_words(self) -> dict[str, str]:
+        """Item name → department: shared words, overridden by what this installation learned itself."""
+        shared = {w: n for w, d in self.data["shared"].items() if (n := dept_name(d, self.language))}
+        return shared | self.data["learned"]
+
+    @callback
+    def _share_tick(self, _now: Any = None) -> None:
+        self.hass.async_create_task(self.async_share(), eager_start=True)
+
+    async def async_share(self) -> None:
+        """Hand over own corrections and take in what all installations learned (cloud/worker.js)."""
+        if self._sharing:
+            return
+        self._sharing = True
+        try:
+            outbox = dict(self.data["outbox"])
+            handed, words = await async_exchange(self.hass, self.data["install_id"], outbox)
+            for w, d in handed.items():
+                if self.data["outbox"].get(w) == d:
+                    del self.data["outbox"][w]
+            if words is not None:
+                self.data["shared"] = words
+                self.data["shared_at"] = dt_util.utcnow().timestamp()
+            self._save()
+        finally:
+            self._sharing = False
 
     @callback
     def set_stores(self, stores: list[dict[str, Any]], default: str | None, emoji: str | None) -> None:

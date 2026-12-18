@@ -1,0 +1,10 @@
+# Optional, for deploying with the command line (npx wrangler deploy). The dashboard works as well, see README.md.
+name = "todobear"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "todobear"
+database_id = "c05b65ab-6c16-412d-8375-1fab67ca36fa"

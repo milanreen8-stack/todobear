@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "Who uses TodoBear? The cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. TodoBear creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names.",
+        "description": "Who uses TodoBear? The cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" become available in every dashboard, and the phone app is served at /todo_app/app/. TodoBear creates the to-do lists it needs (shopping, history, shared tasks and one task list per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README).",
         "data": {
           "persons": "People",
           "person_label": "Or: people with this label",

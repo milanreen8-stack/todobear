@@ -24,6 +24,8 @@ CONF_INBOX_PERSON = "inbox_person"
 ACTION_DONE = "TODO_APP_DONE"
 
 STORAGE_VERSION = 1
+# Shared learning service (cloud/worker.js)
+CLOUD_URL = "https://todobear.replace-me.workers.dev"
 STORAGE_KEY = DOMAIN
 
 # Service fields of update_shopping_item → keys in the item's ⚙ block

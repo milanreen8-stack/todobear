@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "Wer nutzt TodoBear? Die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. TodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen.",
+        "description": "Wer nutzt TodoBear? Die Karten „TodoBear: Listen“ und „TodoBear: Einkauf“ stehen danach in jedem Dashboard bereit, die Handy-App liegt unter /todo_app/app/. TodoBear legt die nötigen To-do-Listen an (Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste) oder übernimmt vorhandene mit gleichem Namen. Abteilungs-Korrekturen werden mit allen TodoBear-Installationen geteilt (nur Artikelname und Abteilung, siehe README).",
         "data": {
           "persons": "Personen",
           "person_label": "Oder: Personen mit diesem Label",

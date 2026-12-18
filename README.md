@@ -127,6 +127,19 @@ The page in the sidebar is all you need. To put the app into a dashboard as well
 `type: custom:todo-app-listen` or `type: custom:todo-app-einkauf`. For a page of its own, use a view of type
 "Panel (single card)" with the Lists card.
 
+## Shared learning
+
+When you move a shopping item to another department, TodoBear remembers it for next time, and it also teaches all
+other TodoBear installations. Once a day each installation sends its new corrections to a small service of the
+TodoBear project (Cloudflare Worker, code in [`cloud/`](cloud/)) and fetches the list of all corrections in its
+language and country. Your own corrections always come first.
+
+What is sent: the item name (only if it is made of letters, at most 3 words and 30 characters), the department as an
+ID such as `chilled`, the language and country of Home Assistant, and a random installation ID. Never sent: people,
+stores, notes, tasks, quantities, departments you created yourself. The service stores no IP addresses and only a
+salted hash of the installation ID. The word list is public. Shared learning is always on; if the service cannot be
+reached, nothing changes in the app.
+
 ## Questions
 
 **Do I always have to add the repository address?**

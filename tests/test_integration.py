@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+
+import aiohttp
 from typing import Any
 
 import pytest
@@ -14,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er, label_registry as lr
 from homeassistant.setup import async_setup_component
 
-from custom_components.todo_app.const import DOMAIN
+from custom_components.todo_app.const import CLOUD_URL, DOMAIN
 
 
 async def items(hass: HomeAssistant, eid: str, status: list[str] | None = None) -> list[dict[str, Any]]:
@@ -100,6 +102,8 @@ async def test_takes_over_predecessor(hass: HomeAssistant, tmp_path) -> None:
     assert todo_ids == ["todo.aufgaben_anna", "todo.aufgaben_ben", "todo.aufgaben_geteilt", "todo.einkauf", "todo.einkauf_historie", "todo.einkauf_worter"]
     a = hass.states.get("sensor.todobear_einkauf").attributes
     assert a["default"] == "Markt" and a["emoji"] == "🐻" and a["cart_hidden_until"] == 1797534000.0
+    # learned before shared learning existed: handed over with the first exchange
+    assert hass.config_entries.async_entries(DOMAIN)[0].runtime_data.data["outbox"] == {"hafermilch": "drinks"}
     assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Butter"]
     await add(hass, "todo.einkauf", "Hafermilch")
     await hass.async_block_till_done()
@@ -281,3 +285,52 @@ async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
     assert _suggested(options, "persons") == ["person.anna", "person.ben"]
     options = await hass.config_entries.options.async_configure(options["flow_id"], {"push_prefix": "FÜ"})
     assert options["errors"] == {"base": "no_people"}
+
+
+async def test_shared_learning(hass: HomeAssistant, setup, aioclient_mock) -> None:
+    """Own corrections go out (shareable ones only), shared words come in and lose against own corrections."""
+    app = setup["entry"].runtime_data
+    aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", json={"ok": True, "accepted": 1})
+    aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", json={"v": 1, "words": {
+        "kombucha": "drinks", "hafermilch": "frozen", "evil<x>": "drinks", "tofu": "nope", "milch 2l": "chilled",
+    }})
+    for text in ("Hafermilch", "Kaviar"):
+        await add(hass, "todo.einkauf", text)
+    await hass.async_block_till_done()
+    uid = {i["summary"].split(" · ")[0]: i["uid"] for i in await items(hass, "todo.einkauf")}
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid["Hafermilch"], "field": "department", "value": "Kühlregal"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid["Kaviar"], "field": "department", "value": "Feinkost"}, blocking=True)
+    assert app.data["outbox"] == {"hafermilch": "chilled"}
+
+    await app.async_share()
+    method, url, body, _ = aioclient_mock.mock_calls[0]
+    assert (method, url.path) == ("POST", "/v1/contribute")
+    assert body["items"] == [{"w": "hafermilch", "a": "chilled"}] and (body["lang"], body["country"]) == ("de", "DE")
+    assert len(body["id"]) == 32 and body["id"] == app.data["install_id"]
+    assert set(body) == {"id", "lang", "country", "items"}
+    method, url, _, _ = aioclient_mock.mock_calls[1]
+    assert method == "GET" and url.query == {"lang": "de", "country": "DE"}
+    assert app.data["outbox"] == {} and app.data["shared"] == {"kombucha": "drinks", "hafermilch": "frozen"}
+
+    for text in ("Kombucha", "Hafermilch"):
+        await add(hass, "todo.einkauf", text)
+    await hass.async_block_till_done()
+    got = {i["summary"]: meta(i)["a"] for i in await items(hass, "todo.einkauf", ["needs_action"])}
+    assert got["Kombucha · Rewe/Edeka"] == "Getränke"
+    assert got["Hafermilch · Rewe/Edeka"] == "Kühlregal"
+
+
+async def test_shared_learning_offline(hass: HomeAssistant, setup, aioclient_mock) -> None:
+    """Without the service nothing breaks: the outbox waits, shared words stay as they were."""
+    app = setup["entry"].runtime_data
+    app.data["outbox"] = {"kombucha": "drinks"}
+    app.data["shared"] = {"tofu": "chilled"}
+    aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", exc=aiohttp.ClientError())
+    aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", exc=TimeoutError())
+    await app.async_share()
+    assert app.data["outbox"] == {"kombucha": "drinks"} and app.data["shared"] == {"tofu": "chilled"}
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", status=429)
+    aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", status=503)
+    await app.async_share()
+    assert app.data["outbox"] == {"kombucha": "drinks"} and app.data["shared"] == {"tofu": "chilled"}
