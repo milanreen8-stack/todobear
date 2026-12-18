@@ -22,6 +22,12 @@ const FUE_EN = {
   'TodoBear ist nicht bereit': 'TodoBear is not ready',
   'Home Assistant startet noch, oder die Integration ist nicht eingerichtet.': 'Home Assistant is still starting, or the integration is not set up.',
   'TodoBear einrichten': 'Set up TodoBear',
+  'Oft gekauft': 'Often bought',
+  'wieder dran': 'due again',
+  'Wäre wieder dran': 'Due again',
+  'Steht schon drauf': 'Already on the list',
+  'heute': 'today',
+  'gestern': 'yesterday',
   'Als App': 'As app',
   'Als App installieren': 'Install as app',
   'Als Windows-App installieren': 'Install as Windows app',
@@ -210,6 +216,10 @@ const FUE_EN = {
 
 // [pattern, replacement]; a function replacement gets fueT for nested parts (t) after the match groups.
 const FUE_EN_RX = [
+  [/^(\d+)× gekauft$/, '$1× bought'],
+  [/^vor (\d+) Tagen$/, '$1 days ago'],
+  [/^vor (\d+) Wochen$/, '$1 weeks ago'],
+  [/^vor (\d+) Monaten$/, '$1 months ago'],
   [/^(.+) \(geteilt\)$/, (t, a) => `${t(a)} (shared)`],
   [/^(.+) · nur für dich$/, '$1 · only for you'],
   [/^([▾▸] )?Erledigt (\d+)$/, '$1Done $2'],

@@ -34,6 +34,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
 <table>
   <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte, Tags, Fälligkeit, Notizen. Den Tag aus Vorschlägen planen.</td></tr>
   <tr><td width="28%">🛒 <b>Einkauf nach Laden und Abteilung</b></td><td>„Hafermilch 2× bei dm für Ben“ wird zu Artikel, Menge, Laden und Person. Sortiert nach Abteilungen in der Reihenfolge, in der du durch den Laden gehst.</td></tr>
+  <tr><td width="28%">💡 <b>Vorschläge</b></td><td>Feld antippen: was du oft kaufst und wieder dran wäre. Beim Tippen: früher gekaufte Artikel und „+1“ für die, die schon draufstehen.</td></tr>
   <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
   <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat. Doppelt eingetragen? Dann steigt die Menge.</td></tr>
   <tr><td width="28%">🛍️ <b>„Anna kauft gerade ein“</b></td><td>Geht jemand einkaufen, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt.</td></tr>

@@ -2212,6 +2212,52 @@ const FUE_M3_EINKAUF = `
     .hd b{font-size:34px;line-height:42px;flex:1 1 100%}
   }
 `;
+// Vorschläge im Einkauf (nur Einkaufsliste): „Oft gekauft“ bei leerem Feld, passende Artikel beim Tippen.
+// Grundlage ist die Historie-Liste; höchstens zwei Zeilen, deutlich vom Hintergrund abgehoben.
+const FUE_VK_CSS = `
+  .add{position:relative}
+  .add.vkoffen{z-index:8}
+  .vk{position:absolute;left:-2px;right:-2px;top:calc(100% + 8px);z-index:8;box-sizing:border-box;padding:12px 12px 10px;border-radius:24px;
+    background:var(--m-sfhh,var(--card-background-color));border:1px solid var(--m-olv,var(--divider-color));box-shadow:0 10px 32px rgba(0,0,0,.42);
+    color:var(--m-on,var(--primary-text-color));font-size:15px;text-align:left;cursor:default}
+  :host([hell]) .vk{background:#fff;box-shadow:0 10px 32px rgba(0,0,0,.18)}
+  .vk[hidden]{display:none}
+  .vk .kopf{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--m-onv,var(--secondary-text-color));margin:0 4px 10px}
+  .vk .kopf ha-icon{--mdc-icon-size:18px;color:var(--m-p,var(--primary-color))}
+  .vk .kopf .leg{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:500;font-size:12px}
+  .vk .kopf .leg i{width:10px;height:10px;border-radius:3px;background:var(--m-pc,var(--primary-color))}
+  .vk .chips{display:flex;flex-wrap:wrap;gap:8px;max-height:80px;overflow:hidden}
+  .vk .c{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 8px;border-radius:8px;cursor:pointer;
+    background:rgba(var(--m-rgbon,127,127,127),.08);font-weight:500;color:var(--m-on,var(--primary-text-color));white-space:nowrap;max-width:100%;box-sizing:border-box}
+  .vk .c span{overflow:hidden;text-overflow:ellipsis}
+  .vk .c ha-icon{--mdc-icon-size:18px;color:var(--m-p,var(--primary-color));flex:none}
+  .vk .c.f{background:var(--m-pc,var(--primary-color));color:var(--m-onpc,#fff)}
+  .vk .c.f ha-icon{color:var(--m-onpc,#fff)}
+  .vk .z{display:flex;align-items:center;gap:12px;padding:8px 4px;cursor:pointer}
+  .vk .z + .z{border-top:1px solid var(--m-olv,var(--divider-color))}
+  .vk .z .ic{width:36px;height:36px;border-radius:10px;background:rgba(var(--m-rgbon,127,127,127),.08);display:flex;align-items:center;justify-content:center;flex:none}
+  .vk .z .ic ha-icon{--mdc-icon-size:20px;color:var(--m-onv,var(--secondary-text-color))}
+  .vk .z.d .ic{background:var(--m-tc,var(--accent-color))} .vk .z.d .ic ha-icon{color:var(--m-ontc,#fff)}
+  .vk .z .tx{flex:1;min-width:0}
+  .vk .z b{display:block;font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vk .z b u{text-decoration:none;font-weight:700}
+  .vk .z small{display:block;font-size:12.5px;color:var(--m-onv,var(--secondary-text-color));margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vk .z .pl{flex:none;height:36px;min-width:36px;padding:0 10px;box-sizing:border-box;border-radius:18px;background:var(--m-p,var(--primary-color));color:var(--m-onp,#fff);
+    display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+  .vk .z .pl ha-icon{--mdc-icon-size:20px}
+  .vk .z.d .pl{background:var(--m-tc,var(--accent-color));color:var(--m-ontc,#fff)}
+  @media (max-width:720px){.vk{top:auto;bottom:calc(100% + 10px)}}
+`;
+// Menge um eins erhöhen: „“ → 2×, 3× → 4×, sonst „ + 1×“ (wie die Integration beim Zusammenführen)
+const fueMehr = (q) => {
+  const s = String(q || '').trim(); if (!s) return '2×';
+  const m = s.match(/^(\d+)\s*[×x]$/i);
+  return m ? `${Number(m[1]) + 1}×` : `${s} + 1×`;
+};
+const fueVor = (t) => {
+  const d = Math.floor((Date.now() - t) / 864e5);
+  return d <= 0 ? 'heute' : d === 1 ? 'gestern' : d < 14 ? `vor ${d} Tagen` : d < 60 ? `vor ${Math.round(d / 7)} Wochen` : `vor ${Math.round(d / 30)} Monaten`;
+};
 class FueEinkauf extends HTMLElement {
   setConfig(config) {
     this._user = config || {};
@@ -2223,6 +2269,7 @@ class FueEinkauf extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>
       :host{display:block}
       ${FUE_EMO_CSS}
+      ${FUE_VK_CSS}
       ha-card{padding:12px 12px 14px}
       :host([eingebettet]) ha-card{padding:0;background:transparent;border:none;box-shadow:none}
       .hd{display:flex;align-items:center;gap:8px;padding:2px 4px 10px}
@@ -2363,7 +2410,7 @@ class FueEinkauf extends HTMLElement {
       ${FUE_M3_BASIS}${FUE_M3_EINKAUF}
     </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten">⋯</button><button class="knopf" id="modus">Einkaufsmodus</button></div>
       <div class="tabs"></div>
-      <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen">+</button></div>
+      <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen">+</button><div class="vk" hidden></div></div>
       <div class="hint">Laden, Menge und Person werden aus dem Text erkannt – auch per Alexa</div></div>
       <div class="fil"></div><div class="liste"></div><div class="wagen"></div><div class="stk"></div><div class="st"></div></ha-card>`;
     const r = this.shadowRoot;
@@ -2371,6 +2418,15 @@ class FueEinkauf extends HTMLElement {
     r.querySelector('.add button').addEventListener('mousedown', (e) => e.preventDefault());
     r.querySelector('.add button').addEventListener('click', () => { this._hinzu(); this._el.inp.focus(); });
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._hinzu(); });
+    // Vorschläge: beim Antippen des Felds „Oft gekauft“, beim Tippen passende Artikel. Ein Tipp darauf lässt den
+    // Fokus im Feld (Tastatur bleibt offen).
+    this._el.vk = r.querySelector('.vk');
+    const vkAuf = () => { this._vkOffen = true; this._hAbo(); this._vorschlaege(); };
+    this._el.inp.addEventListener('focus', vkAuf);
+    this._el.inp.addEventListener('input', () => (this._vkOffen ? this._vorschlaege() : vkAuf()));
+    this._el.inp.addEventListener('blur', () => setTimeout(() => { if (this.shadowRoot.activeElement !== this._el.inp) { this._vkOffen = false; this._vorschlaege(); } }, 150));
+    this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this._vkOffen = false; this._vorschlaege(); } });
+    ['pointerdown', 'mousedown'].forEach((t) => this._el.vk.addEventListener(t, (e) => e.preventDefault()));
     fueTastaturLeiste(this._el.eingabe, this._el.inp, () => window.matchMedia('(max-width:720px)').matches);
     fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
     r.querySelector('#ledit').addEventListener('click', () => {
@@ -2466,7 +2522,7 @@ class FueEinkauf extends HTMLElement {
   }
   _hAbo() {
     if (this._hUnsub || !this._hass.states[this._config.historie]) return;
-    this._hUnsub = this._hass.connection.subscribeMessage((m) => { this._hItems = (m && m.items) || []; this._statZeichnen(); },
+    this._hUnsub = this._hass.connection.subscribeMessage((m) => { this._hItems = (m && m.items) || []; this._statZeichnen(); if (this._vkOffen) this._vorschlaege(); },
       { type: 'todo/item/subscribe', entity_id: this._config.historie });
   }
   _laedenEditor() {
@@ -2717,9 +2773,120 @@ class FueEinkauf extends HTMLElement {
     }
     this._svc('todo', 'add_item', { entity_id: this._config.entity, item: text });
     this._el.inp.value = '';
+    this._vorschlaege();
+  }
+  /** Gekaufte Artikel aus der Historie: je Name Anzahl, Kauftage, üblicher Laden, Abteilung, ob er wieder dran wäre */
+  _kaeufe() {
+    if (this._kCache && this._kCache.von === this._hItems) return this._kCache.k;
+    const je = new Map();
+    for (const it of this._hItems || []) {
+      const m = this._meta(it); if (!m || !m.n || !m.d) continue;
+      const key = String(m.n).toLowerCase().trim();
+      const e = je.get(key) || { n: m.n, key, zahl: 0, tage: new Set(), laeden: {}, a: '' };
+      e.zahl += 1; e.tage.add(m.d); if (m.a) e.a = m.a;
+      const l = m.l ? this._laden(m.l) : ''; if (l) e.laeden[l] = (e.laeden[l] || 0) + 1;
+      je.set(key, e);
+    }
+    const jetzt = Date.now();
+    const k = [...je.values()].map((e) => {
+      const tage = [...e.tage].sort(); const erst = Date.parse(tage[0]); const letzt = Date.parse(tage[tage.length - 1]);
+      // Üblicher Abstand ab drei Kauftagen; „wieder dran“, wenn seit dem letzten Kauf fast so viel Zeit vergangen ist
+      const abstand = tage.length >= 3 ? (letzt - erst) / (tage.length - 1) : 0;
+      const l = Object.keys(e.laeden).sort((x, y) => e.laeden[y] - e.laeden[x])[0] || '';
+      return { n: e.n, key: e.key, zahl: e.zahl, tage: tage.length, letzt, l, a: e.a, dran: abstand > 0 && jetzt - letzt >= abstand * 0.9 };
+    });
+    this._kCache = { von: this._hItems, k };
+    return k;
+  }
+  _offeneNamen() {
+    return new Set(this._items.filter((i) => i.status === 'needs_action').map((i) => { const m = this._meta(i); return String((m && m.n) || i.summary || '').toLowerCase().trim(); }));
+  }
+  _vorschlaege() {
+    const vk = this._el && this._el.vk; if (!vk) return;
+    const add = vk.parentElement;
+    const inhalt = this._vkOffen && this._hass && !this._gross && !this._lEdit ? (this._el.inp.value.trim() ? this._vkTippen(this._el.inp.value.trim()) : this._vkOft()) : null;
+    if (!inhalt) { vk.hidden = true; vk.replaceChildren(); add.classList.remove('vkoffen'); return; }
+    vk.replaceChildren(inhalt); vk.hidden = false; add.classList.add('vkoffen');
+  }
+  _vkEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  _vkIcon(icon) { const i = document.createElement('ha-icon'); i.setAttribute('icon', icon); return i; }
+  /** Feld leer: was oft gekauft wird und gerade nicht auf der Liste steht, im gewählten Laden; „wieder dran“ zuerst */
+  _vkOft() {
+    const offen = this._offeneNamen(); const tab = this._tab && this._tab !== 'Alle' ? this._tab : '';
+    const k = this._kaeufe().filter((e) => e.tage >= 2 && !offen.has(e.key) && (!tab || !e.l || e.l === tab))
+      .sort((a, b) => (b.dran - a.dran) || (b.zahl - a.zahl) || (b.letzt - a.letzt)).slice(0, 14);
+    if (!k.length) return null;
+    const f = document.createDocumentFragment();
+    const kopf = this._vkEl('div', 'kopf'); kopf.append(this._vkIcon('mdi:history'), this._vkEl('span', '', 'Oft gekauft'));
+    if (k.some((e) => e.dran)) { const leg = this._vkEl('span', 'leg'); leg.append(this._vkEl('i'), this._vkEl('span', '', 'wieder dran')); kopf.append(leg); }
+    const chips = this._vkEl('div', 'chips');
+    k.forEach((e) => {
+      const c = this._vkEl('span', 'c' + (e.dran ? ' f' : '')); c.setAttribute('role', 'button');
+      if (e.dran) c.title = 'Wäre wieder dran';
+      c.append(this._vkIcon('mdi:plus'), this._vkEl('span', '', e.n));
+      c.addEventListener('click', () => this._vkNehmen(e));
+      chips.append(c);
+    });
+    f.append(kopf, chips);
+    return f;
+  }
+  /** Beim Tippen: Artikel, die schon drauf stehen (+1), und früher gekaufte; höchstens zwei */
+  _vkTippen(q) {
+    const w = q.toLowerCase().replace(/^\d+([.,]\d+)?\s*(×|x|stk\.?|stück|g|kg|ml|l|pck\.?)?\s+/i, '').trim();
+    if (w.length < 2) return null;
+    const passt = (n) => {
+      const s = String(n).toLowerCase();
+      return s.startsWith(w) ? 3 : s.split(/[\s-]+/).some((x) => x.startsWith(w)) ? 2 : w.length >= 3 && s.includes(w) ? 1 : 0;
+    };
+    const zeilen = [];
+    this._items.forEach((it) => {
+      if (it.status !== 'needs_action') return;
+      const m = this._meta(it); const p = m && m.n ? passt(m.n) : 0;
+      if (p) zeilen.push({ p: p + 10, it, m });
+    });
+    const offen = this._offeneNamen();
+    this._kaeufe().forEach((e) => { const p = offen.has(e.key) ? 0 : passt(e.n); if (p) zeilen.push({ p, e }); });
+    if (!zeilen.length) return null;
+    zeilen.sort((a, b) => (b.p - a.p) || ((b.e ? b.e.zahl : 0) - (a.e ? a.e.zahl : 0)));
+    const tab = this._tab && this._tab !== 'Alle' ? this._tab : '';
+    const name = (n) => {
+      const b = document.createElement('b');
+      if (String(n).toLowerCase().startsWith(w)) b.append(this._vkEl('u', '', String(n).slice(0, w.length)), document.createTextNode(String(n).slice(w.length)));
+      else b.textContent = n;
+      return b;
+    };
+    const f = document.createDocumentFragment();
+    zeilen.slice(0, 2).forEach((z) => {
+      const d = this._vkEl('div', 'z' + (z.it ? ' d' : '')); d.setAttribute('role', 'button');
+      const ic = this._vkEl('span', 'ic'); ic.append(this._vkIcon(z.it ? 'mdi:cart-outline' : 'mdi:history'));
+      const tx = this._vkEl('span', 'tx');
+      const pl = this._vkEl('span', 'pl');
+      if (z.it) {
+        tx.append(name(z.m.n), this._vkEl('small', '', ['Steht schon drauf', z.m.q, this._laden(z.m.l)].filter(Boolean).join(' · ')));
+        pl.textContent = '+1';
+        d.addEventListener('click', () => this._vkPlus(z.it, z.m));
+      } else {
+        const e = z.e;
+        tx.append(name(e.n), this._vkEl('small', '', [e.a, `${e.zahl}× gekauft`, e.l !== tab ? e.l : '', fueVor(e.letzt)].filter(Boolean).join(' · ')));
+        pl.append(this._vkIcon('mdi:plus'));
+        d.addEventListener('click', () => this._vkNehmen(e));
+      }
+      d.append(ic, tx, pl); f.append(d);
+    });
+    return f;
+  }
+  _vkNehmen(e) {
+    const text = e.l ? `${e.n} ${fueDe() ? 'bei' : 'at'} ${e.l}` : e.n;
+    this._svc('todo', 'add_item', { entity_id: this._config.entity, item: text });
+    fueHaptik('light'); this._el.inp.value = ''; this._vorschlaege();
+  }
+  _vkPlus(it, m) {
+    this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: 'quantity', value: fueMehr(m.q) });
+    fueHaptik('light'); this._el.inp.value = ''; this._vorschlaege();
   }
   _zeichnen() {
     if (!this._hass || !this._el) return;
+    if (this._vkOffen) this._vorschlaege();
     fueZiehen(this, () => this._aktualisieren());
     const ent = this._hass.states[this._config.entity];
     const k = this._hass.states[this._config.konfig];

@@ -34,6 +34,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
 <table>
   <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps, tags, due dates, notes. Plan the day from suggestions.</td></tr>
   <tr><td width="28%">🛒 <b>Shopping by store and aisle</b></td><td>"oat milk 2× at Lidl for Ben" becomes item, quantity, store and person. Items are sorted by department in the order you walk through the store.</td></tr>
+  <tr><td width="28%">💡 <b>Suggestions</b></td><td>Tap the field: what you often buy and is due again. While typing: items you bought before, and "+1" for ones already on the list.</td></tr>
   <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>
   <tr><td width="28%">👥 <b>Shared</b></td><td>One shopping list for the household, shared task lists for some or all people, who checked off what. Added twice? The quantity goes up instead.</td></tr>
   <tr><td width="28%">🛍️ <b>"Anna is out shopping"</b></td><td>When someone starts shopping, the others get a push and can add what is missing right in it.</td></tr>
