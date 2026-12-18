@@ -11,8 +11,8 @@
 
 <p align="center">
   <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace%20%2F%20HACS-custom-41BDF5.svg" alt="Marketplace / HACS: benutzerdefiniertes Repository"></a>
-  <a href="https://github.com/milanreen8-stack/ha-todo-app/releases"><img src="https://img.shields.io/github/v/release/milanreen8-stack/ha-todo-app?label=release" alt="Release"></a>
-  <a href="https://github.com/milanreen8-stack/ha-todo-app/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/milanreen8-stack/ha-todo-app/validate.yml?label=tests" alt="Tests"></a>
+  <a href="https://github.com/milanreen8-stack/todobear/releases"><img src="https://img.shields.io/github/v/release/milanreen8-stack/todobear?label=release" alt="Release"></a>
+  <a href="https://github.com/milanreen8-stack/todobear/actions/workflows/validate.yml"><img src="https://img.shields.io/github/actions/workflow/status/milanreen8-stack/todobear/validate.yml?label=tests" alt="Tests"></a>
   <img src="https://img.shields.io/badge/Home%20Assistant-2025.1%2B-18BCF2.svg" alt="Home Assistant 2025.1+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT"></a>
 </p>
@@ -50,12 +50,12 @@ Deutsch und Englisch, nach der Sprache von Home Assistant.
 
 ## Installation
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=milanreen8-stack&repository=ha-todo-app&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=milanreen8-stack&repository=todobear&category=integration)
 
 Der Knopf öffnet TodoBear im Marketplace (ab Home Assistant 2026.11) bzw. in HACS (ältere Versionen).
 
 1. **Repository hinzufügen.** Knopf oben, oder von Hand: **Einstellungen → Marketplace → Über Link hinzufügen**,
-   `milanreen8-stack/ha-todo-app` eintragen, **Hinzufügen**. Dafür muss ein GitHub-Konto verbunden sein, der
+   `milanreen8-stack/todobear` eintragen, **Hinzufügen**. Dafür muss ein GitHub-Konto verbunden sein, der
    Marketplace fragt danach. Vor 2026.11: HACS → ⋮ → Benutzerdefinierte Repositories, Typ „Integration“.
 2. **Installieren.** Auf der Seite des Repositorys **Installieren**, Version prüfen, nochmals **Installieren**. Danach
    Home Assistant neu starten (eine Reparaturmeldung unter Einstellungen → System → Reparaturen erinnert daran).
