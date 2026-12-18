@@ -1,6 +1,6 @@
 # To Do
 
-Aufgaben und Einkaufsliste für Home Assistant, mit Handy-App. · Tasks and a shopping list for Home Assistant, with a phone app.
+Aufgaben und Einkaufsliste für Home Assistant, mit Handy- und Windows-App. · Tasks and a shopping list for Home Assistant, with a phone app and a Windows app.
 
 > **Status: Vorschau (0.1).** Die Karten und die Handy-App sind schon dabei, die Einrichtung von Listen, Personen und
 > Push-Benachrichtigungen folgt in der nächsten Version. Bis dahin erwarten die Karten Listen und Helfer, die man selbst
@@ -18,6 +18,9 @@ Aufgaben und Einkaufsliste für Home Assistant, mit Handy-App. · Tasks and a sh
   Laden, Menge und Person werden aus dem Text erkannt („Hafermilch 2× bei dm“).
 - **Handy-App** unter `/todo_app/app/`: lässt sich auf dem Startbildschirm installieren, mit Schnell-Hinzufügen und
   einer Offline-Ansicht.
+- **Windows-App:** eigenes Fenster mit Symbol in der Taskleiste und im Startmenü (Chrome oder Edge im App-Modus, merkt
+  sich Größe und Position). Den Installer lädt man aus der Karte „Listen“ herunter; er ist auf die eigene
+  Home-Assistant-Adresse zugeschnitten (ab Version 0.2).
 
 ### Installation
 1. HACS → Integrationen → ⋮ → Benutzerdefinierte Repositories → `https://github.com/milanreen8-stack/ha-todo-app`,
@@ -41,6 +44,9 @@ Mit Optionen in der Karte lassen sich die Namen ändern (`einkauf`, `konfig`, `l
   subtasks, tags, due dates and reminders, shared lists and the shopping list.
 - **Card "To Do: Shopping"** (`custom:todo-app-einkauf`): shopping list with stores, aisles, quantities and people.
 - **Phone app** at `/todo_app/app/`: installable to the home screen, with quick add and an offline view.
+- **Windows app:** its own window with an icon in the taskbar and the Start menu (Chrome or Edge in app mode, remembers
+  size and position). The installer is downloaded from the "Lists" card and points to your own Home Assistant address
+  (from version 0.2).
 
 ### Installation
 1. HACS → Integrations → ⋮ → Custom repositories → `https://github.com/milanreen8-stack/ha-todo-app`, type
