@@ -2,7 +2,7 @@
 
 A Cloudflare Worker with a D1 database. TodoBear installations send the department corrections their users made
 and fetch what all installations taught, once a day. The code is `worker.js`, the tests run with
-`node --test test/` (Node 22 or later, no packages needed).
+`npm test` in this folder (Node 22 or later, no packages needed).
 
 ## What is stored
 
