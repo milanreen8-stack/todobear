@@ -1863,6 +1863,8 @@ const fueOffline = (() => {
   const verbunden = () => !!(hass && hass.connection && hass.connection.connected) && navigator.onLine !== false;
   const melden = () => { window.dispatchEvent(new CustomEvent('fue-offline')); zeigen(); };
   let offenSeit = 0; let zeigUhr = null; let grund = null; let grundZeit = 0; let grundLaeuft = false;
+  // Hintergrund: seit wann die Seite wieder vorn ist (0 = seit dem Start nie im Hintergrund gewesen)
+  let warHinten = false; let vornSeit = 0;
   const grundPruefen = () => {
     if (grundLaeuft || (grund && Date.now() - grundZeit < 15000)) return;
     grundLaeuft = true;
@@ -1875,16 +1877,24 @@ const fueOffline = (() => {
     if (!aktiv) return;
     const n = queue().length; const on = verbunden();
     huelleMelden(on && !n && !leert);
-    if (on) { offenSeit = 0; grund = null; } else { if (!offenSeit) offenSeit = Date.now(); grundPruefen(); }
+    // Im Hintergrund nichts prüfen und nichts zeigen: HA schließt dort die Verbindung selbst (nach 5 min, auf Android
+    // auch, wenn das System die Seite einfriert). Gezählt wird erst ab dem Zurückholen, sonst stünde der Hinweis dann
+    // sofort da, obwohl HA gleich wieder verbunden ist. Der Grund von vorher gilt dann auch nicht mehr.
+    const hinten = document.visibilityState === 'hidden';
+    if (warHinten && !hinten) { vornSeit = Date.now(); offenSeit = 0; grund = null; grundZeit = 0; }
+    warHinten = hinten;
+    if (on || hinten) { offenSeit = 0; if (on) grund = null; } else { if (!offenSeit) offenSeit = Date.now(); grundPruefen(); }
     // Kurze Verbindungsaussetzer (Start der App, Zurückkehren, Wechsel der Hülle auf die Live-Seite) nicht melden:
-    // erst nach 5 s ohne Verbindung, auch wenn Änderungen warten. Ganz ohne Netz sofort.
-    const warte = navigator.onLine === false ? 0 : 5000;
-    const offlineLange = !on && Date.now() - offenSeit > warte;
+    // erst nach 5 s ohne Verbindung, auch wenn Änderungen warten. Ganz ohne Netz sofort, außer in den ersten 5 s nach
+    // dem Zurückholen (das WLAN braucht nach dem Aufwachen oft ein paar Sekunden).
+    const frisch = vornSeit && Date.now() - vornSeit < 5000;
+    const warte = navigator.onLine === false && !frisch ? 0 : 5000;
+    const offlineLange = !on && !hinten && Date.now() - offenSeit > warte;
     const was = grund ? grund.kurz : 'Offline';
     const hinweis = Date.now() < hinweisBis ? hinweisText : '';
-    const text = hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : ''));
+    const text = hinten ? '' : hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : ''));
     clearTimeout(zeigUhr);
-    if (!on && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
+    if (!on && !hinten && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
     if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
     if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
@@ -2037,6 +2047,8 @@ const fueOffline = (() => {
   }
   window.addEventListener('online', () => setTimeout(leeren, 1500));
   window.addEventListener('offline', () => zeigen());
+  // In den Hintergrund und zurück: Hinweis ausblenden bzw. die Frist neu starten (siehe zeigen)
+  document.addEventListener('visibilitychange', () => zeigen());
   // In der App ohne HA: was die eingebettete HA-Seite im Hintergrund abgleicht, sofort hier anzeigen
   if (huelle()) window.addEventListener('storage', (e) => { if (e.key === QK || e.key === IK) melden(); });
   // Die App fragt nach, ob diese (eingebettete) Seite schon live ist
