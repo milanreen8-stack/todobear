@@ -6224,12 +6224,16 @@ const fueKioskHuelle = (versuch = 0) => {
   const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
   const drawer = main && main.shadowRoot && main.shadowRoot.querySelector('ha-drawer');
   if (!drawer || !drawer.shadowRoot) { if (versuch < 40) setTimeout(() => fueKioskHuelle(versuch + 1), 250); return; }
+  // Kioskmodus von Home Assistant (ab HA 2026.2, wie bei App-Seiten): HA blendet die Seitenleiste samt ihrem Platz aus.
+  // Sonst bleibt ab 871 px Breite links die leere Fläche der Leiste stehen (56 oder 256 px).
+  if (!fueKioskHuelle._an) { fueKioskHuelle._an = true; window.dispatchEvent(new CustomEvent('hass-kiosk-mode', { detail: { enable: true } })); }
   const stil = (root, css) => {
     if (root.querySelector('style[data-todo-kiosk]')) return;
     const st = document.createElement('style'); st.dataset.todoKiosk = ''; st.textContent = css; root.appendChild(st);
   };
+  // Rückfall per CSS: HA bis 2026.5 (mdc-drawer) und ab 2026.6 (sidebar-shell, app-content)
   stil(main.shadowRoot, 'ha-sidebar{display:none!important}ha-drawer{--mdc-drawer-width:0px!important}');
-  stil(drawer.shadowRoot, '.mdc-drawer{display:none!important}.mdc-drawer-app-content{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important}');
+  stil(drawer.shadowRoot, '.mdc-drawer,.sidebar-shell{display:none!important}.mdc-drawer-app-content,.app-content{margin-left:0!important;margin-right:0!important;padding-left:0!important;padding-right:0!important;padding-inline-start:0!important}');
 };
 class TodoAppPanel extends HTMLElement {
   constructor() {
