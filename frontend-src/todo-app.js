@@ -112,6 +112,14 @@ if (!window.__fueGross) {
   document.addEventListener('pointerdown', fueGrossEvent, true);
   document.addEventListener('focusin', fueGrossEvent, true);
 }
+// Tastatur: nicht-native Bedienelemente (Zeilen, Reiter, Checkboxen) per Tab erreichbar, Enter/Leertaste lösen den Klick aus
+const fueTaste = (el, rolle = 'button', an) => {
+  el.tabIndex = 0; el.setAttribute('role', rolle);
+  if (rolle === 'checkbox') el.setAttribute('aria-checked', an ? 'true' : 'false');
+  el.addEventListener('keydown', (e) => { if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); el.click(); });
+  return el;
+};
+const fueSym = (icon, groesse) => { const i = document.createElement('ha-icon'); i.setAttribute('icon', icon); if (groesse) i.style.setProperty('--mdc-icon-size', groesse + 'px'); return i; };
 const fueHaptik = (art = 'success') => { try { window.dispatchEvent(new CustomEvent('haptic', { detail: art, bubbles: true, composed: true })); } catch (e) { /* egal */ } };
 const fueIch = (hass) => { const u = hass && hass.user && hass.user.id; const p = u && Object.values(hass.states).find((x) => x.entity_id.startsWith('person.') && x.attributes.user_id === u); return p ? p.entity_id : ''; };
 const fueWer = (hass, m) => {
@@ -232,7 +240,7 @@ const fueEmojiWahl = (inp, aufNeu) => {
     x.addEventListener('click', () => { inp.value = `${em} ${fueEmoji(inp.value).rest}`; g.style.display = 'none'; zeigen(); if (aufNeu) aufNeu(); inp.focus(); });
     g.appendChild(x);
   });
-  const ohne = document.createElement('span'); ohne.textContent = '✕'; ohne.title = 'ohne Emoji';
+  const ohne = document.createElement('span'); ohne.appendChild(fueSym('mdi:close', 22)); ohne.title = 'ohne Emoji';
   ohne.addEventListener('click', () => { inp.value = fueEmoji(inp.value).rest; g.style.display = 'none'; zeigen(); if (aufNeu) aufNeu(); inp.focus(); });
   g.appendChild(ohne);
   b.addEventListener('mousedown', (e) => e.preventDefault());
@@ -1612,7 +1620,7 @@ const fueWach = (() => {
 const fueAppSeite = () => new URLSearchParams(location.search).has('kiosk') || !!window.__fueHuelle;
 // Warum gerade keine Verbindung besteht (für den Netz-Chip)
 const fueNetzGrund = async () => {
-  if (navigator.onLine === false) return { k: 'netz', kurz: 'Kein Netz', lang: 'Keine Netzverbindung – WLAN und mobile Daten prüfen.' };
+  if (navigator.onLine === false) return { k: 'netz', kurz: 'Kein Netz', lang: 'Keine Netzverbindung. WLAN und mobile Daten prüfen.' };
   const internet = await Promise.race([
     fetch('https://www.gstatic.com/generate_204?p=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(() => true).catch(() => false),
     new Promise((r) => setTimeout(() => r(false), 4000)),
@@ -1968,6 +1976,116 @@ const fueOffline = (() => {
 })();
 // Text in die Zwischenablage: erst Clipboard-API, sonst (z. B. Android-WebView der HA-App) über ein verstecktes Textfeld.
 const fueMerk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* egal */ } return null; };
+// Farbe aus dem HA-Thema (Design-Prüfung 13): M3-Tonpalette „Tonal Spot“ aus --primary-color.
+// Kompakte HCT-Rechnung (CAM16 mit den Standard-Sehbedingungen von Material, Ton = L*), ohne Bibliothek.
+const fueHct = (() => {
+  const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const gam = (c) => { const v = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; return Math.round(Math.max(0, Math.min(1, v)) * 255); };
+  const yAusL = (l) => 100 * (l > 8 ? ((l + 16) / 116) ** 3 : l / 903.2962963);
+  // Sehbedingungen wie ViewingConditions.DEFAULT (D65, Umfeld L* 50, Umgebung „durchschnittlich“)
+  const W = [95.047, 100, 108.883];
+  const rW = W[0] * 0.401288 + W[1] * 0.650173 + W[2] * -0.051461, gW = W[0] * -0.250268 + W[1] * 1.204414 + W[2] * 0.045854, bW = W[0] * -0.002079 + W[1] * 0.048952 + W[2] * 0.953127;
+  const la = (200 / Math.PI) * yAusL(50) / 100, f = 1, c = 0.69;
+  const d = Math.max(0, Math.min(1, f * (1 - (1 / 3.6) * Math.exp((-la - 42) / 92))));
+  const rgbD = [d * (100 / rW) + 1 - d, d * (100 / gW) + 1 - d, d * (100 / bW) + 1 - d];
+  const k = 1 / (5 * la + 1), k4 = k ** 4, fl = k4 * la + 0.1 * (1 - k4) ** 2 * Math.cbrt(5 * la);
+  const n = yAusL(50) / 100, z = 1.48 + Math.sqrt(n), nbb = 0.725 / n ** 0.2;
+  const anp = (x) => { const p = (fl * Math.abs(x) / 100) ** 0.42; return Math.sign(x) * 400 * p / (p + 27.13); };
+  const [rWa, gWa, bWa] = [rW, gW, bW].map((x, i) => anp(rgbD[i] * x));
+  const aw = (2 * rWa + gWa + 0.05 * bWa) * nbb;
+  const fak = (1.64 - 0.29 ** n) ** 0.73;
+  /** sRGB-Hex → { h, c, t } */
+  const aus = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16)));
+    const x = (0.41233895 * r + 0.35762064 * g + 0.18051042 * b) * 100, y = (0.2126 * r + 0.7152 * g + 0.0722 * b) * 100, zz = (0.01932141 * r + 0.11916382 * g + 0.95034478 * b) * 100;
+    const rA = anp(rgbD[0] * (0.401288 * x + 0.650173 * y - 0.051461 * zz)), gA = anp(rgbD[1] * (-0.250268 * x + 1.204414 * y + 0.045854 * zz)), bA = anp(rgbD[2] * (-0.002079 * x + 0.048952 * y + 0.953127 * zz));
+    const a = (11 * rA - 12 * gA + bA) / 11, bb = (rA + gA - 2 * bA) / 9, u = (20 * rA + 20 * gA + 21 * bA) / 20, p2 = (40 * rA + 20 * gA + bA) / 20;
+    const h = ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360;
+    const j = 100 * ((p2 * nbb) / aw) ** (c * z);
+    const eH = 0.25 * (Math.cos(((h < 20.14 ? h + 360 : h) * Math.PI) / 180 + 2) + 3.8);
+    const t = ((50000 / 13) * eH * f * nbb * Math.hypot(a, bb)) / (u + 0.305);
+    const l = y / 100 > 216 / 24389 ? 116 * Math.cbrt(y / 100) - 16 : (24389 / 27) * (y / 100);
+    return { h, c: t ** 0.9 * fak * Math.sqrt(j / 100), t: l };
+  };
+  /** CAM16 (J, C, h) → lineares sRGB */
+  const rgb = (j, ch, h) => {
+    const t = (j && ch ? ch / Math.sqrt(j / 100) / fak : 0) ** (1 / 0.9);
+    const hr = (h * Math.PI) / 180, eH = 0.25 * (Math.cos(hr + 2) + 3.8);
+    const p2 = (aw * (j / 100) ** (1 / c / z)) / nbb, p1 = eH * (50000 / 13) * f * nbb;
+    const s = Math.sin(hr), co = Math.cos(hr);
+    const ga = (23 * (p2 + 0.305) * t) / (23 * p1 + 11 * t * co + 108 * t * s);
+    const a = ga * co, b = ga * s;
+    const inv = (v, i) => { const q = Math.max(0, (27.13 * Math.abs(v)) / (400 - Math.abs(v))); return (Math.sign(v) * (100 / fl) * q ** (1 / 0.42)) / rgbD[i]; };
+    const rF = inv((460 * p2 + 451 * a + 288 * b) / 1403, 0), gF = inv((460 * p2 - 891 * a - 261 * b) / 1403, 1), bF = inv((460 * p2 - 220 * a - 6300 * b) / 1403, 2);
+    const x = 1.86206786 * rF - 1.01125463 * gF + 0.14918677 * bF, y = 0.38752654 * rF + 0.62144744 * gF - 0.00897398 * bF, zz = -0.0158415 * rF - 0.03412294 * gF + 1.04996444 * bF;
+    return [3.2413774792388685 * x - 1.5376652402851851 * y - 0.49885366846268053 * zz, -0.9691452513005321 * x + 1.8758853451067872 * y + 0.04156585616912061 * zz, 0.05562093689691305 * x - 0.20395524564742123 * y + 1.0571799111220335 * zz].map((v) => v / 100);
+  };
+  /** Ton t mit Farbton h und höchstens Buntheit ch (so bunt wie in sRGB möglich) → Hex */
+  const ton = (h, ch, t) => {
+    if (t <= 0) return '#000000'; if (t >= 100) return '#ffffff';
+    const yZiel = yAusL(t) / 100;
+    const trifft = (cc) => { // J so suchen, dass die Helligkeit Y stimmt
+      let lo = 0, hi = 100, r = null;
+      for (let i = 0; i < 26; i++) { const j = (lo + hi) / 2; r = rgb(j, cc, h); const y = 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]; if (y < yZiel) lo = j; else hi = j; }
+      return r;
+    };
+    const drin = (r) => r.every((v) => v >= -1e-4 && v <= 1.0001);
+    let r = trifft(ch);
+    if (!drin(r)) { let lo = 0, hi = ch; r = trifft(0); for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; const x = trifft(m); if (drin(x)) { lo = m; r = x; } else hi = m; } }
+    return '#' + r.map((v) => gam(v).toString(16).padStart(2, '0')).join('');
+  };
+  return { aus, ton };
+})();
+// Rollen wie M3 „Tonal Spot“: Primär C36, Sekundär C16, Neutral C6, Neutral-Variante C8 (Peach und Fehlerfarbe bleiben fest)
+const fuePalette = (seed, dunkel) => {
+  const { h } = fueHct.aus(seed);
+  const P = (t) => fueHct.ton(h, 36, t), S = (t) => fueHct.ton(h, 16, t), N = (t) => fueHct.ton(h, 6, t), V = (t) => fueHct.ton(h, 8, t);
+  const v = dunkel
+    ? { sf: N(6), sfl: N(10), sfc: N(12), sfh: N(17), sfhh: N(22), on: N(90), onv: V(80), ol: V(60), olv: V(30), p: P(80), onp: P(20), pc: P(30), onpc: P(90), sc: S(30), onsc: S(90) }
+    : { sf: N(98), sfl: N(96), sfc: N(94), sfh: N(92), sfhh: N(90), on: N(10), onv: V(30), ol: V(50), olv: V(80), p: P(40), onp: P(100), pc: P(90), onpc: P(30), sc: S(90), onsc: S(30) };
+  const o = {}; Object.entries(v).forEach(([k, x]) => { o['--m-' + k] = x; });
+  const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)).join(',');
+  o['--m-rgbp'] = rgb(v.p); o['--m-rgbon'] = rgb(v.on);
+  return o;
+};
+const FUE_PAL_ROLLEN = ['--m-sf', '--m-sfl', '--m-sfc', '--m-sfh', '--m-sfhh', '--m-on', '--m-onv', '--m-ol', '--m-olv', '--m-p', '--m-onp', '--m-pc', '--m-onpc', '--m-sc', '--m-onsc', '--m-rgbp', '--m-rgbon'];
+/** beliebige CSS-Farbe → #rrggbb, sonst '' */
+const fueFarbeLesen = (v) => {
+  v = String(v || '').trim(); if (!v) return '';
+  try {
+    const c = fueFarbeLesen.c || (fueFarbeLesen.c = document.createElement('canvas').getContext('2d'));
+    c.fillStyle = '#010203'; c.fillStyle = v; const f = String(c.fillStyle).toLowerCase();
+    return /^#[0-9a-f]{6}$/.test(f) && (f !== '#010203' || v.toLowerCase() === '#010203') ? f : '';
+  } catch (e) { return ''; }
+};
+// Schrift auf einer Personenfarbe: Weiß, außer der Kontrast bleibt unter 4,5:1
+const fueAufFarbe = (bg) => {
+  const h = fueFarbeLesen(bg); if (!h) return '#fff';
+  const l = [1, 3, 5].map((i) => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  return 1.05 / (0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] + 0.05) >= 4.5 ? '#fff' : '#1f1f1f';
+};
+const fueFarbenSetzen = (z, v) => { if (z) FUE_PAL_ROLLEN.forEach((k) => (v ? z.style.setProperty(k, v[k]) : z.style.removeProperty(k))); };
+/** Palette aus der Akzentfarbe des HA-Themas (--primary-color außerhalb der Karte) auf el und ziele legen. Ohne HA (App
+ *  offline) gilt die zuletzt gesehene Akzentfarbe, ganz ohne bleibt die eingebaute Palette. Gibt die Stile von außen
+ *  zurück, wenn neu gelesen wurde. */
+const fueFarben = (el, hass, ziele) => {
+  const t = hass && hass.themes; const sel = hass && hass.selectedTheme;
+  if (el._fbKey !== undefined && el._fbT === t && el._fbS === sel) return null;
+  el._fbT = t; el._fbS = sel;
+  const r = el.getRootNode && el.getRootNode();
+  const draussen = el.parentElement || (r && r.host) || document.documentElement;
+  let cs = null; try { cs = getComputedStyle(draussen); } catch (e) { /* egal */ }
+  let seed = cs ? fueFarbeLesen(cs.getPropertyValue('--primary-color')) : '';
+  if (seed) fueMerk('fue-farbe', seed); else seed = fueFarbeLesen(fueMerk('fue-farbe'));
+  const dunkel = !(t && t.darkMode === false);
+  const key = `${seed}|${dunkel}`;
+  if (key !== el._fbKey) {
+    el._fbKey = key;
+    try { el._fbVars = seed ? fuePalette(seed, dunkel) : null; } catch (e) { el._fbVars = null; }
+    ziele.forEach((z) => fueFarbenSetzen(z, el._fbVars));
+  }
+  return cs;
+};
 // Material 3 Expressive für die To-Do-App (todo-app-listen, todo-app-einkauf): Farbrollen dunkel/hell, Roboto Flex
 // (von der Integration ausgeliefert), gewellte Formen. Die HA-Variablen werden im Shadow-DOM auf die
 // Farbrollen umgelegt, damit alle bestehenden Regeln automatisch passen.
@@ -2032,7 +2150,9 @@ const fueM3Schrift = () => {
 const FUE_M3_BASIS = `
   :host{--m-sf:#111111;--m-sfl:#1a1c20;--m-sfc:#1e2024;--m-sfh:#292a2f;--m-sfhh:#33353a;--m-on:#e3e2e6;--m-onv:#c4c6d0;--m-ol:#8e9099;--m-olv:#44474e;
     --m-p:#a6c8ff;--m-onp:#003061;--m-pc:#00468a;--m-onpc:#d5e3ff;--m-sc:#3d4758;--m-onsc:#d8e3f8;--m-tc:#ffb68d;--m-ontc:#542200;--m-err:#ffb4ab;--m-tcc:#6e3a12;--m-ontcc:#ffdbc9;--m-stern:#ffb68d;
-    --m-rgbp:166,200,255;--m-rgbon:227,226,230;--m-schatten:0 6px 20px rgba(0,0,0,.45);--m-feder:cubic-bezier(.34,1.56,.64,1);
+    --m-rgbp:166,200,255;--m-rgbon:227,226,230;--m-feder:cubic-bezier(.34,1.56,.64,1);--m-errc:#93000a;--m-onerrc:#ffdad6;
+    --m-scrim:rgba(0,0,0,.32);--m-sch1:0 1px 3px rgba(0,0,0,.5);--m-sch2:0 3px 10px rgba(0,0,0,.45);--m-sch3:0 6px 20px rgba(0,0,0,.45);--m-schatten:var(--m-sch3);
+    --m-hl:32px;--m-hs:24px;--m-tl:22px;--m-tm:16px;--m-bl:16px;--m-bm:14px;--m-bs:12px;--m-ll:14px;--m-lm:12px;--m-ls:11px;
     --primary-color:var(--m-p);--rgb-primary-color:var(--m-rgbp);--text-primary-color:var(--m-onp);--primary-text-color:var(--m-on);--secondary-text-color:var(--m-onv);
     --secondary-background-color:var(--m-sfc);--card-background-color:var(--m-sfl);--primary-background-color:var(--m-sf);--divider-color:var(--m-olv);
     --green-color:var(--m-p);--rgb-green-color:var(--m-rgbp);--red-color:var(--m-err);--amber-color:var(--m-stern);--rgb-primary-text-color:var(--m-rgbon);
@@ -2040,7 +2160,8 @@ const FUE_M3_BASIS = `
     font-family:'Roboto Flex',Roboto,system-ui,sans-serif;color:var(--m-on)}
   :host([hell]){--m-sf:#f9f9ff;--m-sfl:#f3f3fa;--m-sfc:#ededf4;--m-sfh:#e7e8ee;--m-sfhh:#e1e2e9;--m-on:#191c20;--m-onv:#44474e;--m-ol:#74777f;--m-olv:#c4c6d0;
     --m-p:#2d5da1;--m-onp:#ffffff;--m-pc:#d5e3ff;--m-onpc:#001b3c;--m-sc:#d8e3f8;--m-onsc:#111c2b;--m-tc:#ffdbc9;--m-ontc:#331200;--m-err:#ba1a1a;--m-tcc:#ffdbc9;--m-ontcc:#331200;--m-stern:#b25d1d;
-    --m-rgbp:45,93,161;--m-rgbon:25,28,32;--m-schatten:0 4px 14px rgba(0,0,0,.16)}
+    --m-rgbp:45,93,161;--m-rgbon:25,28,32;--m-errc:#ffdad6;--m-onerrc:#410002;
+    --m-sch1:0 1px 2px rgba(0,0,0,.2);--m-sch2:0 2px 8px rgba(0,0,0,.16);--m-sch3:0 4px 14px rgba(0,0,0,.16)}
   button,input,select,textarea{font-family:inherit}
   .cb path{stroke:var(--m-onp)}
   .ok .cb,.ok > .cb,.it.ok .cb,.sub.ok .cb,.dkopf.ok .cb,.t.ok .cb{border:none !important;border-radius:0 !important;background:var(--m-p) !important;-webkit-mask:${FUE_M3_KEKS} center/100% 100% no-repeat;mask:${FUE_M3_KEKS} center/100% 100% no-repeat}
@@ -2050,6 +2171,17 @@ const FUE_M3_BASIS = `
   @media (prefers-reduced-motion: reduce){.tick .cb{animation:none !important}}
   .nm span.sync,.mt span.sync{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:0 7px 0 5px;border-radius:8px;font-size:11px;font-weight:500;line-height:18px;white-space:nowrap;vertical-align:middle;background:var(--m-tcc);color:var(--m-ontcc);--mdc-icon-size:13px}
   .mt span.sync{margin-left:0}
+  /* Zustandsebenen (8 % Hover, 10 % Fokus und Druck) und Fokusring für alles Bedienbare */
+  :is(.it,.t,.tab,.chp,.knopf,.lb,.fab,.li,.wo,.mehr,.zw,.wkopf,.vplus,.och,.chip,.pa,.fil .av,.fl,.tk,.nlb,.wahlk,.stk,.kmb,.menuk,.rk,.vtext,.stern,.eweg){position:relative}
+  :is(.it,.t,.tab,.chp,.knopf,.lb,.fab,.li,.wo,.mehr,.zw,.wkopf,.vplus,.och,.chip,.pa,.fil .av,.fl,.tk,.nlb,.wahlk,.stk,.kmb,.menuk,.rk,.vtext,.stern,.eweg)::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
+  @media (hover:hover){:is(.it,.t,.tab,.chp,.knopf,.lb,.fab,.li,.wo,.mehr,.zw,.wkopf,.vplus,.och,.chip,.pa,.fil .av,.fl,.tk,.nlb,.wahlk,.stk,.kmb,.menuk,.rk,.vtext,.stern,.eweg):hover::before{opacity:.08}}
+  :is(.it,.t,.tab,.chp,.knopf,.lb,.fab,.li,.wo,.mehr,.zw,.wkopf,.vplus,.och,.chip,.pa,.fil .av,.fl,.tk,.nlb,.wahlk,.stk,.kmb,.menuk,.rk,.vtext,.stern,.eweg):is(:focus-visible,:active)::before{opacity:.1}
+  :is(button,a,select,[role="button"],[role="checkbox"],[tabindex]):focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
+  .wr :is(.t,.it):focus-visible{outline-offset:-2px}
+  /* größere Trefferfläche bei kleinen Bedienelementen (48 px) */
+  :is(.mehr,.pa,.fil .av,.fl,.eweg,.x,.ox,.stern,.griff,.cb,.och)::after{content:'';position:absolute;inset:auto;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
+  .sub :is(.cb,.x)::after{height:32px}
+  :is(.x,.ox,.griff){position:relative}
 `;
 const FUE_M3_LISTEN = `
   :host{background:var(--m-sf)}
@@ -2060,14 +2192,14 @@ const FUE_M3_LISTEN = `
   .w.mitdet{grid-template-columns:300px minmax(0,1fr)}
   .nav{background:var(--m-sfl);border-right:none;border-radius:28px;padding:16px 12px;align-self:start;gap:2px}
   .me{font-size:12px;padding:4px 8px 14px;gap:12px}
-  .me .av{width:40px;height:40px;border-radius:14px;font-size:17px;font-weight:800}
-  .li{min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:15px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
+  .me .av{width:40px;height:40px;border-radius:14px;font-size:16px;font-weight:800}
+  .li{min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:14px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
   .li>span{flex:1;min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .li:hover{background:rgba(var(--m-rgbon),.08)}
   .li.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
   .li.an ha-icon,.li.an i{color:var(--m-onsc)}
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
-  .li i{font-size:13px;font-weight:600;color:var(--m-onv)}
+  .li i{font-size:12px;font-weight:600;color:var(--m-onv)}
   .trenn{background:var(--m-olv);margin:10px 16px}
   .gh{font-size:12px;font-weight:600;letter-spacing:.1px;text-transform:none;padding:10px 16px 4px;color:var(--m-onv)}
   .ogr{background:var(--m-sfc);border-radius:24px;padding:2px 0 4px;margin:4px 0}
@@ -2097,7 +2229,7 @@ const FUE_M3_LISTEN = `
   .fort{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px 16px;margin:16px 0 18px;display:flex;flex-direction:column;gap:12px}
   .fort .fz{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
   .fort b{font-size:22px;line-height:28px;font-weight:700;font-variation-settings:'wdth' 112}
-  .fort .fz span{font-size:13px;color:var(--m-p)}
+  .fort .fz span{font-size:12px;color:var(--m-p)}
   .fort .wl{display:flex;align-items:center;gap:8px;height:20px}
   .fort .wl svg{flex:none;height:20px;overflow:hidden}
   .fort .wl i{flex:1;height:5px;border-radius:3px;background:rgba(var(--m-rgbp),.28);min-width:0}
@@ -2108,10 +2240,10 @@ const FUE_M3_LISTEN = `
   .vplus{border:none;background:var(--m-sfh);width:40px;height:40px}
   .add{background:var(--m-sfh) !important;border:none !important;border-radius:32px !important;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 22px !important;box-shadow:none !important;margin-bottom:18px}
   .add:focus-within{outline:2px solid var(--m-p)}
-  .add input{font-size:17px !important}
-  .add > button,.add button:last-of-type{background:var(--m-tc);color:var(--m-ontc);border-radius:16px;height:48px;min-width:48px;font-size:26px;font-weight:500}
+  .add input{font-size:16px !important}
+  .add > button,.add button:last-of-type{background:var(--m-tc);color:var(--m-ontc);border-radius:16px;height:48px;min-width:48px;font-weight:500}
   .add .opt{padding:6px 0 4px;gap:4px}
-  .add .och{height:32px;box-sizing:border-box;border-radius:8px;border-color:var(--m-olv);font-size:13px;color:var(--m-onv)}
+  .add .och{height:32px;box-sizing:border-box;border-radius:8px;border-color:var(--m-olv);font-size:14px;color:var(--m-onv)}
   .add .och.an{background:var(--m-sc);border-color:transparent;color:var(--m-onsc)}
   .add .omen{background:var(--m-sfc);border:none;border-radius:16px;padding:8px 0}
   .add.unten{border-radius:32px !important;box-shadow:var(--m-schatten) !important}
@@ -2128,7 +2260,6 @@ const FUE_M3_LISTEN = `
   .mt{font-size:12px;line-height:16px;gap:10px;margin-top:3px;color:var(--m-onv)}
   .tg{border-radius:8px;padding:1px 8px;background:var(--m-sc);color:var(--m-onsc);font-size:11px}
   .st{font-size:20px}.st.an{color:var(--m-stern)}
-  .zw{font-size:14px;font-weight:600;color:var(--m-onv);margin:22px 6px 8px}
   .leer{color:var(--m-onv);padding:36px 0}
   .hin{border-radius:12px}
   .w > .det{top:calc(var(--header-height, 56px) + 12px);right:12px;bottom:12px;background:var(--m-sfc);border-left:none;border-radius:28px;box-shadow:var(--m-schatten);padding:20px 22px 24px}
@@ -2149,7 +2280,7 @@ const FUE_M3_LISTEN = `
     .w,.w.mitdet{grid-template-columns:284px minmax(0,1fr)}
     .nav{padding:12px 10px}
     .me{padding:2px 6px 10px;gap:10px}
-    .me .av{width:34px;height:34px;border-radius:12px;font-size:15px}
+    .me .av{width:34px;height:34px;border-radius:12px;font-size:16px}
     .einst{top:44px}
     .li{min-height:38px;padding:7px 14px;gap:12px;font-size:14px;border-radius:19px}
     .li ha-icon{--mdc-icon-size:20px}
@@ -2159,29 +2290,25 @@ const FUE_M3_LISTEN = `
     .haupt{padding:14px 16px 24px}
     .kopf b{font-size:32px;line-height:40px;letter-spacing:-.2px}
     .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
-    .datum{font-size:13px;line-height:18px;margin:0 0 10px}
-    .knopf{height:34px;min-width:34px;padding:0 12px;font-size:13px}
+    .datum{font-size:14px;line-height:20px;margin:0 0 10px}
+    .knopf{height:34px;min-width:34px;padding:0 12px;font-size:14px;--mdc-icon-size:20px}
     .fort{border-radius:20px;padding:12px 16px 12px;margin:12px 0 12px;gap:8px}
-    .fort b{font-size:17px;line-height:22px}
+    .fort b{font-size:16px;line-height:24px}
     .fort .fz span{font-size:12px}
     .vor{border-radius:20px;padding:10px 14px 8px;margin:0 0 12px}
     .add{min-height:50px;padding:5px 5px 5px 18px !important;border-radius:25px !important;margin-bottom:12px}
-    .add input{font-size:15px !important}
-    .add > button,.add button:last-of-type{height:40px;min-width:40px;border-radius:13px;font-size:22px}
+    .add > button,.add button:last-of-type{height:40px;min-width:40px;border-radius:13px;--mdc-icon-size:22px}
     .add .och{height:28px;font-size:12px}
     .wr:not(.wr + .wr):not(.det + .wr){border-top-left-radius:18px;border-top-right-radius:18px}
     .wr:not(:has(+ .wr)):not(:has(+ .det + .wr)){border-bottom-left-radius:18px;border-bottom-right-radius:18px}
     .t{padding:7px 10px 7px 14px;gap:12px;min-height:46px}
     .cb{width:22px;height:22px}
-    .tt{font-size:14.5px;line-height:20px}
-    .mt{font-size:11.5px;line-height:15px;margin-top:2px}
-    .st{font-size:18px}
-    .zw{font-size:13px;margin:16px 6px 6px}
+    .tt{font-size:14px;line-height:20px}
+    .mt{font-size:12px;line-height:16px;margin-top:2px}
     .w > .det{padding:16px 18px 20px}
     .det .dzu{width:38px;height:38px;top:12px;right:12px}
     .dkopf{margin:2px 46px 12px 0}
-    .det .dkopf .titel{font-size:19px;line-height:26px}
-    .dl{font-size:13px;margin:14px 0 6px}
+    .dl{margin:14px 0 6px}
     .det input,.det textarea,.det select{font-size:14px;padding:9px 12px !important;border-radius:14px}
     .det select{height:40px;background-position:calc(100% - 18px) 17px,calc(100% - 13px) 17px}
     .sub{padding:6px 0;font-size:14px}
@@ -2199,17 +2326,17 @@ const FUE_M3_LISTEN = `
   .dhandle{display:none}
   .det .dgriff{top:calc(var(--header-height, 56px) + 12px);bottom:12px;right:calc(var(--detb, 340px) + 8px)}
   .det .dzu{background:var(--m-sfh);width:44px;height:44px;top:16px;right:16px}
-  .det input,.det textarea,.det select{background:var(--m-sfh);border:none !important;border-radius:16px;padding:12px 14px !important;font-size:15px}
+  .det input,.det textarea,.det select{background:var(--m-sfh);border:none !important;border-radius:16px;padding:12px 14px !important;font-size:14px}
   .det input:focus,.det textarea:focus,.det select:focus{outline:2px solid var(--m-p)}
   .det .dkopf .titel,.det .dkopf .titel:focus{outline:none;border-radius:0;box-shadow:none;transition:box-shadow .15s}
   .det .dkopf .titel:focus{box-shadow:inset 0 -2px 0 var(--m-p)}
   .det select{background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;height:48px}
   .dkopf{margin:4px 54px 16px 0;gap:12px;align-items:flex-start}
   .dkopf > .cb{flex:none;margin-top:6px}
-  .det .dkopf .titel{flex:1 1 auto;min-width:0;width:auto;margin-right:0;font-size:22px;line-height:30px;font-weight:800;font-variation-settings:'wdth' 106;background:transparent !important;padding:4px 2px !important;display:block;resize:none;field-sizing:content;max-height:98px;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:none}
+  .det .dkopf .titel{flex:1 1 auto;min-width:0;width:auto;margin-right:0;font-size:22px;line-height:28px;font-weight:800;font-variation-settings:'wdth' 106;background:transparent !important;padding:4px 2px !important;display:block;resize:none;field-sizing:content;max-height:92px;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:none}
   .dl{font-size:14px;font-weight:700;color:var(--m-on);margin:20px 0 8px}
   .sbox{background:transparent;padding:0}
-  .sub{border-bottom:none;padding:8px 0;font-size:15px}
+  .sub{border-bottom:none;padding:8px 0;font-size:14px}
   .sub .cb{width:22px;height:22px}
   .sub.neu{color:var(--m-p);font-weight:600}
   .tgl{gap:4px;margin-top:16px}
@@ -2232,7 +2359,7 @@ const FUE_M3_LISTEN = `
   .nlb{height:40px;border-radius:20px;font-weight:600}
   .nlb.an{background:var(--m-p);color:var(--m-onp)}
   .sk input{background:var(--m-sfh);border:none;border-radius:28px;height:56px;padding:0 20px}
-  .dl{font-size:13px;margin:12px 0 5px}
+  .dl{font-size:12px;font-weight:600;color:var(--m-onv);margin:12px 0 5px}
   .det input,.det textarea,.det select{padding:8px 12px !important;font-size:14px;border-radius:12px}
   .det select{height:40px;background-position:calc(100% - 18px) 17px,calc(100% - 13px) 17px}
   .tk{height:40px}
@@ -2244,7 +2371,7 @@ const FUE_M3_LISTEN = `
   .nvor{padding:10px 12px;border-radius:14px}
   .nleiste button{height:28px}
   .dfuss{margin-top:12px}
-  .netz{display:inline-flex;align-items:center;gap:6px;height:32px;box-sizing:border-box;padding:0 12px 0 10px;border-radius:16px;background:var(--m-sc);color:var(--m-onsc);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;--mdc-icon-size:18px}
+  .netz{display:inline-flex;align-items:center;gap:6px;height:32px;box-sizing:border-box;padding:0 12px 0 10px;border-radius:16px;background:var(--m-sc);color:var(--m-onsc);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;--mdc-icon-size:18px}
   .netz.off{background:var(--m-tcc);color:var(--m-ontcc)}
   .netz[hidden]{display:none}
   .me .netz{margin-left:auto;max-width:190px}
@@ -2255,13 +2382,13 @@ const FUE_M3_LISTEN = `
   .wahlk .wt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wahlk .emo{width:auto;color:var(--m-onv)}
   .wahlk .wp{color:var(--m-onv);--mdc-icon-size:22px}
-  .wahl-s{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.32);animation:fue-m3-schleier .2s ease-out}
+  .wahl-s{position:fixed;inset:0;z-index:30;background:var(--m-scrim);animation:fue-m3-schleier .2s ease-out}
   .wahl{position:fixed;z-index:31;box-sizing:border-box;background:var(--m-sfc);border-radius:20px;box-shadow:var(--m-schatten);padding:8px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px;animation:fue-m3-auf .22s cubic-bezier(.2,.9,.25,1)}
   .wahl.unten{left:0;right:0;bottom:0;max-height:72vh;border-radius:28px 28px 0 0;padding:0 12px calc(16px + env(safe-area-inset-bottom, 0px));animation:fue-m3-blatt .32s cubic-bezier(.2,.9,.25,1)}
   .wgriff{flex:none;width:36px;height:4px;border-radius:2px;background:var(--m-ol);margin:12px auto 10px}
   .wg{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--m-onv);padding:12px 14px 4px;--mdc-icon-size:16px}
   .wg .emo{width:auto;color:var(--m-onv)}
-  .wo{flex:none;display:flex;align-items:center;gap:12px;min-height:48px;box-sizing:border-box;padding:0 14px;border:none;border-radius:24px;background:none;color:var(--m-on);font-size:15px;text-align:left;cursor:pointer;--mdc-icon-size:20px}
+  .wo{flex:none;display:flex;align-items:center;gap:12px;min-height:48px;box-sizing:border-box;padding:0 14px;border:none;border-radius:24px;background:none;color:var(--m-on);font-size:16px;text-align:left;cursor:pointer;--mdc-icon-size:20px}
   .wo:hover{background:rgba(var(--m-rgbon),.08)}
   .wo span{flex:1;min-width:0}
   .wo .emo{width:auto;color:var(--m-onv)}
@@ -2272,15 +2399,15 @@ const FUE_M3_LISTEN = `
   .appbar{padding:12px 12px 0 8px}
   .appbar .menuk{width:48px;height:48px}
   .appbar .abk .knopf{background:transparent}
-  .schleier{background:rgba(0,0,0,.56)}
+  .schleier{background:var(--m-scrim)}
   .leiste{display:none}
   @media (max-width:720px){
-    ha-card.app .leiste{display:flex;justify-content:center;position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:6;gap:12px;align-items:center}
-    ha-card.app .leiste{transition:transform .38s cubic-bezier(.2,0,0,1) .1s,opacity .28s .1s}
-    ha-card.app.ek .leiste,ha-card.app.eingeben .leiste,ha-card.app.menu .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.3,0,.8,.15),opacity .18s}
-    ha-card.app .add.unten{transition:opacity .24s,transform .32s cubic-bezier(.2,0,0,1),top .22s cubic-bezier(.2,0,0,1)}
-    ha-card.app:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
-    ha-card.app:not(.eingeben) .add.unten.oben{transform:translate3d(0,-8px,0) scale(.98) !important}
+    ha-card.nv .leiste{display:flex;justify-content:center;position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:6;gap:12px;align-items:center}
+    ha-card.nv .leiste{transition:transform .38s cubic-bezier(.2,0,0,1) .1s,opacity .28s .1s}
+    ha-card.nv.eingeben .leiste,ha-card.nv.menu .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.3,0,.8,.15),opacity .18s}
+    ha-card.nv .add.unten{transition:opacity .24s,transform .32s cubic-bezier(.2,0,0,1),top .22s cubic-bezier(.2,0,0,1)}
+    ha-card.nv:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
+    ha-card.nv:not(.eingeben) .add.unten.oben{transform:translate3d(0,-8px,0) scale(.98) !important}
     .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
     .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;--mdc-icon-size:24px;transition:background-color .3s var(--m-feder);-webkit-tap-highlight-color:transparent}
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
@@ -2291,21 +2418,21 @@ const FUE_M3_LISTEN = `
     .w > .det{position:static;width:auto;max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:14px 16px}
     .w.mitdet > .haupt{padding-right:16px}
     .haupt{padding:8px 16px 28px}
-    .kopf b{font-size:clamp(24px, 7.6vw, 40px);line-height:1.2;hyphens:auto;-webkit-hyphens:auto}
-    .kopf b .emo{--mdc-icon-size:32px !important;font-size:28px}
+    .kopf b{font-size:32px;line-height:40px;hyphens:auto;-webkit-hyphens:auto}
+    .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
     .wr:has(.t.sel){border-radius:6px}
     .t.sel{border-radius:inherit}
-    .haupt > .det{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:calc(100% - 64px - env(safe-area-inset-top, 0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;z-index:21;margin:0;background:var(--m-sfc);border:none;border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom, 0px));box-shadow:0 -6px 24px rgba(0,0,0,.4);animation:fue-m3-blatt .4s cubic-bezier(.2,.9,.25,1)}
+    .haupt > .det{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:calc(100% - 64px - env(safe-area-inset-top, 0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;z-index:21;margin:0;background:var(--m-sfc);border:none;border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom, 0px));box-shadow:var(--m-sch2);animation:fue-m3-blatt .4s cubic-bezier(.2,.9,.25,1)}
     .haupt > .det{padding-top:0}
     .haupt > .det .dhandle{display:flex;justify-content:center;align-items:flex-start;padding-top:12px;box-sizing:border-box;position:sticky;top:0;z-index:2;height:54px;margin:0 -20px 0;background:var(--m-sfc);touch-action:none;cursor:grab}
     .haupt > .det .dhandle::after{content:'';width:36px;height:4px;border-radius:2px;background:var(--m-ol)}
     .haupt > .det .dkopf{display:flex !important;margin:0 56px 12px 0}
     .haupt > .det .dzu{display:flex !important;position:absolute;top:56px;right:16px;z-index:3}
-    .haupt:has(> .det)::after{content:'';position:fixed;inset:0;background:rgba(0,0,0,.56);opacity:calc(1 - var(--zug, 0));z-index:20;animation:fue-m3-schleier .25s ease-out;transition:opacity var(--zugms, 0ms) var(--zugkurve, linear)}
+    .haupt:has(> .det)::after{content:'';position:fixed;inset:0;background:var(--m-scrim);opacity:calc(1 - var(--zug, 0));z-index:20;animation:fue-m3-schleier .25s ease-out;transition:opacity var(--zugms, 0ms) var(--zugkurve, linear)}
     ha-card:has(.haupt > .det:not(.zu)) .add.unten{display:none}
-    ha-card.app .leiste{transition:transform .4s cubic-bezier(.2,0,0,1),opacity .3s}
-    ha-card.app:has(.haupt > .det) .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:none}
-    ha-card.app:has(.haupt > .det.zu) .leiste{transform:none;opacity:1;transition:transform .4s cubic-bezier(.2,0,0,1) .06s,opacity .25s .06s}
+    ha-card.nv .leiste{transition:transform .4s cubic-bezier(.2,0,0,1),opacity .3s}
+    ha-card.nv:has(.haupt > .det) .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:none}
+    ha-card.nv:has(.haupt > .det.zu) .leiste{transform:none;opacity:1;transition:transform .4s cubic-bezier(.2,0,0,1) .06s,opacity .25s .06s}
     @keyframes fue-m3-blatt{from{transform:translateY(100%)}to{transform:none}}
     @keyframes fue-m3-schleier{from{opacity:0}}
     @media (prefers-reduced-motion: reduce){.haupt > .det,.haupt:has(> .det)::after{animation:none}}
@@ -2317,60 +2444,176 @@ const FUE_M3_LISTEN = `
     ha-card.app .appbar{position:fixed;top:0;left:0;right:0;z-index:5;box-sizing:border-box;background:var(--m-sf);transition:background-color .2s}
     ha-card.app.gerollt .appbar{background:var(--m-sfc)}
     ha-card.app.gerollt .appbar .abt{opacity:1}
-    ha-card.app .nav{background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
-    ha-card.app .nav .li{padding-top:8px;padding-bottom:8px}
+    ha-card.nv .nav{background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
+    ha-card.nv .nav .li{padding-top:8px;padding-bottom:8px}
+  }
+  .rk{display:none}
+  .appbar .abk .knopf.an{background:var(--m-sc);color:var(--m-onsc)}
+  .add > button,.add button:last-of-type{display:flex;align-items:center;justify-content:center;--mdc-icon-size:26px}
+  .mt > span:not(.sync){display:inline-flex;align-items:center;gap:3px;--mdc-icon-size:14px}
+  .mt > span.nt{--mdc-icon-size:15px}
+  .tt[tabindex]{border-radius:8px}
+  .sonne{display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-4px -4px -4px 0;padding:0;border-radius:16px;--mdc-icon-size:20px;font-size:0}
+  .wbg .wl{display:flex;align-items:center;gap:6px;--mdc-icon-size:20px}
+  .wbg.gruen{background:var(--m-p);color:var(--m-onp)}
+  .wbg{font-size:var(--m-ll)}
+  .add .och .ox{display:inline-flex;align-items:center;margin-left:2px;padding:0;--mdc-icon-size:14px}
+  .zw{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;margin:16px 0 4px;padding:0 12px 0 8px;border-radius:24px;font-size:var(--m-ll);font-weight:600;color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px;user-select:none}
+  .zw .anz{min-width:24px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm);display:inline-flex;align-items:center;justify-content:center}
+  @media (min-width:721px){.zw{min-height:40px;margin:12px 0 4px}}
+  /* Tablet: eingeklappte Navigationsschiene (M3 Expressive, statt Seitenleiste), per Knopf ausklappbar */
+  @media (min-width:721px) and (max-width:1000px){
+    .w,.w.mitdet{grid-template-columns:96px minmax(0,1fr)}
+    .rk{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:56px;margin:0 0 4px;padding:0;border:none;border-radius:16px;background:none;color:var(--m-onv);cursor:pointer;--mdc-icon-size:24px}
+    .w.breit .rk{margin-left:4px}
+    .w:not(.breit) .nav{padding:8px 4px;align-items:center;gap:4px;border-radius:24px}
+    .w:not(.breit) .me{flex-direction:column;padding:4px 0 8px;gap:6px}
+    .w:not(.breit) .me .met,.w:not(.breit) .me .netz span{display:none}
+    .w:not(.breit) .me .netz{padding:0 7px;max-width:none}
+    .w:not(.breit) .einst{right:auto;width:280px}
+    .w:not(.breit) .li{flex-direction:column;justify-content:center;gap:4px;width:84px;min-height:56px;padding:4px 0;border-radius:16px;background:none !important;color:var(--m-onv);font-size:var(--m-lm);font-weight:500;text-align:center}
+    .w:not(.breit) .li::before{display:none}
+    .w:not(.breit) .li > :first-child{flex:none;box-sizing:content-box;width:24px;height:24px;padding:4px 16px;border-radius:16px;--mdc-icon-size:24px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:background-color .2s}
+    .w:not(.breit) .li:hover > :first-child{background:rgba(var(--m-rgbon),.08)}
+    .w:not(.breit) .li.an > :first-child{background:var(--m-sc);color:var(--m-onsc)}
+    .w:not(.breit) .li.an{color:var(--m-on);font-weight:700}
+    .w:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
+    .w:not(.breit) .li > i,.w:not(.breit) .li .mini,.w:not(.breit) .gh,.w:not(.breit) .appdl,.w:not(.breit) .ordner .omk,.w:not(.breit) .ordner .pf,.w:not(.breit) .li .ng{display:none}
+    .w:not(.breit) .trenn{width:56px;margin:6px auto}
+    .w:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
+    .w:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
+    .w.breit .nav{z-index:21;width:284px;box-sizing:border-box;box-shadow:var(--m-sch3)}
+    ha-card:not(.app) .w.breit .nav{position:relative}
+    .w.breit ~ .schleier{display:block}
   }
 `;
 const FUE_M3_EINKAUF = `
-  :host(:not([eingebettet])) ha-card{background:var(--m-sf)}
-  .hd{padding:2px 4px 12px;gap:6px}
-  .hd b{font-size:40px;line-height:48px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.3px}
-  .hd b{display:flex;align-items:center;gap:12px}
-  .hd b .emo{width:auto;--mdc-icon-size:36px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:32px;line-height:1}
-  .knopf{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  :host(:not([eingebettet])) ha-card{background:var(--fue-k-bg,var(--m-sfl));border-radius:var(--fue-k-r,24px);border:var(--fue-k-bw,1px) solid var(--fue-k-bc,var(--m-olv));box-shadow:var(--fue-k-sh,none);padding:16px}
+  .hd{padding:2px 4px 12px;gap:4px}
+  .hd b{font-size:var(--m-hl);line-height:40px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.2px;min-width:0;hyphens:auto;-webkit-hyphens:auto}
+  .hd b{display:flex;align-items:center;gap:12px;flex:1 1 auto}
+  .hd b .emo{width:auto;--mdc-icon-size:30px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:28px;line-height:1}
+  .knopf{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;--mdc-icon-size:22px;transition:border-radius .3s var(--m-feder),background-color .2s}
+  .knopf:active{border-radius:12px}
   .knopf.an{background:var(--m-p);color:var(--m-onp)}
+  .hd .knopf.sym{width:40px;padding:0}
   .tabs{gap:4px;padding:0 0 14px}
-  .tab{height:36px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border:none;border-radius:8px;background:var(--m-sfh);color:var(--m-on);font-size:14px;font-weight:500;transition:border-radius .3s var(--m-feder)}
+  .tab{height:36px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border:none;border-radius:8px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);font-weight:500;transition:border-radius .3s var(--m-feder)}
   .tab.an{background:var(--m-p);color:var(--m-onp);border-radius:18px;font-weight:700}
-  .tab i{opacity:.8}
+  .tab i{opacity:.8;font-size:var(--m-lm)}
   .add{background:var(--m-sfh) !important;border:none !important;border-radius:32px !important;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 22px !important;box-shadow:none !important}
   .add:focus-within{outline:2px solid var(--m-p)}
-  .add input{font-size:17px !important}
-  .add button{background:var(--m-tc);color:var(--m-ontc);border-radius:16px;height:48px;min-width:48px;font-size:26px}
-  .grp{font-size:20px;line-height:26px;font-weight:700;font-variation-settings:'wdth' 110;color:var(--m-on);margin:20px 4px 10px;gap:10px}
+  .add input{font-size:var(--m-bl) !important}
+  .add button{background:var(--m-tc);color:var(--m-ontc);border-radius:16px;height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;--mdc-icon-size:26px}
+  .hint{font-size:var(--m-bs);padding:4px 8px 10px}
+  .fil{gap:8px;padding:0 6px 10px;font-size:var(--m-lm);color:var(--m-onv)}
+  .fil .av{width:32px;height:32px;font-size:var(--m-ll);opacity:1}
+  .fil .av:not(.an),.pa:not(.an):not(.alle){background:none !important;color:var(--m-onv);box-shadow:inset 0 0 0 2px var(--m-ol)}
+  .grp{font-size:var(--m-tl);line-height:28px;font-weight:700;font-variation-settings:'wdth' 110;color:var(--m-on);margin:20px 4px 10px;gap:10px}
   .grp:after{display:none}
   .wr{margin:1px 0;border-radius:6px}
-  .wr:not(.wr + .wr){border-top-left-radius:20px;border-top-right-radius:20px}
-  .wr:not(:has(+ .wr)){border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+  .wr:not(.wr + .wr){border-top-left-radius:24px;border-top-right-radius:24px}
+  .wr:not(:has(+ .wr)){border-bottom-left-radius:24px;border-bottom-right-radius:24px}
   .wr.auf{border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;margin-bottom:0}
   .wr.auf > .it{border-radius:inherit}
-  .wbg{inset:0;border-radius:inherit}
-  .it{background:var(--m-sfc);border-left:none;border-radius:inherit;margin:0;min-height:56px;box-sizing:border-box;padding:12px 16px 12px 14px;gap:14px}
+  .wbg{inset:0;border-radius:inherit;font-size:var(--m-ll)}
+  .wbg .wl{display:flex;align-items:center;gap:6px;--mdc-icon-size:20px}
+  .wbg.gruen{background:var(--m-p);color:var(--m-onp)}
+  .it{background:var(--m-sfc);border-left:none;border-radius:inherit;margin:0;min-height:60px;box-sizing:border-box;padding:12px 12px 12px 16px;gap:14px;font-size:var(--m-bl);line-height:22px}
   .wr > .it{border-radius:inherit}
-  .it.dr{box-shadow:inset 4px 0 0 var(--m-err)}
-  .cb{border-radius:8px;border-color:var(--m-ol)}
+  .cb{border-radius:50%;border-color:var(--m-ol)}
   .nm span,.sub{color:var(--m-onv)}
-  .ed{background:var(--m-sfc);border:none;border-top:1px solid var(--m-olv);border-radius:0 0 20px 20px;margin:0 0 6px;padding:14px 16px 16px}
-  .ed input,.ed select{background:var(--m-sfh);border:none !important;border-radius:14px;padding:10px 12px}
+  .sub{font-size:var(--m-bs);line-height:16px;margin-top:2px}
+  .nm .drf{--mdc-icon-size:18px;color:var(--m-err);margin:-2px 4px 0 0;vertical-align:middle}
+  .mehr{flex:none;width:40px;height:40px;margin:-8px -6px -8px 0;padding:0;border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--m-onv);--mdc-icon-size:24px}
+  .mehr ha-icon{transition:transform .25s var(--m-feder)}
+  .wr.auf .mehr ha-icon{transform:rotate(180deg)}
+  .it > .av{width:28px;height:28px;font-size:var(--m-lm)}
+  .ed{background:var(--m-sfc);border:none;border-top:1px solid var(--m-olv);border-radius:0 0 24px 24px;margin:0 0 6px;padding:14px 16px 16px}
+  .ed input,.ed select{background:var(--m-sfh);border:none !important;border-radius:14px;padding:10px 12px;font-size:var(--m-bl);height:44px}
   .ed input:focus,.ed select:focus{outline:2px solid var(--m-p)}
-  .chip{border-radius:8px;border-color:var(--m-olv);height:32px;padding:0 12px}
+  .fd > span,.ft{font-size:var(--m-lm);font-weight:600;color:var(--m-onv)}
+  .fuer{gap:8px;margin-top:10px}
+  .pa{width:32px;height:32px;font-size:var(--m-lm);opacity:1;border:none}
+  .pa.an:not(.alle){box-shadow:0 0 0 2px var(--m-sfc),0 0 0 4px var(--m-on)}
+  .pa.alle{height:32px;padding:0 12px;border-radius:16px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm)}
+  .pa.alle.an{background:var(--m-sc);color:var(--m-onsc)}
+  .fl{height:40px;padding:0 14px;border-radius:20px;border-color:var(--m-olv);color:var(--m-onv);font-size:var(--m-ll);--mdc-icon-size:18px}
+  .fl.an{background:var(--m-errc);color:var(--m-onerrc);border-color:transparent}
+  .eweg{min-width:40px;height:40px;border-radius:20px;--mdc-icon-size:20px}
+  .eweg .sk{font-size:var(--m-ll)}
+  .chip{border-radius:8px;border-color:var(--m-olv);height:32px;padding:0 12px;font-size:var(--m-lm);display:inline-flex;align-items:center;gap:6px;box-sizing:border-box}
   .chip.an{background:var(--m-sc);border-color:transparent;color:var(--m-onsc)}
-  .fl{border-radius:8px;border-color:var(--m-olv)}
-  .pa.alle{border-radius:16px;background:var(--m-sfh)}
-  .wagen,.stk{border-radius:20px;background:var(--m-sfc);border:none;padding:12px 16px}
-  .lkopf select{font-size:32px;font-weight:800;font-variation-settings:'wdth' 116}
+  .wkopf{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;margin:16px 0 4px;padding:0 4px 0 8px;border-radius:24px;font-size:var(--m-ll);font-weight:600;color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px;user-select:none}
+  .wkopf .anz{min-width:24px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm);display:inline-flex;align-items:center;justify-content:center}
+  .wkopf .sp{flex:1}
+  .wkopf button{position:relative;height:40px;padding:0 12px;border:none;border-radius:20px;background:none;color:var(--m-p);font:inherit;font-size:var(--m-ll);font-weight:600;cursor:pointer}
+  .stk{border-radius:20px;background:var(--m-sfc);border:none;padding:0 16px;min-height:48px;box-sizing:border-box;font-size:var(--m-ll);color:var(--m-onv);--mdc-icon-size:20px}
+  .lkopf select{font-size:var(--m-hl);font-weight:800;font-variation-settings:'wdth' 116}
+  .lkopf span{font-size:var(--m-bm)}
+  .gross .it{min-height:68px;padding:16px 14px 16px 18px;font-size:var(--m-tl);line-height:28px}
+  .gross .cb{width:30px;height:30px}
   .led .lz{background:var(--m-sfc);border-radius:20px}
-  .led input{background:var(--m-sfh);border:none;border-radius:12px}
-  .led .ab{background:var(--m-sfh);border-radius:12px}
+  .led .zz{min-height:48px;box-sizing:border-box;padding:4px 8px 4px 6px}
+  .led .zz b{font-size:var(--m-bl)}
+  .led .griff{display:flex;align-items:center;letter-spacing:0;padding:4px;--mdc-icon-size:20px;color:var(--m-onv)}
+  .led .stern{width:40px;height:40px;padding:0;border-radius:20px;display:flex;align-items:center;justify-content:center;color:var(--m-onv);--mdc-icon-size:22px}
+  .led .stern.an{color:var(--m-stern)}
+  .led .pf{display:flex;color:var(--m-onv);--mdc-icon-size:22px;transition:transform .25s var(--m-feder)}
+  .led .lz.offen .pf{transform:rotate(180deg)}
+  .led .ld label{font-size:var(--m-lm);font-weight:600;color:var(--m-onv)}
+  .led input{background:var(--m-sfh);border:none;border-radius:12px;font-size:var(--m-bm);padding:10px 12px}
+  .led .ab{background:var(--m-sfh);border-radius:12px;font-size:var(--m-bm);min-height:44px;box-sizing:border-box}
+  .led .x{display:inline-flex;align-items:center;--mdc-icon-size:18px}
+  .led .chip .x{--mdc-icon-size:16px}
+  .st .k b{font-size:var(--m-tm)}
+  .st .nav{font-size:var(--m-bm)}
+  .st .nav button{width:40px;height:40px;padding:0;border-radius:20px;display:flex;align-items:center;justify-content:center;--mdc-icon-size:24px;color:var(--m-on)}
   .st .m div{background:var(--m-sfc);border-radius:16px}
+  .st .m b{font-size:var(--m-tl);line-height:28px}
+  .st .m b.lang{font-size:var(--m-bm);line-height:28px}
+  .st .m span,.st .h{font-size:var(--m-ls)}
   .st .bars div{background:rgba(var(--m-rgbp),.45);border-radius:6px 6px 2px 2px}
   .st .bars div.an{background:var(--m-p)}
+  .st .bars div i,.st .lbl{font-size:var(--m-ls)}
+  .st .hb{font-size:var(--m-bs)}
+  .st .nix{font-size:var(--m-bm)}
   .leer{color:var(--m-onv)}
+  @media (min-width:721px){
+    .hd{padding:2px 4px 8px}
+    .knopf{height:34px;min-width:34px;padding:0 12px;--mdc-icon-size:20px}
+    .hd .knopf.sym{width:34px}
+    .tab{height:32px;padding:0 12px}
+    .tabs{padding-bottom:10px}
+    .add{min-height:50px;padding:5px 5px 5px 18px !important;border-radius:25px !important}
+    .add input{height:38px}
+    .add button{height:40px;min-width:40px;border-radius:13px;--mdc-icon-size:22px}
+    .grp{font-size:var(--m-tm);line-height:24px;margin:16px 6px 6px}
+    .wr:not(.wr + .wr){border-top-left-radius:18px;border-top-right-radius:18px}
+    .wr:not(:has(+ .wr)){border-bottom-left-radius:18px;border-bottom-right-radius:18px}
+    .ed{border-radius:0 0 18px 18px}
+    .it{min-height:46px;padding:7px 10px 7px 14px;gap:12px;font-size:var(--m-bm);line-height:20px}
+    .cb{width:22px;height:22px}
+    .mehr{width:32px;height:32px;margin:-6px -4px -6px 0;--mdc-icon-size:20px}
+    .it > .av{width:24px;height:24px;font-size:var(--m-ls)}
+    .nm .drf{--mdc-icon-size:16px}
+    .ed input,.ed select{height:40px;font-size:var(--m-bm)}
+    .wkopf{min-height:40px;margin:12px 0 4px}
+    .gross .it{min-height:60px;padding:14px 14px 14px 16px;font-size:var(--m-tl)}
+    .gross .cb{width:28px;height:28px}
+  }
   @media (max-width:720px){
-    .eingabe{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
+    :host([eingebettet]) .eingabe{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
     .eingabe .add{box-shadow:var(--m-schatten) !important}
-    .hd{flex-wrap:wrap}
-    .hd b{font-size:34px;line-height:42px;flex:1 1 100%}
+    :host(:not([eingebettet])) .eingabe .add{box-shadow:none !important}
+    .hd{flex-wrap:nowrap}
+    .hd .knopf .kt{display:none}
+    .hd .knopf{width:40px;padding:0}
+    :host([appleiste]) .hd .knopf{display:none}
+    :host([leiste]) .eingabe{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
+    :host([leiste][eingeben]) .eingabe{opacity:1;transform:none;pointer-events:auto;transition:opacity .24s,transform .32s cubic-bezier(.2,0,0,1)}
+    :host([leiste][gross]) .eingabe{display:none}
+    :host([leiste]) ha-card{padding-bottom:112px}
   }
 `;
 // Vorschläge im Einkauf (nur Einkaufsliste): „Oft gekauft“ bei leerem Feld, passende Artikel beim Tippen.
@@ -2379,11 +2622,11 @@ const FUE_VK_CSS = `
   .add{position:relative}
   .add.vkoffen{z-index:8}
   .vk{position:absolute;left:-2px;right:-2px;top:calc(100% + 8px);z-index:8;box-sizing:border-box;padding:12px 12px 10px;border-radius:24px;
-    background:var(--m-sfhh,var(--card-background-color));border:1px solid var(--m-olv,var(--divider-color));box-shadow:0 10px 32px rgba(0,0,0,.42);
-    color:var(--m-on,var(--primary-text-color));font-size:15px;text-align:left;cursor:default}
-  :host([hell]) .vk{background:#fff;box-shadow:0 10px 32px rgba(0,0,0,.18)}
+    background:var(--m-sfhh,var(--card-background-color));border:1px solid var(--m-olv,var(--divider-color));box-shadow:var(--m-sch3,0 10px 32px rgba(0,0,0,.42));
+    color:var(--m-on,var(--primary-text-color));font-size:16px;text-align:left;cursor:default}
+  :host([hell]) .vk{background:#fff}
   .vk[hidden]{display:none}
-  .vk .kopf{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--m-onv,var(--secondary-text-color));margin:0 4px 10px}
+  .vk .kopf{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--m-onv,var(--secondary-text-color));margin:0 4px 10px}
   .vk .kopf ha-icon{--mdc-icon-size:18px;color:var(--m-p,var(--primary-color))}
   .vk .kopf .leg{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:500;font-size:12px}
   .vk .kopf .leg i{width:10px;height:10px;border-radius:3px;background:var(--m-pc,var(--primary-color))}
@@ -2402,7 +2645,7 @@ const FUE_VK_CSS = `
   .vk .z .tx{flex:1;min-width:0}
   .vk .z b{display:block;font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .vk .z b u{text-decoration:none;font-weight:700}
-  .vk .z small{display:block;font-size:12.5px;color:var(--m-onv,var(--secondary-text-color));margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vk .z small{display:block;font-size:12px;color:var(--m-onv,var(--secondary-text-color));margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .vk .z .pl{flex:none;height:36px;min-width:36px;padding:0 10px;box-sizing:border-box;border-radius:18px;background:var(--m-p,var(--primary-color));color:var(--m-onp,#fff);
     display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
   .vk .z .pl ha-icon{--mdc-icon-size:20px}
@@ -2434,11 +2677,11 @@ class FueEinkauf extends HTMLElement {
       ha-card{padding:12px 12px 14px}
       :host([eingebettet]) ha-card{padding:0;background:transparent;border:none;box-shadow:none}
       .hd{display:flex;align-items:center;gap:8px;padding:2px 4px 10px}
-      .hd b{flex:1;font-size:18px;font-weight:500}
+      .hd b{flex:1;font-size:22px;font-weight:500}
       .knopf{font:inherit;font-size:12px;padding:6px 11px;border-radius:6px;border:none;cursor:pointer;background:var(--secondary-background-color);color:var(--primary-text-color)}
       .knopf.an{background:var(--green-color);color:#fff}
       .tabs{display:flex;gap:6px;overflow-x:auto;padding:0 2px 10px;scrollbar-width:none}
-      .tab{flex:none;padding:7px 12px;border-radius:6px;background:var(--secondary-background-color);font-size:13px;cursor:pointer;border:1px solid transparent;color:var(--secondary-text-color)}
+      .tab{flex:none;padding:7px 12px;border-radius:6px;background:var(--secondary-background-color);font-size:14px;cursor:pointer;border:1px solid transparent;color:var(--secondary-text-color)}
       .tab.an{border-color:var(--primary-color);color:var(--primary-text-color)}
       .tab i{font-style:normal;font-size:11px;margin-left:5px;opacity:.7}
       .add{display:flex;gap:6px;background:var(--secondary-background-color);border-radius:14px;padding:6px 6px 6px 12px;margin:0 0 4px;align-items:center}
@@ -2458,12 +2701,12 @@ class FueEinkauf extends HTMLElement {
       .wbg{position:absolute;inset:1px;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;font-size:13px;color:#fff;background:transparent}
       .wbg.gruen{background:var(--green-color,#4caf50)}.wbg.rot{background:#dc2626}
       .wbg .wl{opacity:0}.wbg.gruen .wl{opacity:1}
-      .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;opacity:0}
+      .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;opacity:0}
       .wbg.rot .wd{opacity:1}
       .wr > .it{position:relative;margin:0;touch-action:pan-y}
       .it{display:flex;align-items:center;gap:12px;background:var(--secondary-background-color);border-radius:13px;padding:13px 12px;margin:5px 0;cursor:pointer;border-left:3px solid transparent;user-select:none;font-size:16px;transition:opacity .2s ease, transform .2s ease, background-color .2s;-webkit-tap-highlight-color:transparent}
       .it:active{transform:scale(.985)}
-      .gross .it{padding:17px 14px;font-size:19px}
+      .gross .it{padding:17px 14px;font-size:22px}
       .lkopf{display:flex;align-items:center;gap:12px;padding:2px 4px 6px;width:100%}
       .lkopf select{appearance:none;-webkit-appearance:none;font:inherit;font-size:22px;font-weight:500;color:var(--primary-text-color);background:transparent;border:none;padding:4px 26px 4px 0;cursor:pointer;outline:none;min-width:0;background-image:linear-gradient(45deg,transparent 50%,var(--secondary-text-color) 50%),linear-gradient(135deg,var(--secondary-text-color) 50%,transparent 50%);background-position:calc(100% - 12px) 55%,calc(100% - 6px) 55%;background-size:6px 6px;background-repeat:no-repeat}
       .lkopf select option{font-size:16px;background:var(--card-background-color)}
@@ -2487,7 +2730,7 @@ class FueEinkauf extends HTMLElement {
       .nm span{color:var(--secondary-text-color)}
       .sub{display:block;font-size:11px;color:var(--secondary-text-color);margin-top:1px}
       .av{width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:none}
-      .mehr{background:none;border:none;color:var(--secondary-text-color);font-size:18px;cursor:pointer;padding:0 2px}
+      .mehr{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;padding:0 2px}
       .wr.auf{border-radius:13px 13px 0 0;margin-bottom:0}.wr.auf > .it{border-radius:13px 13px 0 0}
       .ed{background:var(--card-background-color);border:1px solid var(--divider-color);border-top:none;border-radius:0 0 13px 13px;padding:12px;margin:0 0 8px}
       .nrow{display:grid;grid-template-columns:1fr 84px;gap:8px}
@@ -2501,10 +2744,10 @@ class FueEinkauf extends HTMLElement {
       .pa.an{opacity:1;border-color:var(--primary-text-color)}
       .pa.alle{width:auto;height:30px;padding:0 11px;border-radius:15px;background:var(--secondary-background-color);color:var(--primary-text-color);font:inherit;font-size:12px}
       .fuer .sp{flex:1}
-      .fl{display:inline-flex;align-items:center;gap:5px;--mdc-icon-size:17px;font:inherit;font-size:13px;height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);cursor:pointer}
+      .fl{display:inline-flex;align-items:center;gap:5px;--mdc-icon-size:18px;font:inherit;font-size:14px;height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);cursor:pointer}
       .fl.an{border-color:var(--orange-color,#ef6c00);color:var(--orange-color,#ff9800);background:rgba(255,152,0,.1)}
       .eweg{min-width:34px;height:34px;padding:0;border-radius:17px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:19px;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
-      .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:13px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
+      .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:14px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
       .eweg.sicher{background:#dc2626;color:#fff;padding:0 12px 0 9px}
       .eweg.sicher .sk{max-width:80px;opacity:1;margin-left:5px}
       .chip{font:inherit;font-size:12px;padding:4px 9px;border-radius:5px;border:1px solid var(--divider-color);background:none;color:var(--primary-text-color);cursor:pointer}
@@ -2515,9 +2758,9 @@ class FueEinkauf extends HTMLElement {
       .wagen button{font:inherit;font-size:12px;background:none;border:none;color:var(--primary-color);cursor:pointer}
       .led .lz{background:var(--secondary-background-color);border-radius:12px;margin:5px 0;padding:2px 0}
       .led .zz{display:flex;align-items:center;gap:8px;padding:9px 10px;cursor:pointer}
-      .led .zz b{flex:1;font-weight:500;font-size:15px}
+      .led .zz b{flex:1;font-weight:500;font-size:16px}
       .led .griff{color:var(--secondary-text-color);letter-spacing:-3px;padding:2px 6px 2px 2px;cursor:grab;user-select:none}
-      .led .stern{background:none;border:none;font-size:18px;cursor:pointer;color:var(--secondary-text-color);padding:0 4px}.led .stern.an{color:#ffca28}
+      .led .stern{background:none;border:none;cursor:pointer;color:var(--secondary-text-color);padding:0 4px}.led .stern.an{color:#ffca28}
       .led .ld{padding:0 12px 12px 30px}
       .led .ld label{display:block;font-size:11px;color:var(--secondary-text-color);margin:10px 0 4px}
       .led input{box-sizing:border-box;width:100%;background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);border-radius:8px;font:inherit;font-size:14px;padding:7px 9px}
@@ -2531,12 +2774,11 @@ class FueEinkauf extends HTMLElement {
       .led .unten{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
       .st{container-type:inline-size}
       @media (max-width:720px){
-        ha-card{padding-bottom:86px;background:transparent;border:none;box-shadow:none}
-        :host([eingebettet]) ha-card{padding-bottom:86px}
-        .eingabe{transition:transform .12s ease-out;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:6}
-        .eingabe .add{background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);box-shadow:0 -4px 18px rgba(0,0,0,.35);padding:8px 8px 8px 14px;margin:0}
-        .eingabe .add input{font-size:17px;height:42px}
-        .eingabe .hint{display:none}
+        :host([eingebettet]) ha-card{padding-bottom:86px;background:transparent;border:none;box-shadow:none}
+        :host([eingebettet]) .eingabe{transition:transform .12s ease-out;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:6}
+        :host([eingebettet]) .eingabe .add{background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);padding:8px 8px 8px 14px;margin:0}
+        .eingabe .add input{height:42px}
+        :host([eingebettet]) .eingabe .hint{display:none}
       }
       .stk{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-size:13px;color:var(--secondary-text-color);cursor:pointer;border:1px dashed var(--divider-color)}
       .st{margin-top:10px}
@@ -2545,20 +2787,20 @@ class FueEinkauf extends HTMLElement {
       .st .k .knopf{flex:none}
       .st .nav{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;margin:0 0 10px}
       .st .nav span{min-width:140px;text-align:center;white-space:nowrap}
-      .st .nav button{background:none;border:none;color:var(--primary-text-color);font-size:20px;cursor:pointer;padding:2px 12px;line-height:1}
+      .st .nav button{background:none;border:none;color:var(--primary-text-color);cursor:pointer;padding:2px 12px;line-height:1}
       .st .nav button:disabled{opacity:.25;cursor:default}
       .st .m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
       .st .m div{background:var(--secondary-background-color);border-radius:10px;padding:8px 10px;min-width:0}
-      .st .m b{display:block;font-size:19px;font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .st .m b.lang{font-size:15px;line-height:1.53}
+      .st .m b{display:block;font-size:22px;font-weight:500;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .st .m b.lang{font-size:14px;line-height:1.53}
       .st .m span{display:block;font-size:11px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
       @container (min-width:520px){.st .m{grid-template-columns:repeat(4,minmax(0,1fr))}}
       .st .h{font-size:11px;color:var(--secondary-text-color);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
       .st .bars{display:flex;align-items:flex-end;gap:4px;height:112px;padding-top:16px;box-sizing:border-box}
       .st .bars div{flex:1;background:rgba(var(--rgb-primary-color),.45);border-radius:3px 3px 0 0;min-height:2px;position:relative;cursor:pointer}
       .st .bars div.an{background:var(--primary-color)}
-      .st .bars div i{position:absolute;top:-15px;left:0;right:0;text-align:center;font-style:normal;font-size:10px;color:var(--secondary-text-color)}
-      .st .lbl{display:flex;gap:4px;font-size:10px;color:var(--secondary-text-color);margin-top:3px}.st .lbl span{flex:1;text-align:center}
+      .st .bars div i{position:absolute;top:-15px;left:0;right:0;text-align:center;font-style:normal;font-size:11px;color:var(--secondary-text-color)}
+      .st .lbl{display:flex;gap:4px;font-size:11px;color:var(--secondary-text-color);margin-top:3px}.st .lbl span{flex:1;text-align:center}
       .st .hb{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr) auto;gap:8px;align-items:center;margin:5px 0;font-size:13px;line-height:1.2}
       .st .hb span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}
       .st .hb em{min-width:28px}
@@ -2566,13 +2808,13 @@ class FueEinkauf extends HTMLElement {
       .st .hb em{font-style:normal;color:var(--secondary-text-color);text-align:right;font-size:12px}
       .st .sp{display:grid;grid-template-columns:minmax(0,1fr);gap:0 24px}
       .st .sp > div{min-width:0}
-      .st .nix{color:var(--secondary-text-color);font-size:13px;padding:6px 0}
+      .st .nix{color:var(--secondary-text-color);font-size:14px;padding:6px 0}
       @container (min-width:640px){.st .sp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
       ${FUE_M3_BASIS}${FUE_M3_EINKAUF}
-    </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten">⋯</button><button class="knopf" id="modus">Einkaufsmodus</button></div>
+    </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten"><ha-icon icon="mdi:store-edit-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
-      <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen">+</button><div class="vk" hidden></div></div>
-      <div class="hint">Laden, Menge und Person werden aus dem Text erkannt – auch per Alexa</div></div>
+      <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="vk" hidden></div></div>
+      <div class="hint">Laden, Menge und Person werden aus dem Text erkannt, auch per Alexa</div></div>
       <div class="fil"></div><div class="liste"></div><div class="wagen"></div><div class="stk"></div><div class="st"></div></ha-card>`;
     const r = this.shadowRoot;
     this._el = { tabs: r.querySelector('.tabs'), eingabe: r.querySelector('.eingabe'), inp: r.querySelector('input'), fil: r.querySelector('.fil'), liste: r.querySelector('.liste'), wagen: r.querySelector('.wagen'), stk: r.querySelector('.stk'), st: r.querySelector('.st'), card: r.querySelector('ha-card'), modus: r.querySelector('#modus') };
@@ -2588,20 +2830,23 @@ class FueEinkauf extends HTMLElement {
     this._el.inp.addEventListener('blur', () => setTimeout(() => { if (this.shadowRoot.activeElement !== this._el.inp) { this._vkOffen = false; this._vorschlaege(); } }, 150));
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this._vkOffen = false; this._vorschlaege(); } });
     ['pointerdown', 'mousedown'].forEach((t) => this._el.vk.addEventListener(t, (e) => e.preventDefault()));
-    fueTastaturLeiste(this._el.eingabe, this._el.inp, () => window.matchMedia('(max-width:720px)').matches);
-    fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
-    r.querySelector('#ledit').addEventListener('click', () => {
-      this._lEdit = !this._lEdit;
-      if (this._lEdit) {
-        const ka = fueKA(this._hass.states[this._config.konfig]);
-        this._lCfg = { liste: JSON.parse(JSON.stringify(this._lListe())), standard: ka.standard, emoji: ka.emoji };
-        this._lOffen = null;
-      }
-      this._zeichnen();
-    });
+    fueTastaturLeiste(this._el.eingabe, this._el.inp, () => this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches);
+    fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
+    r.querySelector('#ledit').addEventListener('click', () => this._laedenUmschalten());
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
     this._el.card.addEventListener('pointerdown', () => { if (this._gross) this._beruehrt(); }, { passive: true });
     this._pf = null;
+  }
+  /** Läden bearbeiten an/aus (Knopf im Kopf oder in der App-Leiste der Listen-Karte) */
+  _laedenUmschalten() {
+    if (!this._hass) return;
+    this._lEdit = !this._lEdit;
+    if (this._lEdit) {
+      const ka = fueKA(this._hass.states[this._config.konfig]);
+      this._lCfg = { liste: JSON.parse(JSON.stringify(this._lListe())), standard: ka.standard, emoji: ka.emoji };
+      this._lOffen = null;
+    }
+    this._zeichnen();
   }
   set hass(hass) {
     fueSprache(hass); fueI18n(this.shadowRoot);
@@ -2610,6 +2855,15 @@ class FueEinkauf extends HTMLElement {
     this._hass = hass;
     this._appAnwenden(hass);
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
+    if (!this.hasAttribute('eingebettet')) {
+      // eigene Karte im Dashboard: Farben aus dem HA-Thema, Kartenfläche, Rahmen und Radius wie die anderen HA-Karten
+      const cs = fueFarben(this, hass, [this]);
+      if (cs) {
+        const g = (k) => cs.getPropertyValue(k).trim(); const setz = (k, v) => (v ? this.style.setProperty(k, v) : this.style.removeProperty(k));
+        setz('--fue-k-bg', g('--ha-card-background') || g('--card-background-color')); setz('--fue-k-r', g('--ha-card-border-radius'));
+        setz('--fue-k-bc', g('--ha-card-border-color') || g('--divider-color')); setz('--fue-k-bw', g('--ha-card-border-width')); setz('--fue-k-sh', g('--ha-card-box-shadow'));
+      }
+    }
     if (erst && this.isConnected) this._abo();
     fueOffline.abbild(hass);
     // Historie für Vorschläge, Statistik und das Einordnen ohne Netz höchstens alle 12 Stunden neu merken
@@ -2631,6 +2885,7 @@ class FueEinkauf extends HTMLElement {
   _wagenBis() { return Math.max(fueKA(this._hass.states[this._config.konfig]).wagen * 1000, fueOffline.wagen()); }
   _wagenAus() { return this._svc('todo_app', 'hide_cart', {}); }
   connectedCallback() {
+    this._fbT = undefined;
     if (!this._groesse) this._groesse = () => this._fuellen();
     window.addEventListener('resize', this._groesse);
     if (this._hass && !this._unsub) this._abo();
@@ -2705,7 +2960,7 @@ class FueEinkauf extends HTMLElement {
     const b = document.createElement('b'); b.textContent = 'Läden bearbeiten'; kopf.appendChild(b);
     kopf.appendChild(knopf('Fertig', () => { this._lEdit = false; this._zeichnen(); }, 'an'));
     ed.appendChild(kopf);
-    ed.appendChild(div('hint', '⋮⋮ ziehen = Reihenfolge · ★ = Standard-Laden · Antippen zum Bearbeiten'));
+    ed.appendChild(div('hint', 'Ziehen = Reihenfolge · Stern = Standard-Laden · Antippen zum Bearbeiten'));
     const ent = this._hass.states[this._config.entity];
     const er = div('add'); er.style.marginBottom = '10px';
     const ei = document.createElement('input'); ei.value = `${cfg.emoji ? cfg.emoji + ' ' : ''}${(ent && ent.attributes.friendly_name) || 'Einkauf'}`; ei.readOnly = true;
@@ -2713,13 +2968,14 @@ class FueEinkauf extends HTMLElement {
     er.append(ew.knopf, ei); ed.append(div('hint', 'Emoji der Liste'), er, ew.raster);
     const box = div('lliste');
     L.forEach((l, i) => {
-      const z = div('lz sort'); z.dataset.key = l.n;
-      const zz = div('zz');
-      const g = document.createElement('span'); g.className = 'griff'; g.textContent = '⋮⋮';
+      const z = div('lz sort' + (this._lOffen === l.n ? ' offen' : '')); z.dataset.key = l.n;
+      const zz = div('zz'); fueTaste(zz); zz.setAttribute('aria-expanded', this._lOffen === l.n ? 'true' : 'false');
+      const g = document.createElement('span'); g.className = 'griff'; g.appendChild(fueSym('mdi:drag')); g.setAttribute('aria-label', 'Verschieben');
       const n = document.createElement('b'); n.textContent = l.n;
-      const st = document.createElement('button'); st.className = 'stern' + (cfg.standard === l.n ? ' an' : ''); st.textContent = '★'; st.title = 'Standard-Laden';
+      const std = cfg.standard === l.n;
+      const st = document.createElement('button'); st.className = 'stern' + (std ? ' an' : ''); st.appendChild(fueSym(std ? 'mdi:star' : 'mdi:star-outline')); st.title = 'Standard-Laden'; st.setAttribute('aria-label', 'Standard-Laden'); st.setAttribute('aria-pressed', std ? 'true' : 'false');
       st.addEventListener('click', (e) => { e.stopPropagation(); cfg.standard = l.n; speichern(); });
-      const pf = document.createElement('span'); pf.textContent = this._lOffen === l.n ? '▾' : '▸'; pf.style.color = 'var(--secondary-text-color)';
+      const pf = document.createElement('span'); pf.className = 'pf'; pf.appendChild(fueSym('mdi:chevron-down'));
       zz.append(g, n, st, pf);
       zz.addEventListener('click', () => { this._lOffen = this._lOffen === l.n ? null : l.n; this._zeichnen(); });
       z.appendChild(zz);
@@ -2735,7 +2991,7 @@ class FueEinkauf extends HTMLElement {
         });
         d.append(lb('Name'), ni);
         const ch = div('chips');
-        (l.w || []).forEach((w, j) => { const c = document.createElement('span'); c.className = 'chip'; c.textContent = w + ' '; const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕'; x.addEventListener('click', () => { l.w.splice(j, 1); speichern(); }); c.appendChild(x); ch.appendChild(c); });
+        (l.w || []).forEach((w, j) => { const c = document.createElement('span'); c.className = 'chip'; c.textContent = w; const x = document.createElement('span'); x.className = 'x'; x.appendChild(fueSym('mdi:close')); fueTaste(x); x.setAttribute('aria-label', 'Entfernen'); x.addEventListener('click', () => { l.w.splice(j, 1); speichern(); }); c.appendChild(x); ch.appendChild(c); });
         const wi = document.createElement('input'); wi.placeholder = '+ Stichwort';
         wi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && wi.value.trim()) { l.w = [...new Set([...(l.w || []), wi.value.trim().toLowerCase()])]; this._lFokus = 'w'; speichern(); } });
         ch.appendChild(wi);
@@ -2744,9 +3000,9 @@ class FueEinkauf extends HTMLElement {
         const ab = div('abt');
         (l.a || []).forEach((a, j) => {
           const r2 = div('ab sort'); r2.dataset.key = a;
-          const g2 = document.createElement('span'); g2.className = 'griff'; g2.textContent = '⋮⋮';
+          const g2 = document.createElement('span'); g2.className = 'griff'; g2.appendChild(fueSym('mdi:drag'));
           const t2 = document.createElement('span'); t2.className = 't'; t2.textContent = a;
-          const x2 = document.createElement('span'); x2.className = 'x'; x2.textContent = '✕';
+          const x2 = document.createElement('span'); x2.className = 'x'; x2.appendChild(fueSym('mdi:close')); fueTaste(x2); x2.setAttribute('aria-label', 'Entfernen');
           x2.addEventListener('click', () => { l.a.splice(j, 1); speichern(); });
           r2.append(g2, t2, x2); ab.appendChild(r2);
         });
@@ -2771,7 +3027,7 @@ class FueEinkauf extends HTMLElement {
     fueZiehbar(box, (keys) => { cfg.liste = keys.map((k) => L.find((l) => l.n === k)).filter(Boolean); L.splice(0, L.length, ...cfg.liste); speichern(); });
     const neu = div('add'); neu.style.marginTop = '8px';
     const nin = document.createElement('input'); nin.placeholder = 'Neuer Laden, z. B. Kaufland';
-    const nb = document.createElement('button'); nb.textContent = '+';
+    const nb = document.createElement('button'); nb.appendChild(fueSym('mdi:plus')); nb.setAttribute('aria-label', 'Hinzufügen');
     const anlegen = () => {
       const v = nin.value.trim(); if (!v || v === 'Alle' || L.some((l) => l.n === v)) return;
       L.push({ n: v, w: [v.toLowerCase()], a: ['Obst & Gemüse', 'Kühlregal', 'Trockenware', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'].map(fueT) });
@@ -2821,8 +3077,8 @@ class FueEinkauf extends HTMLElement {
     const out = [];
     const kopf = div('k'); kopf.appendChild(Object.assign(document.createElement('b'), { textContent: 'Statistik' }));
     const nav = div('nav');
-    const pfeil = (t, d) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-label', d < 0 ? 'zurück' : 'weiter'); if (d > 0 && this._statVers >= 0) b.disabled = true; b.addEventListener('click', () => { this._statVers = Math.min(0, this._statVers + d); this._statZeichnen(); }); return b; };
-    nav.append(pfeil('‹', -1), Object.assign(document.createElement('span'), { textContent: jahr ? k : ref.toLocaleDateString(fueLoc(), { month: 'long', year: 'numeric' }) }), pfeil('›', 1));
+    const pfeil = (t, d) => { const b = document.createElement('button'); b.appendChild(fueSym(t)); b.setAttribute('aria-label', d < 0 ? 'zurück' : 'weiter'); if (d > 0 && this._statVers >= 0) b.disabled = true; b.addEventListener('click', () => { this._statVers = Math.min(0, this._statVers + d); this._statZeichnen(); }); return b; };
+    nav.append(pfeil('mdi:chevron-left', -1), Object.assign(document.createElement('span'), { textContent: jahr ? k : ref.toLocaleDateString(fueLoc(), { month: 'long', year: 'numeric' }) }), pfeil('mdi:chevron-right', 1));
     ['monat', 'jahr'].forEach((a) => {
       const b = document.createElement('button'); b.className = 'knopf' + (this._statArt === a ? ' an' : ''); b.textContent = a === 'monat' ? 'Monat' : 'Jahr';
       if (this._statArt === a) b.style.background = 'var(--primary-color)';
@@ -2905,13 +3161,13 @@ class FueEinkauf extends HTMLElement {
   _farbe(id) {
     const fest = (this._config.farben || {})[id];
     if (fest) return fest;
-    const f = ['#1e88e5', '#d81b60', '#43a047', '#fb8c00', '#8e24aa', '#00897b'];
+    const f = ['#1565c0', '#ad1457', '#2e7d32', '#bf360c', '#6a1b9a', '#00695c'];
     const ids = this._personen().map((p) => p.id); const i = ids.indexOf(id);
     return f[(i < 0 ? 0 : i) % f.length];
   }
   _av(id) {
     const p = this._personen().find((x) => x.id === id);
-    const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(id);
+    const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(id); a.style.color = fueAufFarbe(a.style.background);
     a.textContent = p ? p.k : '?'; a.title = p ? p.n : id; return a;
   }
   _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
@@ -3075,7 +3331,8 @@ class FueEinkauf extends HTMLElement {
     [this._el.tabs, this._el.fil].forEach((x) => { x.style.display = ''; });
     this._el.card.classList.toggle('gross', this._gross);
     this._el.modus.classList.toggle('an', this._gross);
-    this._el.eingabe.style.display = this._gross || (this._offen && this.clientWidth <= 720) ? 'none' : '';
+    this._el.eingabe.style.display = this._gross || (this._offen && this.clientWidth <= 720 && this.hasAttribute('eingebettet') && !this.hasAttribute('leiste')) ? 'none' : '';
+    this.toggleAttribute('gross', this._gross);
     const tabs = ['Alle', ...Object.keys(laeden)];
     if (this._gross) {
       const kopf = document.createElement('div'); kopf.className = 'lkopf';
@@ -3087,7 +3344,7 @@ class FueEinkauf extends HTMLElement {
       kopf.append(sel, zahl);
       this._el.tabs.replaceChildren(kopf);
     } else this._el.tabs.replaceChildren(...tabs.map((t) => {
-      const e = document.createElement('div'); e.className = 'tab' + (t === this._tab ? ' an' : '');
+      const e = document.createElement('div'); e.className = 'tab' + (t === this._tab ? ' an' : ''); fueTaste(e); e.setAttribute('aria-pressed', t === this._tab ? 'true' : 'false');
       const n = alle.filter((x) => x.it.status === 'needs_action' && (t === 'Alle' || x.m.l === t)).length;
       e.textContent = t; const i = document.createElement('i'); i.textContent = n; e.appendChild(i);
       e.addEventListener('click', () => { this._tab = t; fueMerk('fue-einkauf-tab', t); this._offen = null; this._zeichnen(); });
@@ -3096,7 +3353,7 @@ class FueEinkauf extends HTMLElement {
     if (pers.length > 1) {
       const f = [document.createTextNode('Für:')];
       pers.forEach((p) => {
-        const a = this._av(p.id); a.classList.toggle('an', this._pf.has(p.id));
+        const a = this._av(p.id); a.classList.toggle('an', this._pf.has(p.id)); fueTaste(a); a.setAttribute('aria-pressed', this._pf.has(p.id) ? 'true' : 'false'); a.setAttribute('aria-label', p.n);
         a.addEventListener('click', () => { this._pf.has(p.id) ? this._pf.delete(p.id) : this._pf.add(p.id); this._zeichnen(); });
         f.push(a);
       });
@@ -3120,30 +3377,32 @@ class FueEinkauf extends HTMLElement {
       z.forEach((x) => out.push(...this._zeile(x, laeden, reihe)));
     });
     if (!out.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Nichts zu kaufen'; out.push(l); }
-    if (this._wagen && fertig.length) {
-      const h = document.createElement('div'); h.className = 'grp'; h.textContent = 'Im Wagen'; out.push(h);
-      fertig.forEach((x) => out.push(...this._zeile(x, laeden, reihe)));
+    if (fertigAlle.length) {
+      // Kopf „Im Wagen“ wie „Erledigt“ bei den Aufgaben: Pfeil, Zähler, rechts die Knöpfe
+      const wk = document.createElement('div'); wk.className = 'wkopf';
+      if (fertig.length) { fueTaste(wk); wk.setAttribute('aria-expanded', this._wagen ? 'true' : 'false'); wk.appendChild(fueSym(this._wagen ? 'mdi:chevron-down' : 'mdi:chevron-right')); }
+      wk.appendChild(document.createTextNode(fertig.length ? 'Im Wagen' : 'Wagen leer'));
+      if (fertig.length) { const z = document.createElement('span'); z.className = 'anz'; z.textContent = fertig.length; wk.appendChild(z); }
+      const sp = document.createElement('span'); sp.className = 'sp'; wk.appendChild(sp);
+      if (fertig.length && !this._zeigAus) {
+        const b = document.createElement('button'); b.textContent = 'Wagen ausblenden';
+        b.addEventListener('click', (e) => { e.stopPropagation(); fueHaptik('light'); this._wagen = false; this._wagenAus(); });
+        wk.appendChild(b);
+      }
+      if (versteckt.length) {
+        const v = document.createElement('button'); v.textContent = this._zeigAus ? 'Ausgeblendete verbergen' : `Ausgeblendete anzeigen (${versteckt.length})`;
+        v.addEventListener('click', (e) => { e.stopPropagation(); this._zeigAus = !this._zeigAus; this._wagen = this._zeigAus || this._wagen; this._zeichnen(); });
+        wk.appendChild(v);
+      }
+      wk.addEventListener('click', () => { if (!fertig.length) return; this._wagen = !this._wagen; this._zeichnen(); });
+      out.push(wk);
+      if (this._wagen) fertig.forEach((x) => out.push(...this._zeile(x, laeden, reihe)));
     }
     this._el.liste.replaceChildren(...out);
     fueFlugPruefen(this.shadowRoot, this._el.liste, this._flug, () => { this._flug = null; });
-    this._el.wagen.style.display = fertigAlle.length ? '' : 'none';
-    const s = document.createElement('span');
-    s.textContent = fertig.length ? `Im Wagen: ${fertig.length} · ${this._wagen ? 'zuklappen' : 'anzeigen'}` : 'Wagen leer';
-    const kn = [];
-    if (fertig.length && !this._zeigAus) {
-      const b = document.createElement('button'); b.textContent = 'Wagen ausblenden';
-      b.addEventListener('click', (e) => { e.stopPropagation(); fueHaptik('light'); this._wagen = false; this._wagenAus(); });
-      kn.push(b);
-    }
-    if (versteckt.length) {
-      const v = document.createElement('button'); v.textContent = this._zeigAus ? 'Ausgeblendete verbergen' : `Ausgeblendete anzeigen (${versteckt.length})`;
-      v.addEventListener('click', (e) => { e.stopPropagation(); this._zeigAus = !this._zeigAus; this._wagen = this._zeigAus || this._wagen; this._zeichnen(); });
-      kn.push(v);
-    }
-    const kw = document.createElement('span'); kw.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end'; kw.append(...kn);
-    this._el.wagen.replaceChildren(s, kw);
-    this._el.wagen.onclick = () => { if (!fertig.length) return; this._wagen = !this._wagen; this._zeichnen(); };
+    this._el.wagen.style.display = 'none';
     this._statZeichnen();
+    this.dispatchEvent(new CustomEvent('fue-ek'));
     this._fuellen();
   }
   _zeile(x, laeden, reihe) {
@@ -3154,13 +3413,15 @@ class FueEinkauf extends HTMLElement {
     e.className = 'it' + (m.u ? ' dr' : '') + (it.status === 'completed' || laeuft ? ' ok' : '') + (laeuft ? ' tick' : '');
     const cb = document.createElement('div'); cb.className = 'cb';
     if (it.status === 'completed' || laeuft) cb.innerHTML = haken;
+    fueTaste(cb, 'checkbox', it.status === 'completed' || laeuft); cb.setAttribute('aria-label', m.n);
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.n;
+    if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); nm.prepend(f); }
     if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
-    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.u ? 'dringend' : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
+    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
     if (sub || it.wartet) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.wartet) s.appendChild(fueWartet()); nm.appendChild(s); }
     e.append(cb, nm);
     if (m.p) e.appendChild(this._av(m.p));
-    const mehr = document.createElement('button'); mehr.className = 'mehr'; mehr.textContent = '⋯'; mehr.setAttribute('aria-label', 'Bearbeiten');
+    const mehr = document.createElement('button'); mehr.className = 'mehr'; mehr.appendChild(fueSym('mdi:chevron-down')); mehr.setAttribute('aria-label', 'Bearbeiten'); mehr.setAttribute('aria-expanded', this._offen === it.uid ? 'true' : 'false');
     if (!this._gross && !m.roh) e.appendChild(mehr);
     const umschalten = () => {
       if (this._abhaken.has(it.uid)) return;
@@ -3185,7 +3446,7 @@ class FueEinkauf extends HTMLElement {
     if (laeuft) { (this._abW = this._abW || new Map()).set(it.uid, wr); const z = this._abZ && this._abZ.get(it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
     if (this._flug && this._flug.phase !== 'fertig' && !this._flug.vorher.has(it.uid) && it.status === 'needs_action') { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
     const bg = document.createElement('div'); bg.className = 'wbg';
-    const wl = document.createElement('span'); wl.className = 'wl'; wl.textContent = it.status === 'completed' ? '↺ zurück' : '✓ Im Wagen';
+    const wl = document.createElement('span'); wl.className = 'wl'; wl.append(fueSym(it.status === 'completed' ? 'mdi:undo' : 'mdi:cart-check'), document.createTextNode(it.status === 'completed' ? 'zurück' : 'Im Wagen'));
     const wd = document.createElement('button'); wd.className = 'wd'; wd.textContent = 'Löschen';
     wd.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; fueHaptik('light'); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
     bg.append(wl, wd); wr.append(bg, e);
@@ -3300,7 +3561,7 @@ class FueListen extends HTMLElement {
       ha-card{overflow:clip;background:transparent;border:none;box-shadow:none}
       .w{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:calc(100vh - var(--header-height, 56px) - 56px)}
       .w.mitdet{grid-template-columns:200px minmax(0,1fr)}
-      .w > .det{position:fixed;top:var(--header-height, 56px);right:0;bottom:0;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;background:var(--primary-background-color);border-left:1px solid var(--divider-color);box-shadow:-10px 0 28px rgba(0,0,0,.35);padding:14px 16px 24px}
+      .w > .det{position:fixed;top:var(--header-height, 56px);right:0;bottom:0;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;background:var(--primary-background-color);border-left:1px solid var(--divider-color);box-shadow:var(--m-sch3);padding:14px 16px 24px}
       .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 16px)}
       .det .dzu{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}.det .dzu:hover{background:rgba(var(--rgb-primary-text-color,255,255,255),.08)}
       .det .dgriff{position:fixed;top:var(--header-height, 56px);bottom:0;right:calc(var(--detb, 340px) - 4px);width:8px;cursor:col-resize;z-index:7;touch-action:none}
@@ -3312,7 +3573,7 @@ class FueListen extends HTMLElement {
       ha-card.app .w.ueber > .det{top:20px}
       .det .titel{margin-right:34px}
       .nav{background:transparent;border-right:1px solid var(--divider-color);padding:12px 10px 12px 4px;display:flex;flex-direction:column;gap:2px}
-      .me{display:flex;align-items:center;gap:8px;padding:2px 6px 12px;font-size:13px;color:var(--secondary-text-color)}
+      .me{display:flex;align-items:center;gap:8px;padding:2px 6px 12px;font-size:12px;color:var(--secondary-text-color)}
       .av{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
       .li{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:9px;cursor:pointer;font-size:14px}
       .li.an{background:rgba(var(--rgb-primary-color),.18)}
@@ -3321,7 +3582,7 @@ class FueListen extends HTMLElement {
       .trenn{height:1px;background:var(--divider-color);margin:6px 4px}
       .neu{color:var(--primary-color);cursor:pointer;padding:8px 9px;font-size:14px}
       .li.neu{--mdc-icon-size:20px}
-      .ogr{border-radius:9px}.ogr .ordner .pf{--mdc-icon-size:18px;margin-left:2px;color:var(--secondary-text-color);transition:transform .2s ease}.ogr.zu .ordner .pf{transform:rotate(-90deg)}.ogr .ordner i{margin-left:auto}.ogr .ordner .omk{background:none;border:none;padding:0 2px;margin:0;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{opacity:1}@media (pointer:coarse){.ogr .ordner .omk{opacity:1}}@media (pointer:fine){.ogr .ordner .omk{display:none}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{display:flex}.ogr .ordner:hover>i,.ogr .ordner:has(.omk.an)>i{display:none}}.okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}.ogr.zu .okids{max-height:0}.okids:has(.zieht){overflow:visible}.ogr:has(.okids .zieht){z-index:3;position:relative}.ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22);outline:1px dashed var(--primary-color);outline-offset:-1px}.okids.raus{border-left-color:var(--primary-color)}.ogr.zieht{position:relative;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.45);background:var(--card-background-color)}.ogr.sort{touch-action:pan-x pan-y}.omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}.omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}.omen button:hover{background:var(--secondary-background-color)}.omen button.rot{color:var(--error-color,#db4437)}.li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}.li.neu .ng:hover{color:var(--primary-color)}
+      .ogr{border-radius:9px}.ogr .ordner .pf{--mdc-icon-size:18px;margin-left:2px;color:var(--secondary-text-color);transition:transform .2s ease}.ogr.zu .ordner .pf{transform:rotate(-90deg)}.ogr .ordner i{margin-left:auto}.ogr .ordner .omk{background:none;border:none;padding:0 2px;margin:0;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{opacity:1}@media (pointer:coarse){.ogr .ordner .omk{opacity:1}}@media (pointer:fine){.ogr .ordner .omk{display:none}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{display:flex}.ogr .ordner:hover>i,.ogr .ordner:has(.omk.an)>i{display:none}}.okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}.ogr.zu .okids{max-height:0}.okids:has(.zieht){overflow:visible}.ogr:has(.okids .zieht){z-index:3;position:relative}.ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22);outline:1px dashed var(--primary-color);outline-offset:-1px}.okids.raus{border-left-color:var(--primary-color)}.ogr.zieht{position:relative;z-index:3;box-shadow:var(--m-sch2);background:var(--card-background-color)}.ogr.sort{touch-action:pan-x pan-y}.omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}.omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}.omen button:hover{background:var(--secondary-background-color)}.omen button.rot{color:var(--error-color,#db4437)}.li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}.li.neu .ng:hover{color:var(--primary-color)}
       .sk{display:flex;align-items:center;gap:8px;margin:4px 0 10px}.sk input{flex:1;min-width:0;box-sizing:border-box;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:12px;color:var(--primary-text-color);font:inherit;font-size:16px;padding:10px 12px}
       .sk button{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:6px;--mdc-icon-size:22px}
       .tt mark{background:rgba(var(--rgb-primary-color),.35);color:inherit;border-radius:3px;padding:0 1px}.sz{font-size:12px;color:var(--secondary-text-color);margin:12px 4px 4px}
@@ -3330,8 +3591,8 @@ class FueListen extends HTMLElement {
       @media (max-width:720px),(pointer:coarse){.appdl{display:none}}
       .appban{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;background:rgba(var(--rgb-primary-color),.12);border-radius:12px;padding:12px 14px;margin:4px 0 12px;--mdc-icon-size:24px}
       .appban>ha-icon{color:var(--primary-color);margin-top:2px}
-      .appban .abt{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--secondary-text-color)}
-      .appban .abt b{font-size:15px;color:var(--primary-text-color)}
+      .appban .abt{display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--secondary-text-color)}
+      .appban .abt b{font-size:16px;color:var(--primary-text-color)}
       .appban .abk{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
       .appban .abk button,.appban .abk a{height:34px;padding:0 14px;border-radius:17px;border:none;background:none;color:var(--primary-color);font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
       .appban .abk .abi{background:var(--primary-color);color:var(--text-primary-color,#fff)}
@@ -3340,7 +3601,7 @@ class FueListen extends HTMLElement {
       .nl .nlzu{--mdc-icon-size:20px}
       .nl .nlf{padding:6px 12px;margin-bottom:10px}
       .nl .nlf input{height:40px;font-size:16px}
-      .nlh{font-size:13px;color:var(--secondary-text-color);margin:4px 4px 16px}
+      .nlh{font-size:14px;color:var(--secondary-text-color);margin:4px 4px 16px}
       .nlk{display:flex;justify-content:flex-end;gap:8px}
       .nlb{height:36px;padding:0 16px;border-radius:18px;border:none;background:none;color:var(--primary-color);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
       .nlb.an{background:var(--primary-color);color:var(--text-primary-color,#fff)}
@@ -3348,8 +3609,8 @@ class FueListen extends HTMLElement {
       .nlk .sp{flex:1}
       .nlb.rot{color:var(--error-color,#db4437)}
       .nlb.rot.an{background:var(--error-color,#db4437);color:#fff}
-      .grw{margin:4px 0 14px 4px;font-size:13px;gap:8px}
-      .grw .pp{padding:6px 12px;font-size:13px}
+      .grw{margin:4px 0 14px 4px;font-size:14px;gap:8px}
+      .grw .pp{padding:6px 12px;font-size:14px}
       .grw .pp.gneu{border-style:dashed;color:var(--secondary-text-color)}
       .le .mit{margin-bottom:14px}
       .chips{display:none;gap:6px;overflow-x:auto;padding:12px 12px 4px;scrollbar-width:none}
@@ -3357,22 +3618,22 @@ class FueListen extends HTMLElement {
       .chp.an{outline:1px solid var(--primary-color)}
       .haupt{padding:14px 16px;min-width:0}
       .kopf{display:flex;align-items:center;gap:8px;margin-bottom:2px}
-      .kopf b{font-size:20px;font-weight:500;flex:1}
+      .kopf b{font-size:22px;font-weight:500;flex:1}
       .knopf{font:inherit;font-size:12px;padding:6px 11px;border-radius:6px;border:none;cursor:pointer;background:var(--secondary-background-color);color:var(--primary-text-color)}
       .datum{font-size:12px;color:var(--secondary-text-color);margin-bottom:10px}
       .knopf.vbk{display:inline-flex;align-items:center;gap:4px;margin-left:auto;--mdc-icon-size:20px}.knopf.vbk span{font-size:12px}
       .knopf.vbk.an{color:var(--primary-color);outline:1px solid var(--primary-color)}
       .vor{background:var(--secondary-background-color);border-radius:var(--ha-card-border-radius,12px);padding:10px 12px 6px;margin:4px 0 12px}
       .vkopf{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-      .vkopf b{flex:1;display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;--mdc-icon-size:20px}.vkopf b ha-icon{color:var(--amber-color,#ffc107)}
-      .vtext{background:none;border:none;color:var(--primary-color);font:inherit;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:8px}
+      .vkopf b{flex:1;display:flex;align-items:center;gap:8px;font-weight:500;font-size:16px;--mdc-icon-size:20px}.vkopf b ha-icon{color:var(--amber-color,#ffc107)}
+      .vtext{background:none;border:none;color:var(--primary-color);font:inherit;font-size:14px;cursor:pointer;padding:6px 8px;border-radius:8px}
       .vzu{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:18px}
       .vgr{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--secondary-text-color);margin:10px 0 2px;--mdc-icon-size:15px}
       .vz{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--divider-color);transition:opacity .25s,transform .25s}
       .vz:last-child{border-bottom:none}.vz.weg{opacity:0;transform:translateX(30px)}
       .vtx{flex:1;min-width:0;display:flex;flex-direction:column}.vtx span{font-size:14px}.vtx small{font-size:12px;color:var(--secondary-text-color)}
       .vplus{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--divider-color);background:none;color:var(--primary-color);cursor:pointer;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
-      .vleer{font-size:13px;color:var(--secondary-text-color);padding:4px 0 8px}
+      .vleer{font-size:14px;color:var(--secondary-text-color);padding:4px 0 8px}
       .add{display:flex;gap:6px;background:var(--secondary-background-color);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:8px;align-items:center}
       .add input{flex:1;min-width:0;background:transparent;border:none;color:var(--primary-text-color);font:inherit;font-size:15px;outline:none;height:32px}
       .add{padding:8px 8px 8px 14px} .add input{font-size:16px;height:38px}
@@ -3388,7 +3649,7 @@ class FueListen extends HTMLElement {
       .add .och ha-icon{--mdc-icon-size:15px}
       .add .och .ox{margin-left:2px;padding:0 2px;font-size:11px}
       .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
-      .add .omen{position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45);padding:4px 0}
+      .add .omen{position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;box-shadow:var(--m-sch2);padding:4px 0}
       .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
       .add .oit ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
       .add .oit.an{color:var(--primary-color)}.add .oit.an ha-icon{color:var(--primary-color)}
@@ -3397,13 +3658,13 @@ class FueListen extends HTMLElement {
       .add:not(.unten) .omen{bottom:auto;top:calc(100% + 6px)}
       .haupt.voll{padding-bottom:128px}
       .add.unten{transition:transform .12s ease-out;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:6;margin:0;background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);box-shadow:0 -4px 18px rgba(0,0,0,.35);padding:10px 10px 10px 16px}
-      .add.unten input{font-size:17px;height:42px}
+      .add.unten input{font-size:16px;height:42px}
       .wr{position:relative;margin:4px 0;border-radius:11px;overflow:hidden}
       .wr.wartet{opacity:0}
       .griff{color:var(--secondary-text-color);display:flex;align-items:center;justify-content:center;padding:4px 2px 4px 6px;cursor:grab;touch-action:none;user-select:none;align-self:center;--mdc-icon-size:22px}
       @media (pointer:coarse){.griff{padding:12px 6px 12px 12px;margin:-12px -6px -12px 0;--mdc-icon-size:24px}}
       .t{min-height:64px;box-sizing:border-box;align-items:center}
-      .wr.zieht,.li.zieht,.chp.zieht{position:relative;z-index:3;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+      .wr.zieht,.li.zieht,.chp.zieht{position:relative;z-index:3;box-shadow:var(--m-sch3)}
       .wr.zieht .t{background:rgba(var(--rgb-primary-color),.22);border-color:var(--primary-color)}
       .li.zieht,.chp.zieht{background:rgba(var(--rgb-primary-color),.22)}
       .sortiert{transition:transform .18s ease}
@@ -3411,7 +3672,7 @@ class FueListen extends HTMLElement {
       .wbg{position:absolute;inset:1px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 14px;font-size:13px;color:#fff;background:transparent}
       .wbg.gruen{background:var(--orange-color,#ff9800)}.wbg.rot{background:#dc2626}
       .wbg .wl{opacity:0}.wbg.gruen .wl{opacity:1}
-      .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:13px;font-weight:500;cursor:pointer;opacity:0}
+      .wd{height:100%;width:96px;border:none;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:500;cursor:pointer;opacity:0}
       .wbg.rot .wd{opacity:1}
       .t{position:relative;display:flex;align-items:flex-start;gap:12px;background:var(--secondary-background-color);border-radius:13px;padding:12px 12px;cursor:pointer;border:1px solid transparent;touch-action:pan-y;transition:opacity .2s ease, transform .2s ease, background-color .2s;-webkit-tap-highlight-color:transparent}
       .t.raus{opacity:0;transform:translateX(28px)}
@@ -3444,8 +3705,8 @@ class FueListen extends HTMLElement {
       .abv small{margin-left:auto;color:var(--secondary-text-color);font-size:11px}
       .dhin{font-size:12px;color:var(--warning-color,#ffb74d);margin:-4px 0 8px;display:none}.dhin.an{display:block}
       .rot{color:var(--red-color,#f44336)}
-      .tg{padding:1px 7px;border-radius:8px;font-size:10px;background:rgba(var(--rgb-primary-color),.18);color:var(--primary-text-color)}
-      .st{color:var(--secondary-text-color);font-size:17px;line-height:1;cursor:pointer;padding:0 2px}.st.an{color:#ffca28}
+      .tg{padding:1px 7px;border-radius:8px;font-size:11px;background:rgba(var(--rgb-primary-color),.18);color:var(--primary-text-color)}
+      .st{color:var(--secondary-text-color);font-size:16px;line-height:1;cursor:pointer;padding:0 2px}.st.an{color:#ffca28}
       .sonne{color:var(--secondary-text-color);font-size:16px;line-height:1;cursor:pointer;padding:0 4px;opacity:0;transition:opacity .15s}
       .t:hover .sonne,.sonne.an{opacity:1}.sonne.an{color:var(--primary-color)}
       @media (max-width:720px){.sonne{display:none}}
@@ -3457,7 +3718,7 @@ class FueListen extends HTMLElement {
       .det select.leer{color:var(--secondary-text-color)}
       .dkopf{display:flex;align-items:center;gap:10px;margin:2px 34px 14px 0}
       .dkopf .cb{width:24px;height:24px}.dkopf.ok .cb{background:var(--green-color);border-color:var(--green-color)}
-      .det .dkopf .titel{font-size:18px;font-weight:500;background:transparent;padding:6px 2px;border-radius:0}
+      .det .dkopf .titel{font-size:22px;font-weight:500;background:transparent;padding:6px 2px;border-radius:0}
       .dkopf.ok .titel{text-decoration:line-through;color:var(--secondary-text-color)}
       .dl{font-size:12px;color:var(--secondary-text-color);margin:14px 0 6px}
       .sbox{background:var(--secondary-background-color);border-radius:var(--ha-card-border-radius,12px);padding:2px 12px}
@@ -3482,9 +3743,9 @@ class FueListen extends HTMLElement {
       .mitvers{position:relative}
       .det input.vers{position:absolute;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;padding:0;border:none}
       .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-      .tgc{display:inline-flex;align-items:center;gap:3px;padding:4px 4px 4px 9px;border-radius:6px;background:rgba(var(--rgb-primary-color),.15);font-size:13px}
+      .tgc{display:inline-flex;align-items:center;gap:3px;padding:4px 4px 4px 9px;border-radius:6px;background:rgba(var(--rgb-primary-color),.15);font-size:12px}
       .tgc button{background:none;border:none;padding:0;color:var(--secondary-text-color);cursor:pointer;--mdc-icon-size:15px;display:flex}
-      .det input.tgn{width:90px;height:30px;padding:4px 9px;font-size:13px;border-radius:6px;border:1px dashed var(--divider-color);background:transparent}
+      .det input.tgn{width:90px;height:30px;padding:4px 9px;font-size:12px;border-radius:6px;border:1px dashed var(--divider-color);background:transparent}
       .det input.tgn:focus{border:1px solid var(--primary-color);padding:4px 9px}
       .dfuss{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--divider-color);font-size:12px;color:var(--secondary-text-color)}
       .eweg{min-width:36px;height:36px;padding:0;border-radius:10px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:21px;margin-left:auto;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
@@ -3497,15 +3758,15 @@ class FueListen extends HTMLElement {
       .col{background:var(--secondary-background-color);border-radius:11px;padding:8px;min-height:300px;display:flex;flex-direction:column;gap:6px}
       .col.drop{outline:2px dashed var(--primary-color)}
       .ch{display:flex;justify-content:space-between;font-size:12px;color:var(--secondary-text-color);padding:0 2px 2px}
-      .kc{background:var(--card-background-color);border-radius:9px;padding:9px;cursor:grab;font-size:13px}
+      .kc{background:var(--card-background-color);border-radius:9px;padding:9px;cursor:grab;font-size:14px}
       .leer{text-align:center;color:var(--secondary-text-color);padding:30px 0}
       .gh{font-size:11px;color:var(--secondary-text-color);padding:6px 9px 2px;text-transform:uppercase;letter-spacing:.04em}
-      .mini{display:inline-flex;margin-left:auto}.mini .av{width:18px;height:18px;font-size:9px;margin-left:-5px;border:2px solid var(--secondary-background-color)}
+      .mini{display:inline-flex;margin-left:auto}.mini .av{width:20px;height:20px;font-size:11px;margin-left:-5px;border:2px solid var(--secondary-background-color)}
       .li .mini + i{margin-left:6px}
       .kopf .mini .av{width:24px;height:24px;font-size:11px;border-color:var(--card-background-color)}
       .mit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--secondary-text-color);margin:-2px 0 8px 4px}
       .mit .pp{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:6px;border:1px solid var(--divider-color);cursor:pointer;color:var(--primary-text-color);font-size:12px}
-      .mit .pp .av{width:20px;height:20px;font-size:10px;opacity:.45}
+      .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
       .mit .pp.an{border-color:var(--primary-color);background:rgba(var(--rgb-primary-color),.15)}.mit .pp.an .av{opacity:1}
       .nw textarea{display:none;resize:vertical;min-height:70px}
       .nw.ed textarea{display:block}.nw.ed .nvor{display:none}
@@ -3516,7 +3777,7 @@ class FueListen extends HTMLElement {
       .ck{display:inline-block;width:12px;height:12px;border:1.5px solid var(--secondary-text-color);border-radius:3px;margin-right:6px;vertical-align:-1px;cursor:pointer;box-sizing:border-box}
       .ck.an{background:var(--green-color);border-color:var(--green-color)}
       .nleiste{display:none;gap:4px;margin-top:5px;flex-wrap:wrap}.nw.ed .nleiste{display:flex}
-      .nleiste button{font:inherit;font-size:13px;min-width:32px;height:30px;border-radius:8px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer;padding:0 8px}
+      .nleiste button{font:inherit;font-size:14px;min-width:32px;height:30px;border-radius:8px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer;padding:0 8px}
       @media (max-width:720px){
         ha-card{background:transparent;border:none;box-shadow:none}
         .w,.w.mitdet{grid-template-columns:minmax(0,1fr)}
@@ -3529,38 +3790,38 @@ class FueListen extends HTMLElement {
         .wr:has(.t.sel){border-radius:13px 13px 0 0}
         .t.sel{background:rgba(var(--rgb-primary-color),.18);border-color:transparent;border-radius:13px 13px 0 0}
         .bo{display:none}
-        ha-card.app .chips{display:none}
+        ha-card.app .chips,ha-card.nv .chips{display:none}
         ha-card.app .appbar{display:flex}
         ha-card.app .kopf{display:none}
-        ha-card.app .add.unten.oben{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;transform:none !important;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+        ha-card.app .add.unten.oben{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;transform:none !important;box-shadow:var(--m-sch3)}
         .haupt > .det .dkopf{display:none}
         ha-card.app .kopf + .datum{margin-top:2px}
-        ha-card.app .nav{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}
-        ha-card.app.menu .nav{transform:none;box-shadow:4px 0 24px rgba(0,0,0,.45)}
-        ha-card.app .nav .li{padding-top:13px;padding-bottom:13px}
-        ha-card.app.menu .schleier{display:block}
+        ha-card.nv .nav{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}
+        ha-card.nv.menu .nav{transform:none;box-shadow:var(--m-sch3)}
+        ha-card.nv .nav .li{padding-top:13px;padding-bottom:13px}
+        ha-card.nv.menu .schleier{display:block}
       }
       .appbar{display:none;align-items:center;gap:6px;padding:8px 8px 2px 4px}
       .appbar .menuk{width:44px;height:44px;border:none;background:none;color:var(--primary-text-color);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:24px}
       .appbar .abt{font-size:22px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .appbar .abk{display:flex;align-items:center;gap:6px;padding-right:6px}
-      .schleier{display:none;position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.5)}
+      .schleier{display:none;position:fixed;inset:0;z-index:19;background:var(--m-scrim)}
       .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-      .km-s{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .18s}
+      .km-s{position:fixed;inset:0;z-index:40;background:var(--m-scrim,rgba(0,0,0,.32));opacity:0;transition:opacity .18s}
       .km-s.auf{opacity:1}
       .km-z{position:fixed;z-index:41;pointer-events:none;margin:0!important;transform-origin:50% 50%;transition:transform .2s cubic-bezier(.2,.9,.3,1.2),box-shadow .2s,top .22s cubic-bezier(.2,.9,.3,1);
         background:var(--m-sfhh,#33353a)!important;border-radius:16px!important;box-shadow:0 0 0 rgba(0,0,0,0)}
-      .km-z.auf{transform:scale(1.03);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+      .km-z.auf{transform:scale(1.03);box-shadow:var(--m-sch3)}
       .km{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:fixed;z-index:42;box-sizing:border-box;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border-radius:20px;padding:6px 0;
-        background:var(--m-sfh,#292a2f);color:var(--m-on,#e3e2e6);box-shadow:0 12px 36px rgba(0,0,0,.5);opacity:0;transform:scale(.92);transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.1)}
+        background:var(--m-sfh,#292a2f);color:var(--m-on,#e3e2e6);box-shadow:var(--m-sch2);opacity:0;transform:scale(.92);transition:opacity .16s,transform .2s cubic-bezier(.2,.9,.3,1.1)}
       .km.auf{opacity:1;transform:none}
       .km .kmc{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 10px}
-      .km .kmc button{flex:none;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--m-olv,#44474e);background:none;color:var(--m-on,#e3e2e6);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+      .km .kmc button{flex:none;height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--m-olv,#44474e);background:none;color:var(--m-on,#e3e2e6);font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
       .km .kmc button.an{background:var(--m-sc,#3d4758);border-color:transparent;color:var(--m-onsc,#d8e3f8)}
       .km .kmc ha-icon{--mdc-icon-size:16px}
       .km .kml{font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--m-onv,#c4c6d0);padding:6px 16px 0}
       .km .kmt{height:1px;background:var(--m-olv,#44474e);opacity:.6;margin:4px 0}
-      .km .kmb{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 16px;border:none;background:none;color:inherit;font:inherit;font-size:15.5px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+      .km .kmb{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:0 16px;border:none;background:none;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
       .km .kmb:active{background:rgba(255,255,255,.06)}
       .km .kmb ha-icon{--mdc-icon-size:21px;color:var(--m-onv,#c4c6d0);flex:none}
       .km .kmb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3568,7 +3829,7 @@ class FueListen extends HTMLElement {
       .km .kmb.offen .pf{transform:rotate(90deg)}
       .km .kmb.rot,.km .kmb.rot ha-icon{color:var(--m-err,#ffb4ab)}
       .km .kmu{padding:0 0 4px}
-      .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14.5px}
+      .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
       ${FUE_M3_BASIS}${FUE_M3_LISTEN}
@@ -3592,11 +3853,6 @@ class FueListen extends HTMLElement {
       }).observe(leiste);
       const zu = () => card.classList.remove('menu');
       r.querySelector('.menuk').addEventListener('click', () => card.classList.add('menu'));
-      r.querySelector('.schleier').addEventListener('click', zu);
-      this._el.nav.addEventListener('click', (e) => { if (e.target.closest('.li') && !e.target.closest('.ordner')) setTimeout(zu, 120); });
-      let x0 = null;
-      this._el.nav.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-      this._el.nav.addEventListener('touchend', (e) => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) zu(); x0 = null; }, { passive: true });
       this._verlauf = []; this._guard = false;
       window.addEventListener('popstate', (ev) => {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
@@ -3610,8 +3866,47 @@ class FueListen extends HTMLElement {
         this._wache(true);
       });
       r.querySelector('.menuk').addEventListener('click', () => this._wache());
-      r.querySelector('.fab').addEventListener('click', () => { card.classList.add('eingeben'); if (this._addInp) this._addInp.focus(); });
     }
+    // Handy (App und HA-Seite): Navigationsmenü von links; Tablet: ausgeklappte Schiene. Schleier, Auswahl oder Wischen nach links schließen.
+    {
+      const card = this._el.card;
+      const zu = () => { card.classList.remove('menu'); this._el.w.classList.remove('breit'); this._railSymbol(); };
+      r.querySelector('.schleier').addEventListener('click', zu);
+      this._el.nav.addEventListener('click', (e) => { if (e.target.closest('.li') && !e.target.closest('.ordner')) setTimeout(zu, 120); });
+      let x0 = null;
+      this._el.nav.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+      this._el.nav.addEventListener('touchend', (e) => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) zu(); x0 = null; }, { passive: true });
+      // FAB: Eingabefeld der aktuellen Ansicht öffnen (Aufgaben oder Einkauf)
+      r.querySelector('.fab').addEventListener('click', () => {
+        card.classList.add('eingeben');
+        if (this._sicht === 'Einkauf' && this._ek) { this._ek.setAttribute('eingeben', ''); const i = this._ek._el && this._ek._el.inp; if (i) i.focus(); return; }
+        if (this._addInp) this._addInp.focus();
+      });
+    }
+  }
+  _railSymbol() { const rk = this._el && this._el.nav.querySelector('.rk'); if (rk) rk.replaceChildren(fueSym(this._el.w.classList.contains('breit') ? 'mdi:menu-open' : 'mdi:menu')); }
+  /** Einkauf in der Listen-Karte: Knöpfe in der App-Leiste aktuell halten, FAB-Eingabe wieder schließen */
+  _ekAnbinden() {
+    const ek = this._ek;
+    ek.addEventListener('fue-ek', () => { if (this._sicht === 'Einkauf') this._ekKnoepfe(); });
+    ek.addEventListener('focusout', () => setTimeout(() => {
+      if (!ek.hasAttribute('eingeben')) return;
+      const a = ek.shadowRoot && ek.shadowRoot.activeElement; const box = ek._el && ek._el.eingabe;
+      if ((box && a && box.contains(a)) || (ek._el && ek._el.inp && ek._el.inp.value)) return;
+      ek.removeAttribute('eingeben'); this._el.card.classList.remove('eingeben');
+    }, 300));
+  }
+  /** Am Handy in der App: „Läden bearbeiten“ und „Einkaufsmodus“ als Symbole in der App-Leiste (wie Suche bei Aufgaben) */
+  _ekKnoepfe() {
+    const ek = this._ek; const abk = this._el.abk; if (!ek || !abk) return;
+    const app = this._el.card.classList.contains('app');
+    ek.toggleAttribute('appleiste', app);
+    if (!app || this._sicht !== 'Einkauf' || this.clientWidth > 720) return;
+    const k = (icon, titel, an, fn) => {
+      const b = document.createElement('button'); b.className = 'knopf' + (an ? ' an' : ''); b.title = titel; b.setAttribute('aria-label', titel); b.setAttribute('aria-pressed', an ? 'true' : 'false');
+      b.appendChild(fueSym(icon)); b.addEventListener('click', fn); return b;
+    };
+    abk.replaceChildren(k('mdi:store-edit-outline', 'Läden bearbeiten', !!ek._lEdit, () => ek._laedenUmschalten()), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
   }
   set hass(hass) {
     fueSprache(hass); fueI18n(this.shadowRoot);
@@ -3619,6 +3914,7 @@ class FueListen extends HTMLElement {
     this._hass = hass;
     this._appAnwenden(hass);
     fueOffline.abbild(hass);
+    fueFarben(this, hass, [this, this._ek]);
     if (this._ek) this._ek.hass = hass;
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     const p = this._person();
@@ -3640,6 +3936,7 @@ class FueListen extends HTMLElement {
     }
   }
   connectedCallback() {
+    this._fbT = undefined;
     if (!this._groesse) { this._groesse = () => this._detLage(); }
     window.addEventListener('resize', this._groesse);
     if (this._hass && this._ent && !this._unsub) this._abo();
@@ -3709,13 +4006,13 @@ class FueListen extends HTMLElement {
   _farbe(p) {
     const fest = (this._config.farben || {})[p];
     if (fest) return fest;
-    const f = ['#43a047', '#8e24aa', '#f4511e', '#00897b', '#6d4c41']; let h = 0;
+    const f = ['#2e7d32', '#6a1b9a', '#bf360c', '#00695c', '#5d4037']; let h = 0;
     for (const c of p) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     return f[h % f.length];
   }
   _avatar(p) {
     const st = this._hass.states[p]; const n = (st && st.attributes.friendly_name) || p.split('.')[1];
-    const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(p); a.textContent = n.slice(0, 1).toUpperCase(); a.title = n;
+    const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(p); a.style.color = fueAufFarbe(a.style.background); a.textContent = n.slice(0, 1).toUpperCase(); a.title = n;
     return a;
   }
   // Kleines Menü hinter dem Avatar: Einstellungen nur für dieses Gerät (Browser), z. B. Bären-Animationen.
@@ -3839,7 +4136,7 @@ class FueListen extends HTMLElement {
     alleB.addEventListener('click', () => { fueHaptik('success'); gruppen.forEach((gr) => gr.e.forEach(nehmen)); this._vorOffen = false; });
     if (!gruppen.length) { alleB.style.display = 'none'; }
     kopf.append(ti, alleB, zu); box.appendChild(kopf);
-    if (!gruppen.length) { const l = document.createElement('div'); l.className = 'vleer'; l.textContent = 'Keine Vorschläge – alles Wichtige ist schon in Mein Tag.'; box.appendChild(l); }
+    if (!gruppen.length) { const l = document.createElement('div'); l.className = 'vleer'; l.textContent = 'Keine Vorschläge, alles Wichtige ist schon in Mein Tag.'; box.appendChild(l); }
     gruppen.forEach((gr) => {
       const gh = document.createElement('div'); gh.className = 'vgr'; gh.innerHTML = `<ha-icon icon="${gr.i}"></ha-icon>`; gh.appendChild(document.createTextNode(gr.t)); box.appendChild(gh);
       gr.e.forEach((x) => {
@@ -4063,7 +4360,7 @@ class FueListen extends HTMLElement {
       const alle = this._aufgaben().filter((x) => kinder.includes(x.k));
       const offen = alle.filter((x) => x.it.status === 'needs_action').length;
       const sp = b.querySelector('span');
-      if (offen) { sp.textContent = `Noch ${offen} offen – erst erledigen oder verschieben`; return; }
+      if (offen) { sp.textContent = `Noch ${offen} offen, erst erledigen oder verschieben`; return; }
       if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; sp.textContent = `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
       this._oMenue = null;
       if (kinder.includes(this._sicht)) this._sicht = 'Mein Tag';
@@ -4140,7 +4437,7 @@ class FueListen extends HTMLElement {
     const hin = document.createElement('div'); hin.className = 'nlh';
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = d.art === 'um' ? 'Speichern' : 'Anlegen';
-    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${this._kurz(d.l)}“ kommt in die neue Gruppe.` : 'Eine Gruppe braucht mindestens eine Liste – die legst du gleich mit an.';
+    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${this._kurz(d.l)}“ kommt in die neue Gruppe.` : 'Eine Gruppe braucht mindestens eine Liste, die legst du gleich mit an.';
     const pruef = () => {
       const g = sauber(ig.value); const l = il ? sauber(il.value) : 'x';
       let f = '';
@@ -4220,6 +4517,11 @@ class FueListen extends HTMLElement {
     const ek = this._hass.states[this._config.einkauf];
     const nav = [];
     if (eig) {
+      // Tablet (721 bis 1000 px): Navigation als schmale Schiene, dieser Knopf klappt sie aus
+      const rk = document.createElement('button'); rk.className = 'rk'; rk.title = 'Navigation'; rk.setAttribute('aria-label', 'Navigation');
+      rk.appendChild(fueSym(this._el.w.classList.contains('breit') ? 'mdi:menu-open' : 'mdi:menu'));
+      rk.addEventListener('click', (ev) => { ev.stopPropagation(); this._el.w.classList.toggle('breit'); this._railSymbol(); });
+      nav.push(rk);
       const me = document.createElement('div'); me.className = 'me';
       const mt = document.createElement('span'); mt.className = 'met'; mt.textContent = `${name} · nur für dich`;
       const nz = document.createElement('span'); nz.className = 'netz'; nz.setAttribute('role', 'status'); nz.hidden = true;
@@ -4281,7 +4583,7 @@ class FueListen extends HTMLElement {
       }
     }
     this._el.nav.replaceChildren(...nav);
-    if (this._el.abt) this._el.abt.textContent = this._neuOffen ? 'Neue Liste' : this._sicht === 'Einkauf' ? this._titel('Einkauf') : this._titel(this._sicht || 'Mein Tag');
+    if (this._el.abt) this._el.abt.replaceChildren(this._neuOffen ? 'Neue Liste' : fueTitelEl(this._titel(this._sicht || 'Mein Tag'), 22));
     this._ziehbar(this._el.nav, 'y', false, (keys) => this._sortSpeichern(keys), {
       finden: (pt, el) => (el.classList.contains('ogr') ? null : this._ordnerUnter(pt, el)),
       ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t.dataset.g),
@@ -4297,7 +4599,7 @@ class FueListen extends HTMLElement {
       const c = document.createElement('div'); c.className = 'chp' + ((l === '+' ? this._neuOffen : l === this._sicht && !this._neuOffen) ? ' an' : '');
       const z = l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' ? '' : this._zaehl(l);
       if (l === '+') c.textContent = '+ Liste';
-      else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(document.createTextNode('👥 '), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
+      else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(fueSym('mdi:account-multiple-outline', 16), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
       if (listen.includes(l) || gk.includes(l)) { c.classList.add('sort'); c.dataset.key = l; }
       c.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; if (l === '+') { if (!this._neuOffen) this._neuVon = this._sicht; this._neuOffen = true; this._sicht = this._sicht === 'Einkauf' ? 'Mein Tag' : this._sicht; } else { this._sicht = l; this._neuOffen = false; } this._sel = null; this._zeichnen(); });
       return c;
@@ -4315,11 +4617,14 @@ class FueListen extends HTMLElement {
     const alt = this._el.w.querySelector(':scope > .det'); if (alt && alt !== this._keepDet) alt.remove();
     this._el.w.classList.remove('mitdet');
     if (this._el.abk) this._el.abk.replaceChildren();
+    this._el.card.classList.toggle('nv', eig);
+    if (this._ek) { this._ek.toggleAttribute('leiste', eig); if (this._sicht !== 'Einkauf') this._ek.removeAttribute('eingeben'); }
     this._leiste();
     if (this._sicht === 'Einkauf') {
-      if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
+      if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
       this._el.haupt.classList.remove('voll');
+      this._ekKnoepfe();
       this._rollZiel();
       return;
     }
@@ -4773,7 +5078,7 @@ class FueListen extends HTMLElement {
       const bo = document.createElement('button'); bo.className = 'knopf bo'; bo.textContent = this._board ? 'Liste' : 'Board';
       bo.addEventListener('click', () => { this._board = !this._board; try { localStorage.setItem('fue-listen-board', this._board ? '1' : '0'); } catch (e) { /* egal */ } this._zeichnen(); });
       kopf.appendChild(bo);
-      const lo = document.createElement('button'); lo.className = 'knopf'; lo.textContent = '⋯';
+      const lo = document.createElement('button'); lo.className = 'knopf'; lo.appendChild(fueSym('mdi:pencil-outline'));
       lo.title = 'Liste bearbeiten'; lo.setAttribute('aria-label', 'Liste bearbeiten');
       lo.addEventListener('click', () => { this._listMenue = this._listMenue === sicht ? null : sicht; this._leEl = null; this._sel = null; this._zeichnen(); });
       kopf.appendChild(lo);
@@ -4790,7 +5095,7 @@ class FueListen extends HTMLElement {
     if (!this._addBox) {
       const add = document.createElement('div'); add.className = 'add';
       const inp = fueGross(document.createElement('input')); inp.enterKeyHint = 'send';
-      const ab = document.createElement('button'); ab.textContent = '+'; ab.setAttribute('aria-label', 'Hinzufügen');
+      const ab = document.createElement('button'); ab.appendChild(fueSym('mdi:plus')); ab.setAttribute('aria-label', 'Hinzufügen');
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._hinzu(inp); } });
       ab.addEventListener('mousedown', (e) => e.preventDefault());
       ab.addEventListener('click', () => { this._hinzu(inp); inp.focus(); });
@@ -4829,7 +5134,7 @@ class FueListen extends HTMLElement {
       const cd = chip('mdi:calendar-blank-outline');
       const dat = document.createElement('input'); dat.type = 'date'; dat.className = 'odat'; dat.tabIndex = -1;
       dat.addEventListener('change', () => { this._addFaellig = dat.value; this._addOptZeichnen(); });
-      const weg = document.createElement('span'); weg.className = 'ox'; weg.textContent = '✕';
+      const weg = document.createElement('span'); weg.className = 'ox'; weg.appendChild(fueSym('mdi:close')); weg.setAttribute('aria-label', 'Entfernen');
       tippen(weg, () => { this._addFaellig = ''; zu(); this._addOptZeichnen(); });
       cd.c.append(weg, dat);
       const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -4876,7 +5181,7 @@ class FueListen extends HTMLElement {
       add.addEventListener('focusout', (e) => { if (!add.contains(e.relatedTarget)) setTimeout(() => {
         if (add.contains(this.shadowRoot.activeElement)) return;
         const card = this._el.card;
-        if (card.classList.contains('app') && !inp.value) card.classList.remove('eingeben');
+        if (card.classList.contains('nv') && !inp.value) card.classList.remove('eingeben');
         setTimeout(() => { if (!add.contains(this.shadowRoot.activeElement)) { add.classList.remove('oben'); add.style.top = ''; } }, card.classList.contains('eingeben') ? 0 : 240);
       }, 120); });
       fueTastaturLeiste(add, inp, () => add.classList.contains('unten'));
@@ -4938,7 +5243,9 @@ class FueListen extends HTMLElement {
       offen.forEach((x) => out.push(...this._zeile(x, sicht === 'Mein Tag' || grpIst, !grpIst)));
       if (!offen.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = sicht === 'Mein Tag' ? 'Nichts für heute geplant' : 'Alles erledigt'; out.push(l); }
       if (fertig.length) {
-        const z = document.createElement('div'); z.className = 'zw'; z.textContent = `${this._fertigAuf ? '▾' : '▸'} Erledigt ${fertig.length}`;
+        const z = document.createElement('div'); z.className = 'zw'; fueTaste(z); z.setAttribute('aria-expanded', this._fertigAuf ? 'true' : 'false');
+        const za = document.createElement('span'); za.className = 'anz'; za.textContent = fertig.length;
+        z.append(fueSym(this._fertigAuf ? 'mdi:chevron-down' : 'mdi:chevron-right'), document.createTextNode('Erledigt'), za);
         z.addEventListener('click', () => { this._fertigAuf = !this._fertigAuf; this._zeichnen(); }); out.push(z);
         if (this._fertigAuf) fertig.forEach((x) => out.push(...this._zeile(x, false)));
       }
@@ -4983,9 +5290,10 @@ class FueListen extends HTMLElement {
   }
   _leiste() {
     if (this._sicht === 'Einkauf' || !this._sel) { document.documentElement.style.overscrollBehaviorY = ''; if (document.body) document.body.style.overscrollBehaviorY = ''; }
-    const card = this._el.card; const l = this._el.leiste; if (!l || !card.classList.contains('app')) return;
+    const card = this._el.card; const l = this._el.leiste; if (!l || !card.classList.contains('nv')) return;
     const s = this._sicht || 'Mein Tag';
     card.classList.toggle('ek', s === 'Einkauf');
+    l.querySelector('.fab').setAttribute('aria-label', s === 'Einkauf' ? 'Neuer Artikel' : 'Neue Aufgabe');
     const an = s === 'Mein Tag' ? 'Mein Tag' : s === 'Einkauf' ? 'Einkauf' : 'listen';
     let name = 'Listen'; try { if (an === 'listen') name = fueEmoji(this._titel(s)).rest || 'Listen'; } catch (e) { /* egal */ }
     const knoepfe = [['Mein Tag', 'mdi:white-balance-sunny', 'Mein Tag'], ['listen', 'mdi:format-list-bulleted', name], ['Einkauf', 'mdi:cart-outline', 'Einkauf']];
@@ -5019,14 +5327,14 @@ class FueListen extends HTMLElement {
   }
   _metaZeile(x, mitListe) {
     const mt = document.createElement('div'); mt.className = 'mt'; const h = this._heute();
-    const add = (txt, cls) => { const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; mt.appendChild(s); };
+    const add = (txt, cls, icon, titel) => { const s = document.createElement('span'); if (icon) s.appendChild(fueSym(icon)); if (txt) s.appendChild(document.createTextNode(txt)); if (cls) s.className = cls; if (titel) { s.title = titel; s.setAttribute('aria-label', titel); } mt.appendChild(s); };
     if (x.it.status === 'completed' && x.m.x) add(fueWer(this._hass, x.m));
-    if (x.m.day === h) add('☀ Mein Tag');
-    if (x.m.d) add('▦ ' + this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '');
-    if (x.m.r) add('⏰ ' + this._datum(x.m.r));
-    if (x.m.sub.length) add(`${x.m.sub.filter((s) => s[1]).length}/${x.m.sub.length}`);
-    if (mitListe) add((x.k && x.k.startsWith('g:') ? '👥 ' : '') + (x.m.l || ''));
-    if (x.m.no) add('✎');
+    if (x.m.day === h) add('Mein Tag', '', 'mdi:white-balance-sunny');
+    if (x.m.d) add(this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '', 'mdi:calendar-blank-outline');
+    if (x.m.r) add(this._datum(x.m.r), '', 'mdi:bell-outline');
+    if (x.m.sub.length) add(`${x.m.sub.filter((s) => s[1]).length}/${x.m.sub.length}`, '', 'mdi:checkbox-marked-circle-outline');
+    if (mitListe) add(x.m.l || '', '', x.k && x.k.startsWith('g:') ? 'mdi:account-multiple-outline' : '');
+    if (x.m.no) add('', 'nt', 'mdi:note-text-outline', 'Notiz');
     if (x.m.q === 'ha') { const s = document.createElement('span'); s.className = 'vonha'; const i = document.createElement('ha-icon'); i.setAttribute('icon', 'mdi:home-assistant'); s.append(i, document.createTextNode('von HA')); mt.appendChild(s); }
     if (x.it.status === 'needs_action') {
       const mk = (cls, ic, txt) => { const s = document.createElement('span'); s.className = cls; const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); s.append(i, document.createTextNode(txt)); mt.appendChild(s); };
@@ -5078,10 +5386,11 @@ class FueListen extends HTMLElement {
       setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
       setTimeout(fertigMachen, 260);
     });
-    const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = x.it.summary; tt.appendChild(this._metaZeile(x, mitListe));
+    const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = x.it.summary; tt.appendChild(this._metaZeile(x, mitListe)); fueTaste(tt);
+    fueTaste(cb, 'checkbox', x.it.status === 'completed'); cb.setAttribute('aria-label', x.it.summary);
     const heuteAn = x.m.day === this._heute();
     const so = document.createElement('span'); so.className = 'sonne' + (heuteAn ? ' an' : '');
-    so.textContent = '☀'; so.title = heuteAn ? 'Aus „Mein Tag“ entfernen' : 'Zu „Mein Tag“ hinzufügen';
+    so.appendChild(fueSym('mdi:white-balance-sunny')); so.title = heuteAn ? 'Aus „Mein Tag“ entfernen' : 'Zu „Mein Tag“ hinzufügen'; so.setAttribute('aria-label', so.title); so.setAttribute('role', 'button');
     so.addEventListener('click', (ev) => { ev.stopPropagation(); fueHaptik('light'); this._speichern(x.it, { ...x.m, day: heuteAn ? '' : this._heute() }); });
     if (!mitListe && x.it.status === 'needs_action') e.append(cb, tt, so); else e.append(cb, tt);
     if (ziehbar) {
@@ -5103,7 +5412,7 @@ class FueListen extends HTMLElement {
     const fl = this._flug;
     if (fl && fl.phase !== 'fertig' && x.it.status === 'needs_action' && x.it.summary === fl.n && x.m.c === fl.c) { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
     const bg = document.createElement('div'); bg.className = 'wbg';
-    const links = document.createElement('span'); links.className = 'wl'; links.textContent = x.m.day === this._heute() ? '☀ aus Mein Tag' : '☀ Mein Tag';
+    const links = document.createElement('span'); links.className = 'wl'; links.append(fueSym('mdi:white-balance-sunny'), document.createTextNode(x.m.day === this._heute() ? 'aus Mein Tag' : 'Mein Tag'));
     const rechts = document.createElement('button'); rechts.className = 'wd'; rechts.textContent = 'Löschen';
     rechts.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; this._sel = null; this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }); });
     bg.append(links, rechts); wr.append(bg, e);
@@ -5326,7 +5635,7 @@ class FueListen extends HTMLElement {
     dcb.addEventListener('click', () => {
       const fertig = x.it.status !== 'completed';
       if (fertig && this._gesperrt(x) && !dhin.classList.contains('an')) {
-        fueHaptik('warning'); dhin.textContent = 'Wartet noch auf andere Aufgaben – nochmal tippen zum Erledigen'; dhin.classList.add('an');
+        fueHaptik('warning'); dhin.textContent = 'Wartet noch auf andere Aufgaben. Nochmal tippen zum Erledigen'; dhin.classList.add('an');
         clearTimeout(dhin._t); dhin._t = setTimeout(() => dhin.classList.remove('an'), 4000); return;
       }
       dhin.classList.remove('an');

@@ -48,11 +48,18 @@
   #schnell .sl span.ok{color:var(--gut)}
   #karten{position:fixed;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--bg)}
   #karten todo-app-listen{display:block;min-height:100%}
-  #leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;gap:6px;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px}
-  #leer .kopf{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-  #leer .kopf b{font-size:32px;font-weight:800;font-variation-settings:'wdth' 118;flex:1}
-  #leer .pill{background:var(--tc);color:var(--ontc);border-radius:14px;padding:3px 10px;font-size:12px;font-weight:500}
-  #leer .klein{color:var(--text3);font-size:11px}
+  #leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/24px 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+  #leer .kopf{display:flex;align-items:center;gap:12px;min-height:48px}
+  #leer .kopf b{flex:1;font-size:32px;line-height:40px;font-weight:800;font-variation-settings:'wdth' 118}
+  #leer .pill{display:inline-flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;padding:0 16px 0 12px;border-radius:16px;background:var(--tc);color:var(--ontc);font-size:14px;font-weight:600;white-space:nowrap}
+  #leer .mitte{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;max-width:420px;margin:0 auto;padding:24px 8px}
+  #leer .mitte img{width:112px;height:112px;border-radius:32px}
+  #leer h1{margin:8px 0 0;font-size:24px;line-height:32px;font-weight:800;font-variation-settings:'wdth' 106;color:var(--hell)}
+  #leer p{margin:0;color:var(--text2)}
+  #leer button{display:inline-flex;align-items:center;gap:8px;height:56px;margin-top:8px;padding:0 24px 0 20px;border:none;border-radius:28px;background:var(--p);color:var(--onp);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+  #leer button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+  #leer button:disabled{opacity:.6;cursor:default}
+  #leer .klein{text-align:center;color:var(--text3);font-size:12px;line-height:16px}
 </style>
 </head>
 <body>
@@ -60,10 +67,12 @@
 <div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
 <div class="sh" id="shin"></div><div class="sl" id="sliste"></div></div>
 <div id="karten"></div>
-<div id="leer"><div class="kopf"><b>To Do</b><span class="pill" id="leerpill">Offline</span></div><div id="leergrund"></div><div>Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.</div><div class="klein" id="leerver"></div></div>
+<div id="leer"><div class="kopf"><b>To Do</b><span class="pill"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.8 22.6L17.15 20H6.5Q4.2 20 2.6 18.4T1 14.5Q1 12.58 2.19 11.08 3.38 9.57 5.25 9.15 5.33 8.95 5.4 8.76 5.5 8.57 5.55 8.35L1.4 4.2L2.8 2.8L21.2 21.2M6.5 18H15.15L7.1 9.95Q7.05 10.23 7.03 10.5 7 10.73 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18M11.13 14M21.6 18.75L20.15 17.35Q20.58 17 20.79 16.54 21 16.08 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 11.33 6 10.7 6.16 10.07 6.33 9.5 6.68L8.05 5.23Q8.93 4.63 9.91 4.31 10.9 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 16.5 22.63 17.31 22.25 18.15 21.6 18.75M14.83 12.03Z"/></svg><span id="leerpill" role="status">Offline</span></span></div>
+<div class="mitte"><img src="icon-192-baer.png" alt=""><h1>Noch nichts gespeichert</h1><p><span id="leergrund"></span> <span>Öffne To Do einmal mit Verbindung, dann klappt es auch offline.</span></p><button id="leerneu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg><span id="leerneut">Erneut versuchen</span></button></div>
+<div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v21';
+  const STAND = 'v22';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -82,14 +91,15 @@
     'To Do bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.': 'Please open To Do normally once, then quick add works.',
     'Landet in der Einkaufsliste und wird automatisch einsortiert.': 'Goes to the shopping list and is sorted automatically.',
     'Landet in Mein Tag.': 'Goes to My Day.', 'wird gesendet …': 'sending …', 'gespeichert ✓': 'saved ✓',
-    'wartet – wird gesendet, sobald Netz da ist': 'waiting – sent once there is a connection',
+    'wartet, wird gesendet, sobald Netz da ist': 'waiting, sent once there is a connection',
     'Kein Netz': 'No network', 'Kein Internet': 'No internet', 'Server antwortet nicht': 'Server not responding',
-    'Keine Netzverbindung – WLAN und mobile Daten prüfen.': 'No network connection – check Wi-Fi and mobile data.',
+    'Keine Netzverbindung. WLAN und mobile Daten prüfen.': 'No network connection. Check Wi-Fi and mobile data.',
     'Mit dem Netz verbunden, aber kein Internet erreichbar.': 'Connected to the network, but no internet.',
     'Internet geht, aber Home Assistant antwortet nicht.': 'Internet works, but Home Assistant does not respond.',
     'Teilen-Symbol antippen, dann Zum Home-Bildschirm.': 'Tap the share icon, then Add to Home Screen.',
     'Menü (drei Punkte oben rechts), dann Zum Startbildschirm hinzufügen, dann Installieren.': 'Menu (three dots top right), then Add to Home screen, then Install.',
-    'Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.': 'Nothing saved yet – open once with a connection.', 'Offline': 'Offline',
+    'Noch nichts gespeichert': 'Nothing saved yet', 'Öffne To Do einmal mit Verbindung, dann klappt es auch offline.': 'Open To Do once with a connection, then it works offline too.',
+    'Erneut versuchen': 'Try again', 'Prüft …': 'Checking …', 'Offline': 'Offline',
   }));
   const EN_RX = [
     [/^App (v\d+)(?: · Speicher (.+))?$/, (m, v, k) => `App ${v}${k ? ` · cache ${k}` : ''}`],
@@ -191,7 +201,7 @@
       const st = zeile(t);
       let ok = await senden();
       if (!ok && navigator.onLine !== false && await erreichbar(2500)) ok = await ueberApp();
-      st.textContent = ok ? 'gespeichert ✓' : 'wartet – wird gesendet, sobald Netz da ist'; st.className = ok ? 'ok' : '';
+      st.textContent = ok ? 'gespeichert ✓' : 'wartet, wird gesendet, sobald Netz da ist'; st.className = ok ? 'ok' : '';
     };
     document.getElementById('sadd').onclick = los;
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') los(); });
@@ -237,7 +247,7 @@
     return f;
   };
   const netzGrund = async () => {
-    if (navigator.onLine === false) return { kurz: 'Kein Netz', lang: 'Keine Netzverbindung – WLAN und mobile Daten prüfen.' };
+    if (navigator.onLine === false) return { kurz: 'Kein Netz', lang: 'Keine Netzverbindung. WLAN und mobile Daten prüfen.' };
     const internet = await Promise.race([
       fetch('https://www.gstatic.com/generate_204?p=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(() => true).catch(() => false),
       new Promise((r) => setTimeout(() => r(false), 4000)),
@@ -303,10 +313,19 @@
     const sp = (window.caches ? caches.keys() : Promise.resolve([])).then((ks) => ks.filter((k) => k.startsWith('todo-app-')).map((k) => k.replace('todo-app-', '')).join(', ')).catch(() => '');
     sp.then((k) => { el.textContent = 'App ' + STAND + (k ? ' · Speicher ' + k : ''); });
   };
-  const zeigeLeer = async () => {
-    document.getElementById('leer').style.display = 'flex'; versionZeigen();
+  const leerGrund = async () => {
     const g = await netzGrund();
     document.getElementById('leerpill').textContent = g.kurz; document.getElementById('leergrund').textContent = g.lang;
+  };
+  const zeigeLeer = async () => {
+    document.getElementById('leer').style.display = 'flex'; versionZeigen();
+    const b = document.getElementById('leerneu');
+    b.onclick = async () => {
+      // Sofort prüfen statt auf die nächste Runde (alle 3 s) zu warten; antwortet Home Assistant, lädt die Seite neu
+      b.disabled = true; document.getElementById('leerneut').textContent = 'Prüft …';
+      try { if (await erreichbar(4000)) { location.reload(); return; } await leerGrund(); } finally { b.disabled = false; document.getElementById('leerneut').textContent = 'Erneut versuchen'; }
+    };
+    await leerGrund();
   };
   // Gerade beschäftigt (Tippen, Detail oder Menü offen, eben berührt)? Dann noch nicht auf die Live-Seite wechseln.
   const beschaeftigt = () => {

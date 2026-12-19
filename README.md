@@ -43,7 +43,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon. Works fully offline: the whole app with steps and details, changes are synced later, field by field.</td></tr>
   <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; the installer is made for your Home Assistant address.</td></tr>
   <tr><td width="28%">📊 <b>Statistics</b></td><td>What was bought, how often, where and by whom.</td></tr>
-  <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant, in light and dark mode.</td></tr>
+  <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant in light and dark mode. The colors are derived from its primary color as a Material 3 palette.</td></tr>
   <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
   <tr><td width="28%">🤖 <b>Automations</b></td><td>Create a task once per key ("replace battery in the hallway sensor") and check it off automatically.</td></tr>
 </table>
