@@ -2188,6 +2188,18 @@ const fueFarben = (el, hass, ziele) => {
   }
   return cs;
 };
+/** In der Handy- und Windows-App (Hülle app/index.html): Farbe der Fläche (--m-sf) an die Hülle melden. Die färbt
+ *  damit Statusleiste (theme-color), Ränder und Hintergrund, sonst bleibt oben und unten eine Kante. Ohne Home
+ *  Assistant laufen die Karten in der Hülle selbst, dann geht die Meldung an dasselbe Fenster. */
+const fueFlaecheMelden = (el, hass) => {
+  if (!fueAppSeite()) return;
+  let f = ''; try { f = fueFarbeLesen(getComputedStyle(el).getPropertyValue('--m-sf')); } catch (e) { /* egal */ }
+  const dunkel = !(hass && hass.themes && hass.themes.darkMode === false);
+  const k = `${f}|${dunkel}`;
+  if (!f || el._flaecheGemeldet === k) return;
+  el._flaecheGemeldet = k;
+  try { window.parent.postMessage({ fueFlaeche: f, dunkel }, location.origin); } catch (e) { /* egal */ }
+};
 // Material 3 Expressive für die To-Do-App (todo-app-listen, todo-app-einkauf): Farbrollen dunkel/hell, Roboto Flex
 // (von der Integration ausgeliefert), gewellte Formen. Die HA-Variablen werden im Shadow-DOM auf die
 // Farbrollen umgelegt, damit alle bestehenden Regeln automatisch passen.
@@ -4064,6 +4076,7 @@ class FueListen extends HTMLElement {
     fueFarben(this, hass, [this, this._ek]);
     if (this._ek) this._ek.hass = hass;
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
+    fueFlaecheMelden(this, hass);
     const p = this._person();
     const ent = p ? fueAufgabenListe(hass, p) : null;
     const eig = ent && hass.states[ent] ? ent : null;
@@ -4090,6 +4103,8 @@ class FueListen extends HTMLElement {
     if (this._hass && this._gEnt && !this._gUnsub) this._gAbo();
     fueZiehen(this, () => this._aktualisieren());
     this._netzZiel = (z) => { this._netz = z; this._netzMalen(); }; window.__fueNetzZiel = this._netzZiel;
+    // Ohne Home Assistant bekommt die Karte hass, bevor sie im Dokument hängt: Fläche erst jetzt messbar
+    this._flaecheGemeldet = undefined; if (this._hass) fueFlaecheMelden(this, this._hass);
   }
   _aktualisieren() {
     if (!fueOffline.verbunden()) { try { this._hass.connection.reconnect(true); } catch (e) { /* egal */ } return fuePause(1500).then(() => fueOffline.leeren()); }

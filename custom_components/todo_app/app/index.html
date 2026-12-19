@@ -15,11 +15,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   @font-face{font-family:'Roboto Flex';src:url('fonts/roboto-flex.woff2') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}
-  :root{--bg:#111111;--karte:#1e2024;--feld:#292a2f;--leiste:#1a1c20;--inst:#00468a;--text:#e3e2e6;--text2:#c4c6d0;--text3:#8e9099;--linie:#44474e;--hell:#e3e2e6;--warn:#ffb68d;--gut:#a6c8ff;--p:#a6c8ff;--onp:#003061;--tc:#ffb68d;--ontc:#542200}
+  :root{--bg:#111111;--fl:var(--bg);--karte:#1e2024;--feld:#292a2f;--leiste:#1a1c20;--inst:#00468a;--text:#e3e2e6;--text2:#c4c6d0;--text3:#8e9099;--linie:#44474e;--hell:#e3e2e6;--warn:#ffb68d;--gut:#a6c8ff;--p:#a6c8ff;--onp:#003061;--tc:#ffb68d;--ontc:#542200}
   @media (prefers-color-scheme: light){:root{--bg:#f9f9ff;--karte:#ededf4;--feld:#e7e8ee;--leiste:#f3f3fa;--inst:#d5e3ff;--text:#191c20;--text2:#44474e;--text3:#74777f;--linie:#c4c6d0;--hell:#191c20;--warn:#b25d1d;--gut:#2d5da1;--p:#2d5da1;--onp:#fff;--tc:#ffdbc9;--ontc:#331200}}
 
-  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}
-  iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;padding:env(safe-area-inset-top) 0 0;box-sizing:border-box;background:var(--bg)}
+  html,body{margin:0;height:100%;background:var(--fl);overflow:hidden}
+  iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;padding:env(safe-area-inset-top) 0 0;box-sizing:border-box;background:var(--fl)}
   #inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:12px;background:var(--inst);color:var(--text);border-radius:28px;padding:12px 14px;font:14px/1.35 'Roboto Flex',Roboto,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)}
   #inst img{width:36px;height:36px;border-radius:9px}
   #inst .t{flex:1}
@@ -46,7 +46,7 @@
   #schnell .sl b{min-width:0;overflow-wrap:anywhere}
   #schnell .sl span{color:var(--text2);font-size:12px;white-space:nowrap}
   #schnell .sl span.ok{color:var(--gut)}
-  #karten{position:fixed;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--bg)}
+  #karten{position:fixed;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--fl)}
   #karten todo-app-listen{display:block;min-height:100%}
   #leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/24px 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
   #leer .kopf{display:flex;align-items:center;gap:12px;min-height:48px}
@@ -61,6 +61,33 @@
   #leer button:disabled{opacity:.6;cursor:default}
   #leer .klein{text-align:center;color:var(--text3);font-size:12px;line-height:16px}
 </style>
+<script>
+  // Fläche der Karten (Farbe aus dem HA-Thema, fuePalette in todo-app.js): Hintergrund, Ränder und Statusleiste
+  // (theme-color) bekommen genau diese Farbe, sonst bleibt oben und unten eine Kante. Die Karten melden sie per
+  // fueFlaeche; gemerkt je hell und dunkel, damit schon der erste Anstrich beim nächsten Start passt.
+  // --fl: Fläche hinter den Karten. --bg: eigene Seiten der Hülle (Schnell-Hinzufügen, Leerseite) im Farbschema des Geräts.
+  let fueEigen = new URLSearchParams(location.search).has('schnell');
+  const fueGeraetDunkel = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  const fueFlaeche = (farbe, dunkel) => {
+    const s = document.documentElement.style;
+    s.setProperty('--fl', farbe);
+    // die eigenen Seiten nehmen die Farbe nur, wenn sie zum Farbschema des Geräts passt (sonst stimmt die Schrift nicht)
+    if (dunkel === fueGeraetDunkel()) s.setProperty('--bg', farbe); else s.removeProperty('--bg');
+  };
+  const fueStatusleiste = () => {
+    const f = getComputedStyle(document.documentElement).getPropertyValue(fueEigen ? '--bg' : '--fl').trim();
+    if (f) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', f));
+  };
+  const fueFlaecheGemerkt = () => {
+    try {
+      const m = JSON.parse(localStorage.getItem('fue-flaeche') || 'null'); if (!m) return;
+      const g = fueGeraetDunkel() ? 'd' : 'h'; const k = m[g] ? g : m.z;
+      if (m[k]) fueFlaeche(m[k], k === 'd');
+    } catch (e) {}
+  };
+  fueFlaecheGemerkt(); fueStatusleiste();
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { fueFlaecheGemerkt(); fueStatusleiste(); });
+</script>
 </head>
 <body>
 <div id="schnell"><div class="sk"><img id="sicon" alt=""><b id="stitel"></b><a href="index.html">To Do öffnen</a></div>
@@ -72,7 +99,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v22';
+  const STAND = 'v23';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -304,7 +331,7 @@
     if (!customElements.get('todo-app-listen')) return false;
     const box = document.getElementById('karten');
     karte = document.createElement('todo-app-listen'); karte.setConfig({}); karte.hass = offlineHass(abb);
-    box.replaceChildren(karte); box.style.display = 'block';
+    box.replaceChildren(karte); box.style.display = 'block'; fueEigen = false; fueStatusleiste();
     if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (karte) karte.hass = offlineHass(abb); });
     return true;
   };
@@ -318,7 +345,7 @@
     document.getElementById('leerpill').textContent = g.kurz; document.getElementById('leergrund').textContent = g.lang;
   };
   const zeigeLeer = async () => {
-    document.getElementById('leer').style.display = 'flex'; versionZeigen();
+    document.getElementById('leer').style.display = 'flex'; fueEigen = true; fueStatusleiste(); versionZeigen();
     const b = document.getElementById('leerneu');
     b.onclick = async () => {
       // Sofort prüfen statt auf die nächste Runde (alle 3 s) zu warten; antwortet Home Assistant, lädt die Seite neu
@@ -352,9 +379,17 @@
     modus = 'live';
     live.removeAttribute('aria-hidden');
     const box = document.getElementById('karten'); box.style.display = 'none'; box.replaceChildren(); karte = null;
-    document.getElementById('leer').style.display = 'none';
+    document.getElementById('leer').style.display = 'none'; fueEigen = false; fueStatusleiste();
     hoehe();
   };
+  // Fläche der Karten (siehe fueFlaeche oben): von der Live-Seite im iframe oder, ohne Home Assistant, von den Karten hier
+  window.addEventListener('message', (e) => {
+    const f = e.data && e.data.fueFlaeche;
+    if (e.origin !== location.origin || typeof f !== 'string' || !/^#[0-9a-f]{6}$/i.test(f)) return;
+    const d = !!e.data.dunkel; const m = lies('fue-flaeche', {});
+    m[d ? 'd' : 'h'] = f; m.z = d ? 'd' : 'h'; schreib('fue-flaeche', m);
+    fueFlaeche(f, d); fueStatusleiste();
+  });
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || !('fueLive' in e.data) || !live || e.source !== live.contentWindow) return;
     liveBereit = !!e.data.fueLive;
