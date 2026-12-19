@@ -44,7 +44,7 @@
 <div id="leer"><div class="kopf"><b>To Do</b><span class="pill" id="leerpill">Offline</span></div><div id="leergrund"></div><div>Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.</div><div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v19';
+  const STAND = 'v20';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -185,11 +185,15 @@
   ]);
   try { const d = new URLSearchParams(location.search).get('diag'); if (d !== null) { if (d === '0') localStorage.removeItem('fue-diag'); else localStorage.setItem('fue-diag', '1'); } } catch (e) {}
   let tastatur = 0;
+  // Sichtbare Höhe ohne Tastatur an die Karten melden (die Tastatur liegt wegen overlaysContent über der Seite):
+  // an die Live-Seite im iframe und, ohne Home Assistant, an die Karten hier in der Hülle (fueTastatur hört auf beides)
   const hoehe = () => {
-    const f = document.querySelector('iframe#live'); const vv = window.visualViewport; if (!f || !vv) return;
+    const vv = window.visualViewport; if (!vv) return;
+    const sicht = Math.min(vv.height + vv.offsetTop, window.innerHeight - tastatur);
+    if (document.getElementById('karten').style.display === 'block') try { window.postMessage({ fueSicht: Math.round(sicht) }, location.origin); } catch (e) {}
+    const f = document.querySelector('iframe#live'); if (!f) return;
     f.style.height = Math.round(vv.height) + 'px';
     const oben = parseFloat(getComputedStyle(f).paddingTop) || 0;
-    const sicht = Math.min(vv.height + vv.offsetTop, window.innerHeight - tastatur);
     try { f.contentWindow.postMessage({ fueSicht: Math.round(sicht - oben) }, location.origin); } catch (e) {}
   };
   if ('virtualKeyboard' in navigator) {
