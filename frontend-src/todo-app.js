@@ -120,6 +120,7 @@ const fueTaste = (el, rolle = 'button', an) => {
   return el;
 };
 const fueSym = (icon, groesse) => { const i = document.createElement('ha-icon'); i.setAttribute('icon', icon); if (groesse) i.style.setProperty('--mdc-icon-size', groesse + 'px'); return i; };
+const fueText = (tag, cls, txt) => { const e = document.createElement(tag); e.className = cls; e.textContent = txt; return e; };
 const fueHaptik = (art = 'success') => { try { window.dispatchEvent(new CustomEvent('haptic', { detail: art, bubbles: true, composed: true })); } catch (e) { /* egal */ } };
 const fueIch = (hass) => { const u = hass && hass.user && hass.user.id; const p = u && Object.values(hass.states).find((x) => x.entity_id.startsWith('person.') && x.attributes.user_id === u); return p ? p.entity_id : ''; };
 const fueWer = (hass, m) => {
@@ -2486,6 +2487,34 @@ const FUE_M3_LISTEN = `
     ha-card:not(.app) .w.breit .nav{position:relative}
     .w.breit ~ .schleier{display:block}
   }
+  /* Neue Liste / Liste bearbeiten: Beschriftung über den Chips, M3-Filterchips, Knöpfe mit Zuständen */
+  .nl .mit,.nl .grw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 16px;font-size:var(--m-ll);color:var(--m-onv)}
+  .nl .lbl{flex-basis:100%;margin:0 4px;font-size:var(--m-bs);line-height:16px;font-weight:600;color:var(--m-onv)}
+  .nl .pp{position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;padding:0 16px;border-radius:8px;border:1px solid var(--m-olv);background:none;color:var(--m-onv);font-size:var(--m-ll);line-height:20px;font-weight:500;cursor:pointer;--mdc-icon-size:18px}
+  .nl .pp::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
+  @media (hover:hover){.nl .pp:hover::before{opacity:.08}}
+  .nl .pp:is(:focus-visible,:active)::before{opacity:.1}
+  .nl .pp::after{content:'';position:absolute;left:0;right:0;top:50%;height:40px;transform:translateY(-50%)}
+  .nl .pp > ha-icon{margin-left:-8px}
+  .nl .pp .ja,.nl .pp.an .nein{display:none}
+  .nl .pp.an .ja{display:inline-flex}
+  .nl .pp.an{background:var(--m-sc);color:var(--m-onsc);border-color:transparent}
+  .nl .pp.gneu{border-style:solid;color:var(--m-p)}
+  .nl .mit:not(.grw) .pp{padding:0 16px 0 4px}
+  .nl .mit .pp .av{width:24px;height:24px;font-size:var(--m-lm);opacity:1}
+  .nl .nlh{margin:0 4px 16px;font-size:var(--m-bm);line-height:20px;color:var(--m-onv)}
+  .nlb{display:inline-flex;align-items:center;gap:8px;padding:0 16px;color:var(--m-p);--mdc-icon-size:18px}
+  .nlb.an{padding:0 24px}
+  .nlb::after{content:'';position:absolute;left:0;right:0;top:50%;height:48px;transform:translateY(-50%)}
+  .nlb:disabled{opacity:1;color:color-mix(in srgb,var(--m-on) 38%,transparent)}
+  .nlb.an:disabled{background:color-mix(in srgb,var(--m-on) 12%,transparent)}
+  .nlb.rot{color:var(--m-err);padding:0 16px 0 12px}
+  .nlb.rot.an{background:#dc2626;color:#fff}
+  .ogr .omen{background:var(--m-sfc);border:none;border-radius:16px;box-shadow:var(--m-sch2);padding:8px 0}
+  .ogr .omen button{min-height:48px;padding:0 16px;gap:12px;color:var(--m-on);--mdc-icon-size:20px}
+  @media (hover:hover){.ogr .omen button:hover{background:color-mix(in srgb,var(--m-on) 8%,transparent)}}
+  .ogr .omen button.rot{color:var(--m-err)}
+  :is(.ogr,.add) .omen button.rot.sicher,:is(.ogr,.add) .omen button.rot.sicher ha-icon{background:#dc2626;color:#fff}
 `;
 const FUE_M3_EINKAUF = `
   :host(:not([eingebettet])) ha-card{background:var(--fue-k-bg,var(--m-sfl));border-radius:var(--fue-k-r,24px);border:var(--fue-k-bw,1px) solid var(--fue-k-bc,var(--m-olv));box-shadow:var(--fue-k-sh,none);padding:16px}
@@ -4361,8 +4390,12 @@ class FueListen extends HTMLElement {
       const offen = alle.filter((x) => x.it.status === 'needs_action').length;
       const sp = b.querySelector('span');
       if (offen) { sp.textContent = `Noch ${offen} offen, erst erledigen oder verschieben`; return; }
-      if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; sp.textContent = `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
-      this._oMenue = null;
+      if (b.dataset.sicher !== '1') {
+        // wie überall: rote Rückfrage, nach 3 s wieder zu
+        b.dataset.sicher = '1'; b.classList.add('sicher'); fueHaptik('warning');
+        clearTimeout(b._t); b._t = setTimeout(() => { b.dataset.sicher = ''; b.classList.remove('sicher'); sp.textContent = 'Gruppe löschen'; }, 3000);
+        sp.textContent = `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
+      clearTimeout(b._t); this._oMenue = null;
       if (kinder.includes(this._sicht)) this._sicht = 'Mein Tag';
       this._listenSpeichern(listen.filter((l) => !kinder.includes(l)));
       alle.forEach((x) => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
@@ -4918,15 +4951,18 @@ class FueListen extends HTMLElement {
     let gruppe = gIst ? null : this._gruppe(sicht);
     if (!gIst) {
       const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
-      const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(document.createTextNode('Gruppe'));
+      const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Gruppe'));
       const chip = (wert, text) => {
-        const c = document.createElement('span'); c.className = 'pp' + (wert === gruppe ? ' an' : ''); c.textContent = text;
+        const c = document.createElement('span'); c.className = 'pp' + (wert === gruppe ? ' an' : ''); fueTaste(c, 'button');
+        const ja = fueSym('mdi:check'); ja.classList.add('ja'); c.appendChild(ja);
+        if (wert) { const nein = fueSym('mdi:folder-outline'); nein.classList.add('nein'); c.appendChild(nein); }
+        c.appendChild(document.createTextNode(text));
         c.addEventListener('mousedown', (e) => e.preventDefault());
         c.addEventListener('click', () => { gruppe = wert; w.querySelectorAll('.pp').forEach((y) => y.classList.toggle('an', y === c)); pruef(); });
         return c;
       };
-      w.append(chip(null, 'Keine'), ...gruppen.map((g) => chip(g, '📁 ' + g)));
-      const ng = document.createElement('span'); ng.className = 'pp gneu'; ng.textContent = '+ Neue Gruppe';
+      w.append(chip(null, 'Keine'), ...gruppen.map((g) => chip(g, g)));
+      const ng = document.createElement('span'); ng.className = 'pp gneu'; fueTaste(ng, 'button'); ng.append(fueSym('mdi:plus'), document.createTextNode('Neue Gruppe'));
       ng.addEventListener('click', () => { this._listMenue = null; this._leEl = null; this._grpDialog({ art: 'liste', l: sicht }); });
       w.appendChild(ng); box.appendChild(w);
     }
@@ -4943,11 +4979,12 @@ class FueListen extends HTMLElement {
     const offen = teil.filter((y) => y.it.status === 'needs_action').length; const fertig = teil.length - offen;
     const anzahl = [offen ? `${offen} offenen` : '', fertig ? `${fertig} erledigten` : ''].filter(Boolean).join(' und ') + (teil.length === 1 ? ' Aufgabe' : ' Aufgaben');
     const hin = document.createElement('div'); hin.className = 'nlh';
-    const los = document.createElement('button'); los.className = 'nlb rot'; los.textContent = 'Löschen';
+    const los = document.createElement('button'); los.className = 'nlb rot';
+    const losT = document.createElement('span'); losT.textContent = 'Löschen'; los.append(fueSym('mdi:trash-can-outline'), losT);
     const sp = document.createElement('span'); sp.className = 'sp';
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Speichern';
-    const fehler = 'var(--error-color,#db4437)';
+    const fehler = 'var(--m-err)';
     const pruef = () => {
       const kurz = sauber(ni.value);
       const neu = gIst ? ni.value.trim() : (gruppe ? `${gruppe} / ${kurz}` : kurz);
@@ -4963,10 +5000,10 @@ class FueListen extends HTMLElement {
     ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') zu(); });
     los.addEventListener('click', () => {
       if (!los.classList.contains('an')) {
-        los.classList.add('an'); los.textContent = 'Wirklich löschen'; fueHaptik('light');
+        los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
         hin.textContent = teil.length ? `Löscht „${titel}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${titel}“.`;
         hin.style.color = fehler;
-        clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); los.textContent = 'Löschen'; pruef(); }, 6000);
+        clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, 3000);
         return;
       }
       clearTimeout(los._t); fueHaptik('success');
@@ -5020,10 +5057,10 @@ class FueListen extends HTMLElement {
     return b;
   }
   _mitWahl(andere, gewaehlt, neu, text) {
-    const w = document.createElement('div'); w.className = 'mit'; w.appendChild(document.createTextNode(text));
+    const w = document.createElement('div'); w.className = 'mit'; w.appendChild(fueText('span', 'lbl', text));
     andere.forEach((x) => {
       const st = this._hass.states[x];
-      const b = document.createElement('span'); b.className = 'pp' + (gewaehlt.has(x) ? ' an' : '');
+      const b = document.createElement('span'); b.className = 'pp' + (gewaehlt.has(x) ? ' an' : ''); fueTaste(b, 'button');
       b.append(this._avatar(x), document.createTextNode((st && st.attributes.friendly_name) || x));
       b.addEventListener('mousedown', (e) => e.preventDefault());
       b.addEventListener('click', () => { if (gewaehlt.has(x)) gewaehlt.delete(x); else gewaehlt.add(x); neu(); });
