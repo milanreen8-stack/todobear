@@ -34,7 +34,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
 ## Features
 
 <table>
-  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps, tags, due dates, notes. Plan the day from suggestions. A springy progress bar counts along and floods the card once everything is done.</td></tr>
+  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps (drag to reorder, promote to a task), tags, due dates, notes. Plan the day from suggestions. A springy progress bar counts along and floods the card once everything is done.</td></tr>
   <tr><td width="28%">🛒 <b>Shopping by store and aisle</b></td><td>"oat milk 2× at Lidl for Ben" becomes item, quantity, store and person. Items are sorted by department in the order you walk through the store.</td></tr>
   <tr><td width="28%">💡 <b>Suggestions</b></td><td>Tap the field: what you often buy and is due again. While typing: items you bought before, and "+1" for ones already on the list.</td></tr>
   <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>

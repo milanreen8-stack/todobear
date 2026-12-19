@@ -2335,7 +2335,7 @@ const FUE_M3_BASIS = `
   .wr :is(.t,.it):focus-visible{outline-offset:-2px}
   /* größere Trefferfläche bei kleinen Bedienelementen (48 px) */
   :is(.mehr,.pa,.fil .av,.fl,.eweg,.x,.ox,.stern,.griff,.cb,.och)::after{content:'';position:absolute;inset:auto;left:50%;top:50%;width:max(100%,48px);height:max(100%,48px);transform:translate(-50%,-50%)}
-  .sub :is(.cb,.x)::after{height:32px}
+  .sub :is(.cb,.x,.griff)::after{height:32px}
   :is(.x,.ox,.griff){position:relative}
 `;
 const FUE_M3_LISTEN = `
@@ -3928,6 +3928,11 @@ class FueListen extends HTMLElement {
       .sub .stx[contenteditable]{outline:none;cursor:text;border-radius:3px;padding:2px 3px;margin:-2px -3px;-webkit-user-select:text;user-select:text}
       .sub .stx[contenteditable]:focus{box-shadow:inset 0 -2px 0 var(--m-p, var(--primary-color));text-decoration:none;color:var(--primary-text-color)}
       .sub .x{background:none;border:none;padding:0;color:var(--secondary-text-color);cursor:pointer;--mdc-icon-size:18px;display:flex;opacity:.7}
+      .sub .griff{--mdc-icon-size:18px;padding:2px 0 2px 8px;opacity:.7}
+      @media (pointer:coarse){.sub .griff{padding:8px 4px 8px 12px;margin:-8px -4px -8px 0;--mdc-icon-size:20px}}
+      .sub.zieht{position:relative;z-index:3;margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:14px;background:var(--m-sfhh,var(--secondary-background-color));box-shadow:var(--m-sch3,0 4px 14px rgba(0,0,0,.3))}
+      .sub.raufgabe{color:var(--m-p,var(--primary-color));font-weight:600;--mdc-icon-size:22px}
+      .sub .stx:not([contenteditable]){cursor:text;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
       .sub.neu{color:var(--primary-color);--mdc-icon-size:20px}
       .det .sub.neu input{background:transparent;border:none;padding:0;height:auto;font-size:14px}
       .det .sub.neu input:focus{border:none;padding:0}
@@ -4887,7 +4892,8 @@ class FueListen extends HTMLElement {
     const i = nodes.indexOf(k);
     k.before(...nodes.slice(0, i)); k.after(...nodes.slice(i + 1));
   }
-  _ziehbar(box, achse, griff, fertig, ab) {
+  // reihe = false: keine Aufgabenreihenfolge merken (_lokalReihe), z. B. für Schritte im Detail
+  _ziehbar(box, achse, griff, fertig, ab, reihe = true) {
     const X = achse === 'x';
     box.querySelectorAll(':scope > .sort').forEach((el) => {
       const quelle = griff ? el.querySelector('.griff') : el;
@@ -4957,7 +4963,7 @@ class FueListen extends HTMLElement {
           this._zieht = false; this._gezogenBis = Date.now() + 400;
           if (ziel !== i0) {
             const keys = [...box.querySelectorAll(':scope > .sort')].map((o) => o.dataset.key);
-            this._lokalReihe = { keys, bis: Date.now() + 8000 };
+            if (reihe) this._lokalReihe = { keys, bis: Date.now() + 8000 };
             fertig(keys, el.dataset.key);
           }
           if (this._nachZiehen) { this._nachZiehen = false; setTimeout(() => this._zeichnen(), 50); }
@@ -5846,19 +5852,19 @@ class FueListen extends HTMLElement {
   // Kontextmenü einer Aufgabe: die Zeile hebt sich ab, der Rest wird abgedunkelt, darunter (oder darüber, wenn unten kein
   // Platz ist) ein Menü – zuerst immer Mein Tag, dann Fälligkeit als Chips, Erledigt, Verschieben (aufklappbar), Bearbeiten, Text kopieren,
   // Löschen (zweiter Tipp bestätigt). Schließen: daneben tippen oder Escape.
-  _kontext(x, zeile, gesperrt) {
+  // Rahmen der Kontextmenüs (Aufgabe, Schritt): die Zeile hebt sich als Kopie ab, der Rest wird abgedunkelt.
+  // rand: Kopie seitlich breiter mit Innenabstand, für Zeilen ohne eigenen (Schritte im Detail).
+  _kmRahmen(zeile, gesperrt, rand = 0) {
     this._kontextZu();
     this._kmSperre = !!gesperrt;
     clearTimeout(this._kmSperreT); if (gesperrt) this._kmSperreT = setTimeout(() => { this._kmSperre = false; }, 8000);
     fueHaptik('medium');
-    const r = this.shadowRoot, rect = zeile.getBoundingClientRect();
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const h = new Date(); const mo = new Date(h); mo.setDate(h.getDate() + 1);
-    const nw = new Date(h); nw.setDate(h.getDate() + (((8 - h.getDay()) % 7) || 7));
-    const m = this._kopie(x.m); const offen = x.it.status === 'needs_action';
+    const b0 = zeile.getBoundingClientRect();
+    const rect = rand ? { left: b0.left - rand, right: b0.right + rand, top: b0.top, bottom: b0.bottom, width: b0.width + 2 * rand, height: b0.height } : b0;
     const sc = document.createElement('div'); sc.className = 'km-s';
-    const kl = zeile.cloneNode(true); kl.classList.add('km-z'); kl.classList.remove('sel');
+    const kl = zeile.cloneNode(true); kl.classList.add('km-z'); kl.classList.remove('sel', 'sort');
     Object.assign(kl.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px', transform: '' });
+    if (rand) Object.assign(kl.style, { paddingLeft: rand + 'px', paddingRight: rand + 'px', boxSizing: 'border-box' });
     const mn = document.createElement('div'); mn.className = 'km'; mn.setAttribute('role', 'menu');
     const zu = () => this._kontextZu();
     const frei = (ev) => { ev.stopPropagation(); if (this._kmSperre) { ev.preventDefault(); return false; } return true; };
@@ -5867,6 +5873,24 @@ class FueListen extends HTMLElement {
       b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span></span>`; b.querySelector('span').textContent = text;
       b.addEventListener('click', (ev) => { if (frei(ev)) f(b); }); return b;
     };
+    const zeigen = () => {
+      sc.addEventListener('click', (ev) => { if (frei(ev)) zu(); });
+      sc.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (!this._kmSperre) zu(); });
+      mn.addEventListener('contextmenu', (ev) => ev.preventDefault());
+      (this._el.card || this.shadowRoot).append(sc, kl, mn);
+      this._km = { sc, kl, mn, esc: (ev) => { if (ev.key === 'Escape') zu(); } };
+      document.addEventListener('keydown', this._km.esc);
+      const zt = this._kontextLage(rect, mn);
+      requestAnimationFrame(() => { kl.style.top = zt + 'px'; sc.classList.add('auf'); kl.classList.add('auf'); mn.classList.add('auf'); });
+    };
+    return { rect, kl, mn, zu, frei, knopf, zeigen };
+  }
+  _kontext(x, zeile, gesperrt) {
+    const { rect, kl, mn, zu, frei, knopf, zeigen } = this._kmRahmen(zeile, gesperrt);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const h = new Date(); const mo = new Date(h); mo.setDate(h.getDate() + 1);
+    const nw = new Date(h); nw.setDate(h.getDate() + (((8 - h.getDay()) % 7) || 7));
+    const m = this._kopie(x.m); const offen = x.it.status === 'needs_action';
     const tag = m.day === this._heute();
     mn.appendChild(knopf('mdi:white-balance-sunny', tag ? 'Aus „Mein Tag“ entfernen' : 'Zu „Mein Tag“ hinzufügen', () => { zu(); fueHaptik('light'); this._speichern(x.it, { ...m, day: tag ? '' : this._heute() }); }));
     if (offen) {
@@ -5900,14 +5924,7 @@ class FueListen extends HTMLElement {
       if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.querySelector('span').textContent = 'Sicher?'; fueHaptik('warning'); return; }
       zu(); this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid });
     }, 'rot'));
-    sc.addEventListener('click', (ev) => { if (frei(ev)) zu(); });
-    sc.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (!this._kmSperre) zu(); });
-    mn.addEventListener('contextmenu', (ev) => ev.preventDefault());
-    (this._el.card || r).append(sc, kl, mn);
-    this._km = { sc, kl, mn, esc: (ev) => { if (ev.key === 'Escape') zu(); } };
-    document.addEventListener('keydown', this._km.esc);
-    const zt = this._kontextLage(rect, mn);
-    requestAnimationFrame(() => { kl.style.top = zt + 'px'; sc.classList.add('auf'); kl.classList.add('auf'); mn.classList.add('auf'); });
+    zeigen();
   }
   _kontextLage(rect, mn, kl) {
     // unter der Zeile, sonst darüber; passt beides nicht, rückt die Zeile so weit nach oben, dass Zeile + Menü passen
@@ -6019,38 +6036,131 @@ class FueListen extends HTMLElement {
     // Handler suchen ihren Schritt per Objekt, nicht per Index, damit Löschen/Ändern einzelner Zeilen ohne
     // Neubau der Liste geht (ein Neubau während eines Tipps würde den Tipp auf Häkchen/✕ verschlucken).
     // Kommt während der Bearbeitung ein Update, wird die Liste erst danach neu aufgebaut.
+    // Der Text wird erst beim Antippen bearbeitbar: so bleibt der lange Druck (Handy) bzw. Rechtsklick frei für das
+    // Menü des Schritts, ohne dass Android vorher ein Wort markiert und die Tastatur öffnet. Ab zwei Schritten
+    // lassen sie sich am Griff rechts in eine andere Reihenfolge ziehen.
     const bearbeitet = () => zeilen.contains(d.getRootNode().activeElement);
+    const sAbhaken = (s) => { const j = m.sub.indexOf(s); if (j < 0) return; s[1] = s[1] ? 0 : 1; fueHaptik(s[1] ? 'success' : 'light'); schritte(); sp(); };
+    const sWeg = (s, r) => { const j = m.sub.indexOf(s); if (j < 0) return; m.sub.splice(j, 1); r.remove(); sp(); };
+    // Schritt wird eigene Aufgabe: gleiche Liste, „Mein Tag“ wie die Aufgabe, sonst leer; steht oben wie jede neue Aufgabe.
+    // Die Zeile zeigt kurz „Als Aufgabe angelegt“ und klappt dann zu.
+    const sBefoerdern = (s, r) => {
+      const j = m.sub.indexOf(s); if (j < 0 || !s[0]) return;
+      const c = new Date().toISOString();
+      const nm = { l: m.l || '', tg: [], day: m.day === this._heute() ? m.day : '', d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c, cp: fueIch(this._hass) };
+      // erst die Zeile umstellen und die Aufgabe ohne den Schritt speichern, dann die neue Aufgabe anlegen: ein
+      // Update dazwischen baut die Schritte so nicht mit dem alten Stand neu auf
+      m.sub.splice(j, 1); fueHaptik('success');
+      const ht = document.createElement('span'); ht.className = 'stx'; ht.textContent = 'Als Aufgabe angelegt';
+      r.className = 'sub raufgabe'; r.replaceChildren(icon('mdi:arrow-up-circle-outline'), ht);
+      zeilen._halt = (zeilen._halt || 0) + 1;
+      setTimeout(() => fueZuklappen(r).then(() => { zeilen._halt--; if (zeilen._halt) return; if (bearbeitet()) zeilen._spaeter = true; else schritte(); }), 900);
+      sp();
+      this._nachOben = { ent: x.e, n: s[0], c, t: Date.now() };
+      this._svc('todo', 'add_item', { entity_id: x.e, item: s[0], description: '⚙ ' + JSON.stringify(this._fuerEnt(nm, x.e)) }, { oben: true });
+    };
     const schritte = () => {
       zeilen._spaeter = false;
-      zeilen.replaceChildren(...m.sub.map((s) => {
-        const r = document.createElement('div'); r.className = 'sub' + (s[1] ? ' ok' : '');
+      const mehr = m.sub.length > 1;
+      zeilen.replaceChildren(...m.sub.map((s, i) => {
+        const r = document.createElement('div'); r.className = 'sub' + (s[1] ? ' ok' : '') + (mehr ? ' sort' : ''); r.dataset.key = String(i); r._s = s;
         const c = document.createElement('div'); c.className = 'cb';
         if (s[1]) c.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        c.addEventListener('click', () => { const j = m.sub.indexOf(s); if (j < 0) return; s[1] = s[1] ? 0 : 1; fueHaptik(s[1] ? 'success' : 'light'); schritte(); sp(); });
-        const t = document.createElement('span'); t.className = 'stx'; t.textContent = s[0];
-        try { t.contentEditable = 'plaintext-only'; } catch (e) { t.contentEditable = 'true'; }
-        if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
-        t.setAttribute('autocapitalize', 'sentences');
-        t.spellcheck = true; t.setAttribute('enterkeyhint', 'done'); t.setAttribute('role', 'textbox'); t.setAttribute('aria-label', 'Schritt bearbeiten');
+        c.addEventListener('click', () => sAbhaken(s));
+        const t = document.createElement('span'); t.className = 'stx'; t.textContent = s[0]; t.tabIndex = 0;
+        t.setAttribute('role', 'textbox'); t.setAttribute('aria-label', 'Schritt bearbeiten');
+        const editierbar = () => {
+          if (t.isContentEditable) return;
+          try { t.contentEditable = 'plaintext-only'; } catch (e) { t.contentEditable = 'true'; }
+          if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
+          t.setAttribute('autocapitalize', 'sentences'); t.spellcheck = true; t.setAttribute('enterkeyhint', 'done');
+        };
+        // Schreibmarke an die getippte Stelle (sonst ans Ende), falls der Browser sie nicht schon gesetzt hat
+        const marke = (ev) => {
+          const wz = t.getRootNode(); const sel = wz.getSelection ? wz.getSelection() : document.getSelection();
+          if (sel && sel.rangeCount && t.contains(sel.anchorNode)) return;
+          let p = null;
+          try {
+            if (ev && document.caretPositionFromPoint) { const q = document.caretPositionFromPoint(ev.clientX, ev.clientY, { shadowRoots: [wz] }); if (q && t.contains(q.offsetNode)) p = [q.offsetNode, q.offset]; }
+            if (ev && !p && document.caretRangeFromPoint) { const q = document.caretRangeFromPoint(ev.clientX, ev.clientY); if (q && t.contains(q.startContainer)) p = [q.startContainer, q.startOffset]; }
+            const ds = document.getSelection(); if (p) ds.collapse(p[0], p[1]); else { ds.selectAllChildren(t); ds.collapseToEnd(); }
+          } catch (e) { /* egal */ }
+        };
+        const bearbeiten = (ev) => { editierbar(); if (d.getRootNode().activeElement !== t) t.focus(); marke(ev); };
         let alt = s[0], abbruch = false;
-        t.addEventListener('focus', () => { alt = s[0]; abbruch = false; });
+        t.addEventListener('focus', () => { editierbar(); alt = s[0]; abbruch = false; });
+        t.addEventListener('click', (ev) => { if (r._lang || this._km) return; bearbeiten(ev); });
+        // Rechtsklick (auch Strg+Klick am Mac) soll das Menü öffnen, nicht vorher den Text zum Bearbeiten fokussieren
+        t.addEventListener('mousedown', (ev) => { if ((ev.button === 2 || ev.ctrlKey) && d.getRootNode().activeElement !== t) ev.preventDefault(); });
         t.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') { e.preventDefault(); t.blur(); } else if (e.key === 'Escape') { e.preventDefault(); abbruch = true; t.blur(); }
         });
         t.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { e.preventDefault(); t.blur(); } });
         t.addEventListener('blur', () => {
+          t.removeAttribute('contenteditable');
           const v = abbruch ? alt : (t.textContent || '').replace(/\s*\n\s*/g, ' ').trim();
           let j = m.sub.indexOf(s); if (j < 0) j = m.sub.findIndex((z) => z[0] === alt);
           if (j >= 0 && !v) { m.sub.splice(j, 1); r.remove(); fueHaptik('light'); sp(); } else {
             t.textContent = v || alt;
             if (j >= 0 && v !== m.sub[j][0]) { m.sub[j][0] = v; sp(); }
           }
-          if (zeilen._spaeter) setTimeout(() => { if (!bearbeitet()) schritte(); }, 350);
+          if (zeilen._spaeter) setTimeout(() => { if (!bearbeitet() && !zeilen._halt) schritte(); }, 350);
         });
         const xx = document.createElement('button'); xx.className = 'x'; xx.setAttribute('aria-label', 'Schritt entfernen'); xx.appendChild(icon('mdi:close'));
-        xx.addEventListener('click', () => { const j = m.sub.indexOf(s); if (j < 0) return; m.sub.splice(j, 1); r.remove(); sp(); });
-        r.append(c, t, xx); return r;
+        xx.addEventListener('click', () => sWeg(s, r));
+        r.append(c, t, xx);
+        if (mehr) {
+          const g = document.createElement('span'); g.className = 'griff'; g.appendChild(icon('mdi:drag')); g.setAttribute('aria-label', 'Schritt verschieben');
+          r.appendChild(g);
+        }
+        // Menü: langer Druck (Handy) bzw. Rechtsklick, wie bei Aufgaben. Beim Bearbeiten bleibt das Menü des
+        // Browsers (Rechtschreibung, Einfügen). Griff, Haken und ✕ behalten ihre eigene Bedienung.
+        const menue = (gesperrt) => {
+          const { zu, knopf, mn, zeigen } = this._kmRahmen(r, gesperrt, 12);
+          if (!s[1]) mn.appendChild(knopf('mdi:arrow-up-circle-outline', 'Zur Aufgabe machen', () => { zu(); sBefoerdern(s, r); }));
+          mn.appendChild(knopf(s[1] ? 'mdi:restore' : 'mdi:check-circle-outline', s[1] ? 'Wieder öffnen' : 'Erledigt', () => { zu(); sAbhaken(s); }));
+          mn.appendChild(knopf('mdi:pencil-outline', 'Bearbeiten', () => { zu(); bearbeiten(null); }));
+          mn.appendChild(knopf('mdi:content-copy', 'Text kopieren', () => { zu(); try { navigator.clipboard.writeText(s[0]); fueHaptik('light'); } catch (e2) { /* egal */ } }));
+          const tr = document.createElement('div'); tr.className = 'kmt'; mn.appendChild(tr);
+          mn.appendChild(knopf('mdi:trash-can-outline', 'Löschen', (b) => {
+            if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.querySelector('span').textContent = 'Sicher?'; fueHaptik('warning'); return; }
+            zu(); sWeg(s, r);
+          }, 'rot'));
+          zeigen();
+        };
+        const frei = (ev) => !(ev.target.closest && ev.target.closest('.griff, .cb, .x'));
+        let lp = null, lx = 0, ly = 0;
+        const lpStop = () => { if (lp) { clearTimeout(lp); lp = null; } };
+        const lang = () => { lpStop(); if (r._lang) return; r._lang = true; menue(true); };
+        r.addEventListener('touchstart', (ev) => {
+          if (ev.touches.length !== 1 || !frei(ev) || d.getRootNode().activeElement === t) return;
+          lx = ev.touches[0].clientX; ly = ev.touches[0].clientY; lpStop(); r._finger = true; r._lang = false;
+          lp = setTimeout(lang, 480);
+        }, { passive: true });
+        r.addEventListener('touchmove', (ev) => { if (lp && (Math.abs(ev.touches[0].clientX - lx) > 8 || Math.abs(ev.touches[0].clientY - ly) > 8)) lpStop(); }, { passive: true });
+        const los = (ev) => {
+          lpStop(); r._finger = false;
+          if (!r._lang) return;
+          if (ev.cancelable) ev.preventDefault();
+          setTimeout(() => { r._lang = false; this._kmSperre = false; }, 80);
+        };
+        r.addEventListener('touchend', los); r.addEventListener('touchcancel', los);
+        r.addEventListener('contextmenu', (ev) => {
+          if (d.getRootNode().activeElement === t) return;
+          ev.preventDefault(); if (this._zieht) return;
+          if (r._finger) { if (frei(ev)) lang(); return; }
+          menue(false);
+        });
+        return r;
       }));
+      if (mehr) {
+        // neue Reihenfolge aus den Zeilen selbst (je Zeile ihr Schritt-Objekt), nicht aus Indizes
+        this._ziehbar(zeilen, 'y', true, () => {
+          const neu = [...zeilen.querySelectorAll(':scope > .sort')].map((o) => o._s).filter((z) => m.sub.includes(z));
+          m.sub.splice(0, m.sub.length, ...neu, ...m.sub.filter((z) => !neu.includes(z)));
+          schritte(); sp();
+        }, null, false);
+      }
     };
     schritte();
     const nsr = document.createElement('div'); nsr.className = 'sub neu';
@@ -6107,16 +6217,25 @@ class FueListen extends HTMLElement {
     const lblW = lbl('Darauf warten'); const wW = document.createElement('div'); wW.className = 'abh';
     d.append(lbl('Wartet auf'), abW, such, tref, lblW, wW);
     const haengtAb = (r, ziel, t = 0) => { if (t > 25) return false; const y = this._aufgaben().find((z) => this._ref(z) === r); return !!y && (y.m.nach || []).some((n) => n === ziel || haengtAb(n, ziel, t + 1)); };
+    // Vorschläge, sobald das Feld den Fokus hat: leer zuerst offene Aufgaben aus derselben Liste, beim Tippen gefiltert
+    // über alle Listen. Ein Tipp auf einen Vorschlag hält den Fokus im Feld (pointerdown), danach schließt die Liste.
     const treffer = () => {
-      const q = such.value.trim().toLowerCase(); tref.replaceChildren(); if (!q) return;
-      this._aufgaben().filter((y) => y.it.status === 'needs_action' && this._ref(y) !== meinRef && !(m.nach || []).includes(this._ref(y)) && !haengtAb(this._ref(y), meinRef) && y.it.summary.toLowerCase().includes(q)).slice(0, 6).forEach((y) => {
+      const q = such.value.trim().toLowerCase(); tref.replaceChildren();
+      if (d.getRootNode().activeElement !== such) return;
+      const kand = this._aufgaben().filter((y) => y.it.status === 'needs_action' && this._ref(y) !== meinRef && !(m.nach || []).includes(this._ref(y)) && !haengtAb(this._ref(y), meinRef) && (!q || y.it.summary.toLowerCase().includes(q)));
+      if (!q) kand.sort((a, b2) => (b2.k === x.k) - (a.k === x.k));
+      kand.slice(0, 6).forEach((y) => {
         const b = document.createElement('button'); b.className = 'abv'; b.append(icon('mdi:format-list-bulleted'), document.createTextNode(y.it.summary));
         const sm = document.createElement('small'); sm.textContent = this._titel(y.k); b.appendChild(sm);
-        b.addEventListener('click', () => { fueHaptik('light'); m.nach = [...(m.nach || []), this._ref(y)]; such.value = ''; tref.replaceChildren(); ui(); sp(); });
+        b.addEventListener('pointerdown', (ev) => ev.preventDefault()); b.addEventListener('mousedown', (ev) => ev.preventDefault());
+        b.addEventListener('click', () => { fueHaptik('light'); m.nach = [...(m.nach || []), this._ref(y)]; such.value = ''; tref.replaceChildren(); ui(); sp(); such.blur(); });
         tref.appendChild(b);
       });
     };
     such.addEventListener('input', treffer);
+    such.addEventListener('focus', treffer);
+    such.addEventListener('blur', () => tref.replaceChildren());
+    such.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); such.value = ''; such.blur(); } });
     const chip = (txt, ok, weg) => { const c = document.createElement('span'); c.className = 'abc' + (ok ? ' ok' : ''); c.appendChild(document.createTextNode(txt)); const xx = document.createElement('button'); xx.setAttribute('aria-label', 'Entfernen'); xx.appendChild(icon('mdi:close')); xx.addEventListener('click', weg); c.appendChild(xx); return c; };
     d._abh = () => {
       abW.replaceChildren(...(m.nach || []).map((r) => { const f = this._findRef(r); const txt = !f ? 'gelöscht' : f.unbekannt || f.fremd ? 'Aufgabe einer anderen Person' : f.name; return chip(txt, !!f && !f.unbekannt && !f.offen, () => { m.nach = m.nach.filter((z) => z !== r); ui(); sp(); }); }));
@@ -6170,17 +6289,18 @@ class FueListen extends HTMLElement {
       d.style.bottom = u ? u + 'px' : ''; d.style.maxHeight = u ? Math.max(180, mm.sicht - 56) + 'px' : '';
       d.style.borderBottomLeftRadius = d.style.borderBottomRightRadius = u ? '28px' : '';
       const ak = d.getRootNode().activeElement;
-      if (u && ak && d.contains(ak) && ak.matches('input:not(.vers),textarea,[contenteditable]')) requestAnimationFrame(() => ak.scrollIntoView({ block: 'center' }));
+      if (u && ak && d.contains(ak) && ak.matches('input:not(.vers),textarea,[contenteditable]')) requestAnimationFrame(() => ak.scrollIntoView({ block: ak === such ? 'start' : 'center' }));
     };
     tAus = fueTastatur.an(tast);
     d.addEventListener('focusin', (e) => {
       if (this.clientWidth > 720 || !e.target.matches('input:not(.vers),textarea,[contenteditable]')) return;
-      const t = e.target; [320, 700].forEach((ms) => setTimeout(() => { if (d.getRootNode().activeElement === t) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, ms));
+      const t = e.target; const wo = t === such ? 'start' : 'center';
+      [320, 700].forEach((ms) => setTimeout(() => { if (d.getRootNode().activeElement === t) t.scrollIntoView({ block: wo, behavior: 'smooth' }); }, ms));
     });
     d._update = (nx) => {
       x = nx; const f = this._kopie(nx.m);
       Object.keys(m).forEach((k) => delete m[k]); Object.assign(m, f);
-      if (bearbeitet()) zeilen._spaeter = true; else schritte();
+      if (bearbeitet() || zeilen._halt) zeilen._spaeter = true; else schritte();
       if (d.getRootNode().activeElement !== titel && titel.value !== nx.it.summary) { titel.value = nx.it.summary; titel._hoehe(); }
       if (notiz._sync) notiz._sync();
       ui();
