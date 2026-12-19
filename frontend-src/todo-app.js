@@ -6189,12 +6189,29 @@ class FueListen extends HTMLElement {
     return d;
   }
   _md(t) {
-
     const esc = (v) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const inl = (v) => esc(v)
+    const fmt = (v) => esc(v)
+      .replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>')
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<i>$2</i>')
-      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<i>$2</i>');
+    // Ziel eines Links: http(s), mailto, tel; ohne Schema, wenn es nach Domain aussieht (spiegel.de/x), mit https://
+    const ziel = (u) => (/^(https?:\/\/[^\s/]|mailto:\S|tel:\S)/i.test(u) ? u
+      : /^[^\s/:?#.]+(\.[^\s/:?#.]+)+(:\d+)?([/?#]|$)/.test(u) ? 'https://' + u : '');
+    // Links zuerst als Platzhalter herausnehmen, damit * in Adressen nichts formatiert: [Text](Adresse), dazu nackte
+    // Adressen mit https:// oder www. (Satzzeichen und nicht geöffnete Klammer am Ende gehören nicht dazu)
+    const inl = (v) => {
+      const links = [];
+      const merk = (h, txt) => { links.push(`<a href="${esc(h)}" target="_blank" rel="noopener">${txt}</a>`); return `\uE000${links.length - 1}\uE001`; };
+      const roh = v
+        .replace(/\[([^\]]+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)\s*\)/g, (g, txt, u) => { const h = ziel(u); return h ? merk(h, fmt(txt)) : g; })
+        .replace(/\b(?:https?:\/\/|www\.)[^\s<>"\uE000\uE001]+/gi, (u) => {
+          let rest = '';
+          while (/[.,;:!?'*]$/.test(u) || (u.endsWith(')') && u.split('(').length < u.split(')').length)) { rest = u.slice(-1) + rest; u = u.slice(0, -1); }
+          const h = ziel(/^www\./i.test(u) ? 'https://' + u : u);
+          return (h ? merk(h, esc(u)) : u) + rest;
+        });
+      return fmt(roh).replace(/\uE000(\d+)\uE001/g, (_, i) => links[+i]);
+    };
     let html = ''; let typ = null;
     const zu = () => { if (typ) { html += typ === 'ol' ? '</ol>' : '</ul>'; typ = null; } };
     (t || '').split('\n').forEach((z, i) => {
@@ -6245,10 +6262,48 @@ class FueListen extends HTMLElement {
       const pre = mm[3] ? `${mm[1]}${+mm[3] + 1}${mm[4]} ` : mm[0].replace(/\[x\]/i, '[ ]');
       ta.setRangeText('\n' + pre, a, ta.selectionEnd, 'end');
     });
-    const umschliessen = (l, r, platz) => {
-      const a = ta.selectionStart; const b = ta.selectionEnd; const t = ta.value.slice(a, b) || platz;
-      ta.setRangeText(l + t + r, a, b, 'end');
-      ta.setSelectionRange(a + l.length, a + l.length + t.length);
+    // Fett (k = 2) und Kursiv (k = 1) schalten an und aus wie in einer Textverarbeitung: für die Markierung ohne
+    // Leerzeichen und Sternchen am Rand, ohne Markierung für den fetten/kursiven Abschnitt oder das Wort am Cursor. Über
+    // mehrere Zeilen für jede Zeile einzeln (ohne Listenzeichen), weil Markdown nicht über Zeilen hinweg formatiert.
+    const sterne = (k, platz) => {
+      const v = ta.value; const a0 = ta.selectionStart; const b0 = ta.selectionEnd; const st = '*'.repeat(k);
+      const an = (n) => (k === 2 ? n >= 2 : n % 2 === 1);
+      const zaehl = (i, d) => { let n = 0; while (n < 3 && v[d < 0 ? i - 1 - n : i + n] === '*') n++; return n; };
+      const teile = [];
+      for (let ls = v.lastIndexOf('\n', a0 - 1) + 1; ls <= b0;) {
+        let le = v.indexOf('\n', ls); if (le < 0) le = v.length;
+        const zeile = v.slice(ls, le);
+        let x = Math.max(a0, ls + zeile.match(/^(\s*)([-*•] \[[ x]\] |[-*•] |\d+[.)] )?/i)[0].length); let y = Math.min(b0, le);
+        if (a0 === b0) {
+          const re = k === 2 ? /\*\*(.+?)\*\*/g : /(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g; let m; let treffer = null;
+          while ((m = re.exec(zeile))) { const s0 = ls + m.index + (k === 2 ? 2 : m[1].length + 1); const s1 = s0 + m[k === 2 ? 1 : 2].length; if (a0 >= s0 && a0 <= s1) { treffer = [s0, s1]; break; } }
+          if (treffer) [x, y] = treffer;
+          else if (/[^\s*]/.test(v[a0 - 1] || '') && /[^\s*]/.test(v[a0] || '')) { x = a0; y = a0; while (x > ls && /[^\s*]/.test(v[x - 1])) x--; while (y < le && /[^\s*]/.test(v[y])) y++; }
+        }
+        while (x < y && /[\s*]/.test(v[x])) x++; while (y > x && /[\s*]/.test(v[y - 1])) y--;
+        if (x < y) teile.push([x, y, Math.min(zaehl(x, -1), zaehl(y, 1))]);
+        ls = le + 1;
+      }
+      if (!teile.length) { ta.setRangeText(st + platz + st, a0, b0, 'end'); ta.setSelectionRange(a0 + k, a0 + k + platz.length); return; }
+      const aus = teile.every((t) => an(t[2]));
+      const von = teile[0][0] - (aus ? k : 0); const bis = teile[teile.length - 1][1] + (aus ? k : 0);
+      let neu = ''; let pos = von; let s0 = -1; let s1 = 0;
+      teile.forEach(([x, y, n]) => {
+        const dazu = !aus && !an(n);
+        neu += v.slice(pos, aus ? x - k : x) + (dazu ? st : '');
+        if (s0 < 0) s0 = von + neu.length;
+        neu += v.slice(x, y); s1 = von + neu.length; neu += dazu ? st : '';
+        pos = aus ? y + k : y;
+      });
+      neu += v.slice(pos, bis);
+      ta.setRangeText(neu, von, bis, 'end'); ta.setSelectionRange(s0, s1);
+    };
+    // Link: markierte Adresse wird zum Ziel (Text „Link“ markiert), sonst Markierung oder „Link“ als Text und der Cursor
+    // in leeren Klammern für die Adresse. Ohne https:// geht auch (siehe _md).
+    const link = () => {
+      const a = ta.selectionStart; const b = ta.selectionEnd; const t = ta.value.slice(a, b).trim(); const w = fueT('Link');
+      if (/^(https?:\/\/|www\.)\S+$/i.test(t)) { ta.setRangeText(`[${w}](${t})`, a, b, 'end'); ta.setSelectionRange(a + 1, a + 1 + w.length); return; }
+      const txt = t || w; ta.setRangeText(`[${txt}]()`, a, b, 'end'); const p = a + txt.length + 3; ta.setSelectionRange(p, p);
     };
     const zeilen = (art) => {
       const v = ta.value; const a = v.lastIndexOf('\n', ta.selectionStart - 1) + 1;
@@ -6263,9 +6318,9 @@ class FueListen extends HTMLElement {
       }).join('\n');
       ta.setRangeText(neu, a, b, 'end');
     };
-    [['B', 'Fett', () => umschliessen('**', '**', 'fett')], ['I', 'Kursiv', () => umschliessen('*', '*', 'kursiv')],
+    [['B', 'Fett', () => sterne(2, fueT('fett'))], ['I', 'Kursiv', () => sterne(1, fueT('kursiv'))],
       ['•', 'Aufzählung', () => zeilen('ul')], ['1.', 'Nummeriert', () => zeilen('ol')], ['☐', 'Checkliste', () => zeilen('ck')],
-      ['🔗', 'Link', () => { const a = ta.selectionStart; const t = ta.value.slice(a, ta.selectionEnd) || 'Link'; ta.setRangeText(`[${t}](https://)`, a, ta.selectionEnd, 'end'); const p = a + t.length + 3; ta.setSelectionRange(p, p + 8); }]]
+      ['🔗', 'Link', link]]
       .forEach(([txt, titelT, fn]) => {
         const k = document.createElement('button'); k.textContent = txt; k.title = titelT;
         if (txt === 'B') k.style.fontWeight = '700'; if (txt === 'I') k.style.fontStyle = 'italic';
