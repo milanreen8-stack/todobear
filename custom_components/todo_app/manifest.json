@@ -6,6 +6,10 @@
     "mobile_app",
     "person"
   ],
+  "categories": [
+    "productivity_information.calendars_todos",
+    "productivity_information.shopping_groceries"
+  ],
   "codeowners": [
     "@milanreen8-stack"
   ],
@@ -21,5 +25,5 @@
   "issue_tracker": "https://github.com/milanreen8-stack/todobear/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.10.3"
+  "version": "0.10.4"
 }

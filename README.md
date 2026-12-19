@@ -9,6 +9,7 @@
   Tasks and a shared shopping list, with a phone app, a Windows app and voice input via Alexa or Google
 </p>
 
+<!-- ha-marketplace:exclude-start -->
 <p align="center">
   <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace%20%2F%20HACS-custom-41BDF5.svg" alt="Marketplace / HACS: custom repository"></a>
   <a href="https://github.com/milanreen8-stack/todobear/releases"><img src="https://img.shields.io/github/v/release/milanreen8-stack/todobear?label=release" alt="Release"></a>
@@ -20,6 +21,7 @@
 <p align="center">
   English · <a href="README.de.md">Deutsch</a>
 </p>
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png"><img src="docs/images/hero-en.png" alt="TodoBear: My Day on the desktop and the shopping list on the phone" width="880"></picture>
@@ -52,16 +54,19 @@ English and German, following the language of Home Assistant.
 
 ## Installation
 
+<!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=milanreen8-stack&repository=todobear&category=integration)
 
 The button opens TodoBear in the Marketplace (Home Assistant 2026.11 and later) or in HACS (older versions).
 
-1. **Add the repository.** Click the button above, or by hand: **Settings → Marketplace → Add from link**, enter
-   `milanreen8-stack/todobear`, select **Add**. Adding a repository from a link needs a connected GitHub account;
-   the Marketplace asks for it. Before 2026.11: HACS → ⋮ → Custom repositories, type "Integration".
-2. **Install.** On the repository's page select **Install**, check the version and select **Install** again. Then
+**First add the repository.** Click the button above, or by hand: **Settings → Marketplace → Add from link**, enter
+`milanreen8-stack/todobear`, select **Add**. Adding a repository from a link needs a connected GitHub account; the
+Marketplace asks for it. Before 2026.11: HACS → ⋮ → Custom repositories, type "Integration".
+<!-- ha-marketplace:exclude-end -->
+
+1. **Install.** On the repository's page select **Install**, check the version and select **Install** again. Then
    restart Home Assistant (a repair under Settings → System → Repairs reminds you).
-3. **Set it up:**
+2. **Set it up:**
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
