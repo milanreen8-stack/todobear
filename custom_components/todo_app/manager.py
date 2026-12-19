@@ -50,6 +50,7 @@ from .parser import (
     default_store,
     display,
     merge_quantity,
+    note_text,
     parse_item,
     parse_task,
     read_meta,
@@ -700,7 +701,7 @@ class ToDoApp:
         if steps:
             parts.append(f"{steps} {lx['step'] if steps == 1 else lx['steps']} {lx['open']}")
         if m.get("no"):
-            parts.append(str(m["no"]))
+            parts.append(note_text(m["no"]))
         ref = f"{eid}|{i['uid']}"
         actions = [
             {"action": f"{ACTION_DONE}|{ref}", "title": lx["done"]},

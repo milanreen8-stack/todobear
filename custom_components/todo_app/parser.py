@@ -202,3 +202,23 @@ def shopping_from_task(text: str, language: str) -> str:
     if not re.search(lx["shop_detect"], s):
         return ""
     return re.sub(lx["shop_strip"], "", s).strip()
+
+_NOTE_LINK = re.compile(r"\[([^\]]+)\]\(\s*(?:[^\s()]|\([^\s()]*\))+\s*\)")
+_NOTE_MARK = re.compile(r"(?<![\\*~+])(\*\*\*|\*\*|\*|~~|\+\+)(?=\S)(.+?)(?<=\S)\1(?![*~+])")
+_NOTE_ESC = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+
+def note_text(note: str | None) -> str:
+    """A task note (Markdown from the note editor) as plain text for push messages: checklist lines as ☐/☑,
+    bullets as •, links as their text, without the marks for bold, italic, underline and strikethrough."""
+    lines = []
+    for line in str(note or "").splitlines():
+        if m := re.match(r"^\s*[-*•] \[( |x)\] ?(.*)$", line, re.I):
+            line = ("☑ " if m.group(1).strip() else "☐ ") + m.group(2)
+        elif m := re.match(r"^\s*[-*•] (.*)$", line):
+            line = "• " + m.group(1)
+        line = _NOTE_LINK.sub(r"\1", line)
+        for _ in range(3):
+            line = _NOTE_MARK.sub(r"\2", line)
+        lines.append(_NOTE_ESC.sub(r"\1", line).rstrip())
+    return "\n".join(lines).strip()

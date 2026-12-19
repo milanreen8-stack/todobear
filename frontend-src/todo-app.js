@@ -2514,7 +2514,6 @@ const FUE_M3_LISTEN = `
   .tk.sonnig.an ha-icon,.tk.wichtig.an ha-icon{color:var(--m-onp)}
   .tgc{border-radius:8px;background:var(--m-sc);color:var(--m-onsc)}
   .nvor{background:var(--m-sfh);border-radius:20px;padding:14px 16px}
-  .nleiste button{border:none;background:var(--m-sfh);border-radius:10px}
   .dfuss{border-top:none;margin-top:20px;padding-top:0}
   .eweg{border-radius:20px}
   .mit .pp{border-radius:8px;border-color:var(--m-olv)}
@@ -2535,7 +2534,8 @@ const FUE_M3_LISTEN = `
   .tgl .tk:last-child:nth-child(odd){border-radius:20px}
   .sub{padding:5px 0}
   .nvor{padding:10px 12px;border-radius:14px}
-  .nleiste button{height:28px}
+  .nleiste{gap:1px}.nleiste button{width:32px;height:32px;--mdc-icon-size:20px}.nleiste .tr{margin:0 3px}
+  .nlink .f,.nlink .ok{height:40px}
   .dfuss{margin-top:12px}
   .netz{display:inline-flex;align-items:center;gap:6px;height:32px;box-sizing:border-box;padding:0 12px 0 10px;border-radius:16px;background:var(--m-sc);color:var(--m-onsc);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;--mdc-icon-size:18px}
   .netz.off{background:var(--m-tcc);color:var(--m-ontcc)}
@@ -3743,6 +3743,210 @@ window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkau
 // Merker-Eintrag „⚙ Listen“. Geteilte Listen liegen in der geteilten Aufgabenliste (Merker: [{n, p:[person…]}]),
 // dort ist „Mein Tag“ je Person in dy {<person>: Datum} gespeichert; sichtbar nur für Mitglieder.
 // Konfiguration: type: custom:todo-app-listen, keine Optionen nötig (Listen und Personen kommen von der Integration)
+// Notiz der Aufgaben: gespeichert als Markdown im Feld no (**fett**, *kursiv*, ++unterstrichen++, ~~durchgestrichen~~,
+// [Text](Adresse), Zeilen „- “, „1. “, „- [ ] “/„- [x] “, \ vor Zeichen, die wörtlich gemeint sind). Bearbeitet wird sie
+// formatiert in einem Editor (contenteditable): fueNotizHtml macht daraus HTML, fueNotizMd liest den Editor zurück.
+const fueNotizEsc = (v) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+/** Ziel eines Links: http(s), mailto, tel; www. und alles, was nach Domain aussieht (spiegel.de/x), mit https:// */
+const fueNotizZiel = (u) => {
+  u = String(u || '').trim(); if (/^www\./i.test(u)) u = 'https://' + u;
+  if (/^(https?:\/\/[^\s/]|mailto:\S|tel:\S)/i.test(u)) return u;
+  return /^[^\s/:?#.]+(\.[^\s/:?#.]+)+(:\d+)?([/?#]|$)/.test(u) ? 'https://' + u : '';
+};
+const FUE_NOTIZ_TAG = { '**': 'b', '*': 'i', '~~': 's', '++': 'u' };
+/** Fett und Co. mit einem Stapel wie in CommonMark: Sternchen öffnen nur vor, schließen nur nach einem Zeichen, das kein
+ *  Leerraum ist (5 * 3 bleibt Text); ~~ und ++ nur paarweise. Was nicht geschlossen wird, bleibt als Zeichen stehen. */
+const fueNotizFormat = (s) => {
+  const out = []; const stapel = []; let text = '';
+  const leer = (c) => c === undefined || /\s/.test(c);
+  const weg = () => { if (text) { out.push(fueNotizEsc(text)); text = ''; } };
+  for (let i = 0; i < s.length;) {
+    const c = s[i];
+    if (c !== '*' && c !== '~' && c !== '+') { text += c; i++; continue; }
+    let j = i; while (s[j] === c) j++;
+    let n = j - i;
+    if (c !== '*' && n !== 2) { text += s.slice(i, j); i = j; continue; }
+    weg();
+    if (!leer(s[i - 1])) {
+      while (n > 0 && stapel.length) {
+        const top = stapel[stapel.length - 1];
+        if (top.m[0] !== c || n < top.m.length) break;
+        out[top.i] = `<${FUE_NOTIZ_TAG[top.m]}>`; out.push(`</${FUE_NOTIZ_TAG[top.m]}>`); stapel.pop(); n -= top.m.length;
+      }
+    }
+    while (n > 0 && !leer(s[j])) { const m = c === '*' ? (n >= 2 ? '**' : '*') : c + c; out.push(m); stapel.push({ m, i: out.length - 1 }); n -= m.length; }
+    if (n > 0) out.push(c.repeat(n));
+    i = j;
+  }
+  weg();
+  return out.join('');
+};
+/** Eine Zeile Markdown → HTML. Escapes, Links und nackte Adressen (https://, www.) erst als Platzhalter, damit Sternchen
+ *  in Adressen nichts formatieren; Satzzeichen und nicht geöffnete Klammern am Ende gehören nicht zur Adresse. */
+const fueNotizInline = (v) => {
+  const teile = [];
+  const platz = (html) => { teile.push(html); return `\uE000${teile.length - 1}\uE001`; };
+  const a = (h, inhalt) => platz(`<a href="${fueNotizEsc(h)}" target="_blank" rel="noopener">${inhalt}</a>`);
+  const s = String(v || '')
+    .replace(/\\([!-/:-@[-`{-~])/g, (_, c) => platz(fueNotizEsc(c)))
+    .replace(/\[([^\]]+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)\s*\)/g, (g, txt, u) => { const h = fueNotizZiel(u); return h ? a(h, fueNotizFormat(txt)) : g; })
+    .replace(/\b(?:https?:\/\/|www\.)[^\s<>"\uE000\uE001]+/gi, (u) => {
+      let rest = '';
+      while (/[.,;:!?'*]$/.test(u) || (u.endsWith(')') && u.split('(').length < u.split(')').length)) { rest = u.slice(-1) + rest; u = u.slice(0, -1); }
+      const h = fueNotizZiel(u);
+      return (h ? a(h, fueNotizEsc(u)) : u) + rest;
+    });
+  let html = fueNotizFormat(s);
+  for (let k = 0; k < 4 && html.includes('\uE000'); k++) html = html.replace(/\uE000(\d+)\uE001/g, (_, i) => teile[+i]);
+  return html;
+};
+/** Markdown der Notiz → HTML für Anzeige und Editor (Zeilen als div, Listen als ul/ol, Kästchen als li.nck mit ::before,
+ *  damit Enter, Entf und die Schreibmarke im Editor wie in jeder Liste funktionieren) */
+const fueNotizHtml = (t) => {
+  let html = ''; let typ = null;
+  const zu = () => { if (typ) { html += typ === 'ol' ? '</ol>' : '</ul>'; typ = null; } };
+  const liste = (art) => { if (typ !== art) { zu(); html += art === 'ol' ? '<ol>' : art === 'cl' ? '<ul class="cl">' : '<ul>'; typ = art; } };
+  String(t || '').split('\n').forEach((z) => {
+    let mm;
+    if ((mm = z.match(/^\s*[-*•] \[( |x)\] ?(.*)$/i))) {
+      liste('cl'); html += `<li class="nck${mm[1].trim() ? ' an' : ''}">${fueNotizInline(mm[2]) || '<br>'}</li>`;
+    } else if ((mm = z.match(/^\s*[-*•] (.*)$/))) {
+      liste('ul'); html += `<li>${fueNotizInline(mm[1]) || '<br>'}</li>`;
+    } else if ((mm = z.match(/^\s*\d+[.)] (.*)$/))) {
+      liste('ol'); html += `<li>${fueNotizInline(mm[1]) || '<br>'}</li>`;
+    } else { zu(); const x = fueNotizInline(z); html += `<div>${x.trim() ? x : '<br>'}</div>`; }
+  });
+  zu();
+  return String(t || '').trim() ? html : '';
+};
+/** Formatierte Läufe einer Zeile → Markdown. Formate werden in fester Reihenfolge geöffnet (fett, kursiv, unter-, durch-
+ *  gestrichen) und von innen geschlossen, Leerraum steht außerhalb der Zeichen; das liest fueNotizFormat wieder ein. */
+const fueNotizLaeufe = (laeufe) => {
+  const ORD = ['b', 'i', 'u', 's']; const MK = { b: '**', i: '*', u: '++', s: '~~' };
+  const gleich = (p, r) => ORD.every((x) => !!p[x] === !!r[x]) && p.a === r.a;
+  const L = [];
+  laeufe.forEach((r) => { const p = L[L.length - 1]; if (p && gleich(p, r)) p.t += r.t; else L.push({ ...r }); });
+  const esc = (t) => t.replace(/\\/g, '\\\\').replace(/\*/g, '\\*').replace(/~~/g, '\\~\\~').replace(/\+\+/g, '\\+\\+')
+    .replace(/\[(?=[^\]]*\]\()/g, '\\[');
+  const fmt = (runs, modus) => {
+    let out = ''; const st = []; let ws = '';
+    runs.forEach((r) => {
+      const m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      if (!m[2]) { ws += r.t; return; }
+      const soll = ORD.filter((x) => r[x]);
+      let k = 0; while (k < st.length && st[k] === soll[k]) k++;
+      while (st.length > k) out += MK[st.pop()];
+      out += ws + m[1]; ws = '';
+      soll.slice(k).forEach((x) => { out += MK[x]; st.push(x); });
+      out += modus === 'roh' ? m[2] : modus === 'text' ? esc(m[2]).replace(/\]/g, '\\]') : esc(m[2]); ws = m[3];
+    });
+    while (st.length) out += MK[st.pop()];
+    return out + ws;
+  };
+  let out = '';
+  for (let i = 0; i < L.length;) {
+    let j = i; while (j < L.length && L[j].a === L[i].a) j++;
+    const g = L.slice(i, j);
+    if (!L[i].a) out += fmt(g);
+    else {
+      const txt = g.map((x) => x.t).join('').trim();
+      const nackt = /^(https?:\/\/|www\.)\S+$/i.test(txt) && fueNotizZiel(txt) === L[i].a && g.every((x) => ORD.every((y) => !!x[y] === !!g[0][y]));
+      if (nackt) out += fmt(g, 'roh');
+      else {
+        const h = L[i].a.replace(/ /g, '%20');
+        out += '[' + fmt(g, 'text') + '](' + (/^(?:[^\s()]|\([^\s()]*\))+$/.test(h) ? h : h.replace(/\(/g, '%28').replace(/\)/g, '%29')) + ')';
+      }
+    }
+    i = j;
+  }
+  return out;
+};
+const FUE_NOTIZ_BLOCK = /^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE|SECTION|ARTICLE|HEADER|FOOTER|ASIDE|NAV|MAIN|FIGURE|FIGCAPTION|TABLE|THEAD|TBODY|TFOOT|TR|TD|TH|DL|DT|DD|ADDRESS|HR)$/;
+const FUE_NOTIZ_WEG = /^(STYLE|SCRIPT|HEAD|META|LINK|TITLE|TEMPLATE|NOSCRIPT|IMG|SVG|VIDEO|AUDIO|IFRAME|OBJECT|EMBED|CANVAS|BUTTON|INPUT|SELECT|TEXTAREA|HA-ICON)$/;
+/** Editor (oder eingefügtes HTML mit eingefuegt = true) → Markdown. Blöcke und <br> sind Zeilen, das <br> am Ende eines
+ *  Blocks nur Platzhalter. Fett/kursiv/… auch aus style (Google Docs, Word), Kästchen aus li.nck, Listen neu nummeriert. */
+const fueNotizMd = (wurzel, eingefuegt = false) => {
+  const zeilen = []; let laeufe = null; let pre = ''; let liPre = null;
+  const zu = () => {
+    if (!laeufe) return;
+    let z = fueNotizLaeufe(laeufe);
+    if (!pre) z = z.replace(/^(\s*)([-•+] )/, '$1\\$2').replace(/^(\s*\d+)([.)] )/, '$1\\$2');
+    zeilen.push(pre + z); laeufe = null; pre = '';
+  };
+  const auf = () => { if (!laeufe) { laeufe = []; pre = liPre || ''; liPre = null; } };
+  const art = (el, f) => {
+    const s = el.style || {}; const t = el.tagName; const n = { ...f };
+    const fw = String(s.fontWeight || '');
+    if (/^(B|STRONG|H[1-6])$/.test(t)) n.b = !/^(normal|lighter|[1-4]00)$/.test(fw); else if (/^(bold|bolder|[6-9]00)$/.test(fw)) n.b = true; else if (/^(normal|[1-4]00)$/.test(fw)) n.b = false;
+    if (/^(I|EM|CITE|VAR)$/.test(t) || s.fontStyle === 'italic') n.i = true; else if (s.fontStyle === 'normal') n.i = false;
+    const td = String(s.textDecorationLine || s.textDecoration || '');
+    if (/^(U|INS)$/.test(t) || /underline/.test(td)) n.u = true;
+    if (/^(S|STRIKE|DEL)$/.test(t) || /line-through/.test(td)) n.s = true;
+    if (t === 'A') n.a = el.dataset && el.dataset.neu ? '' : fueNotizZiel(el.getAttribute('href'));
+    return n;
+  };
+  const br = () => { if (laeufe) zu(); else { zeilen.push(liPre || ''); liPre = null; } };
+  // <br> als letztes im Block ist nur Platzhalter (leere Zeile hält ihre Höhe), außer direkt nach einem anderen <br>
+  const amEnde = (k) => { for (let n = k; n && n !== wurzel; n = n.parentNode) { if (n.nextSibling) return false; if (n.parentNode && n.parentNode.nodeType === 1 && FUE_NOTIZ_BLOCK.test(n.parentNode.tagName)) return true; } return false; };
+  const geh = (knoten, f) => {
+    for (const k of knoten.childNodes) {
+      if (k.nodeType === 3) {
+        let t = k.data.replace(/\u00a0/g, ' ');
+        if (eingefuegt) { t = t.replace(/[\t\n\r ]+/g, ' '); if (!laeufe && !t.trim()) continue; auf(); laeufe.push({ ...f, t }); continue; }
+        t.split('\n').forEach((x, i) => { if (i) br(); if (x) { auf(); laeufe.push({ ...f, t: x }); } });
+        continue;
+      }
+      if (k.nodeType !== 1) continue;
+      const tag = k.tagName;
+      if (FUE_NOTIZ_WEG.test(tag)) continue;
+      if (tag === 'BR') { if (amEnde(k)) { if (k.previousSibling && k.previousSibling.nodeName === 'BR') zeilen.push(''); continue; } br(); continue; }
+      const nf = art(k, f);
+      if (!FUE_NOTIZ_BLOCK.test(tag)) { geh(k, nf); continue; }
+      zu(); const vorher = zeilen.length;
+      if (tag === 'LI') {
+        const ol = k.parentElement && k.parentElement.tagName === 'OL';
+        const nr = ol ? [...k.parentElement.children].filter((x) => x.tagName === 'LI').indexOf(k) + 1 : 0;
+        liPre = k.classList.contains('nck') ? (k.classList.contains('an') ? '- [x] ' : '- [ ] ') : ol ? `${nr}. ` : '- ';
+      }
+      geh(k, nf);
+      if (laeufe) zu(); else if (zeilen.length === vorher && tag !== 'UL' && tag !== 'OL') { zeilen.push(liPre || ''); liPre = null; }
+      if (tag === 'LI') liPre = null;
+    }
+  };
+  geh(wurzel, {});
+  zu();
+  while (zeilen.length && !zeilen[0].trim()) zeilen.shift();
+  while (zeilen.length && /^\s*([-*•] (\[[ x]\] ?)?|\d+[.)] )?\s*$/i.test(zeilen[zeilen.length - 1])) zeilen.pop();
+  return zeilen.join('\n').replace(/\s+$/, '');
+};
+/** Auswahl im Editor als Range (auch im Shadow DOM: getSelection der Wurzel, sonst getComposedRanges) oder null */
+const fueNotizBereich = (ed) => {
+  const wz = ed.getRootNode(); const sel = wz.getSelection ? wz.getSelection() : document.getSelection(); if (!sel) return null;
+  let r = null;
+  if (sel.rangeCount) { const x = sel.getRangeAt(0); if (ed.contains(x.startContainer)) r = x.cloneRange(); }
+  if (!r && sel.getComposedRanges) {
+    let c = null;
+    try { c = sel.getComposedRanges({ shadowRoots: [wz] })[0]; } catch (e) { try { c = sel.getComposedRanges(wz)[0]; } catch (e2) { /* egal */ } }
+    if (c && ed.contains(c.startContainer)) { r = document.createRange(); r.setStart(c.startContainer, c.startOffset); r.setEnd(c.endContainer, c.endOffset); }
+  }
+  return r && ed.contains(r.endContainer) ? r : null;
+};
+/** Notiz als Klartext (für die Suche): ohne Formatierungszeichen und Escapes, Links als ihr Text */
+const fueNotizKlar = (() => {
+  const zwischen = new Map(); let d = null;
+  return (t) => {
+    t = String(t || ''); if (!t) return '';
+    let v = zwischen.get(t);
+    if (v === undefined) {
+      d = d || document.createElement('div'); d.innerHTML = fueNotizHtml(t); v = d.textContent;
+      if (zwischen.size > 300) zwischen.clear(); zwischen.set(t, v);
+    }
+    return v;
+  };
+})();
+const fueNotizEl = (n) => (n.nodeType === 1 ? n : n.parentElement);
+const fueNotizBefehl = (cmd, wert) => { try { document.execCommand('styleWithCSS', false, false); } catch (e) { /* egal */ } try { return document.execCommand(cmd, false, wert); } catch (e) { return false; } };
+const fueNotizAuspacken = (a) => { const p = a.parentNode; if (!p) return; while (a.firstChild) p.insertBefore(a.firstChild, a); p.removeChild(a); };
 class FueListen extends HTMLElement {
   setConfig(config) {
     this._user = config || {};
@@ -3970,16 +4174,25 @@ class FueListen extends HTMLElement {
       .mit .pp{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:6px;border:1px solid var(--divider-color);cursor:pointer;color:var(--primary-text-color);font-size:12px}
       .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
       .mit .pp.an{border-color:var(--primary-color);background:rgba(var(--rgb-primary-color),.15)}.mit .pp.an .av{opacity:1}
-      .nw textarea{display:none;resize:vertical;min-height:70px}
-      .nw.ed textarea{display:block}.nw.ed .nvor{display:none}
       .nvor{background:var(--secondary-background-color);border:none;border-radius:var(--ha-card-border-radius,12px);padding:10px 12px;font-size:14px;min-height:20px;cursor:text;line-height:1.4;word-break:break-word}
-      .nvor:empty::before{content:'Notiz hinzufügen';color:var(--secondary-text-color)}
-      .nvor ul,.nvor ol{margin:2px 0;padding-left:20px}.nvor ul.cl{list-style:none;padding-left:2px}
-      .nvor .lz{height:8px}.nvor a{color:var(--primary-color)}
-      .ck{display:inline-block;width:12px;height:12px;border:1.5px solid var(--secondary-text-color);border-radius:3px;margin-right:6px;vertical-align:-1px;cursor:pointer;box-sizing:border-box}
-      .ck.an{background:var(--green-color);border-color:var(--green-color)}
-      .nleiste{display:none;gap:4px;margin-top:5px;flex-wrap:wrap}.nw.ed .nleiste{display:flex}
-      .nleiste button{font:inherit;font-size:14px;min-width:32px;height:30px;border-radius:8px;border:1px solid var(--divider-color);background:var(--card-background-color);color:var(--primary-text-color);cursor:pointer;padding:0 8px}
+      .nvor{position:relative;white-space:pre-wrap;outline:none;-webkit-user-select:text;user-select:text}
+      .nvor.leer::before{content:attr(data-ph);position:absolute;color:var(--secondary-text-color);pointer-events:none}
+      .nw.ed .nvor{box-shadow:inset 0 0 0 2px var(--m-p,var(--primary-color))}.nw .nvor:focus-visible{outline:none}
+      .nvor ul,.nvor ol{margin:2px 0;padding-left:22px}
+      .nvor li.nck{list-style:none;position:relative;margin-left:-22px;padding-left:22px}
+      .nvor li.nck::before{content:'';position:absolute;left:2px;top:calc(.7em - 6px);width:12px;height:12px;border:1.5px solid var(--secondary-text-color);border-radius:3px;box-sizing:border-box;cursor:pointer}
+      .nvor li.nck.an::before{background:var(--green-color);border-color:var(--green-color)}
+      .nvor a{color:var(--m-p,var(--primary-color));text-underline-offset:2px}
+      .nleiste{display:none;gap:2px;margin-top:6px;align-items:center;flex-wrap:wrap}.nw.ed .nleiste{display:flex}
+      .nleiste button{width:40px;height:40px;min-width:0;padding:0;border:none;border-radius:20px;background:transparent;color:var(--m-onv,var(--secondary-text-color));display:inline-flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:22px;transition:border-radius .2s,background-color .2s}
+      .nleiste button.an{background:var(--m-sc,rgba(var(--rgb-primary-color),.15));color:var(--m-onsc,var(--primary-color));border-radius:12px}
+      .nleiste .tr{width:1px;height:24px;background:var(--m-olv,var(--divider-color));margin:0 4px}
+      .nlink{display:flex;gap:6px;align-items:center;margin-top:8px}.nlink[hidden]{display:none}
+      .nlink .f{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:48px;box-sizing:border-box;border-radius:24px;background:var(--m-sfh,var(--secondary-background-color));padding:0 4px 0 14px;color:var(--primary-text-color);--mdc-icon-size:20px;box-shadow:inset 0 0 0 2px var(--m-p,var(--primary-color))}
+      .nlink .f.fehl{box-shadow:inset 0 0 0 2px #dc2626}
+      .det .nlink input{flex:1;min-width:0;width:auto;height:auto;border:none !important;background:none !important;outline:none !important;box-shadow:none;padding:0 !important;font:inherit;font-size:14px;color:inherit;border-radius:0}
+      .nlink .x,.nlink .auf{width:40px;height:40px;flex:none;border:none;background:none;border-radius:20px;color:var(--m-onv,var(--secondary-text-color));display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.nlink .auf[hidden]{display:none}
+      .nlink .ok{height:48px;flex:none;padding:0 18px;border:none;border-radius:24px;background:var(--m-p,var(--primary-color));color:var(--m-onp,#fff);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
       @media (max-width:720px){
         ha-card{background:transparent;border:none;box-shadow:none}
         .w,.w.mitdet{grid-template-columns:minmax(0,1fr)}
@@ -5029,7 +5242,7 @@ class FueListen extends HTMLElement {
       alle = this._aufgaben();
       const q = (this._suche || '').trim().toLowerCase(); erg.replaceChildren();
       if (!q) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Titel, Notizen und Schritte in allen Listen'; erg.appendChild(l); return; }
-      const passt = (x) => [x.it.summary, x.m.no || '', ...(x.m.sub || []).map((s2) => s2[0])].some((t) => String(t).toLowerCase().includes(q));
+      const passt = (x) => [x.it.summary, fueNotizKlar(x.m.no), ...(x.m.sub || []).map((s2) => s2[0])].some((t) => String(t).toLowerCase().includes(q));
       const tr = alle.filter(passt);
       const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action');
       const mark = (wr) => {
@@ -6308,152 +6521,218 @@ class FueListen extends HTMLElement {
     };
     return d;
   }
-  _md(t) {
-    const esc = (v) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const fmt = (v) => esc(v)
-      .replace(/\*\*\*(.+?)\*\*\*/g, '<b><i>$1</i></b>')
-      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, '$1<i>$2</i>');
-    // Ziel eines Links: http(s), mailto, tel; ohne Schema, wenn es nach Domain aussieht (spiegel.de/x), mit https://
-    const ziel = (u) => (/^(https?:\/\/[^\s/]|mailto:\S|tel:\S)/i.test(u) ? u
-      : /^[^\s/:?#.]+(\.[^\s/:?#.]+)+(:\d+)?([/?#]|$)/.test(u) ? 'https://' + u : '');
-    // Links zuerst als Platzhalter herausnehmen, damit * in Adressen nichts formatiert: [Text](Adresse), dazu nackte
-    // Adressen mit https:// oder www. (Satzzeichen und nicht geöffnete Klammer am Ende gehören nicht dazu)
-    const inl = (v) => {
-      const links = [];
-      const merk = (h, txt) => { links.push(`<a href="${esc(h)}" target="_blank" rel="noopener">${txt}</a>`); return `\uE000${links.length - 1}\uE001`; };
-      const roh = v
-        .replace(/\[([^\]]+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)\s*\)/g, (g, txt, u) => { const h = ziel(u); return h ? merk(h, fmt(txt)) : g; })
-        .replace(/\b(?:https?:\/\/|www\.)[^\s<>"\uE000\uE001]+/gi, (u) => {
-          let rest = '';
-          while (/[.,;:!?'*]$/.test(u) || (u.endsWith(')') && u.split('(').length < u.split(')').length)) { rest = u.slice(-1) + rest; u = u.slice(0, -1); }
-          const h = ziel(/^www\./i.test(u) ? 'https://' + u : u);
-          return (h ? merk(h, esc(u)) : u) + rest;
-        });
-      return fmt(roh).replace(/\uE000(\d+)\uE001/g, (_, i) => links[+i]);
-    };
-    let html = ''; let typ = null;
-    const zu = () => { if (typ) { html += typ === 'ol' ? '</ol>' : '</ul>'; typ = null; } };
-    (t || '').split('\n').forEach((z, i) => {
-      let mm;
-      if ((mm = z.match(/^\s*[-*•] \[( |x)\] ?(.*)$/i))) {
-        if (typ !== 'cl') { zu(); html += '<ul class="cl">'; typ = 'cl'; }
-        html += `<li><span class="ck${mm[1].trim() ? ' an' : ''}" data-z="${i}"></span>${inl(mm[2])}</li>`;
-      } else if ((mm = z.match(/^\s*[-*•] (.*)$/))) {
-        if (typ !== 'ul') { zu(); html += '<ul>'; typ = 'ul'; }
-        html += `<li>${inl(mm[1])}</li>`;
-      } else if ((mm = z.match(/^\s*\d+[.)] (.*)$/))) {
-        if (typ !== 'ol') { zu(); html += '<ol>'; typ = 'ol'; }
-        html += `<li>${inl(mm[1])}</li>`;
-      } else { zu(); html += z.trim() ? `<div>${inl(z)}</div>` : '<div class="lz"></div>'; }
-    });
-    zu();
-    return (t || '').trim() ? html : '';
-  }
+  _md(t) { return fueNotizHtml(t); }
+  // Notiz als Editor wie in einer Textverarbeitung: zeigt die Formatierung an, wird beim Antippen bearbeitbar (Schreibmarke an
+  // der getippten Stelle), Links und Kästchen lassen sich ohne Bearbeiten antippen. Gespeichert wird Markdown (fueNotizMd)
+  // 1,5 s nach der letzten Änderung und beim Verlassen; danach wird neu aus dem Markdown gezeichnet.
   _notiz(m, sp) {
-    const w = document.createElement('div'); w.className = 'nw' + (m.no ? '' : ' ed');
-    const vor = document.createElement('div'); vor.className = 'nvor'; vor.innerHTML = this._md(m.no);
-    const ta = fueGross(document.createElement('textarea')); ta.rows = 4; ta.value = m.no || ''; ta.placeholder = 'Notiz …';
+    const w = document.createElement('div'); w.className = 'nw';
+    const ed = document.createElement('div'); ed.className = 'nvor'; ed.tabIndex = 0;
+    ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', 'Notiz');
+    ed.dataset.ph = fueT('Notiz hinzufügen'); ed.setAttribute('autocapitalize', 'sentences'); ed.spellcheck = true;
     const leiste = document.createElement('div'); leiste.className = 'nleiste';
-    const merken = () => { if (ta.value !== (m.no || '')) { m.no = ta.value; sp(); } };
-    const bearbeiten = () => { w.classList.add('ed'); ta.focus(); };
-    vor.addEventListener('click', (e) => {
-      const ck = e.target.closest && e.target.closest('.ck');
-      if (ck) {
-        const zl = (m.no || '').split('\n'); const i = +ck.dataset.z;
-        zl[i] = zl[i].replace(/\[( |x)\]/i, (_, c) => (c.trim() ? '[ ]' : '[x]'));
-        m.no = zl.join('\n'); ta.value = m.no; vor.innerHTML = this._md(m.no); sp(); return;
+    const lz = document.createElement('div'); lz.className = 'nlink'; lz.hidden = true;
+    const icon = (i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); return e; };
+    let gezeigt = null; let geaendert = false; let uhr = 0; let tippen = 0; let zeiger = 0; let linkA = [];
+    const editiert = () => w.classList.contains('ed');
+    const leer = () => ed.classList.toggle('leer', !ed.textContent.trim() && !ed.querySelector('li'));
+    // Kästchen: ::before am li.nck, getroffen wird es links in den ersten 24 px der Zeile
+    const kaestchen = (e) => { const li = e.target.closest && e.target.closest('li.nck'); return li && ed.contains(li) && e.clientX - li.getBoundingClientRect().left < 24 ? li : null; };
+    const zeigen = () => { gezeigt = m.no || ''; ed.innerHTML = fueNotizHtml(gezeigt); leer(); };
+    const merken = () => {
+      clearTimeout(uhr); if (!geaendert) return; geaendert = false;
+      const v = fueNotizMd(ed); if (v !== (m.no || '')) { m.no = v; gezeigt = v; sp(); }
+    };
+    const spaeter = () => { geaendert = true; clearTimeout(uhr); uhr = setTimeout(merken, 1500); };
+    const bereich = () => fueNotizBereich(ed);
+    const sel = () => document.getSelection();
+    const knoepfe = [];
+    const zustand = () => {
+      const an = {}; const r = editiert() ? bereich() : null;
+      if (r) {
+        ['bold', 'italic', 'underline', 'strikeThrough'].forEach((c) => { try { an[c] = document.queryCommandState(c); } catch (e) { an[c] = false; } });
+        const el = fueNotizEl(r.startContainer); const li = el.closest('li'); const drin = li && ed.contains(li);
+        const ck = drin && li.classList.contains('nck');
+        an.insertUnorderedList = drin && !ck && li.parentElement.tagName === 'UL'; an.insertOrderedList = drin && li.parentElement.tagName === 'OL';
+        an.ck = !!ck; const a = el.closest('a'); an.link = (!!a && ed.contains(a)) || !lz.hidden;
       }
-      if (e.target.closest && e.target.closest('a')) return;
-      bearbeiten();
+      knoepfe.forEach(([b, c]) => { b.classList.toggle('an', !!an[c]); b.setAttribute('aria-pressed', an[c] ? 'true' : 'false'); });
+    };
+    const aufSel = () => { if (!w.isConnected) { document.removeEventListener('selectionchange', aufSel); return; } if (editiert()) zustand(); };
+    // Schreibmarke an die getippte Stelle (wie bei den Schritten), sonst ans Ende
+    const marke = (ev) => {
+      if (bereich()) return;
+      let p = null; const wz = ed.getRootNode();
+      try {
+        if (ev && document.caretPositionFromPoint) { const q = document.caretPositionFromPoint(ev.clientX, ev.clientY, { shadowRoots: [wz] }); if (q && ed.contains(q.offsetNode)) p = [q.offsetNode, q.offset]; }
+        if (ev && !p && document.caretRangeFromPoint) { const q = document.caretRangeFromPoint(ev.clientX, ev.clientY); if (q && ed.contains(q.startContainer)) p = [q.startContainer, q.startOffset]; }
+        if (p) sel().collapse(p[0], p[1]); else { sel().selectAllChildren(ed); sel().collapseToEnd(); }
+      } catch (e) { /* egal */ }
+    };
+    const anfangen = () => {
+      if (!ed.isContentEditable) ed.contentEditable = 'true';
+      if (!editiert()) { w.classList.add('ed'); document.addEventListener('selectionchange', aufSel); }
+    };
+    const ende = () => {
+      if (!editiert()) return;
+      linkZu(); merken();
+      w.classList.remove('ed'); ed.removeAttribute('contenteditable'); document.removeEventListener('selectionchange', aufSel);
+      zeigen(); zustand();
+    };
+    // Antippen: Link öffnet, Kästchen hakt ab, sonst bearbeiten
+    ed.addEventListener('pointerdown', (e) => { zeiger = Date.now(); if (!editiert() && ((e.target.closest && e.target.closest('a')) || kaestchen(e))) tippen = Date.now(); });
+    ed.addEventListener('mousedown', (e) => { if (kaestchen(e)) e.preventDefault(); });
+    ed.addEventListener('focus', () => {
+      if (Date.now() - tippen < 800) return;
+      if (!lz.hidden) linkZu();
+      const neu = !editiert(); anfangen();
+      if (neu && Date.now() - zeiger > 800) marke();
     });
-    ta.addEventListener('blur', () => {
-      merken();
-      if (ta.isConnected && ta.value.trim()) { vor.innerHTML = this._md(ta.value); w.classList.remove('ed'); }
+    ed.addEventListener('click', (e) => {
+      const ck = kaestchen(e);
+      if (ck) { ck.classList.toggle('an'); fueHaptik('light'); if (editiert()) spaeter(); else { geaendert = true; merken(); } return; }
+      if (!editiert() && e.target.closest && e.target.closest('a')) return;
+      anfangen(); if (ed.getRootNode().activeElement !== ed) ed.focus(); marke(e); zustand();
     });
-    ta.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || e.shiftKey) return;
-      const a = ta.selectionStart; const v = ta.value; const ls = v.lastIndexOf('\n', a - 1) + 1;
-      const zeile = v.slice(ls, a);
-      const mm = zeile.match(/^(\s*)([-*•] \[[ x]\] |[-*•] |(\d+)([.)]) )/i);
-      if (!mm) return;
-      e.preventDefault();
-      if (zeile.trim() === mm[0].trim()) { ta.setRangeText('', ls, a, 'end'); return; }
-      const pre = mm[3] ? `${mm[1]}${+mm[3] + 1}${mm[4]} ` : mm[0].replace(/\[x\]/i, '[ ]');
-      ta.setRangeText('\n' + pre, a, ta.selectionEnd, 'end');
+    w.addEventListener('focusout', () => setTimeout(() => { if (!w.contains(w.getRootNode().activeElement)) ende(); }, 0));
+    ed.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); tun('link'); }
+      else if (e.key === 'Escape') { e.preventDefault(); ed.blur(); }
     });
-    // Fett (k = 2) und Kursiv (k = 1) schalten an und aus wie in einer Textverarbeitung: für die Markierung ohne
-    // Leerzeichen und Sternchen am Rand, ohne Markierung für den fetten/kursiven Abschnitt oder das Wort am Cursor. Über
-    // mehrere Zeilen für jede Zeile einzeln (ohne Listenzeichen), weil Markdown nicht über Zeilen hinweg formatiert.
-    const sterne = (k, platz) => {
-      const v = ta.value; const a0 = ta.selectionStart; const b0 = ta.selectionEnd; const st = '*'.repeat(k);
-      const an = (n) => (k === 2 ? n >= 2 : n % 2 === 1);
-      const zaehl = (i, d) => { let n = 0; while (n < 3 && v[d < 0 ? i - 1 - n : i + n] === '*') n++; return n; };
-      const teile = [];
-      for (let ls = v.lastIndexOf('\n', a0 - 1) + 1; ls <= b0;) {
-        let le = v.indexOf('\n', ls); if (le < 0) le = v.length;
-        const zeile = v.slice(ls, le);
-        let x = Math.max(a0, ls + zeile.match(/^(\s*)([-*•] \[[ x]\] |[-*•] |\d+[.)] )?/i)[0].length); let y = Math.min(b0, le);
-        if (a0 === b0) {
-          const re = k === 2 ? /\*\*(.+?)\*\*/g : /(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g; let m; let treffer = null;
-          while ((m = re.exec(zeile))) { const s0 = ls + m.index + (k === 2 ? 2 : m[1].length + 1); const s1 = s0 + m[k === 2 ? 1 : 2].length; if (a0 >= s0 && a0 <= s1) { treffer = [s0, s1]; break; } }
-          if (treffer) [x, y] = treffer;
-          else if (/[^\s*]/.test(v[a0 - 1] || '') && /[^\s*]/.test(v[a0] || '')) { x = a0; y = a0; while (x > ls && /[^\s*]/.test(v[x - 1])) x--; while (y < le && /[^\s*]/.test(v[y])) y++; }
+    // Kürzel am Zeilenanfang: „- “ oder „* “ Aufzählung, „1. “ Nummerierung, „[] “ Checkliste
+    const kuerzel = () => {
+      const r = bereich(); if (!r || !r.collapsed) return false;
+      const n = r.startContainer; if (n.nodeType !== 3 || fueNotizEl(n).closest('li')) return false;
+      const vorher = n.previousSibling; if (vorher && !(vorher.nodeName === 'BR' || FUE_NOTIZ_BLOCK.test(vorher.nodeName))) return false;
+      const t = n.data.slice(0, r.startOffset).replace(/\u00a0/g, ' ');
+      const art = /^[-*•] $/.test(t) ? 'ul' : /^1[.)] $/.test(t) ? 'ol' : /^\[ ?\] $/.test(t) ? 'ck' : '';
+      if (!art) return false;
+      sel().setBaseAndExtent(n, 0, n, r.startOffset); fueNotizBefehl('delete');
+      if (art === 'ck') checkliste(); else fueNotizBefehl(art === 'ol' ? 'insertOrderedList' : 'insertUnorderedList');
+      return true;
+    };
+    // Adresse vor dem gerade getippten Leerzeichen wird zum Link
+    const autolink = () => {
+      const r = bereich(); if (!r || !r.collapsed) return;
+      const n = r.startContainer; if (n.nodeType !== 3 || fueNotizEl(n).closest('a')) return;
+      const mm = n.data.slice(0, r.startOffset).match(/(^|[\s\u00a0(])((?:https?:\/\/|www\.)[^\s\u00a0]+?)([.,;:!?)'"]*)[\s\u00a0]$/i);
+      const h = mm && fueNotizZiel(mm[2]); if (!h) return;
+      const a0 = r.startOffset - mm[0].length + mm[1].length;
+      const rr = document.createRange(); rr.setStart(n, a0); rr.setEnd(n, a0 + mm[2].length);
+      const a = document.createElement('a'); a.href = h; a.target = '_blank'; a.rel = 'noopener'; rr.surroundContents(a);
+      if (a.nextSibling) sel().collapse(a.nextSibling, mm[3].length + 1);
+    };
+    ed.addEventListener('input', (e) => {
+      spaeter(); leer();
+      // Neue Zeile in der Checkliste: der Browser kopiert li.nck samt Haken, die neue (leere) Zeile ist aber offen
+      if (e.inputType === 'insertParagraph') {
+        const r = bereich(); const li = r && fueNotizEl(r.startContainer).closest('li');
+        if (li && ed.contains(li)) {
+          const v = li.previousElementSibling;
+          if (!li.textContent.trim()) li.classList.remove('an'); else if (v && v.tagName === 'LI' && !v.textContent.trim()) v.classList.remove('an');
         }
-        while (x < y && /[\s*]/.test(v[x])) x++; while (y > x && /[\s*]/.test(v[y - 1])) y--;
-        if (x < y) teile.push([x, y, Math.min(zaehl(x, -1), zaehl(y, 1))]);
-        ls = le + 1;
       }
-      if (!teile.length) { ta.setRangeText(st + platz + st, a0, b0, 'end'); ta.setSelectionRange(a0 + k, a0 + k + platz.length); return; }
-      const aus = teile.every((t) => an(t[2]));
-      const von = teile[0][0] - (aus ? k : 0); const bis = teile[teile.length - 1][1] + (aus ? k : 0);
-      let neu = ''; let pos = von; let s0 = -1; let s1 = 0;
-      teile.forEach(([x, y, n]) => {
-        const dazu = !aus && !an(n);
-        neu += v.slice(pos, aus ? x - k : x) + (dazu ? st : '');
-        if (s0 < 0) s0 = von + neu.length;
-        neu += v.slice(x, y); s1 = von + neu.length; neu += dazu ? st : '';
-        pos = aus ? y + k : y;
+      if (e.inputType === 'insertText' && e.data === ' ' && !kuerzel()) autolink();
+      zustand();
+    });
+    // Einfügen: Fett, Listen und Links bleiben, Farben, Schriften und Bilder fallen weg; reiner Text bleibt wörtlich
+    ed.addEventListener('paste', (e) => {
+      const dt = e.clipboardData; if (!dt || !editiert()) return;
+      e.preventDefault();
+      const html = dt.getData('text/html'); let md;
+      if (html) { const t = document.createElement('template'); t.innerHTML = html; md = fueNotizMd(t.content, true); }
+      else md = (dt.getData('text/plain') || '').replace(/\r\n?/g, '\n').replace(/[\\*[\]~+]/g, '\\$&');
+      if (!md) return;
+      const z = md.split('\n');
+      const h = z.length === 1 && !/^\s*([-*•] |\d+[.)] )/.test(z[0]) ? fueNotizInline(z[0]) : fueNotizHtml(md);
+      fueNotizBefehl('insertHTML', h); spaeter(); leer(); zustand();
+    });
+    ed.addEventListener('drop', (e) => { if (editiert()) e.preventDefault(); });
+    // Checkliste an/aus für die markierten Zeilen
+    const lis = (r) => [...ed.querySelectorAll('li')].filter((li) => r.intersectsNode(li));
+    const checkliste = () => {
+      let r = bereich(); if (!r) return;
+      let L = lis(r);
+      if (L.length && L.every((li) => li.classList.contains('nck'))) { L.forEach((li) => li.classList.remove('nck', 'an')); fueNotizBefehl('insertUnorderedList'); return; }
+      if (!L.length || L.some((li) => li.parentElement.tagName !== 'UL')) { fueNotizBefehl('insertUnorderedList'); r = bereich(); if (!r) return; L = lis(r); }
+      L.forEach((li) => li.classList.add('nck'));
+    };
+    // Link: Feld unter der Leiste. Neuer Link: Markierung (sonst Wort am Cursor, sonst „Link“) wird sofort zum Link mit
+    // vorläufigem Ziel, Übernehmen setzt die Adresse, Abbrechen nimmt ihn wieder weg. Leere Adresse entfernt den Link.
+    const NEU = '#todobear-neu';
+    const f = document.createElement('div'); f.className = 'f';
+    const inp = document.createElement('input'); inp.type = 'url'; inp.placeholder = 'Adresse'; inp.setAttribute('inputmode', 'url');
+    inp.setAttribute('autocapitalize', 'off'); inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('enterkeyhint', 'done');
+    const xb = document.createElement('button'); xb.type = 'button'; xb.className = 'x'; xb.title = 'Leeren'; xb.setAttribute('aria-label', 'Leeren'); xb.appendChild(icon('mdi:close-circle'));
+    f.append(icon('mdi:link-variant'), inp, xb);
+    const auf = document.createElement('button'); auf.type = 'button'; auf.className = 'auf'; auf.title = 'Link öffnen'; auf.setAttribute('aria-label', 'Link öffnen'); auf.appendChild(icon('mdi:open-in-new'));
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'ok'; ok.textContent = 'Übernehmen';
+    lz.append(f, auf, ok);
+    const linkZu = () => { linkA.filter((a) => a.dataset.neu).forEach(fueNotizAuspacken); linkA = []; lz.hidden = true; };
+    const linkAuf = () => {
+      const r = bereich(); if (!r) return;
+      const el = fueNotizEl(r.startContainer); let a = el.closest('a'); if (a && !ed.contains(a)) a = null;
+      if (a) { linkA = [a]; inp.value = a.getAttribute('href') || ''; auf.hidden = false; } else {
+        if (r.collapsed) {
+          const n = r.startContainer; let x = r.startOffset; let y = x;
+          if (n.nodeType === 3) { while (x > 0 && /\S/.test(n.data[x - 1])) x--; while (y < n.data.length && /\S/.test(n.data[y])) y++; }
+          if (x < y) sel().setBaseAndExtent(n, x, n, y); else {
+            const t = fueT('Link'); fueNotizBefehl('insertText', t); const r2 = bereich();
+            if (r2 && r2.startContainer.nodeType === 3 && r2.startOffset >= t.length) sel().setBaseAndExtent(r2.startContainer, r2.startOffset - t.length, r2.startContainer, r2.startOffset);
+          }
+        }
+        const r3 = bereich(); const markiert = r3 ? r3.toString().trim() : '';
+        fueNotizBefehl('createLink', NEU);
+        linkA = [...ed.querySelectorAll('a')].filter((x) => x.getAttribute('href') === NEU);
+        if (!linkA.length) return;
+        linkA.forEach((x) => { x.dataset.neu = '1'; });
+        inp.value = /^(https?:\/\/|www\.)\S+$/i.test(markiert) ? markiert : ''; auf.hidden = true;
+      }
+      f.classList.remove('fehl'); lz.hidden = false; zustand(); inp.focus();
+    };
+    const linkSetzen = () => {
+      const roh = inp.value.trim(); const h = roh && fueNotizZiel(roh);
+      if (roh && !h) { f.classList.add('fehl'); inp.focus(); return; }
+      linkA.forEach((a) => { if (!a.isConnected) return; if (h) { a.setAttribute('href', h); a.removeAttribute('data-neu'); a.target = '_blank'; a.rel = 'noopener'; } else fueNotizAuspacken(a); });
+      const letzt = h ? linkA[linkA.length - 1] : null; linkA = []; lz.hidden = true;
+      tippen = Date.now(); ed.focus();
+      if (letzt && letzt.isConnected) { const p = letzt.parentNode; sel().collapse(p, [...p.childNodes].indexOf(letzt) + 1); } else marke();
+      spaeter(); zustand();
+    };
+    inp.addEventListener('input', () => f.classList.remove('fehl'));
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); linkSetzen(); } else if (e.key === 'Escape') { e.preventDefault(); linkZu(); tippen = Date.now(); ed.focus(); marke(); zustand(); }
+    });
+    xb.addEventListener('click', () => { inp.value = ''; f.classList.remove('fehl'); inp.focus(); });
+    auf.addEventListener('click', () => { const a = linkA[0]; if (a && a.href) window.open(a.href, '_blank', 'noopener'); });
+    ok.addEventListener('click', linkSetzen);
+    // Leiste: Knöpfe nehmen den Fokus nicht weg (Markierung bleibt), am Handy schon beim Berühren
+    const tun = (cmd) => {
+      if (!editiert()) return;
+      if (!bereich()) { ed.focus(); marke(); }
+      if (cmd === 'link') { if (lz.hidden) linkAuf(); else linkZu(); return; }
+      const r = bereich(); const L = r ? lis(r) : [];
+      const ckLis = L.length && L.every((li) => li.classList.contains('nck'));
+      if (cmd === 'ck') checkliste();
+      else if (cmd === 'insertUnorderedList' && ckLis) L.forEach((li) => li.classList.remove('nck', 'an'));
+      else { if (cmd === 'insertOrderedList' && ckLis) L.forEach((li) => li.classList.remove('nck', 'an')); fueNotizBefehl(cmd); }
+      spaeter(); leer(); zustand();
+    };
+    [['mdi:format-bold', 'Fett', 'bold'], ['mdi:format-italic', 'Kursiv', 'italic'], ['mdi:format-underline', 'Unterstrichen', 'underline'],
+      ['mdi:format-strikethrough-variant', 'Durchgestrichen', 'strikeThrough'], null, ['mdi:format-list-bulleted', 'Aufzählung', 'insertUnorderedList'],
+      ['mdi:format-list-numbered', 'Nummeriert', 'insertOrderedList'], ['mdi:format-list-checks', 'Checkliste', 'ck'], null, ['mdi:link-variant', 'Link', 'link']]
+      .forEach((k) => {
+        if (!k) { const t = document.createElement('span'); t.className = 'tr'; leiste.appendChild(t); return; }
+        const [ic, titelT, cmd] = k;
+        const b = document.createElement('button'); b.type = 'button'; b.title = titelT; b.setAttribute('aria-label', titelT); b.setAttribute('aria-pressed', 'false'); b.appendChild(icon(ic));
+        b.addEventListener('mousedown', (e) => e.preventDefault());
+        b.addEventListener('touchstart', (e) => { e.preventDefault(); tun(cmd); }, { passive: false });
+        b.addEventListener('click', () => tun(cmd));
+        knoepfe.push([b, cmd]); leiste.appendChild(b);
       });
-      neu += v.slice(pos, bis);
-      ta.setRangeText(neu, von, bis, 'end'); ta.setSelectionRange(s0, s1);
-    };
-    // Link: markierte Adresse wird zum Ziel (Text „Link“ markiert), sonst Markierung oder „Link“ als Text und der Cursor
-    // in leeren Klammern für die Adresse. Ohne https:// geht auch (siehe _md).
-    const link = () => {
-      const a = ta.selectionStart; const b = ta.selectionEnd; const t = ta.value.slice(a, b).trim(); const w = fueT('Link');
-      if (/^(https?:\/\/|www\.)\S+$/i.test(t)) { ta.setRangeText(`[${w}](${t})`, a, b, 'end'); ta.setSelectionRange(a + 1, a + 1 + w.length); return; }
-      const txt = t || w; ta.setRangeText(`[${txt}]()`, a, b, 'end'); const p = a + txt.length + 3; ta.setSelectionRange(p, p);
-    };
-    const zeilen = (art) => {
-      const v = ta.value; const a = v.lastIndexOf('\n', ta.selectionStart - 1) + 1;
-      let b = v.indexOf('\n', ta.selectionEnd); if (b < 0) b = v.length;
-      const re = /^(\s*)([-*•] \[[ x]\] |[-*•] |\d+[.)] )?/i;
-      const teil = v.slice(a, b).split('\n');
-      const hatAlle = teil.every((z) => { const p = z.match(re)[2] || ''; return art === 'ck' ? /\[/.test(p) : art === 'ol' ? /^\d/.test(p) : p && !/\[/.test(p) && !/^\d/.test(p); });
-      const neu = teil.map((z, i) => {
-        const mm = z.match(re); const rest = z.slice(mm[0].length);
-        if (hatAlle) return mm[1] + rest;
-        return mm[1] + (art === 'ck' ? '- [ ] ' : art === 'ol' ? `${i + 1}. ` : '- ') + rest;
-      }).join('\n');
-      ta.setRangeText(neu, a, b, 'end');
-    };
-    [['B', 'Fett', () => sterne(2, fueT('fett'))], ['I', 'Kursiv', () => sterne(1, fueT('kursiv'))],
-      ['•', 'Aufzählung', () => zeilen('ul')], ['1.', 'Nummeriert', () => zeilen('ol')], ['☐', 'Checkliste', () => zeilen('ck')],
-      ['🔗', 'Link', link]]
-      .forEach(([txt, titelT, fn]) => {
-        const k = document.createElement('button'); k.textContent = txt; k.title = titelT;
-        if (txt === 'B') k.style.fontWeight = '700'; if (txt === 'I') k.style.fontStyle = 'italic';
-        k.addEventListener('mousedown', (e) => e.preventDefault());
-        k.addEventListener('touchstart', (e) => { e.preventDefault(); fn(); ta.focus(); }, { passive: false });
-        k.addEventListener('click', () => { fn(); ta.focus(); });
-        leiste.appendChild(k);
-      });
-    w.append(vor, ta, leiste);
-    w._sync = () => {
-      if (w.getRootNode().activeElement === ta || ta.value === (m.no || '')) return;
-      ta.value = m.no || ''; vor.innerHTML = this._md(m.no); w.classList.toggle('ed', !m.no);
-    };
+    w.append(ed, leiste, lz);
+    zeigen();
+    w._sync = () => { if (!editiert() && (m.no || '') !== gezeigt) zeigen(); };
     return w;
   }
   getCardSize() { return 8; }

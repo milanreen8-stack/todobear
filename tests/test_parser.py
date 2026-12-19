@@ -13,6 +13,7 @@ from custom_components.todo_app.parser import (
     default_store,
     department,
     display,
+    note_text,
     parse_item,
     parse_task,
     read_meta,
@@ -111,3 +112,21 @@ def test_mallorca_store_words():
     assert (got["n"], got["l"], got["a"]) == ("Milch", "Mercadona", "Kühlregal")
     got = parse_item("Schrauben", "de", stores, default_store(stores, None))
     assert got["l"] == "Bricolaje"
+
+
+@pytest.mark.parametrize(
+    ("note", "text"),
+    [
+        ("", ""),
+        ("Ordner im Büro", "Ordner im Büro"),
+        ("**Abgabe Freitag** an *alle*", "Abgabe Freitag an alle"),
+        ("***beides*** ++unter++ ~~durch~~", "beides unter durch"),
+        ("- [x] erledigt\n- [ ] offen\n- Punkt\n1. eins", "☑ erledigt\n☐ offen\n• Punkt\n1. eins"),
+        ("Siehe [Wiki](https://de.wikipedia.org/wiki/Bär_(Begriff)) und www.heise.de", "Siehe Wiki und www.heise.de"),
+        ("5 \\* 3 = 15 und 2 * 4", "5 * 3 = 15 und 2 * 4"),
+        ("C\\+\\+ und 1\\. FC", "C++ und 1. FC"),
+    ],
+)
+def test_note_text(note, text):
+    assert note_text(note) == text
+
