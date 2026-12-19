@@ -167,6 +167,7 @@ const FUE_EN = {
   'Suchen': 'Search',
   'Teilen mit': 'Share with',
   'Text kopieren': 'Copy text',
+  'Titel': 'Title',
   'Titel, Notizen und Schritte in allen Listen': 'Titles, notes and steps in all lists',
   'To Do als eigene App': 'To Do as its own app',
   'TodoBear: Einkauf': 'TodoBear: Shopping',

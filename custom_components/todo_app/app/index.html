@@ -27,6 +27,25 @@
   #inst button{height:36px;padding:0 16px;border-radius:18px;border:none;font:inherit;font-weight:500;cursor:pointer}
   #inst .ja{background:var(--p);color:var(--onp)}
   #inst .nein{background:none;color:var(--text2);padding:0 8px}
+  #schnell{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;overflow:auto;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/1.45 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+  #schnell .sk{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:16px}
+  #schnell .sk img{width:40px;height:40px;border-radius:12px}
+  #schnell .sk b{flex:1;min-width:0;font-size:24px;line-height:32px;font-weight:800;font-variation-settings:'wdth' 115}
+  #schnell .sk a{display:inline-flex;align-items:center;min-height:48px;padding:0 4px;color:var(--p);text-decoration:none;font-size:14px;font-weight:600}
+  #schnell .se{display:flex;align-items:center;gap:8px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 22px;border-radius:32px;background:var(--feld)}
+  #schnell .se:focus-within{outline:2px solid var(--p)}
+  #schnell input{flex:1;min-width:0;height:48px;border:none;background:transparent;color:var(--hell);font:inherit;font-size:17px;padding:0;outline:none}
+  #schnell input::placeholder{color:var(--text3)}
+  #schnell input:disabled{opacity:.6}
+  #schnell button{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:16px;border:none;background:var(--tc);color:var(--ontc);cursor:pointer}
+  #schnell button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+  #schnell .sh{color:var(--text2);font-size:14px;margin:12px 6px 16px}
+  #schnell .sl div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;box-sizing:border-box;background:var(--karte);border-radius:4px;padding:8px 16px;margin-bottom:2px}
+  #schnell .sl div:first-child{border-top-left-radius:20px;border-top-right-radius:20px}
+  #schnell .sl div:last-child{border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+  #schnell .sl b{min-width:0;overflow-wrap:anywhere}
+  #schnell .sl span{color:var(--text2);font-size:12px;white-space:nowrap}
+  #schnell .sl span.ok{color:var(--gut)}
   #karten{position:fixed;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--bg)}
   #karten todo-app-listen{display:block;min-height:100%}
   #leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;gap:6px;background:var(--bg);color:var(--text);font:15px/1.4 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px}
@@ -38,13 +57,13 @@
 </head>
 <body>
 <div id="schnell"><div class="sk"><img id="sicon" alt=""><b id="stitel"></b><a href="index.html">To Do öffnen</a></div>
-<div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen">+</button></div>
+<div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
 <div class="sh" id="shin"></div><div class="sl" id="sliste"></div></div>
 <div id="karten"></div>
 <div id="leer"><div class="kopf"><b>To Do</b><span class="pill" id="leerpill">Offline</span></div><div id="leergrund"></div><div>Noch kein gespeicherter Stand – einmal mit Verbindung öffnen.</div><div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v20';
+  const STAND = 'v21';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)

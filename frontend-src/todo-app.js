@@ -2204,8 +2204,9 @@ const FUE_M3_LISTEN = `
   .det .dkopf .titel,.det .dkopf .titel:focus{outline:none;border-radius:0;box-shadow:none;transition:box-shadow .15s}
   .det .dkopf .titel:focus{box-shadow:inset 0 -2px 0 var(--m-p)}
   .det select{background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;height:48px}
-  .dkopf{margin:4px 54px 16px 0;gap:12px}
-  .det .dkopf .titel{flex:1 1 auto;min-width:0;width:auto;margin-right:0;font-size:22px;line-height:30px;font-weight:800;font-variation-settings:'wdth' 106;background:transparent !important;padding:4px 2px !important}
+  .dkopf{margin:4px 54px 16px 0;gap:12px;align-items:flex-start}
+  .dkopf > .cb{flex:none;margin-top:6px}
+  .det .dkopf .titel{flex:1 1 auto;min-width:0;width:auto;margin-right:0;font-size:22px;line-height:30px;font-weight:800;font-variation-settings:'wdth' 106;background:transparent !important;padding:4px 2px !important;display:block;resize:none;field-sizing:content;max-height:98px;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:none}
   .dl{font-size:14px;font-weight:700;color:var(--m-on);margin:20px 0 8px}
   .sbox{background:transparent;padding:0}
   .sub{border-bottom:none;padding:8px 0;font-size:15px}
@@ -5333,9 +5334,14 @@ class FueListen extends HTMLElement {
       Object.assign(m, { s: fertig ? 'Erledigt' : 'Offen', x: fertig ? fueIch(this._hass) : '', xt: fertig ? new Date().toISOString() : '' });
       sp({ status: fertig ? 'completed' : 'needs_action' });
     });
-    const titel = fueGross(document.createElement('input')); titel.className = 'titel'; titel.value = x.it.summary;
+    // Titel als mitwachsendes Feld (bis 3 Zeilen), damit lange Titel nicht abgeschnitten werden; Enter speichert, keine Zeilenumbrüche
+    const titel = fueGross(document.createElement('textarea')); titel.className = 'titel'; titel.rows = 1; titel.value = x.it.summary;
+    titel.setAttribute('enterkeyhint', 'done'); titel.setAttribute('aria-label', 'Titel');
+    const tHoehe = () => { if (window.CSS && CSS.supports('field-sizing', 'content')) return; titel.style.height = 'auto'; if (titel.scrollHeight) titel.style.height = titel.scrollHeight + 'px'; };
+    titel._hoehe = tHoehe; requestAnimationFrame(tHoehe);
+    titel.addEventListener('input', () => { if (/[\r\n]/.test(titel.value)) titel.value = titel.value.replace(/\s*[\r\n]+\s*/g, ' '); tHoehe(); });
     titel.addEventListener('change', () => { if (titel.value.trim()) sp({ rename: titel.value.trim() }); });
-    titel.addEventListener('keydown', (e) => { if (e.key === 'Enter') titel.blur(); });
+    titel.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); titel.blur(); } });
     kopf.append(dcb, titel); d.append(kopf, dhin);
     const sbox = document.createElement('div'); sbox.className = 'sbox';
     const zeilen = document.createElement('div');
@@ -5505,7 +5511,7 @@ class FueListen extends HTMLElement {
       x = nx; const f = this._kopie(nx.m);
       Object.keys(m).forEach((k) => delete m[k]); Object.assign(m, f);
       if (bearbeitet()) zeilen._spaeter = true; else schritte();
-      if (d.getRootNode().activeElement !== titel) titel.value = nx.it.summary;
+      if (d.getRootNode().activeElement !== titel && titel.value !== nx.it.summary) { titel.value = nx.it.summary; titel._hoehe(); }
       if (notiz._sync) notiz._sync();
       ui();
       d.querySelectorAll('.wahlk').forEach((b) => b._sync && b._sync());
