@@ -20,6 +20,7 @@
 
   html,body{margin:0;height:100%;background:var(--fl);overflow:hidden}
   iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;padding:env(safe-area-inset-top) 0 0;box-sizing:border-box;background:var(--fl)}
+  #decke{position:fixed;inset:0;z-index:1;display:none;background:var(--fl)}
   #inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:12px;background:var(--inst);color:var(--text);border-radius:28px;padding:12px 14px;font:14px/1.35 'Roboto Flex',Roboto,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)}
   #inst img{width:36px;height:36px;border-radius:9px}
   #inst .t{flex:1}
@@ -93,13 +94,14 @@
 <div id="schnell"><div class="sk"><img id="sicon" alt=""><b id="stitel"></b><a href="index.html">To Do öffnen</a></div>
 <div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
 <div class="sh" id="shin"></div><div class="sl" id="sliste"></div></div>
+<div id="decke" aria-hidden="true"></div>
 <div id="karten"></div>
 <div id="leer"><div class="kopf"><b>To Do</b><span class="pill"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.8 22.6L17.15 20H6.5Q4.2 20 2.6 18.4T1 14.5Q1 12.58 2.19 11.08 3.38 9.57 5.25 9.15 5.33 8.95 5.4 8.76 5.5 8.57 5.55 8.35L1.4 4.2L2.8 2.8L21.2 21.2M6.5 18H15.15L7.1 9.95Q7.05 10.23 7.03 10.5 7 10.73 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18M11.13 14M21.6 18.75L20.15 17.35Q20.58 17 20.79 16.54 21 16.08 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 11.33 6 10.7 6.16 10.07 6.33 9.5 6.68L8.05 5.23Q8.93 4.63 9.91 4.31 10.9 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 16.5 22.63 17.31 22.25 18.15 21.6 18.75M14.83 12.03Z"/></svg><span id="leerpill" role="status">Offline</span></span></div>
 <div class="mitte"><img src="icon-192-baer.png" alt=""><h1>Noch nichts gespeichert</h1><p><span id="leergrund"></span> <span>Öffne To Do einmal mit Verbindung, dann klappt es auch offline.</span></p><button id="leerneu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg><span id="leerneut">Erneut versuchen</span></button></div>
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v23';
+  const STAND = 'v24';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -153,10 +155,13 @@
       if (m.type === 'childList') m.addedNodes.forEach(knoten); else if (m.type === 'characterData') knoten(m.target); else attr(m.target, m.attributeName);
     })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
   }
+  let neueHuelle = false;
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
-    let gewechselt = false;
+    let gewechselt = false; const hatteSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // Neue Fassung dieser Hülle installiert (nicht die erste Installation): gilt ab dem nächsten Neuladen
+      if (hatteSW) neueHuelle = true;
       if (gewechselt || document.getElementById('leer').style.display !== 'flex') return; gewechselt = true; location.reload();
     });
   }
@@ -267,9 +272,41 @@
   // wenn gerade nichts getippt oder geöffnet ist.
   let modus = 'live'; let karte = null; let live = null; let liveBereit = false; let liveSicht = ''; let liveSeit = 0; let beruehrt = 0;
   const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab')].join('|');
+  // Die HA-Seite im iframe erst zeigen, wenn sie fertig ist. Bis dahin liegt die Fläche der App darüber (#decke),
+  // sonst sähe man kurz HAs Startbildschirm mit Logo: beim Start (auch wenn Android die App im Hintergrund beendet hat
+  // und sie beim Zurückholen neu lädt) und wenn HA die Seite selbst neu lädt (neue HA-Version, Anmeldung abgelaufen).
+  const haDoc = (f) => { try { return f.contentDocument; } catch (e) { return null; } };
+  const haPfad = (f) => { try { return f.contentWindow.location.pathname; } catch (e) { return ''; } };
+  const haHass = (f) => { const d = haDoc(f); const ha = d && d.querySelector('home-assistant'); return (ha && ha.hass) || null; };
+  const anmeldung = (f) => /^\/(auth|onboarding)/.test(haPfad(f));
+  // Fertig: HA hat seinen Startbildschirm entfernt, oder HA will eine Anmeldung (die muss man sofort sehen).
+  // vorher: das Dokument vor dem Neuladen, es zählt nicht
+  const seiteFertig = (f, vorher) => {
+    const d = haDoc(f); if (!d || d === vorher) return false;
+    if (anmeldung(f)) return true;
+    return d.readyState !== 'loading' && !!d.querySelector('home-assistant') && !d.getElementById('ha-launch-screen');
+  };
+  const decke = document.getElementById('decke'); let deckeUhr = null;
+  const aufdecken = () => { clearInterval(deckeUhr); deckeUhr = null; decke.style.display = 'none'; };
+  const zudecken = (f, vorher) => {
+    clearInterval(deckeUhr); decke.style.display = 'block'; const t0 = Date.now();
+    // Spätestens nach 8 s trotzdem zeigen: dann sieht man, dass HA noch lädt, oder HAs Fehlermeldung
+    deckeUhr = setInterval(() => { if (live !== f || modus !== 'live' || seiteFertig(f, vorher) || Date.now() - t0 > 8000) aufdecken(); }, 50);
+  };
+  // Berührungen in der HA-Seite zählen wie Berührungen hier (beruehrt). Lädt die sichtbare Seite sich selbst neu,
+  // wieder abdecken, bis die neue fertig ist.
+  const beobachten = (f) => f.addEventListener('load', () => {
+    f.__modul = '';
+    try {
+      const w = f.contentWindow;
+      ['pointerdown', 'keydown', 'wheel'].forEach((t) => w.addEventListener(t, () => { beruehrt = Date.now(); }, { capture: true, passive: true }));
+      w.addEventListener('pagehide', () => { if (f === live && f.isConnected && modus === 'live') zudecken(f, haDoc(f)); });
+    } catch (e) {}
+  });
   const zeigeLive = (versteckt) => {
     const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
     if (versteckt) f.setAttribute('aria-hidden', 'true');
+    beobachten(f);
     document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSicht = sichtSchluessel(); liveSeit = Date.now(); hoehe();
     return f;
   };
@@ -376,7 +413,7 @@
     if (beschaeftigt()) return;
     // Inzwischen eine andere Ansicht gewählt: Live-Seite damit neu laden, dann wechseln
     if (!trotzdem && sichtSchluessel() !== liveSicht) { liveBereit = false; liveSicht = sichtSchluessel(); liveSeit = Date.now(); live.src = ZIEL; return; }
-    modus = 'live';
+    modus = 'live'; aufdecken();
     live.removeAttribute('aria-hidden');
     const box = document.getElementById('karten'); box.style.display = 'none'; box.replaceChildren(); karte = null;
     document.getElementById('leer').style.display = 'none'; fueEigen = false; fueStatusleiste();
@@ -391,7 +428,10 @@
     fueFlaeche(f, d); fueStatusleiste();
   });
   window.addEventListener('message', (e) => {
-    if (e.origin !== location.origin || !e.data || !('fueLive' in e.data) || !live || e.source !== live.contentWindow) return;
+    if (e.origin !== location.origin || !e.data || !('fueLive' in e.data)) return;
+    // Neue Seite, die unsichtbar hinter der sichtbaren lädt (auffrischen): seit wann sie live ist
+    if (neu && e.source === neu.contentWindow) { if (!e.data.fueLive) neuBereit = 0; else if (!neuBereit) neuBereit = Date.now(); return; }
+    if (!live || e.source !== live.contentWindow) return;
     liveBereit = !!e.data.fueLive;
     if (liveBereit) uebernehmen();
   });
@@ -431,7 +471,7 @@
     if (schnellArt) { zeigeSchnell(schnellArt); return; }
     // Gar kein Netz: sofort ohne Home Assistant starten
     if (navigator.onLine === false) { offlineStarten(); return; }
-    zeigeLive(false);
+    zudecken(zeigeLive(false));
     if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
   // Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
@@ -468,14 +508,89 @@
     };
     setTimeout(() => { if (!angebot && /Android|iPhone|iPad/.test(navigator.userAgent)) box.style.display = 'flex'; }, 4000);
   })();
-  // Nach über 30 Minuten im Hintergrund neu laden, aber nur, wenn Home Assistant antwortet; sonst weiter wie gehabt
-  // (die Live-Seite arbeitet dann selbst offline weiter, die Offline-Karten sowieso).
+  // Nach dem Zurückholen verbindet HA die Seite selbst wieder (die Karten holen dann den neuen Stand). Neu geladen
+  // wird nur, wenn es nötig ist, und nie so, dass man HAs Startbildschirm sieht:
+  // - Neue TodoBear-Version auf dem Server (Adresse der Karten in den Panels von HA geändert): neue Seite unsichtbar
+  //   hinter der sichtbaren laden und tauschen, sobald sie live ist und die sichtbare so dasteht, wie die neue sie
+  //   zeigen wird (nichts offen, nicht gerollt, kein Fokus, 4 s nicht berührt). Sonst nach 60 s verwerfen und später
+  //   wieder versuchen, spätestens beim nächsten Zurückholen.
+  // - Nach über 30 min im Hintergrund: neue Fassung dieser Hülle installiert, oder die Seite hängt (20 s nach dem
+  //   Zurückholen noch nicht wieder verbunden, obwohl HA zweimal antwortet): ganz neu laden, die Abdeckung (zudecken)
+  //   verbirgt den Startbildschirm.
+  const modulUrl = (f) => {
+    const h = haHass(f); const p = h && h.panels && h.panels['todo-app'];
+    return (p && p.config && p.config._panel_custom && p.config._panel_custom.module_url) || '';
+  };
+  const verbundenLive = (f) => { const h = haHass(f); return !!(h && h.connected); };
+  // Erstes passendes Element, auch in Shadow-DOM
+  const tief = (wurzel, sel) => {
+    const stapel = [wurzel];
+    while (stapel.length) {
+      const r = stapel.pop(); const t = r.querySelector(sel); if (t) return t;
+      r.querySelectorAll('*').forEach((el) => { if (el.shadowRoot) stapel.push(el.shadowRoot); });
+    }
+    return null;
+  };
+  const tippt = (d) => {
+    let a = d && d.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+  };
+  const wieFrisch = (f) => {
+    const d = haDoc(f); if (!d || Date.now() - beruehrt < 4000 || tippt(d)) return false;
+    const pr = (tief(d, 'todo-app-panel') || {}).shadowRoot; if (!pr) return false;
+    const inhalt = pr.querySelector('.inhalt');
+    if ((inhalt && inhalt.scrollTop > 0) || (d.scrollingElement && d.scrollingElement.scrollTop > 0)) return false;
+    const r = (pr.querySelector('todo-app-listen') || {}).shadowRoot; if (!r) return false;
+    if (r.querySelector('.haupt > .det, ha-card.menu, .wahl-s')) return false;
+    const ek = r.querySelector('todo-app-einkauf');
+    return !(ek && ek.shadowRoot && ek.shadowRoot.querySelector('.ed, .wahl-s'));
+  };
+  let neu = null; let neuSeit = 0; let neuBereit = 0; let neuSicht = ''; let neuNicht = 0;
+  let vornSeit = 0; let haengtAb = 0; let haengtMal = 0;
+  const verwerfen = (pause) => { if (neu) { neu.remove(); neu = null; } neuBereit = 0; if (pause) neuNicht = Date.now() + pause; };
+  const auffrischen = () => {
+    const f = document.createElement('iframe'); f.id = 'neu'; f.src = ZIEL; f.title = 'To Do'; f.allow = live.allow; f.tabIndex = -1;
+    f.setAttribute('aria-hidden', 'true');
+    beobachten(f); document.body.insertBefore(f, live);
+    neu = f; neuSeit = Date.now(); neuBereit = 0; neuSicht = sichtSchluessel();
+  };
+  const tauschen = () => {
+    const alt = live; live = neu; neu = null; neuBereit = 0;
+    live.id = 'live'; live.removeAttribute('aria-hidden'); live.removeAttribute('tabindex');
+    liveBereit = true; liveSicht = sichtSchluessel(); liveSeit = Date.now();
+    alt.remove(); hoehe();
+  };
+  const wache = async () => {
+    if (modus !== 'live' || !live || document.visibilityState === 'hidden') return;
+    const m = modulUrl(live); if (m && !live.__modul) live.__modul = m;
+    if (neu) {
+      // Etwas wartet auf den Abgleich: verwerfen, sonst gleichen beide Seiten zugleich ab
+      if (lies(QK, []).length) { verwerfen(60000); return; }
+      if (Date.now() - neuSeit > 60000) { verwerfen(5 * 60000); return; }
+      if (sichtSchluessel() !== neuSicht) { neuSicht = sichtSchluessel(); neuBereit = 0; neuSeit = Date.now(); neu.src = ZIEL; return; }
+      if (neuBereit && Date.now() - neuBereit > 1500 && seiteFertig(neu) && wieFrisch(live)) tauschen();
+      return;
+    }
+    if (m && live.__modul && m !== live.__modul && Date.now() > neuNicht && !lies(QK, []).length && verbundenLive(live)) { auffrischen(); return; }
+    if (haengtAb && Date.now() > haengtAb) {
+      if (verbundenLive(live) || anmeldung(live) || Date.now() - vornSeit > 180000) { haengtAb = 0; haengtMal = 0; return; }
+      if (Date.now() - beruehrt < 4000 || tippt(haDoc(live))) return;
+      haengtAb = Date.now() + 5000;
+      if (!(await erreichbar(2500))) { haengtMal = 0; return; }
+      if (++haengtMal >= 2 && modus === 'live' && !verbundenLive(live) && document.visibilityState === 'visible') location.reload();
+    }
+  };
+  setInterval(wache, 1000);
+  // Wartet etwas auf den Abgleich, gleich verwerfen (nicht erst bei der nächsten Runde)
+  window.addEventListener('storage', (e) => { if (e.key === QK && neu && lies(QK, []).length) verwerfen(60000); });
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState === 'hidden') { window.__weg = Date.now(); return; }
+    if (document.visibilityState === 'hidden') { window.__weg = Date.now(); verwerfen(); return; }
+    vornSeit = Date.now(); neuNicht = 0;
     if (Date.now() - (window.__weg || 0) <= 30 * 60 * 1000 || schnellArt) return;
     window.__weg = Date.now();
     if (modus === 'karten') { pruefen(); return; }
-    if (await erreichbar(2500)) location.reload();
+    haengtAb = Date.now() + 20000; haengtMal = 0;
+    if (neueHuelle && await erreichbar(2500)) location.reload();
   });
 </script>
 </body>
