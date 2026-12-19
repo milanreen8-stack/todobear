@@ -183,16 +183,28 @@ const fueTastatur = (() => {
   document.addEventListener('focusout', () => setTimeout(melden, 300), true);
   return { messen, nachher, an: (f) => { abos.add(f); f(messen()); return () => abos.delete(f); } };
 })();
-const fueTastaturLeiste = (leiste, inp, aktiv) => {
+// zu(schliessen): nur bei Feldern, die hinter der Leiste mit FAB versteckt sind. Gibt zurück, ob das so ist, und
+// schließt das Feld bei schliessen = true. Geht die Tastatur zu, wird ein leeres Feld dann an Ort und Stelle
+// ausgeblendet, statt erst nach unten zu rutschen und dort noch kurz stehen zu bleiben.
+const fueTastaturLeiste = (leiste, inp, aktiv, zu) => {
   if (inp._fueTl) return;
   inp._fueTl = true;
+  let vorher = 0; let halt = 0;
   inp.addEventListener('touchend', (e) => {
     if (!aktiv() || inp.getRootNode().activeElement === inp) return;
     e.preventDefault();
     try { inp.focus({ preventScroll: true }); } catch (x) { inp.focus(); }
   }, { passive: false });
   fueTastatur.an((m) => {
+    const alt = vorher; vorher = m.unten;
     if (!aktiv() || leiste.classList.contains('oben')) { leiste.style.transform = ''; return; }
+    const fokus = inp.getRootNode().activeElement === inp;
+    if (zu && m.unten < alt - 40 && !(fokus && inp.value) && zu(false)) {
+      if (fokus) { zu(true); inp.blur(); }
+      clearTimeout(halt); halt = setTimeout(() => { leiste.style.transform = ''; }, 280);
+      return;
+    }
+    clearTimeout(halt);
     leiste.style.transform = m.unten > 0 ? `translateY(${-m.unten}px)` : '';
   });
   inp.addEventListener('focus', fueTastatur.nachher);
@@ -1777,13 +1789,15 @@ const fueOffline = (() => {
     const n = queue().length; const on = verbunden();
     huelleMelden(on && !n && !leert);
     if (on) { offenSeit = 0; grund = null; } else { if (!offenSeit) offenSeit = Date.now(); grundPruefen(); }
-    // Kurze Verbindungsaussetzer (z. B. beim Start der App) nicht melden: erst nach 2 s ohne Verbindung, auch wenn Änderungen warten.
-    const offlineLange = !on && (huelle() || Date.now() - offenSeit > 2000);
+    // Kurze Verbindungsaussetzer (Start der App, Zurückkehren, Wechsel der Hülle auf die Live-Seite) nicht melden:
+    // erst nach 5 s ohne Verbindung, auch wenn Änderungen warten. Ganz ohne Netz sofort.
+    const warte = navigator.onLine === false ? 0 : 5000;
+    const offlineLange = !on && Date.now() - offenSeit > warte;
     const was = grund ? grund.kurz : 'Offline';
     const hinweis = Date.now() < hinweisBis ? hinweisText : '';
     const text = hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : ''));
     clearTimeout(zeigUhr);
-    if (!on && !offlineLange) zeigUhr = setTimeout(zeigen, 2100);
+    if (!on && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
     if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
     if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
@@ -2859,7 +2873,10 @@ class FueEinkauf extends HTMLElement {
     this._el.inp.addEventListener('blur', () => setTimeout(() => { if (this.shadowRoot.activeElement !== this._el.inp) { this._vkOffen = false; this._vorschlaege(); } }, 150));
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this._vkOffen = false; this._vorschlaege(); } });
     ['pointerdown', 'mousedown'].forEach((t) => this._el.vk.addEventListener(t, (e) => e.preventDefault()));
-    fueTastaturLeiste(this._el.eingabe, this._el.inp, () => this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches);
+    fueTastaturLeiste(this._el.eingabe, this._el.inp, () => this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches,
+      (schliessen) => { if (!this.hasAttribute('leiste')) return false; if (schliessen) this.dispatchEvent(new CustomEvent('fue-ek-zu')); return true; });
+    // Hat das versteckte Feld den Fokus (z. B. Tastatur nach dem Zurückkehren in die App), Feld zeigen statt ins Leere zu tippen
+    this._el.inp.addEventListener('focus', () => { if (this.hasAttribute('leiste') && !this.hasAttribute('eingeben')) this.dispatchEvent(new CustomEvent('fue-ek-auf')); });
     fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
     r.querySelector('#ledit').addEventListener('click', () => this._laedenUmschalten());
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
@@ -3918,12 +3935,14 @@ class FueListen extends HTMLElement {
   _ekAnbinden() {
     const ek = this._ek;
     ek.addEventListener('fue-ek', () => { if (this._sicht === 'Einkauf') this._ekKnoepfe(); });
+    ek.addEventListener('fue-ek-zu', () => { ek.removeAttribute('eingeben'); this._el.card.classList.remove('eingeben'); });
+    ek.addEventListener('fue-ek-auf', () => { if (this._sicht !== 'Einkauf' || !this._el.card.classList.contains('nv')) return; ek.setAttribute('eingeben', ''); this._el.card.classList.add('eingeben'); });
     ek.addEventListener('focusout', () => setTimeout(() => {
       if (!ek.hasAttribute('eingeben')) return;
       const a = ek.shadowRoot && ek.shadowRoot.activeElement; const box = ek._el && ek._el.eingabe;
       if ((box && a && box.contains(a)) || (ek._el && ek._el.inp && ek._el.inp.value)) return;
       ek.removeAttribute('eingeben'); this._el.card.classList.remove('eingeben');
-    }, 300));
+    }, 120));
   }
   /** Am Handy in der App: „Läden bearbeiten“ und „Einkaufsmodus“ als Symbole in der App-Leiste (wie Suche bei Aufgaben) */
   _ekKnoepfe() {
@@ -5211,19 +5230,30 @@ class FueListen extends HTMLElement {
       };
       add.appendChild(menue);
       add.append(inp, ab, opt); this._addBox = add; this._addInp = inp;
+      // Feld hinter Leiste und FAB (nv): schließen bzw. nur prüfen, ob es so eines ist
+      const addZu = (schliessen) => { const c = this._el.card; if (!c.classList.contains('nv')) return false; if (schliessen) c.classList.remove('eingeben'); return true; };
       const ueberTastatur = (m = fueTastatur.messen()) => {
+        const alt = add._unten || 0; add._unten = m.unten;
         if (!add.classList.contains('oben')) { add.style.top = ''; return; }
+        const fokus = add.contains(this.shadowRoot.activeElement);
+        // Tastatur geht zu: leeres Feld an Ort und Stelle ausblenden, statt erst nach unten zu springen
+        if (fokus && !inp.value && m.unten < alt - 40 && addZu(false)) { addZu(true); inp.blur(); return; }
+        if (!fokus) return; // wird gerade ausgeblendet: Position halten
         add.style.top = `${Math.max(8, Math.round(m.sicht - add.offsetHeight - 10))}px`;
       };
       fueTastatur.an(ueberTastatur);
-      inp.addEventListener('focus', () => { if (this._el.card.classList.contains('app') && add.classList.contains('unten')) { add.classList.add('oben'); ueberTastatur(); setTimeout(ueberTastatur, 350); } });
+      inp.addEventListener('focus', () => {
+        // Fokus auf dem versteckten Feld (z. B. Tastatur nach dem Zurückkehren in die App): Feld zeigen
+        const c = this._el.card; if (c.classList.contains('nv') && add.classList.contains('unten')) c.classList.add('eingeben');
+        if (c.classList.contains('app') && add.classList.contains('unten')) { add.classList.add('oben'); ueberTastatur(); setTimeout(ueberTastatur, 350); }
+      });
       add.addEventListener('focusout', (e) => { if (!add.contains(e.relatedTarget)) setTimeout(() => {
         if (add.contains(this.shadowRoot.activeElement)) return;
         const card = this._el.card;
         if (card.classList.contains('nv') && !inp.value) card.classList.remove('eingeben');
         setTimeout(() => { if (!add.contains(this.shadowRoot.activeElement)) { add.classList.remove('oben'); add.style.top = ''; } }, card.classList.contains('eingeben') ? 0 : 240);
       }, 120); });
-      fueTastaturLeiste(add, inp, () => add.classList.contains('unten'));
+      fueTastaturLeiste(add, inp, () => add.classList.contains('unten'), addZu);
       inp.addEventListener('input', () => {
         if (!inp.value) { if (this._tippBaer) { this._tippBaer.ende(); this._tippBaer = null; } return; }
         if (this._tippBaer) { this._tippBaer.update(); return; }
