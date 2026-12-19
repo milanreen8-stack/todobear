@@ -1729,6 +1729,35 @@ const fueNetzGrund = async () => {
   return { k: 'server', kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
 };
 const fueEingangAbrufen = (hass) => (fueApp(hass) ? hass.callService('todo_app', 'fetch_inbox', {}).catch(() => {}) : Promise.resolve());
+// Scrollposition je Liste: Alle Listen teilen sich einen Scrollbereich, je nach Einbindung .inhalt im Panel,
+// #karten in der Offline-Hülle oder das Fenster im Dashboard. Ohne Eingriff bliebe beim Wechsel die Position der
+// vorigen Liste stehen. fueRoller sammelt alle Vorfahren (auch durch Shadow-DOM hindurch), die rollen können, und
+// zuletzt das Fenster; gemerkt und wiederhergestellt werden alle, damit es in jeder Einbindung passt.
+const fueRoller = (el) => {
+  const out = [];
+  const de = document.documentElement;
+  for (let n = el.assignedSlot || el.parentNode; n; n = n.assignedSlot || n.parentNode) {
+    if (n instanceof ShadowRoot) n = n.host;
+    if (!(n instanceof Element) || n === de) continue;
+    // body rollt nur selbst, wenn html nicht sichtbar überläuft (sonst gilt sein overflow fürs Fenster)
+    if (n === document.body && getComputedStyle(de).overflowY === 'visible') continue;
+    if (/auto|scroll|overlay/.test(getComputedStyle(n).overflowY)) out.push(n);
+  }
+  out.push(document.scrollingElement || de);
+  return out;
+};
+// Noch nicht besuchte Liste: so weit zurückrollen, dass der Anfang der Karte oben steht, beim Fenster unter der
+// HA-Kopfleiste. Nie nach unten; steht der Anfang schon im Blick, passiert nichts. Sofort, ohne Animation.
+const fueAnfangZeigen = (el, roller) => {
+  const fenster = document.scrollingElement || document.documentElement;
+  roller.forEach((n) => {
+    if (!n.isConnected || n.scrollTop <= 0) return;
+    const oben = n === fenster ? (fueKiosk() ? 0 : parseFloat(getComputedStyle(el).getPropertyValue('--header-height')) || 0)
+      : n.getBoundingClientRect().top + n.clientTop + (parseFloat(getComputedStyle(n).paddingTop) || 0);
+    const z = Math.max(0, el.getBoundingClientRect().top - oben + n.scrollTop - 12);
+    if (n.scrollTop > z) n.scrollTop = z;
+  });
+};
 const fueZiehen = (host, aktion) => {
   if (host._fueZiehen || host.hasAttribute('eingebettet') || !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || !host.shadowRoot) return;
   host._fueZiehen = true;
@@ -4671,6 +4700,20 @@ class FueListen extends HTMLElement {
     else if (this._items.length && this._sicht && !['Mein Tag', 'Einkauf', ...listen].includes(this._sicht) && !this._sicht.startsWith('g:')
       && !(this._halten && this._halten.s === this._sicht && this._halten.bis > Date.now())) this._sicht = 'Mein Tag';
     if (eig && this._sicht) fueMerk('fue-listen-sicht', this._sicht);
+    // Andere Liste (oder „Neue Liste“) gewählt, egal wie (Leiste, Menü, Chips, Seitenleiste, Zurück, Suchtreffer):
+    // Position der alten Liste merken (nur bis zum Neuladen), die neue steht dort, wo man sie verlassen hat, beim
+    // ersten Besuch oben. Hier steht noch die alte Liste; gerollt wird nach dem Neuzeichnen.
+    { const blatt = this._neuOffen ? '+' : this._sicht;
+      if (this._blattAlt !== undefined && blatt !== this._blattAlt) {
+        const roller = fueRoller(this); if (!this._rollPos) this._rollPos = new Map();
+        this._rollPos.set(this._blattAlt, roller.map((n) => [n, n.scrollTop]));
+        const pos = blatt === '+' ? null : this._rollPos.get(blatt);
+        requestAnimationFrame(() => {
+          if (!pos) { fueAnfangZeigen(this, roller); return; }
+          pos.forEach(([n, t]) => { if (n.isConnected && n.scrollTop !== t) n.scrollTop = t; });
+        });
+      }
+      this._blattAlt = blatt; }
     if (this._verlauf) {
       if (this._zurueck) this._zurueck = false;
       else if (this._letzteSicht && this._sicht !== this._letzteSicht) { this._verlauf.push(this._letzteSicht); if (this._verlauf.length > 30) this._verlauf.shift(); }
