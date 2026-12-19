@@ -34,7 +34,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
 ## Features
 
 <table>
-  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps, tags, due dates, notes. Plan the day from suggestions.</td></tr>
+  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps, tags, due dates, notes. Plan the day from suggestions. A springy progress bar counts along and floods the card once everything is done.</td></tr>
   <tr><td width="28%">🛒 <b>Shopping by store and aisle</b></td><td>"oat milk 2× at Lidl for Ben" becomes item, quantity, store and person. Items are sorted by department in the order you walk through the store.</td></tr>
   <tr><td width="28%">💡 <b>Suggestions</b></td><td>Tap the field: what you often buy and is due again. While typing: items you bought before, and "+1" for ones already on the list.</td></tr>
   <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>
@@ -46,7 +46,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; the installer is made for your Home Assistant address.</td></tr>
   <tr><td width="28%">📊 <b>Statistics</b></td><td>What was bought, how often, where and by whom.</td></tr>
   <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant in light and dark mode. The colors are derived from its primary color as a Material 3 palette.</td></tr>
-  <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
+  <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, moves the My Day progress bar along, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
   <tr><td width="28%">🤖 <b>Automations</b></td><td>Create a task once per key ("replace battery in the hallway sensor") and check it off automatically.</td></tr>
 </table>
 

@@ -34,7 +34,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
 ## Was es kann
 
 <table>
-  <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte, Tags, Fälligkeit, Notizen. Den Tag aus Vorschlägen planen.</td></tr>
+  <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte, Tags, Fälligkeit, Notizen. Den Tag aus Vorschlägen planen. Ein federnder Fortschrittsbalken zählt mit und flutet die Karte, sobald alles erledigt ist.</td></tr>
   <tr><td width="28%">🛒 <b>Einkauf nach Laden und Abteilung</b></td><td>„Hafermilch 2× bei dm für Ben“ wird zu Artikel, Menge, Laden und Person. Sortiert nach Abteilungen in der Reihenfolge, in der du durch den Laden gehst.</td></tr>
   <tr><td width="28%">💡 <b>Vorschläge</b></td><td>Feld antippen: was du oft kaufst und wieder dran wäre. Beim Tippen: früher gekaufte Artikel und „+1“ für die, die schon draufstehen.</td></tr>
   <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
@@ -46,7 +46,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste, funktioniert offline wie die Handy-App; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
   <tr><td width="28%">📊 <b>Statistik</b></td><td>Was gekauft wurde, wie oft, wo und von wem.</td></tr>
   <tr><td width="28%">🌙 <b>Hell und dunkel</b></td><td>Folgt dem Design von Home Assistant im hellen und im dunklen Modus. Die Farben werden als Material-3-Palette aus seiner Hauptfarbe abgeleitet.</td></tr>
-  <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, schiebt den Einkaufswagen, tippt mit und winkt. Sobald du weitermachst, macht er Platz. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
+  <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, bringt den Balken in „Mein Tag“ voran, schiebt den Einkaufswagen, tippt mit und winkt. Sobald du weitermachst, macht er Platz. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
   <tr><td width="28%">🤖 <b>Automationen</b></td><td>Eine Aufgabe je Schlüssel nur einmal anlegen („Batterie im Flursensor tauschen“) und automatisch abhaken.</td></tr>
 </table>
 
