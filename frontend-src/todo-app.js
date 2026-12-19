@@ -3274,8 +3274,6 @@ class FueEinkauf extends HTMLElement {
   getGridOptions() { return { columns: 'full' }; }
 }
 if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', FueEinkauf);
-// Frühere Namen der Karten (vor 0.7.1): Dashboards, die sie noch nutzen, zeigen sonst nur „Konfigurationsfehler“
-if (!customElements.get('fue-einkauf')) customElements.define('fue-einkauf', class extends FueEinkauf {});
 window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 
 // Listen: richtet sich nach dem angemeldeten Benutzer. Person, die TodoBear nutzt → Mein Tag,
@@ -5611,7 +5609,6 @@ class FueListen extends HTMLElement {
   getGridOptions() { return { columns: 'full' }; }
 }
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);
-if (!customElements.get('fue-listen')) customElements.define('fue-listen', class extends FueListen {});
 // Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
 const fueKiosk = () => fueAppSeite() || window.self !== window.top;
