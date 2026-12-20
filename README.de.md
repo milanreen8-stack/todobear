@@ -221,6 +221,7 @@ Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder 
   offline braucht, `app/mdi.json`). Beides committen.
 - App-Hülle der Handy- und Windows-App: `custom_components/todo_app/app/` (Live-Seite in einem Rahmen; ohne Home
   Assistant startet sie die Karten selbst aus ihrem Speicher). Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
+- Datenformat der Listen und des Speichers samt Regeln für Änderungen (Englisch): [docs/data-format.md](docs/data-format.md).
 - Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle)
   und `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag).

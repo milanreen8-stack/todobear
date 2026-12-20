@@ -216,6 +216,7 @@ Yes. Lists named like the ones TodoBear would create (for example "Shopping" or 
   offline, `app/mdi.json`). Commit both.
 - App shell of the phone and Windows app: `custom_components/todo_app/app/` (live page in a frame; without Home
   Assistant it runs the cards itself from its cache). Windows installer template: `custom_components/todo_app/windows/`.
+- Data format of the lists and the storage, and the rules for changing it: [docs/data-format.md](docs/data-format.md).
 - Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
   `node scripts/check_i18n.mjs` (every text of the cards has an English entry).

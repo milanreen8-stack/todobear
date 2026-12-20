@@ -1,0 +1,123 @@
+# Data format
+
+TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
+storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
+
+Current versions: **⚙ format 2**, **storage 1.2** (TodoBear 0.14.0).
+
+## Lists
+
+TodoBear finds or creates one Local To-do list per purpose and keeps their entity ids in its storage (`lists`).
+The names follow the language of Home Assistant:
+
+| Purpose | German name | English name |
+|---|---|---|
+| Shopping list | Einkauf | Shopping |
+| Shopping history (statistics) | Einkauf Historie | Shopping history |
+| Shared tasks | Aufgaben geteilt | Tasks shared |
+| Tasks of one person | Aufgaben {Name} | Tasks {name} |
+
+Every item keeps its title in the summary and its state in the to-do status (`needs_action`, `completed`).
+Everything else is a **⚙ block** in the description: the character ⚙, a space and a compact JSON object, for example
+`⚙ {"l":"Work","tg":[],"d":"2026-12-24","s":"Offen","sub":[]}`.
+
+A shopping item without a ⚙ block is new (typed in another app, or said to a voice assistant): the integration reads
+it ("oat milk 2× at Lidl for Ben") and writes the block. A description `source:alexa` or `source:google` tells where
+it came from.
+
+### Tasks
+
+| Field | Meaning |
+|---|---|
+| `l` | List name inside the person's (or the shared) list. `""` is the first list. In a group: `Group / List` |
+| `tg` | Tags, list of strings |
+| `day` | My Day: the date the task is planned for (`YYYY-MM-DD`), own lists |
+| `dy` | My Day in the shared list, per person: `{"anna": "2026-12-21"}` (key is the person's slug) |
+| `mo` | Position in My Day: `{"d": date, "p": index}`, own lists |
+| `mdo` | The same per person in the shared list: `{"anna": {"d": …, "p": …}}` |
+| `d` | Due date (`YYYY-MM-DD`). Kept in step with the item's own due date |
+| `dn` | Due date last in step with the item's own due date (to notice changes made in Home Assistant's own view) |
+| `r` | Reminder, local time `YYYY-MM-DDTHH:MM:00` |
+| `rn` | 1 once the reminder push went out, else 0 |
+| `rp` | Person who gets the reminder |
+| `s` | Status: `Offen`, `In Arbeit`, `Warten` or `Erledigt` (fixed values, shown translated) |
+| `sub` | Steps: `[["text", 0], ["text", 1]]` (1 = done) |
+| `no` | Note in Markdown: `**bold**`, `*italic*`, `++underline++`, `~~strikethrough~~`, `[text](url)`, `- ` and `1. ` lists, `- [ ]` and `- [x]` checklists, `\` escapes |
+| `nach` | Waiting for: `["todo.entity|uid", …]` |
+| `c` | Created (ISO time) |
+| `cp` | Created by (`person.…`) |
+| `x` | Completed by (`person.…`, or `ha` for an automation) |
+| `xt` | Completed at (ISO time) |
+| `q` | Created by something else than the app: `ha` (automation), `alexa`, `google` |
+| `k` | Key of a task created by an automation (`create_task` adds it once per key) |
+| `mv` | How often the task was left over in My Day (counted at midnight) |
+
+### Shopping items
+
+| Field | Meaning |
+|---|---|
+| `n` | Item name |
+| `q` | Quantity, free text (`2×`, `500 g`) |
+| `a` | Department |
+| `l` | Store |
+| `p` | For whom (`person.…`), or `""` |
+| `u` | Urgent: 1 or 0 |
+| `s` | Source: `app`, `alexa`, `google` |
+| `x`, `xt` | Checked off by and at, as for tasks |
+
+### Shopping history
+
+Checked-off items move to the history list every night (and when the cart is cleared). Summary
+`Name · YYYY-MM-DD HH:MM #n`, status `completed`, ⚙ block with `n`, `q`, `a`, `l`, `p`, `x` as above and `d`, the day
+it was bought.
+
+### The item "⚙ Listen"
+
+A completed item with the summary `⚙ Listen` holds the list names; its description is plain JSON without ⚙:
+
+- in a person's task list: the names of the lists, in order, e.g. `["Home", "Work / Reports", "Work / Travel"]`
+- in the shared task list: the shared lists and who sees them, `[{"n": "Holiday", "p": ["person.anna", "person.ben"]}]`
+
+## Storage of the integration
+
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.2**:
+
+| Key | Meaning |
+|---|---|
+| `stores` | Own stores: `[{"n": name, "w": [words that mean it], "a": [departments in walking order]}]`; empty = the defaults for the country |
+| `default` | Default store |
+| `emoji` | Emoji of the shopping list |
+| `learned` | Departments learned from corrections: `{"oat milk": "Dairy & Chilled"}` |
+| `lists` | Entity ids: `shopping`, `history`, `shared`, `persons` (`{"person.anna": "todo.tasks_anna"}`) |
+| `cart_hidden_until` | When the cart was last cleared (timestamp) |
+| `install_id`, `outbox`, `shared`, `shared_at`, `seeded` | Shared learning: own id, corrections waiting to be sent, corrections from everyone, last exchange, first send done |
+| `myday`, `myday_since`, `myday_at` | My Day per person and day, `[planned, done]`; first counted day; last counted day |
+| `format` | ⚙ format the lists are in |
+
+Settings of a single device (open view, collapsed groups, bear on or off, offline copy) stay in that browser.
+
+## Rules for changes
+
+1. **Readers are lenient.** A missing field has its default (`""`, `0`, `[]`), an unknown field is ignored and kept.
+2. **Only add.** A new feature gets a new field. An existing field never changes its meaning or type and is never
+   renamed. Older versions then keep working with newer data, and the other way round.
+3. **Removing or reshaping a field needs a format step.** The ⚙ format number (`ITEM_FORMAT` in `const.py`) goes up by
+   one and `ITEM_STEPS` in `manager.py` gets a step for it. At the next start the integration brings every list up to
+   the new format once and remembers it in `format`; if a list is missing or a write fails, it tries again at the
+   next start, so every step must be safe to run twice. The cards stop writing the old field and drop it when they
+   save an item.
+4. **Storage:** an addition raises `STORAGE_MINOR` and adds a step to `_Store._async_migrate_func`; older versions keep
+   reading the file. A change that older versions could not read raises `STORAGE_VERSION`; older versions then refuse
+   the file instead of misreading it.
+5. Every change of the format is listed below.
+
+## History
+
+| TodoBear | Change |
+|---|---|
+| 0.1.0 | ⚙ format 1, storage 1.1 |
+| 0.4.0 | Storage: shared learning (`outbox`, `shared`, `shared_at`, `seeded`) |
+| 0.7.0 | Tasks: `dn`, the due date is kept in step with the item's own due date |
+| 0.12.0 | Notes also know `++underline++`, `~~strikethrough~~` and checklists |
+| 0.13.0 | Tasks: `mv`. Storage: `myday`, `myday_since`, `myday_at` |
+| 0.14.0 | ⚙ format 2: the unused task field `st` is removed. Storage 1.2: `format` |

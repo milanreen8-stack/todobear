@@ -593,3 +593,37 @@ async def test_myday_record_and_statistics(hass: HomeAssistant, setup, hass_ws_c
     assert sorted(anna["new"]) == [(today - timedelta(days=3)).isoformat()] * 2
     assert ben["shop"] == [y] and ben["done"] == []
     assert "Steuer" not in json.dumps(stats, ensure_ascii=False)
+
+
+async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage) -> None:
+    """Data of 0.13 (storage 1.1, ⚙ blocks of format 1) is brought to the current format once at the start: storage
+    gets its new keys, the unused task field "st" disappears, everything else in the lists stays as it was."""
+    from custom_components.todo_app.const import ITEM_FORMAT, STORAGE_MINOR
+
+    await prepare(hass, tmp_path)
+    hass_storage[DOMAIN] = {"version": 1, "minor_version": 1, "key": DOMAIN,
+                            "data": {"stores": [], "default": "", "learned": {"hafermilch": "Kühlregal"}, "lists": {"persons": {}}, "install_id": "a1b2c3d4"}}
+    for name in ("Einkauf", "Aufgaben Anna"):
+        await local_list(hass, name)
+    old = {"l": "", "tg": ["Büro"], "day": "", "d": "2026-12-24", "r": "", "rn": 0, "s": "In Arbeit", "sub": [["A", 1]], "st": 0, "no": "**x**", "zz": 7}
+    await add(hass, "todo.aufgaben_anna", "Steuer", "⚙ " + json.dumps(old))
+    await add(hass, "todo.aufgaben_anna", "Brief", "⚙ " + json.dumps({"l": "", "s": "Offen"}))
+    butter = '⚙ {"n":"Butter","q":"","l":"Rewe/Edeka","p":"","a":"Kühlregal","u":0,"s":"app"}'
+    await add(hass, "todo.einkauf", "Butter", butter)
+    entry = await install(hass)
+    app = entry.runtime_data
+
+    assert hass_storage[DOMAIN]["minor_version"] == STORAGE_MINOR
+    assert app.data["learned"] == {"hafermilch": "Kühlregal"} and app.data["format"] == ITEM_FORMAT
+    tasks = {i["summary"]: meta(i) for i in await items(hass, "todo.aufgaben_anna") if i["summary"] != "⚙ Listen"}
+    expected = {k: v for k, v in old.items() if k != "st"}
+    # (dn: the due date is put on the item itself as usual)
+    assert {k: v for k, v in tasks["Steuer"].items() if k != "dn"} == expected and tasks["Brief"] == {"l": "", "s": "Offen"}
+    assert next(i for i in await items(hass, "todo.einkauf") if i["summary"] == "Butter")["description"] == butter
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert diag["data_format"] == ITEM_FORMAT
+
+    # Once is enough: a block written by an old app later is left to the cards (they drop "st" when saving)
+    await add(hass, "todo.aufgaben_anna", "Alt", "⚙ " + json.dumps({"l": "", "st": 0}))
+    await app._migrate_items()
+    assert meta(next(i for i in await items(hass, "todo.aufgaben_anna") if i["summary"] == "Alt")) == {"l": "", "st": 0}

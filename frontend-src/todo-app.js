@@ -4710,7 +4710,7 @@ class FueListen extends HTMLElement {
     const d = it.description || '';
     let m = {};
     if (d.startsWith('⚙')) { try { m = JSON.parse(d.slice(1).trim()); } catch (e) { m = {}; } }
-    m = { l: '', tg: [], day: '', d: '', r: '', rn: 0, s: '', sub: [], st: 0, no: '', nach: [], ...m };
+    m = { l: '', tg: [], day: '', d: '', r: '', rn: 0, s: '', sub: [], no: '', nach: [], ...m };
     if (geteilt) { m.day = (m.dy || {})[this._slug()] || ''; m.mo = (m.mdo || {})[this._slug()] || null; }
     return m;
   }
@@ -4719,6 +4719,7 @@ class FueListen extends HTMLElement {
     const mm = this._kopie(m);
     if (ent === this._gEnt) { const sl = this._slug(); if (m.day) mm.dy[sl] = m.day; else delete mm.dy[sl]; delete mm.day; if (m.mo) mm.mdo[sl] = m.mo; else delete mm.mdo[sl]; delete mm.mo; } else { delete mm.dy; delete mm.mdo; }
     if (!mm.mo) delete mm.mo; if (mm.mdo && !Object.keys(mm.mdo).length) delete mm.mdo; if (!mm.nach || !mm.nach.length) delete mm.nach;
+    delete mm.st; // seit Format 2 entfallen (docs/data-format.md)
     return mm;
   }
   _ekName() {
@@ -4939,7 +4940,7 @@ class FueListen extends HTMLElement {
     const p = this._parse(t); if (!p.n) return;
     const k = this._addZiel() ;
     const ent = k.startsWith('g:') ? this._gEnt : this._ent;
-    const m = { l: k.startsWith('g:') ? k.slice(2) : k, tg: p.tg, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d || this._addFaellig || '', r: p.r, rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };
+    const m = { l: k.startsWith('g:') ? k.slice(2) : k, tg: p.tg, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d || this._addFaellig || '', r: p.r, rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };
     this._addFaellig = ''; if (this._addOptZeichnen) this._addOptZeichnen();
     if (p.r) m.rp = this._person();
     this._nachOben = { ent, n: p.n, c: m.c, t: Date.now() };
@@ -6508,7 +6509,7 @@ class FueListen extends HTMLElement {
     const sBefoerdern = (s, r) => {
       const j = m.sub.indexOf(s); if (j < 0 || !s[0]) return;
       const c = new Date().toISOString();
-      const nm = { l: m.l || '', tg: [], day: m.day === this._heute() ? m.day : '', d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c, cp: fueIch(this._hass) };
+      const nm = { l: m.l || '', tg: [], day: m.day === this._heute() ? m.day : '', d: '', r: '', rn: 0, s: 'Offen', sub: [], no: '', c, cp: fueIch(this._hass) };
       // erst die Zeile umstellen und die Aufgabe ohne den Schritt speichern, dann die neue Aufgabe anlegen: ein
       // Update dazwischen baut die Schritte so nicht mit dem alten Stand neu auf
       m.sub.splice(j, 1); fueHaptik('success');

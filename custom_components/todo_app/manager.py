@@ -42,7 +42,9 @@ from .const import (
     DOMAIN,
     PANEL_URL,
     STORAGE_KEY,
+    STORAGE_MINOR,
     STORAGE_VERSION,
+    ITEM_FORMAT,
 )
 from .lexicon import lex
 from .shared import async_exchange, dept_name, shareable
@@ -123,6 +125,29 @@ def _available(state: Any) -> bool:
     return state is not None and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
 
+class _Store(Store[dict[str, Any]]):
+    """The integration's own data. Each addition raises STORAGE_MINOR and brings older data up here (data-format.md)."""
+
+    async def _async_migrate_func(self, old_major: int, old_minor: int, old_data: dict[str, Any]) -> dict[str, Any]:
+        if old_major != STORAGE_VERSION:
+            raise NotImplementedError
+        data = dict(old_data)
+        if old_minor < 2:
+            # 1.2: number of the ⚙ format the lists are in; data of 0.13 and older has blocks of format 1
+            data.setdefault("format", 1)
+        return data
+
+
+def _drop_st(m: dict[str, Any]) -> dict[str, Any]:
+    """Format 2: the field "st" of tasks (always 0, never read) is gone."""
+    m.pop("st", None)
+    return m
+
+
+# Steps that bring a ⚙ block from format n - 1 to n. A step leaves blocks it does not concern unchanged.
+ITEM_STEPS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {2: _drop_st}
+
+
 class _Rerun:
     """Run a job now; calls while it runs make it run once more afterwards (no waiting, no pile-up)."""
 
@@ -158,7 +183,7 @@ class ToDoApp:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self.entry = entry
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self._store = _Store(hass, STORAGE_VERSION, STORAGE_KEY, minor_version=STORAGE_MINOR)
         self.data: dict[str, Any] = {}
         self.due: list[dict[str, str]] = []
         self._shop_lock = asyncio.Lock()
@@ -203,6 +228,7 @@ class ToDoApp:
             "myday": {},
             "myday_since": "",
             "myday_at": "",
+            "format": 1,
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})
@@ -248,6 +274,7 @@ class ToDoApp:
         await self.async_check_reminders()
         self._check_issues()
         await self._myday_catch_up()
+        await self._migrate_items()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -922,13 +949,41 @@ class ToDoApp:
                 eid = shared if to_shared else self.person_list(person)
                 due = d["d"] or (str(i.get("due"))[:10] if str(i.get("due") or "")[:4].isdigit() and int(str(i.get("due"))[:4]) > 2000 else "")
                 meta = {"l": first_shared if to_shared else "", "tg": [], "d": due, "r": "", "rn": 0, "s": "Offen",
-                        "sub": [], "st": 0, "no": i.get("description") or "", "c": dt_util.now().isoformat(),
+                        "sub": [], "no": i.get("description") or "", "c": dt_util.now().isoformat(),
                         "cp": person, "q": origin}
                 if d["n"] and eid and _available(self.hass.states.get(eid)):
                     await self._todo("add_item", eid, item=d["n"], description=write_meta(meta))
                     await self._remove(src, i["uid"])
 
     # ------------------------------------------------------------------ statistics
+
+    async def _migrate_items(self) -> None:
+        """Bring the ⚙ blocks in all lists up to ITEM_FORMAT, one step after the other. Runs once; if a list is not
+        there (yet) or a write fails, it tries again at the next start (every step can run twice)."""
+        have = int(self.data.get("format") or 1)
+        if have >= ITEM_FORMAT:
+            return
+        lists = [eid for eid in dict.fromkeys((self.list_id("shopping"), self.list_id("history"), self.list_id("shared"),
+                                               *self.data["lists"]["persons"].values())) if eid]
+        if not all(_available(self.hass.states.get(eid)) for eid in lists):
+            return
+        try:
+            for step in range(have + 1, ITEM_FORMAT + 1):
+                changed = 0
+                for eid in lists:
+                    for item in await self._items(eid):
+                        m = read_meta(item.get("description"))
+                        if m is None:
+                            continue
+                        new = ITEM_STEPS[step](dict(m))
+                        if new != m:
+                            await self._todo("update_item", eid, item=item["uid"], description=write_meta(new))
+                            changed += 1
+                self.data["format"] = step
+                self._save()
+                _LOGGER.info("Lists brought to data format %s (%s items changed)", step, changed)
+        except Exception:  # noqa: BLE001 - next start continues where this one stopped
+            _LOGGER.warning("Could not bring the lists to data format %s, trying again at the next start", ITEM_FORMAT, exc_info=True)
 
     async def _myday_catch_up(self) -> None:
         """Counting My Day starts with the first start of this version; a day missed while Home Assistant was off is

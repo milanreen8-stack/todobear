@@ -33,7 +33,12 @@ ACTION_TOMORROW = "TODO_APP_TOMORROW"
 # Push button with a text field on "… is out shopping": the text goes on the shopping list
 ACTION_ADD = "TODO_APP_ADD"
 
+# Data format (docs/data-format.md). Stored data of the integration: additions raise STORAGE_MINOR (older versions
+# keep reading it), changes they could not read raise STORAGE_VERSION.
 STORAGE_VERSION = 1
+STORAGE_MINOR = 2
+# Version of the ⚙ blocks in the lists; manager.ITEM_STEPS brings older blocks up to it once
+ITEM_FORMAT = 2
 # Shared learning service (cloud/worker.js)
 CLOUD_URL = "https://todobear.flat-cloud-04fd.workers.dev"
 STORAGE_KEY = DOMAIN
