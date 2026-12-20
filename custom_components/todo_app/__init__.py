@@ -32,8 +32,9 @@ type ToDoConfigEntry = ConfigEntry[ToDoApp]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the actions once."""
+    """Register the actions and the statistics command once."""
     services.async_register(hass)
+    services.async_register_websocket(hass)
     return True
 
 

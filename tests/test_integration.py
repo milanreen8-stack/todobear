@@ -550,3 +550,46 @@ async def test_repairs_and_diagnostics(hass: HomeAssistant, setup) -> None:
     assert issues.async_get_issue(DOMAIN, "inbox_todo.alexa_einkauf") is None
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert issues.async_get_issue(DOMAIN, "no_push_person.ben") is None
+
+
+async def test_myday_record_and_statistics(hass: HomeAssistant, setup, hass_ws_client) -> None:
+    """At midnight the day's My Day is counted per person (planned, done) and tasks left open count one more day left
+    over; the statistics command gives every user numbers per person, without any titles."""
+    app = setup["entry"].runtime_data
+    today = dt_util.now().date()
+    y = (today - timedelta(days=1)).isoformat()
+    assert app.data["myday_since"] == today.isoformat() and app.data["myday_at"] == y
+    stamp = dt_util.as_utc((dt_util.now() - timedelta(days=1)).replace(hour=12, minute=0)).isoformat().replace("+00:00", "Z")
+    created = dt_util.as_utc(dt_util.now() - timedelta(days=3)).isoformat().replace("+00:00", "Z")
+    await add(hass, "todo.aufgaben_anna", "Steuer", "⚙ " + json.dumps({"l": "Büro", "day": y, "c": created, "cp": "person.anna"}))
+    await add(hass, "todo.aufgaben_anna", "Keller", "⚙ " + json.dumps({"l": "", "day": y, "mv": 2}))
+    await add(hass, "todo.aufgaben_anna", "Brief", "⚙ " + json.dumps({"l": "", "day": y, "c": created, "x": "person.anna", "xt": stamp, "d": y}))
+    uid = next(i["uid"] for i in await items(hass, "todo.aufgaben_anna") if i["summary"] == "Brief")
+    await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_anna", "item": uid, "status": "completed"}, blocking=True)
+    await add(hass, "todo.aufgaben_geteilt", "Urlaub", "⚙ " + json.dumps({"l": "Reise", "dy": {"anna": y, "ben": y}}))
+    await add(hass, "todo.aufgaben_ben", "Garten", "⚙ " + json.dumps({"l": "", "day": today.isoformat()}))
+    await add(hass, "todo.einkauf_historie", "Milch · x", "⚙ " + json.dumps({"n": "Milch", "x": "person.ben", "d": y}))
+
+    # Counting starts with the day of the update; here it has been running for a while already
+    app.data["myday_at"] = (today - timedelta(days=2)).isoformat()
+    await app.async_record_myday(today - timedelta(days=1))
+    assert app.data["myday"] == {"person.anna": {y: [4, 1]}, "person.ben": {y: [1, 0]}}
+    left = {i["summary"]: meta(i).get("mv") for i in await items(hass, "todo.aufgaben_anna") + await items(hass, "todo.aufgaben_geteilt")}
+    assert left == {"Steuer": 1, "Keller": 3, "Brief": None, "Urlaub": 2}
+    assert meta(next(i for i in await items(hass, "todo.aufgaben_ben") if i["summary"] == "Garten")).get("mv") is None
+    # The same day is not counted twice
+    await app.async_record_myday(today - timedelta(days=1))
+    assert app.data["myday"]["person.anna"][y] == [4, 1]
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "todo_app/statistics"})
+    res = await client.receive_json()
+    assert res["success"], res
+    stats = res["result"]
+    assert stats["since"] == today.isoformat() and stats["today"] == today.isoformat()
+    anna, ben = stats["persons"]
+    assert anna["id"] == "person.anna" and anna["name"] == "Anna" and anna["myday"] == {y: [4, 1]}
+    assert len(anna["done"]) == 1 and anna["done"][0][0] == y and anna["done"][0][2] is not None and anna["done"][0][3:] == [0, y]
+    assert sorted(anna["new"]) == [(today - timedelta(days=3)).isoformat()] * 2
+    assert ben["shop"] == [y] and ben["done"] == []
+    assert "Steuer" not in json.dumps(stats, ensure_ascii=False)

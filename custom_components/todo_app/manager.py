@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import json
 import logging
+import time
 import uuid
 from typing import Any
 
@@ -77,6 +78,9 @@ FEATURE_DUE_DATE = 16
 
 # Who checked off a task (⚙ x) when it was done by an automation rather than a person
 DONE_BY_HA = "ha"
+# My Day per person and day ([planned, done]) is kept this long; statistics are computed again after this many seconds
+MYDAY_KEEP = timedelta(days=800)
+STATS_CACHE = 60
 
 
 def _now_iso() -> str:
@@ -107,6 +111,12 @@ def _sync_due(m: dict[str, Any], item: dict[str, Any]) -> tuple[bool, dict[str, 
         return True, {}
     m["dn"] = mine
     return True, {"due_date": mine or None}
+
+
+def _local_day(value: Any) -> str:
+    """Local date (YYYY-MM-DD) of a timestamp as the cards or Home Assistant write it, or ""."""
+    t = dt_util.parse_datetime(str(value or ""))
+    return dt_util.as_local(t).date().isoformat() if t else ""
 
 
 def _available(state: Any) -> bool:
@@ -164,6 +174,7 @@ class ToDoApp:
         self._unavailable_since: dict[str, float] = {}
         self._issues: dict[str, dict[str, str]] = {}
         self._inbox = _Rerun(hass, self.async_fetch_inbox)
+        self._stats: tuple[float, dict[str, Any]] | None = None
 
     # ------------------------------------------------------------------ basics
 
@@ -189,6 +200,9 @@ class ToDoApp:
             "shared": {},
             "shared_at": 0,
             "seeded": False,
+            "myday": {},
+            "myday_since": "",
+            "myday_at": "",
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})
@@ -216,6 +230,7 @@ class ToDoApp:
         self._unsubs += [
             async_track_time_change(self.hass, self._minute, second=0),
             async_track_time_change(self.hass, self._night, hour=3, minute=30, second=0),
+            async_track_time_change(self.hass, self._midnight, hour=0, minute=0, second=20),
             # Shared learning once a day, at a minute of its own per installation so the service is not hit at once
             async_track_time_change(self.hass, self._share_tick, hour=4, minute=int(self.data["install_id"][:4], 16) % 60, second=0),
             async_track_time_interval(self.hass, self._inbox_tick, INBOX_INTERVAL),
@@ -232,6 +247,7 @@ class ToDoApp:
         self._classify.kick()
         await self.async_check_reminders()
         self._check_issues()
+        await self._myday_catch_up()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -260,6 +276,10 @@ class ToDoApp:
     @callback
     def _night(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_archive(), eager_start=True)
+
+    @callback
+    def _midnight(self, _now: datetime) -> None:
+        self.hass.async_create_task(self.async_record_myday(dt_util.now().date() - timedelta(days=1)), eager_start=True)
 
     @callback
     def _inbox_tick(self, _now: datetime) -> None:
@@ -907,6 +927,118 @@ class ToDoApp:
                 if d["n"] and eid and _available(self.hass.states.get(eid)):
                     await self._todo("add_item", eid, item=d["n"], description=write_meta(meta))
                     await self._remove(src, i["uid"])
+
+    # ------------------------------------------------------------------ statistics
+
+    async def _myday_catch_up(self) -> None:
+        """Counting My Day starts with the first start of this version; a day missed while Home Assistant was off is
+        recorded afterwards as well as it still can be (tasks planned again since then are missing)."""
+        yesterday = dt_util.now().date() - timedelta(days=1)
+        if not self.data["myday_since"]:
+            self.data["myday_since"] = (yesterday + timedelta(days=1)).isoformat()
+            self.data["myday_at"] = yesterday.isoformat()
+            self._save()
+        elif self.data["myday_at"] < yesterday.isoformat():
+            await self.async_record_myday(yesterday)
+
+    async def async_record_myday(self, day: date) -> None:
+        """End of a day: per person, how many tasks were in My Day and how many of them got done that day. Each task
+        left open counts one more day left over (⚙ mv)."""
+        iso = day.isoformat()
+        if self.data["myday_at"] >= iso:
+            return
+        shared = self.list_id("shared")
+        lists: dict[str, list[dict[str, Any]]] = {}
+        for eid in {shared, *(self.person_list(p) for p in self.persons())}:
+            if eid:
+                try:
+                    lists[eid] = await self._items(eid)
+                except Exception:  # noqa: BLE001
+                    lists[eid] = []
+        left: dict[tuple[str, str], tuple[dict[str, Any], int]] = {}
+        for pid in self.persons():
+            slug = pid.split(".", 1)[1]
+            planned = done = 0
+            for eid in (self.person_list(pid), shared):
+                for i in lists.get(eid or "", []):
+                    m = read_meta(i.get("description"))
+                    if not m or (m.get("day") if eid != shared else (m.get("dy") or {}).get(slug)) != iso:
+                        continue
+                    planned += 1
+                    if i.get("status") == "completed":
+                        done += int(_local_day(m.get("xt") or i.get("completed")) == iso)
+                    else:
+                        key = (eid, i["uid"])
+                        left[key] = (i, left.get(key, (i, 0))[1] + 1)
+            if planned:
+                self.data["myday"].setdefault(pid, {})[iso] = [planned, done]
+        for (eid, uid), (i, times) in left.items():
+            m = read_meta(i.get("description")) or {}
+            m["mv"] = int(m.get("mv") or 0) + times
+            try:
+                await self._todo("update_item", eid, item=uid, description=write_meta(m))
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Could not count %s as left over", i.get("summary"), exc_info=True)
+        cut = (day - MYDAY_KEEP).isoformat()
+        for days in self.data["myday"].values():
+            for k in [k for k in days if k < cut]:
+                del days[k]
+        self.data["myday_at"] = iso
+        self._stats = None
+        self._save()
+
+    async def async_statistics(self) -> dict[str, Any]:
+        """Numbers per person for the household comparison of the statistics page. Only dates and counts, no titles:
+        done tasks as [day, hour, hours from creation to done or None, in the shared list 0/1, due day or ""], days of
+        new tasks and of checked-off shopping items, and My Day per day ([planned, done])."""
+        if self._stats and time.monotonic() - self._stats[0] < STATS_CACHE:
+            return self._stats[1]
+        people = self.persons()
+        out: dict[str, dict[str, Any]] = {
+            p: {"id": p, "name": self.first_name(p), "done": [], "new": [], "shop": [], "myday": dict(self.data["myday"].get(p, {}))}
+            for p in people
+        }
+
+        def who(value: Any, owner: str | None) -> str | None:
+            return value if value in out else owner
+
+        for eid, owner in self.task_lists().items():
+            try:
+                items = await self._items(eid)
+            except Exception:  # noqa: BLE001
+                continue
+            for i in items:
+                if i.get("summary") == MARKER:
+                    continue
+                m = read_meta(i.get("description")) or {}
+                if (p := who(m.get("cp"), owner)) and (day := _local_day(m.get("c"))):
+                    out[p]["new"].append(day)
+                if i.get("status") != "completed":
+                    continue
+                p = who(m.get("x"), owner)
+                stamp = dt_util.parse_datetime(str(m.get("xt") or i.get("completed") or ""))
+                if not p or not stamp:
+                    continue
+                stamp = dt_util.as_local(stamp)
+                begun = dt_util.parse_datetime(str(m.get("c") or ""))
+                hours = round(max(0.0, (stamp - begun).total_seconds()) / 3600, 2) if begun else None
+                out[p]["done"].append([stamp.date().isoformat(), stamp.hour, hours, int(owner is None), str(m.get("d") or "")[:10]])
+        for key, done in (("history", None), ("shopping", ["completed"])):
+            eid = self.list_id(key)
+            if not eid:
+                continue
+            try:
+                items = await self._items(eid, done)
+            except Exception:  # noqa: BLE001
+                continue
+            for i in items:
+                m = read_meta(i.get("description")) or {}
+                day = str(m.get("d") or "")[:10] if key == "history" else _local_day(m.get("xt") or i.get("completed"))
+                if m.get("x") in out and day:
+                    out[m["x"]]["shop"].append(day)
+        result = {"since": self.data["myday_since"], "today": dt_util.now().date().isoformat(), "persons": [out[p] for p in people]}
+        self._stats = (time.monotonic(), result)
+        return result
 
     # ------------------------------------------------------------------ for the cards
 

@@ -3947,6 +3947,215 @@ const fueNotizKlar = (() => {
 const fueNotizEl = (n) => (n.nodeType === 1 ? n : n.parentElement);
 const fueNotizBefehl = (cmd, wert) => { try { document.execCommand('styleWithCSS', false, false); } catch (e) { /* egal */ } try { return document.execCommand(cmd, false, wert); } catch (e) { return false; } };
 const fueNotizAuspacken = (a) => { const p = a.parentNode; if (!p) return; while (a.firstChild) p.insertBefore(a.firstChild, a); p.removeChild(a); };
+// Statistik (Seite „Statistik“ der Karte „Listen“): Zeiträume, Fächer und kleine Rechenhilfen. Datumsschlüssel sind
+// lokale Tage als „JJJJ-MM-TT“, so lassen sie sich als Text vergleichen.
+const fueIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fueAusIso = (s) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+const fueKw = (d) => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const w = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - w); return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
+const fueZahl = (v, stellen) => Number(v).toLocaleString(fueLoc(), { maximumFractionDigits: stellen === undefined ? 1 : stellen });
+const fueMedian = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); const i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+/** Zeitraum: Woche (ab Montag), Monat oder Jahr, vers = 0 der jetzige, -1 der davor … */
+const fueStatZeitraum = (art, vers, heute) => {
+  let von; let bis;
+  if (art === 'woche') { von = new Date(heute); von.setDate(von.getDate() - ((von.getDay() + 6) % 7) + 7 * vers); bis = new Date(von); bis.setDate(bis.getDate() + 7); }
+  else if (art === 'jahr') { von = new Date(heute.getFullYear() + vers, 0, 1); bis = new Date(von.getFullYear() + 1, 0, 1); }
+  else { von = new Date(heute.getFullYear(), heute.getMonth() + vers, 1); bis = new Date(von.getFullYear(), von.getMonth() + 1, 1); }
+  const ende = new Date(Math.min(bis - 1, heute.getTime() + 864e5 - 1)); ende.setHours(0, 0, 0, 0);
+  const tage = Math.max(1, Math.round((ende - von) / 864e5) + 1);
+  return { art, von, bis, vonI: fueIso(von), bisI: fueIso(bis), ende, tage, im: (t) => !!t && t >= fueIso(von) && t < fueIso(bis) };
+};
+/** Fächer eines Zeitraums für Diagramme: Tage (Woche, Monat), Monate (Jahr) oder Kalenderwochen (Monat, Haushalt) */
+const fueStatFaecher = (z, wochen) => {
+  const out = [];
+  if (z.art === 'jahr') {
+    for (let m = 0; m < 12; m++) { const a = new Date(z.von.getFullYear(), m, 1); out.push({ von: fueIso(a), bis: fueIso(new Date(z.von.getFullYear(), m + 1, 1)), kurz: a.toLocaleDateString(fueLoc(), { month: 'narrow' }), lang: a.toLocaleDateString(fueLoc(), { month: 'long' }), a }); }
+    return out;
+  }
+  for (let d = new Date(z.von); d < z.bis; d.setDate(d.getDate() + 1)) {
+    const a = new Date(d); const b = new Date(d); b.setDate(b.getDate() + 1);
+    if (wochen) {
+      const kw = fueKw(a); const l = out[out.length - 1];
+      if (l && l.kw === kw) { l.bis = fueIso(b); continue; }
+      out.push({ von: fueIso(a), bis: fueIso(b), kurz: `KW ${kw}`, lang: `KW ${kw}`, kw, a });
+      continue;
+    }
+    out.push({ von: fueIso(a), bis: fueIso(b), kurz: String(a.getDate()), lang: a.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'numeric' }), wt: a.toLocaleDateString(fueLoc(), { weekday: 'short' }).replace('.', ''), a });
+  }
+  return out;
+};
+/** Dauer in Stunden als [Zahl, Einheit] */
+const fueDauer = (h) => {
+  if (h < 1) return [fueZahl(Math.max(1, Math.round(h * 60)), 0), 'Min.'];
+  if (h < 23.5) return [fueZahl(Math.round(h), 0), 'Std.'];
+  const d = h / 24; const w = d < 10 ? Math.round(d * 10) / 10 : Math.round(d);
+  return [fueZahl(w), w === 1 ? 'Tag' : 'Tage'];
+};
+/** Tageszeit eines Abhakens: 0 bis 12 Uhr, 1 bis 17, 2 bis 21, 3 später */
+const fueSlot = (std) => (std < 12 ? 0 : std < 17 ? 1 : std < 21 ? 2 : 3);
+const FUE_SLOTS = ['Morgens', 'Mittags', 'Abends', 'Spät'];
+const FUE_SLOTS_KLEIN = ['morgens', 'mittags', 'abends', 'spät'];
+/** Wochentag (Mo = 0) eines Datumsschlüssels */
+const fueWt = (t) => (fueAusIso(t).getDay() + 6) % 7;
+const fueWtName = (i, art) => new Date(2024, 0, 1 + i).toLocaleDateString(fueLoc(), { weekday: art || 'short' }).replace('.', '');
+const fueStEl = (tag, cls, ...kinder) => {
+  const e = document.createElement(tag); if (cls) e.className = cls;
+  kinder.forEach((k) => { if (k === null || k === undefined || k === false) return; e.append(typeof k === 'object' ? k : document.createTextNode(String(k))); });
+  return e;
+};
+/** Rechteck mit runden Ecken am freien Ende (nach oben oder unten wachsend) als SVG-Pfad */
+const fueSaeule = (x, y0, w, h, oben, farbe) => {
+  if (!(h > 0.4)) return '';
+  const r = Math.min(4, w / 2, h);
+  return oben ? `<path d="M${x.toFixed(1)},${y0}v${-(h - r).toFixed(1)}q0,${-r} ${r},${-r}h${(w - 2 * r).toFixed(1)}q${r},0 ${r},${r}v${(h - r).toFixed(1)}z" fill="${farbe}"/>`
+    : `<path d="M${x.toFixed(1)},${y0}v${(h - r).toFixed(1)}q0,${r} ${r},${r}h${(w - 2 * r).toFixed(1)}q${r},0 ${r},${-r}v${-(h - r).toFixed(1)}z" fill="${farbe}"/>`;
+};
+const fueRund = (v) => { if (v <= 4) return 4; const p = 10 ** Math.floor(Math.log10(v)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+
+// Seite „Statistik“ (Karte „Listen“): Kennzahlen, Diagramme, Listen und Haushalt. Reihe 1 der Diagrammfarben folgt der
+// Primärfarbe (dunkel einen Ton kräftiger), Reihe 2 ist fest; beide Paare sind auf Farbsehschwäche geprüft.
+const FUE_STAT_CSS = `
+  :host{--sx-c1:color-mix(in srgb,var(--m-p) 65%,var(--m-pc));--sx-c2:#dc7a35;--sx-c1w:rgba(var(--m-rgbp),.28)}
+  :host([hell]){--sx-c1:var(--m-p);--sx-c2:#b25d1d;--sx-c1w:rgba(var(--m-rgbp),.22)}
+  .sx-kopf{align-items:center}
+  .sx-zeit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sx-seg{display:inline-flex;height:40px;border:1px solid var(--m-ol);border-radius:20px;overflow:hidden;box-sizing:border-box}
+  .sx-seg button{border:none;background:none;color:var(--m-on);font:inherit;font-size:14px;font-weight:500;padding:0 14px;display:flex;align-items:center;gap:6px;cursor:pointer;--mdc-icon-size:18px}
+  .sx-seg button+button{border-left:1px solid var(--m-ol)}
+  .sx-seg button.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
+  .sx-blaettern{display:flex;align-items:center;gap:4px}
+  .sx-blaettern .knopf{width:40px;padding:0;--mdc-icon-size:22px}
+  .sx-blaettern .knopf:disabled{opacity:.38;cursor:default}
+  .sx-name{font-size:14px;font-weight:600;min-width:118px;text-align:center;white-space:nowrap}
+  .sx-reiter{display:flex;gap:8px;margin:18px 0}
+  .sx-tab{height:40px;display:flex;align-items:center;gap:8px;padding:0 18px;border:none;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:border-radius .3s var(--m-feder),background-color .2s}
+  .sx-tab:active{border-radius:12px}
+  .sx-tab.an{background:var(--m-p);color:var(--m-onp)}
+  .sx-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  .sx-kpi{background:var(--m-sfc);border-radius:24px;padding:16px 18px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .sx-kpi.hero{background:var(--m-pc);color:var(--m-onpc)}
+  .sx-kt{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--m-onv)}
+  .sx-kpi.hero .sx-kt,.sx-kpi.hero .sx-ks{color:var(--m-onpc)}
+  .sx-kw{font-size:34px;line-height:42px;font-weight:800;font-variation-settings:'wdth' 116;letter-spacing:-.3px;margin-top:4px;white-space:nowrap}
+  .sx-kw small{font-size:18px;font-weight:700;margin-left:2px}
+  .sx-ks{font-size:12px;line-height:16px;color:var(--m-onv)}
+  .sx-delta{display:inline-flex;align-items:center;gap:2px;font-weight:700;color:var(--m-p);white-space:nowrap;--mdc-icon-size:14px}
+  .sx-kpi.hero .sx-delta{color:inherit}
+  .sx-delta.mehr{color:var(--sx-c2)}
+  .sx-delta .sx-zu{font-weight:400;color:var(--m-onv);margin-left:4px}
+  .sx-raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:stretch}
+  .sx-karte{background:var(--m-sfc);border-radius:24px;padding:18px 20px;min-width:0}
+  .sx-kh{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin-bottom:2px}
+  .sx-kh ha-icon{color:var(--m-p)}
+  .sx-ku{font-size:13px;line-height:18px;color:var(--m-onv);margin-bottom:14px}
+  .sx-ku b{color:var(--m-on);font-weight:700}
+  .sx-karte.sx-ku{margin:0}
+  .sx-legende{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--m-onv);margin-top:10px}
+  .sx-legende span{display:inline-flex;align-items:center;gap:6px;--mdc-icon-size:12px}
+  .sx-legende i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .sx-legende.sx-unten{padding:0 6px}
+  .c1{background:var(--sx-c1)}.c2{background:var(--sx-c2)}.c1w{background:var(--sx-c1w)}
+  .sx-hinweis{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:16px;color:var(--m-onv);margin:12px 6px 0}
+  .sx-mt{display:flex;align-items:flex-end;gap:6px;height:150px}
+  .sx-mt.viel{gap:2px}
+  .sx-tag{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .sx-platz{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;padding-top:18px;box-sizing:border-box}
+  .sx-s{position:relative;width:100%;max-width:26px;display:flex;flex-direction:column;gap:2px}
+  .sx-s .sx-rest{background:var(--sx-c1w);border-radius:4px 4px 0 0;min-height:2px}
+  .sx-s .sx-ok{background:var(--sx-c1);min-height:2px}
+  .sx-s .sx-ok:first-child{border-radius:4px 4px 0 0}
+  .sx-mt.viel .sx-s .sx-rest,.sx-mt.viel .sx-s .sx-ok:first-child{border-radius:2px 2px 0 0}
+  .sx-s ha-icon{position:absolute;top:-16px;left:50%;transform:translateX(-50%);color:var(--m-p)}
+  .sx-tag.heute .sx-rest{background:none;outline:1.5px dashed var(--sx-c1);outline-offset:-1.5px}
+  .sx-lbl{font-size:11px;line-height:14px;color:var(--m-onv);text-align:center;white-space:nowrap}
+  .sx-tag.heute .sx-lbl{color:var(--m-p);font-weight:700}
+  .sx-mzeile{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+  .sx-mz b{display:flex;align-items:center;gap:6px;font-size:22px;line-height:28px;font-weight:800;font-variation-settings:'wdth' 112}
+  .sx-mz b .sx-delta{font-size:13px}
+  .sx-mz > span{font-size:12px;color:var(--m-onv)}
+  .sx-bild svg{font-family:inherit}
+  .sx-gitter{stroke:var(--m-olv);stroke-width:1;stroke-dasharray:2 3}
+  .sx-achse{stroke:var(--m-ol);stroke-width:1}
+  .sx-ax{font-size:10px;fill:var(--m-onv)}
+  .sx-wert{font-size:11px;font-weight:700;fill:var(--m-on)}
+  .sx-hb{display:grid;grid-template-columns:104px 1fr 32px;align-items:center;gap:10px;font-size:13px;margin:7px 0}
+  .sx-hb > span{color:var(--m-onv)}
+  .sx-hb em,.sx-pz em{font-style:normal;font-weight:700;text-align:right;white-space:nowrap}
+  .sx-spur{min-width:0}
+  .sx-bar{height:14px;background:var(--sx-c1);border-radius:0 4px 4px 0;min-width:2px}
+  .sx-bar.null{background:var(--m-olv)}
+  .sx-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .sx-mini{background:var(--m-sfh);border-radius:16px;padding:12px 14px;min-width:0}
+  .sx-mini b{display:block;font-size:22px;line-height:28px;font-weight:800;font-variation-settings:'wdth' 112;overflow:hidden;text-overflow:ellipsis}
+  .sx-mini > span{display:block;font-size:12px;line-height:16px;color:var(--m-onv)}
+  .sx-dauer{margin-top:14px}
+  .sx-dk{font-size:13px;font-weight:700;margin-bottom:6px}
+  .sx-dz{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;margin-bottom:2px;border:none;background:var(--m-sf);color:var(--m-on);font:inherit;font-size:14px;text-align:left;border-radius:6px;cursor:pointer;box-sizing:border-box}
+  .sx-dz:first-of-type{border-top-left-radius:16px;border-top-right-radius:16px}
+  .sx-dz:last-child{border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+  .sx-kr{width:20px;height:20px;border-radius:50%;border:2px solid var(--m-onv);flex:none;box-sizing:border-box}
+  .sx-dt{flex:1;min-width:0;display:flex;flex-direction:column}
+  .sx-dn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sx-dt small{font-size:12px;color:var(--m-onv);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sx-pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:10px;background:var(--m-tc);color:var(--m-ontc);white-space:nowrap;flex:none}
+  .sx-hm{display:grid;grid-template-columns:30px repeat(4,minmax(0,1fr));gap:4px;font-size:11px;color:var(--m-onv)}
+  .sx-hk{text-align:center;padding-bottom:2px}
+  .sx-hr{display:flex;align-items:center}
+  .sx-z{height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--m-onv);background:rgba(var(--m-rgbp),var(--a))}
+  .sx-z.hell{color:var(--m-onp)}
+  .sx-einsicht{display:flex;gap:12px;align-items:flex-start;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:16px 18px;margin-bottom:12px;font-size:14px;line-height:20px}
+  .sx-einsicht > div{display:flex;flex-direction:column;gap:4px}
+  .sx-listen .sx-lz{background:var(--m-sfc);border-radius:6px;padding:14px 18px;margin-bottom:2px}
+  .sx-listen .sx-lz:first-child{border-top-left-radius:24px;border-top-right-radius:24px}
+  .sx-listen .sx-lz:last-child{border-bottom-left-radius:24px;border-bottom-right-radius:24px}
+  .sx-lz.kind{padding-left:34px;background:var(--m-sfl)}
+  .sx-lk{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;padding:0;color:var(--m-on);font:inherit;font-size:15px;font-weight:700;text-align:left;--mdc-icon-size:22px}
+  button.sx-lk{cursor:pointer}
+  .sx-lk > ha-icon{color:var(--m-onv)}
+  .sx-ln{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sx-ln small{font-weight:500;color:var(--m-onv);font-size:12px;margin-left:8px}
+  .sx-lbalken{display:flex;gap:2px;height:10px;margin:12px 0 10px;background:transparent}
+  .sx-lbalken i{display:block;height:100%}
+  .sx-lbalken .e{background:var(--sx-c1);border-radius:4px 0 0 4px}
+  .sx-lbalken .o{background:var(--sx-c1w);border-radius:0 4px 4px 0}
+  .sx-lbalken i:only-child{border-radius:4px}
+  .sx-lw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .sx-lw > div{font-size:12px;line-height:16px;color:var(--m-onv);min-width:0}
+  .sx-lw b{display:block;font-size:16px;line-height:22px;color:var(--m-on);font-weight:700;white-space:nowrap}
+  .sx-lw b.warn{color:var(--sx-c2)}
+  .sx-sieger{display:flex;align-items:center;gap:16px;background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px;margin-bottom:12px}
+  .sx-avbox{position:relative;flex:none}
+  .sx-avbox .av.sx-av{width:56px;height:56px;border-radius:18px;font-size:22px;font-weight:800}
+  .sx-avbox ha-icon{position:absolute;top:-14px;right:-10px;color:#e8a33d;transform:rotate(18deg)}
+  .sx-st{flex:1;min-width:0}
+  .sx-st b{display:block;font-size:22px;line-height:28px;font-weight:800;font-variation-settings:'wdth' 112}
+  .sx-st span{font-size:13px;opacity:.85}
+  .sx-vg{margin:4px 0 16px}
+  .sx-vg:last-child{margin-bottom:0}
+  .sx-vt{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;margin-bottom:6px}
+  .sx-vt small{font-weight:500;color:var(--m-onv);font-size:12px}
+  .sx-pz{display:grid;grid-template-columns:96px 1fr 70px;align-items:center;gap:10px;font-size:13px;margin:3px 0}
+  .sx-pn{display:flex;align-items:center;gap:6px;color:var(--m-onv);min-width:0}
+  .sx-pn > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sx-pn .av.sx-avk{width:18px;height:18px;border-radius:6px;font-size:10px;font-weight:800}
+  .sx-leer{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--m-onv)}
+  ha-card.nv.stat .fab{display:none}
+  @media (max-width:720px){
+    .sx-zeit{justify-content:space-between;margin:0 0 14px;width:100%}
+    .sx-seg button{padding:0 12px}
+    .sx-name{min-width:84px}
+    .sx-reiter{margin:14px 0 10px}
+    .sx-tab{flex:1;justify-content:center;padding:0 10px}
+    .sx-kpis{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+    .sx-kpi{padding:14px}
+    .sx-kw{font-size:30px;line-height:36px}
+    .sx-raster{grid-template-columns:minmax(0,1fr);gap:8px}
+    .sx-karte{padding:16px}
+    .sx-lw{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}
+    .sx-hb{grid-template-columns:96px 1fr 30px}
+    .sx-pz{grid-template-columns:84px 1fr 64px}
+  }
+`;
+
 class FueListen extends HTMLElement {
   setConfig(config) {
     this._user = config || {};
@@ -4268,7 +4477,7 @@ class FueListen extends HTMLElement {
       .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
-      ${FUE_M3_BASIS}${FUE_M3_LISTEN}
+      ${FUE_M3_BASIS}${FUE_M3_LISTEN}${FUE_STAT_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div><nav class="leiste" aria-label="Bereiche"><div class="lp"></div><button class="fab" aria-label="Neue Aufgabe"><ha-icon icon="mdi:plus"></ha-icon></button></nav></ha-card>`;
     const r = this.shadowRoot;
     this._el = { leiste: r.querySelector('.leiste'), chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -4739,7 +4948,7 @@ class FueListen extends HTMLElement {
   _addZiel() {
     const listen = this._listen(); const g = this._geteilt().map((l) => 'g:' + l.n);
     const gs = this._sicht.startsWith('grp:') ? listen.find((l) => this._gruppe(l) === this._sicht.slice(4)) : null;
-    const std = gs || (this._sicht === 'Mein Tag' || this._sicht === 'Einkauf' ? listen[0] : this._sicht);
+    const std = gs || (this._sicht === 'Mein Tag' || this._sicht === 'Einkauf' || this._sicht === 'Statistik' ? listen[0] : this._sicht);
     const w = this._addListe && this._addListe.sicht === this._sicht ? this._addListe.k : std;
     return [...listen, ...g, 'Einkauf'].includes(w) ? w : listen[0];
   }
@@ -4888,7 +5097,7 @@ class FueListen extends HTMLElement {
       const g = sauber(ig.value); const l = il ? sauber(il.value) : 'x';
       let f = '';
       if (g && g !== d.g && gruppen.includes(g)) f = `Die Gruppe „${g}“ gibt es schon.`;
-      else if (g && (g === 'Mein Tag' || g === 'Einkauf')) f = 'Dieser Name ist reserviert.';
+      else if (g && (g === 'Mein Tag' || g === 'Einkauf' || g === 'Statistik')) f = 'Dieser Name ist reserviert.';
       hin.textContent = f || grundText; hin.style.color = f ? 'var(--error-color,#db4437)' : '';
       ok.disabled = !!f || !g || !l || (d.art === 'um' && g === d.g);
     };
@@ -4937,7 +5146,7 @@ class FueListen extends HTMLElement {
     const listen = eig ? this._listen() : [];
     const gl = eig ? this._geteilt() : [];
     if (!eig && !this._person()) this._sicht = 'Einkauf';
-    else if (this._items.length && this._sicht && !['Mein Tag', 'Einkauf', ...listen].includes(this._sicht) && !this._sicht.startsWith('g:')
+    else if (this._items.length && this._sicht && !['Mein Tag', 'Einkauf', 'Statistik', ...listen].includes(this._sicht) && !this._sicht.startsWith('g:')
       && !(this._halten && this._halten.s === this._sicht && this._halten.bis > Date.now())) this._sicht = 'Mein Tag';
     if (eig && this._sicht) fueMerk('fue-listen-sicht', this._sicht);
     // Andere Liste (oder „Neue Liste“) gewählt, egal wie (Leiste, Menü, Chips, Seitenleiste, Zurück, Suchtreffer):
@@ -5003,6 +5212,7 @@ class FueListen extends HTMLElement {
     };
     if (eig) nav.push(eintrag('Mein Tag', 'mdi:white-balance-sunny', this._zaehl('Mein Tag')));
     nav.push(eintrag('Einkauf', 'mdi:cart-outline', ek ? ek.state : ''));
+    if (eig) nav.push(eintrag('Statistik', 'mdi:chart-box-outline', ''));
     if (eig) {
       const tr = document.createElement('div'); tr.className = 'trenn'; nav.push(tr);
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
@@ -5055,9 +5265,9 @@ class FueListen extends HTMLElement {
         ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t === kids ? null : t.dataset.g),
       });
     });
-    this._el.chips.replaceChildren(...[...(eig ? ['Mein Tag'] : []), 'Einkauf', ...listen, ...gk, ...(eig ? ['+'] : [])].map((l) => {
+    this._el.chips.replaceChildren(...[...(eig ? ['Mein Tag'] : []), 'Einkauf', ...(eig ? ['Statistik'] : []), ...listen, ...gk, ...(eig ? ['+'] : [])].map((l) => {
       const c = document.createElement('div'); c.className = 'chp' + ((l === '+' ? this._neuOffen : l === this._sicht && !this._neuOffen) ? ' an' : '');
-      const z = l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' ? '' : this._zaehl(l);
+      const z = l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' || l === 'Statistik' ? '' : this._zaehl(l);
       if (l === '+') c.textContent = '+ Liste';
       else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(fueSym('mdi:account-multiple-outline', 16), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
       if (listen.includes(l) || gk.includes(l)) { c.classList.add('sort'); c.dataset.key = l; }
@@ -5087,6 +5297,12 @@ class FueListen extends HTMLElement {
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
       this._el.haupt.classList.remove('voll');
       this._ekKnoepfe();
+      this._rollZiel();
+      return;
+    }
+    if (this._sicht === 'Statistik' && !this._neuOffen && !this._grpDlg) {
+      const det = this._el.w.querySelector(':scope > .det'); if (det) det.remove();
+      this._statistik();
       this._rollZiel();
       return;
     }
@@ -5328,11 +5544,11 @@ class FueListen extends HTMLElement {
     const nEw = fueEmojiWahl(ni, () => { this._neuName = ni.value; pruef(); });
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Anlegen';
-    const pruef = () => { const v = ni.value.trim(); ok.disabled = !v || v === 'Mein Tag' || v === 'Einkauf'; };
+    const pruef = () => { const v = ni.value.trim(); ok.disabled = !v || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
     ni.addEventListener('input', () => { this._neuName = ni.value; pruef(); });
     const anlegen = () => {
       const n = ni.value.trim(); const mit = [...this._neuMit]; const ich = this._person();
-      if (!n || n === 'Mein Tag' || n === 'Einkauf') return;
+      if (!n || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
       this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._sel = null;
       const gAlle = this._gAlle();
       if (mit.length && this._gEnt) {
@@ -5420,7 +5636,7 @@ class FueListen extends HTMLElement {
       const neu = gIst ? ni.value.trim() : (gruppe ? `${gruppe} / ${kurz}` : kurz);
       const alt = gIst ? this._titel(sicht) : sicht;
       let f = '';
-      if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf')) f = 'Dieser Name ist reserviert.';
+      if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik')) f = 'Dieser Name ist reserviert.';
       else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${kurz}“ gibt es ${gruppe ? `in „${gruppe}“ ` : ''}schon.`;
       if (!los.classList.contains('an')) { hin.textContent = f; hin.style.color = f ? fehler : ''; }
       ok.disabled = !!f || !kurz || neu === alt;
@@ -5771,10 +5987,11 @@ class FueListen extends HTMLElement {
     const card = this._el.card; const l = this._el.leiste; if (!l || !card.classList.contains('nv')) return;
     const s = this._sicht || 'Mein Tag';
     card.classList.toggle('ek', s === 'Einkauf');
+    card.classList.toggle('stat', s === 'Statistik');
     l.querySelector('.fab').setAttribute('aria-label', s === 'Einkauf' ? 'Neuer Artikel' : 'Neue Aufgabe');
     const an = s === 'Mein Tag' ? 'Mein Tag' : s === 'Einkauf' ? 'Einkauf' : 'listen';
     let name = 'Listen'; try { if (an === 'listen') name = fueEmoji(this._titel(s)).rest || 'Listen'; } catch (e) { /* egal */ }
-    const knoepfe = [['Mein Tag', 'mdi:white-balance-sunny', 'Mein Tag'], ['listen', 'mdi:format-list-bulleted', name], ['Einkauf', 'mdi:cart-outline', 'Einkauf']];
+    const knoepfe = [['Mein Tag', 'mdi:white-balance-sunny', 'Mein Tag'], ['listen', s === 'Statistik' ? 'mdi:chart-box-outline' : 'mdi:format-list-bulleted', name], ['Einkauf', 'mdi:cart-outline', 'Einkauf']];
     l.firstChild.replaceChildren(...knoepfe.map(([z, ic, t]) => {
       const b = document.createElement('button'); b.className = 'lb' + (z === an ? ' an' : ''); b.setAttribute('aria-label', z === 'listen' ? 'Listen' : t);
       const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); b.appendChild(i);
@@ -6795,6 +7012,389 @@ class FueListen extends HTMLElement {
     zeigen();
     w._sync = () => { if (!editiert() && (m.no || '') !== gezeigt) zeigen(); };
     return w;
+  }
+  // Seite „Statistik“: Reiter Ich, Listen und Haushalt, Zeitraum Woche, Monat oder Jahr. „Ich“ und „Listen“ rechnet die
+  // Karte aus den eigenen Aufgaben (auch offline). Mein Tag je Tag und „Haushalt“ kommen von der Integration
+  // (todo_app/statistics: nur Zahlen je Person, keine Titel); die letzte Antwort liegt für offline in fue-statistik.
+  _stLaden() {
+    if (!this._stDaten) { try { const c = JSON.parse(fueMerk('fue-statistik') || 'null'); if (c && Array.isArray(c.persons)) this._stDaten = c; } catch (e) { /* egal */ } }
+    if (this._stLaedt || Date.now() - (this._stVersuch || 0) < 60000 || !fueOffline.verbunden()) return;
+    this._stLaedt = true; this._stVersuch = Date.now();
+    Promise.resolve(this._hass.callWS({ type: 'todo_app/statistics' })).then((r) => {
+      this._stLaedt = false;
+      if (r && Array.isArray(r.persons)) { this._stDaten = r; this._stFehler = false; fueMerk('fue-statistik', JSON.stringify(r)); } else this._stFehler = true;
+      if (this._sicht === 'Statistik') this._zeichnen();
+    }).catch(() => { this._stLaedt = false; this._stFehler = true; if (this._sicht === 'Statistik') this._zeichnen(); });
+  }
+  _statistik() {
+    this._stLaden();
+    const handy = this.clientWidth <= 720;
+    const tab = this._stTab || 'ich'; const art = this._stArt || 'monat'; const vers = this._stVers || 0;
+    const h0 = new Date(); h0.setHours(0, 0, 0, 0);
+    const z = fueStatZeitraum(art, vers, h0);
+    const dt = fueStEl('div', 'datum vor-kopf');
+    const spanne = (d, mitJahr) => d.toLocaleDateString(fueLoc(), { day: 'numeric', month: 'long', ...(mitJahr ? { year: 'numeric' } : {}) });
+    if (z.ende < z.von) dt.textContent = '–';
+    else dt.append(fueStEl('span', '', spanne(z.von)), ' bis ', fueStEl('span', '', spanne(z.ende, z.von.getFullYear() !== h0.getFullYear())));
+    const kopf = fueStEl('div', 'kopf sx-kopf', fueStEl('b', '', 'Statistik'));
+    const zr = this._stZeitwahl(z, art, vers, handy);
+    if (!handy) kopf.appendChild(zr);
+    const reiter = fueStEl('div', 'sx-reiter'); reiter.setAttribute('role', 'tablist');
+    [['ich', 'mdi:account-outline', 'Ich'], ['listen', 'mdi:format-list-bulleted', 'Listen'], ['haushalt', 'mdi:home-heart', 'Haushalt']].forEach(([k, ic, t]) => {
+      const r = fueStEl('button', 'sx-tab' + (k === tab ? ' an' : ''), fueSym(ic, 20), fueStEl('span', '', t));
+      r.setAttribute('role', 'tab'); r.setAttribute('aria-selected', String(k === tab));
+      r.addEventListener('click', () => { if (this._stTab === k) return; this._stTab = k; fueHaptik('light'); this._zeichnen(); });
+      reiter.appendChild(r);
+    });
+    const out = [dt, kopf, reiter];
+    if (handy) out.push(zr);
+    out.push(...(tab === 'listen' ? this._stListen(z) : tab === 'haushalt' ? this._stHaushalt(z, h0) : this._stIch(z, h0)));
+    if (this._el.abk) this._el.abk.replaceChildren();
+    const y = window.scrollY;
+    this._el.haupt.replaceChildren(...out);
+    this._el.haupt.classList.add('voll');
+    if (window.scrollY !== y) window.scrollTo(0, y);
+  }
+  _stZeitwahl(z, art, vers, handy) {
+    const seg = fueStEl('div', 'sx-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Zeitraum');
+    [['woche', 'Woche'], ['monat', 'Monat'], ['jahr', 'Jahr']].forEach(([k, t]) => {
+      const bt = fueStEl('button', k === art ? 'an' : '', k === art && !handy ? fueSym('mdi:check', 18) : null, fueStEl('span', '', t));
+      bt.setAttribute('aria-pressed', String(k === art));
+      bt.addEventListener('click', () => { if (this._stArt === k) return; this._stArt = k; this._stVers = 0; this._zeichnen(); });
+      seg.appendChild(bt);
+    });
+    const pfeil = (ic, d, label) => {
+      const bt = fueStEl('button', 'knopf', fueSym(ic)); bt.setAttribute('aria-label', label); bt.title = label;
+      if (d > 0 && vers >= 0) bt.disabled = true;
+      bt.addEventListener('click', () => { this._stVers = Math.min(0, vers + d); this._zeichnen(); });
+      return bt;
+    };
+    const name = z.art === 'jahr' ? String(z.von.getFullYear()) : z.art === 'monat' ? z.von.toLocaleDateString(fueLoc(), { month: handy ? 'short' : 'long', year: 'numeric' }) : `KW ${fueKw(z.von)}`;
+    return fueStEl('div', 'sx-zeit', seg, fueStEl('div', 'sx-blaettern', pfeil('mdi:chevron-left', -1, 'Zeitraum davor'), fueStEl('span', 'sx-name', name), pfeil('mdi:chevron-right', 1, 'Zeitraum danach')));
+  }
+  /** Eigene Aufgaben für die Statistik: erledigt (von mir), neu angelegt (von mir bzw. in meiner Liste) und offen */
+  _stEigene() {
+    const me = this._person(); const fertig = []; const neu = []; const offen = [];
+    this._aufgaben().forEach((x) => {
+      const m = x.m; const eigen = x.e === this._ent;
+      const c = m.c ? new Date(m.c) : null; const cOk = c && !isNaN(c);
+      if (cOk && (eigen || m.cp === me)) neu.push(fueIso(c));
+      if (x.it.status !== 'completed') { offen.push({ x, alter: cOk ? Math.floor((Date.now() - c) / 864e5) : null }); return; }
+      const von = m.x || '';
+      if (!(von === me || (eigen && !(von.startsWith('person.') && von !== me)))) return;
+      const t = new Date(m.xt || x.it.completed || '');
+      if (isNaN(t)) return;
+      fertig.push({ tag: fueIso(t), std: t.getHours(), h: cOk ? Math.max(0, (t - c) / 36e5) : null, d: String(m.d || '').slice(0, 10), k: x.k, x });
+    });
+    return { fertig, neu, offen };
+  }
+  /** Mein Tag je Tag ({Tag: [geplant, geschafft]}): gemerkt von der Integration, heute live aus den Aufgaben */
+  _stMeinTag(h0) {
+    const me = this._person(); const d = this._stDaten;
+    const p = d && d.persons.find((x) => x.id === me);
+    const tage = { ...((p && p.myday) || {}) };
+    const h = fueIso(h0); let plan = 0; let ok = 0;
+    this._aufgaben().forEach((x) => {
+      if (x.m.day !== h) return; plan++;
+      if (x.it.status === 'completed') { const t = new Date(x.m.xt || x.it.completed || ''); if (!isNaN(t) && fueIso(t) === h) ok++; }
+    });
+    if (plan) tage[h] = [plan, ok]; else delete tage[h];
+    return { tage, seit: (d && d.since) || '' };
+  }
+  _stKachel(cls, ic, titel, wert, einheit, ...unter) {
+    return fueStEl('div', 'sx-kpi' + (cls ? ' ' + cls : ''), fueStEl('div', 'sx-kt', fueSym(ic, 16), fueStEl('span', '', titel)),
+      fueStEl('div', 'sx-kw', wert, einheit ? fueStEl('small', '', einheit) : null), fueStEl('div', 'sx-ks', ...unter));
+  }
+  _stDelta(jetzt, vorher, art) {
+    if (!vorher) return null;
+    const p = Math.round((jetzt - vorher) / vorher * 100);
+    const zu = art === 'woche' ? 'zur Vorwoche' : art === 'jahr' ? 'zum Vorjahr' : 'zum Vormonat';
+    return fueStEl('span', 'sx-delta' + (p < 0 ? ' runter' : ''), fueSym(p < 0 ? 'mdi:arrow-down' : 'mdi:arrow-up', 14), fueStEl('span', '', `${Math.abs(p)} %`), fueStEl('span', 'sx-zu', zu));
+  }
+  _stKarte(ic, titel, ...inhalt) {
+    return fueStEl('div', 'sx-karte', fueStEl('div', 'sx-kh', fueSym(ic, 20), fueStEl('span', '', titel)), ...inhalt);
+  }
+  _stBreite(halb) {
+    const w = this.clientWidth || 800;
+    if (w <= 720) return Math.max(260, w - 64);
+    const haupt = w - (w > 1000 ? 324 : 96) - 40;
+    return Math.max(280, Math.round(halb && haupt > 700 ? (haupt - 12) / 2 - 40 : haupt - 40));
+  }
+  _stIch(z, h0) {
+    const { fertig, neu, offen } = this._stEigene();
+    const vor = fueStatZeitraum(z.art, (this._stVers || 0) - 1, h0);
+    const im = fertig.filter((f) => z.im(f.tag)); const imVor = fertig.filter((f) => vor.im(f.tag));
+    const neuIm = neu.filter((t) => z.im(t));
+    const { tage, seit } = this._stMeinTag(h0); const h = fueIso(h0);
+    const mtIm = Object.entries(tage).filter(([t]) => z.im(t) && t < h);
+    const plan = mtIm.reduce((s, [, v]) => s + v[0], 0); const ok = mtIm.reduce((s, [, v]) => s + v[1], 0);
+    let serie = 0; for (let d = new Date(h0); ; ) { d.setDate(d.getDate() - 1); const v = tage[fueIso(d)]; if (!v || v[1] < v[0]) break; serie++; }
+    const out = [];
+    // Kennzahlen
+    const k = fueStEl('div', 'sx-kpis');
+    const mtUnter = plan ? [fueStEl('span', '', `${ok} von ${plan} geschafft`), serie > 1 && !this._stVers ? fueStEl('span', '', ` · ${serie} Tage in Folge alles`) : null]
+      : [fueStEl('span', '', seit ? `zählt ab ${fueAusIso(seit).toLocaleDateString(fueLoc())}` : 'Noch keine Daten')];
+    k.appendChild(this._stKachel('hero', 'mdi:white-balance-sunny', 'Mein Tag geschafft', plan ? fueZahl(Math.round(ok / plan * 100), 0) : '–', plan ? '%' : '', ...mtUnter));
+    const delta = this._stDelta(im.length, imVor.length, z.art);
+    k.appendChild(this._stKachel('', 'mdi:check-circle-outline', 'Erledigt', fueZahl(im.length, 0), '',
+      fueStEl('span', '', `Ø ${fueZahl(im.length / z.tage)}`), fueStEl('span', '', ' am Tag'), delta ? ' · ' : null, delta));
+    const liege = fueMedian(im.map((f) => f.h).filter((v) => v !== null));
+    const [lw, le] = liege === null ? ['–', ''] : fueDauer(liege);
+    k.appendChild(this._stKachel('', 'mdi:timer-sand', 'Typische Liegezeit', lw, le ? ' ' + le : '', fueStEl('span', '', 'vom Anlegen bis Erledigt (Median)')));
+    const mitD = im.filter((f) => f.d); const puenktlich = mitD.filter((f) => f.tag <= f.d).length;
+    k.appendChild(this._stKachel('', 'mdi:calendar-check-outline', 'Pünktlich', mitD.length ? fueZahl(Math.round(puenktlich / mitD.length * 100), 0) : '–', mitD.length ? '%' : '',
+      fueStEl('span', '', mitD.length ? `${puenktlich} von ${mitD.length} mit Fälligkeit` : 'keine fälligen Aufgaben')));
+    out.push(k);
+    const raster = fueStEl('div', 'sx-raster');
+    raster.append(this._stMeinTagKarte(z, tage, seit, h), this._stFlussKarte(z, im, neuIm, offen.length));
+    raster.append(this._stAufschiebenKarte(im, offen, z, tage), this._stRhythmusKarte(im, 'Am meisten geschafft:'));
+    out.push(raster);
+    out.push(fueStEl('div', 'sx-hinweis', fueSym('mdi:information-outline', 16), fueStEl('span', '',
+      seit ? `Mein Tag und „liegen geblieben“ zählt TodoBear seit ${fueAusIso(seit).toLocaleDateString(fueLoc())}, alles andere ab der ersten Aufgabe.` : 'Mein Tag zählt TodoBear, sobald die Integration mindestens Version 0.13.0 hat.')));
+    return out;
+  }
+  _stMeinTagKarte(z, tage, seit, h) {
+    const f = fueStatFaecher(z);
+    const werte = f.map((b) => {
+      let p = 0; let o = 0; let da = false;
+      Object.entries(tage).forEach(([t, v]) => { if (t >= b.von && t < b.bis) { p += v[0]; o += v[1]; da = true; } });
+      return { b, p, o, da, heute: z.art !== 'jahr' && b.von === h };
+    });
+    const mit = werte.filter((w) => w.da && !w.heute);
+    const karte = this._stKarte('mdi:white-balance-sunny', 'Mein Tag');
+    if (!mit.length && !werte.some((w) => w.heute && w.da)) {
+      karte.appendChild(fueStEl('div', 'sx-ku', seit && seit > z.vonI ? `Mein Tag zählt ab ${fueAusIso(seit).toLocaleDateString(fueLoc())}.` : 'In diesem Zeitraum stand nichts in Mein Tag.'));
+      return karte;
+    }
+    const n = z.art === 'jahr' ? mit.reduce((s, w) => s + Object.keys(tage).filter((t) => t >= w.b.von && t < w.b.bis).length, 0) : mit.length;
+    if (mit.length) karte.appendChild(fueStEl('div', 'sx-ku', `Ø ${fueZahl(mit.reduce((s, w) => s + w.p, 0) / n)} geplant · Ø ${fueZahl(mit.reduce((s, w) => s + w.o, 0) / n)} geschafft`));
+    const max = Math.max(1, ...werte.map((w) => w.p));
+    const viel = werte.length > 16;
+    const saeulen = fueStEl('div', 'sx-mt' + (viel ? ' viel' : ''));
+    werte.forEach((w, i) => {
+      const s = fueStEl('div', 'sx-s' + (w.heute ? ' heute' : '') + (w.da && w.p && w.o >= w.p ? ' voll' : ''));
+      s.style.height = `${Math.round(w.p / max * 100)}%`;
+      if (w.p > w.o) { const r = fueStEl('div', 'sx-rest'); r.style.flex = String(w.p - w.o); s.appendChild(r); }
+      if (w.o) { const o = fueStEl('div', 'sx-ok'); o.style.flex = String(w.o); s.appendChild(o); }
+      if (!viel && w.da && w.p && w.o >= w.p && !w.heute) s.appendChild(fueSym('mdi:star-four-points', 12));
+      s.title = `${w.b.lang}: ${w.o} von ${w.p}`;
+      const zeigen = z.art !== 'monat' || i % 7 === 0 || i === werte.length - 1;
+      const lbl = fueStEl('div', 'sx-lbl', zeigen ? (z.art === 'woche' ? w.b.wt : w.b.kurz) : '\u00a0');
+      if (z.art === 'woche') lbl.append(fueStEl('br'), fueDe() ? `${w.b.kurz}.` : w.b.kurz);
+      saeulen.appendChild(fueStEl('div', 'sx-tag' + (w.heute ? ' heute' : ''), fueStEl('div', 'sx-platz', s), lbl));
+    });
+    karte.appendChild(saeulen);
+    karte.appendChild(fueStEl('div', 'sx-legende', fueStEl('span', '', fueStEl('i', 'c1'), 'geschafft'), fueStEl('span', '', fueStEl('i', 'c1w'), 'liegen geblieben'),
+      viel ? null : fueStEl('span', '', fueSym('mdi:star-four-points', 12), 'alles geschafft')));
+    return karte;
+  }
+  _stFlussKarte(z, fertig, neu, offenJetzt) {
+    const f = fueStatFaecher(z);
+    const raus = f.map((b) => fertig.filter((x) => x.tag >= b.von && x.tag < b.bis).length);
+    const rein = f.map((b) => neu.filter((t) => t >= b.von && t < b.bis).length);
+    const karte = this._stKarte('mdi:swap-vertical', 'Neu und erledigt');
+    const diff = neu.length - fertig.length;
+    const zahl = (w, t, extra) => fueStEl('div', 'sx-mz', fueStEl('b', '', w, extra || null), fueStEl('span', '', t));
+    karte.appendChild(fueStEl('div', 'sx-mzeile', zahl(fueZahl(neu.length / z.tage), 'neu pro Tag'), zahl(fueZahl(fertig.length / z.tage), 'erledigt pro Tag'),
+      zahl(fueZahl(offenJetzt, 0), 'offen jetzt', diff ? fueStEl('span', 'sx-delta' + (diff > 0 ? ' mehr' : ' runter'), fueSym(diff > 0 ? 'mdi:arrow-up' : 'mdi:arrow-down', 14), String(Math.abs(diff))) : null)));
+    const W = this._stBreite(true); const H = 64; const L = 26; const n = f.length; const bw = (W - L) / n;
+    const max = fueRund(Math.max(1, ...raus, ...rein)); const y0 = H + 4;
+    let s = `<svg viewBox="0 0 ${W} ${H * 2 + 30}" width="100%" role="img" aria-hidden="true" style="display:block;overflow:visible">`;
+    [max / 2, max].forEach((v) => {
+      const yo = y0 - v / max * H; const yu = y0 + 2 + v / max * H;
+      s += `<line x1="${L}" x2="${W}" y1="${yo}" y2="${yo}" class="sx-gitter"/><text x="${L - 6}" y="${yo + 3.5}" class="sx-ax" text-anchor="end">${fueZahl(v, 0)}</text>`;
+      s += `<line x1="${L}" x2="${W}" y1="${yu}" y2="${yu}" class="sx-gitter"/><text x="${L - 6}" y="${yu + 3.5}" class="sx-ax" text-anchor="end">${fueZahl(v, 0)}</text>`;
+    });
+    const gap = Math.min(3, bw * 0.25);
+    f.forEach((b, i) => {
+      const x = L + i * bw + gap / 2; const w = bw - gap;
+      s += fueSaeule(x, y0, w, raus[i] / max * H, true, 'var(--sx-c1)') + fueSaeule(x, y0 + 2, w, rein[i] / max * H, false, 'var(--sx-c2)');
+      const zeigen = z.art !== 'monat' || i % 7 === 0 || i === n - 1;
+      if (zeigen) s += `<text x="${(x + w / 2).toFixed(1)}" y="${H * 2 + 26}" class="sx-ax" text-anchor="middle">${z.art === 'woche' ? b.wt : b.kurz}</text>`;
+    });
+    s += `<line x1="${L}" x2="${W}" y1="${y0 + 1}" y2="${y0 + 1}" class="sx-achse"/></svg>`;
+    const bild = fueStEl('div', 'sx-bild'); bild.innerHTML = s;
+    karte.appendChild(bild);
+    karte.appendChild(fueStEl('div', 'sx-legende', fueStEl('span', '', fueStEl('i', 'c1'), 'erledigt (nach oben)'), fueStEl('span', '', fueStEl('i', 'c2'), 'neu angelegt (nach unten)')));
+    return karte;
+  }
+  _stAufschiebenKarte(fertig, offen, z, tage) {
+    const karte = this._stKarte('mdi:sleep', 'Aufschieben', fueStEl('div', 'sx-ku', 'Wie lange eine Aufgabe liegt, bis du sie erledigst'));
+    const grenzen = [[1, '< 1 Stunde'], [24, '< 1 Tag'], [72, '1 bis 3 Tage'], [168, '3 bis 7 Tage'], [336, '1 bis 2 Wochen'], [Infinity, 'länger']];
+    const z0 = grenzen.map(() => 0);
+    fertig.forEach((f) => { if (f.h === null) return; z0[grenzen.findIndex(([g]) => f.h < g)]++; });
+    const max = Math.max(1, ...z0);
+    grenzen.forEach(([, t], i) => {
+      const bar = fueStEl('div', 'sx-bar' + (z0[i] ? '' : ' null')); bar.style.width = `${z0[i] / max * 100}%`;
+      karte.appendChild(fueStEl('div', 'sx-hb', fueStEl('span', '', t), fueStEl('div', 'sx-spur', bar), fueStEl('em', '', fueZahl(z0[i], 0))));
+    });
+    const spaet = fertig.filter((f) => f.d && f.tag > f.d);
+    const tageSpaet = spaet.map((f) => (fueAusIso(f.tag) - fueAusIso(f.d)) / 864e5);
+    const mt = Object.entries(tage).filter(([t]) => z.im(t) && t < fueIso(new Date()));
+    const liegen = mt.reduce((s, [, v]) => s + Math.max(0, v[0] - v[1]), 0);
+    karte.appendChild(fueStEl('div', 'sx-duo',
+      fueStEl('div', 'sx-mini', fueStEl('b', '', `${fueZahl(spaet.length, 0)}×`), fueStEl('span', '', 'nach Fälligkeit erledigt'), spaet.length ? fueStEl('span', '', `Ø ${fueZahl(tageSpaet.reduce((a, b) => a + b, 0) / spaet.length)} Tage zu spät`) : null),
+      fueStEl('div', 'sx-mini', fueStEl('b', '', mt.length ? `${fueZahl(liegen, 0)}×` : '–'), fueStEl('span', '', 'in Mein Tag liegen geblieben'))));
+    const vorHer = offen.filter((o) => (o.alter !== null && o.alter >= 7) || (+o.x.m.mv || 0) >= 2)
+      .sort((a, b) => ((+b.x.m.mv || 0) - (+a.x.m.mv || 0)) || ((b.alter || 0) - (a.alter || 0))).slice(0, 3);
+    if (vorHer.length) {
+      const liste = fueStEl('div', 'sx-dauer', fueStEl('div', 'sx-dk', 'Schiebst du vor dir her'));
+      vorHer.forEach((o) => {
+        const mv = +o.x.m.mv || 0;
+        const unter = fueStEl('small', '', fueTitelEl(this._titel(o.x.k), 14), mv ? fueStEl('span', '', ` · ${mv}× liegen geblieben`) : null);
+        const zeile = fueStEl('button', 'sx-dz', fueStEl('span', 'sx-kr'), fueStEl('span', 'sx-dt', fueStEl('span', 'sx-dn', o.x.it.summary), unter),
+          o.alter !== null ? fueStEl('span', 'sx-pill', o.alter === 1 ? '1 Tag' : `${o.alter} Tage`) : null);
+        zeile.addEventListener('click', () => { this._sicht = o.x.k; this._sel = o.x.it.uid; this._zeichnen(); });
+        liste.appendChild(zeile);
+      });
+      karte.appendChild(liste);
+    }
+    return karte;
+  }
+  _stRhythmusKarte(fertig, satz) {
+    const m = [0, 1, 2, 3, 4, 5, 6].map(() => [0, 0, 0, 0]);
+    fertig.forEach((f) => { m[fueWt(f.tag)][fueSlot(f.std)]++; });
+    const max = Math.max(0, ...m.flat());
+    const karte = this._stKarte('mdi:clock-outline', 'Rhythmus');
+    if (!max) { karte.appendChild(fueStEl('div', 'sx-ku', 'Noch nichts erledigt in diesem Zeitraum.')); return karte; }
+    let bt = 0; let bs = 0; m.forEach((r, i) => r.forEach((v, j) => { if (v > m[bt][bs]) { bt = i; bs = j; } }));
+    karte.appendChild(fueStEl('div', 'sx-ku', fueStEl('span', '', satz), ' ', fueStEl('b', '', fueWtName(bt, 'long')), ', ', fueStEl('b', '', FUE_SLOTS_KLEIN[bs])));
+    const hm = fueStEl('div', 'sx-hm', fueStEl('div'), ...FUE_SLOTS.map((s) => fueStEl('div', 'sx-hk', s)));
+    m.forEach((r, i) => {
+      hm.appendChild(fueStEl('div', 'sx-hr', fueWtName(i)));
+      r.forEach((v) => {
+        const a = v ? 0.14 + 0.86 * v / max : 0.05;
+        const c = fueStEl('div', 'sx-z' + (a > 0.58 ? ' hell' : ''), v >= max * 0.75 ? fueZahl(v, 0) : '');
+        c.style.setProperty('--a', a.toFixed(2)); c.title = String(v);
+        hm.appendChild(c);
+      });
+    });
+    karte.append(hm, fueStEl('div', 'sx-legende', fueStEl('span', '', 'bis 12 Uhr · 12 bis 17 · 17 bis 21 · ab 21 Uhr')));
+    return karte;
+  }
+  _stListen(z) {
+    const { fertig, offen } = this._stEigene();
+    const me = this._person();
+    const zeilen = new Map();
+    const zeile = (k) => { if (!zeilen.has(k)) zeilen.set(k, { k, e: 0, o: 0, n: 0, h: [], alt: null, kinder: new Map() }); return zeilen.get(k); };
+    const ober = (k) => { const g = !k.startsWith('g:') && this._gruppe(k); return g ? 'grp:' + g : k; };
+    const ziele = (k) => { const o = ober(k); const r = [zeile(o)]; if (o !== k) { const p = zeile(o); if (!p.kinder.has(k)) p.kinder.set(k, { k, e: 0, o: 0, n: 0, h: [], alt: null }); r.push(p.kinder.get(k)); } return r; };
+    fertig.filter((f) => z.im(f.tag)).forEach((f) => ziele(f.k).forEach((r) => { r.e++; if (f.h !== null) r.h.push(f.h); }));
+    offen.forEach((o) => ziele(o.x.k).forEach((r) => { r.o++; if (o.alter !== null) r.alt = Math.max(r.alt || 0, o.alter); }));
+    this._aufgaben().forEach((x) => {
+      const c = x.m.c ? new Date(x.m.c) : null;
+      if (c && !isNaN(c) && z.im(fueIso(c)) && (x.e === this._ent || x.m.cp === me)) ziele(x.k).forEach((r) => { r.n++; });
+    });
+    const reihen = [...zeilen.values()].filter((r) => r.e || r.o || r.n).sort((a, b) => (b.e - a.e) || (b.o - a.o));
+    const out = [];
+    const name = (k) => fueEmoji(this._titel(k)).rest || this._titel(k);
+    const einsicht = [];
+    const wachs = reihen.filter((r) => r.n >= 3 && r.n > r.e).sort((a, b) => (b.n - b.e) - (a.n - a.e))[0];
+    if (wachs) einsicht.push(`„${name(wachs.k)}“ wächst: ${wachs.n} neu, ${wachs.e} erledigt.`);
+    const lang = reihen.filter((r) => r.h.length >= 3 && fueMedian(r.h) >= 48).sort((a, b) => fueMedian(b.h) - fueMedian(a.h))[0];
+    if (lang) { const [w, e] = fueDauer(fueMedian(lang.h)); einsicht.push(`In „${name(lang.k)}“ liegen Aufgaben am längsten, typisch ${w} ${e}.`); }
+    const leer = reihen.find((r) => !r.o && r.e);
+    if (leer) einsicht.push(`„${name(leer.k)}“ ist leer.`);
+    if (einsicht.length) out.push(fueStEl('div', 'sx-einsicht', fueSym('mdi:lightbulb-on-outline', 22), fueStEl('div', '', ...einsicht.map((t) => fueStEl('div', '', t)))));
+    if (!reihen.length) { out.push(fueStEl('div', 'sx-karte sx-ku', 'In diesem Zeitraum ist in deinen Listen nichts passiert.')); return out; }
+    const box = fueStEl('div', 'sx-listen');
+    const offenG = this._stOffen || (this._stOffen = new Set());
+    const malen = (r, kind) => {
+      const grp = r.k.startsWith('grp:'); const geteilt = r.k.startsWith('g:');
+      const titel = fueTitelEl(this._titel(r.k), 20);
+      const ic = fueEmoji(this._titel(r.k)).e ? null : fueSym(grp ? 'mdi:folder-outline' : geteilt ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 22);
+      const kopf = fueStEl(grp ? 'button' : 'div', 'sx-lk', ic, fueStEl('span', 'sx-ln', titel, grp ? fueStEl('small', '', r.kinder.size === 1 ? '1 Liste' : `${r.kinder.size} Listen`) : null),
+        grp ? fueSym(offenG.has(r.k) ? 'mdi:chevron-up' : 'mdi:chevron-down', 22) : null);
+      if (grp) { kopf.setAttribute('aria-expanded', String(offenG.has(r.k))); kopf.addEventListener('click', () => { if (offenG.has(r.k)) offenG.delete(r.k); else offenG.add(r.k); this._zeichnen(); }); }
+      const balken = fueStEl('div', 'sx-lbalken');
+      if (r.e) { const e = fueStEl('i', 'e'); e.style.flex = String(r.e); balken.appendChild(e); }
+      if (r.o) { const o = fueStEl('i', 'o'); o.style.flex = String(r.o); balken.appendChild(o); }
+      const lz = fueMedian(r.h); const [lw, le] = lz === null ? ['–', ''] : fueDauer(lz);
+      const wert = (w, t, cls) => fueStEl('div', '', fueStEl('b', cls || '', w), fueStEl('span', '', t));
+      const werte = fueStEl('div', 'sx-lw', wert(fueZahl(r.e, 0), 'erledigt'), wert(fueZahl(r.o, 0), 'offen'), wert(fueZahl(r.n, 0), 'neu'),
+        wert(le ? `${lw} ${le}` : lw, 'Liegezeit', lz !== null && lz >= 72 ? 'warn' : ''), wert(r.alt === null || !r.o ? '–' : r.alt === 0 ? 'heute' : r.alt === 1 ? '1 Tag' : `${r.alt} Tage`, 'älteste offen'));
+      box.appendChild(fueStEl('div', 'sx-lz' + (kind ? ' kind' : ''), kopf, balken, werte));
+      if (grp && offenG.has(r.k)) [...r.kinder.values()].filter((c) => c.e || c.o || c.n).sort((a, b) => (b.e - a.e) || (b.o - a.o)).forEach((c) => malen(c, true));
+    };
+    reihen.forEach((r) => malen(r, false));
+    out.push(box);
+    out.push(fueStEl('div', 'sx-legende sx-unten', fueStEl('span', '', fueStEl('i', 'c1'), 'im Zeitraum erledigt'), fueStEl('span', '', fueStEl('i', 'c1w'), 'jetzt offen')));
+    return out;
+  }
+  _stHaushalt(z, h0) {
+    const d = this._stDaten; const out = [];
+    if (!d) {
+      out.push(fueStEl('div', 'sx-karte sx-leer', fueSym(this._stLaedt ? 'mdi:progress-clock' : 'mdi:cloud-off-outline', 22),
+        fueStEl('span', '', this._stLaedt ? 'Lädt …' : 'Der Vergleich braucht eine Verbindung zu Home Assistant.')));
+      return out;
+    }
+    const h = fueIso(h0);
+    const P = d.persons.map((p) => {
+      const done = (p.done || []).filter((r) => z.im(r[0]));
+      const md = Object.entries(p.myday || {}).filter(([t]) => z.im(t) && t < h);
+      const plan = md.reduce((s, [, v]) => s + v[0], 0); const ok = md.reduce((s, [, v]) => s + v[1], 0);
+      return { id: p.id, name: p.name || p.id.split('.')[1], done, n: done.length, shop: (p.shop || []).filter((t) => z.im(t)).length,
+        geteilt: done.filter((r) => r[3]).length, quote: plan ? Math.round(ok / plan * 100) : null, liege: fueMedian(done.map((r) => r[2]).filter((v) => v !== null && v !== undefined)) };
+    });
+    const best = [...P].sort((a, b) => (b.n + b.shop) - (a.n + a.shop))[0];
+    if (best && best.n + best.shop > 0 && P.length > 1) {
+      const titel = `${best.name} ist Bär ${z.art === 'woche' ? 'der Woche' : z.art === 'jahr' ? 'des Jahres' : 'des Monats'}`;
+      const av = this._avatar(best.id); av.classList.add('sx-av');
+      out.push(fueStEl('div', 'sx-sieger', fueStEl('span', 'sx-avbox', av, fueSym('mdi:crown', 26)),
+        fueStEl('div', 'sx-st', fueStEl('b', '', titel), fueStEl('span', '', `${best.n} ${best.n === 1 ? 'Aufgabe' : 'Aufgaben'} und ${best.shop} ${best.shop === 1 ? 'Einkauf' : 'Einkäufe'}`))));
+    }
+    const raster = fueStEl('div', 'sx-raster');
+    const vg = this._stKarte('mdi:scale-balance', 'Wer macht wie viel', fueStEl('div', 'sx-ku', P.length === 1 ? 'Im Haushalt gibt es bisher nur eine Person.' : 'Alle Personen im Zeitraum'));
+    const metrik = (titel, unter, wert, text) => {
+      const werte = P.map(wert); const max = Math.max(0, ...werte.filter((v) => v !== null));
+      if (!werte.some((v) => v !== null)) return;
+      const g = fueStEl('div', 'sx-vg', fueStEl('div', 'sx-vt', fueStEl('span', '', titel), unter ? fueStEl('small', '', unter) : null));
+      P.forEach((p, i) => {
+        const bar = fueStEl('div', 'sx-bar'); bar.style.width = werte[i] === null || !max ? '0' : `${werte[i] / max * 100}%`; bar.style.background = this._farbe(p.id);
+        const av = this._avatar(p.id); av.classList.add('sx-avk');
+        g.appendChild(fueStEl('div', 'sx-pz', fueStEl('span', 'sx-pn', av, fueStEl('span', '', p.name)), fueStEl('div', 'sx-spur', bar), fueStEl('em', '', werte[i] === null ? '–' : text(werte[i]))));
+      });
+      vg.appendChild(g);
+    };
+    metrik('Aufgaben erledigt', '', (p) => p.n, (v) => fueZahl(v, 0));
+    metrik('Mein Tag geschafft', '', (p) => p.quote, (v) => `${fueZahl(v, 0)} %`);
+    metrik('Einkäufe abgehakt', '', (p) => p.shop, (v) => fueZahl(v, 0));
+    if (P.some((p) => p.geteilt)) metrik('Geteilte Aufgaben erledigt', '', (p) => p.geteilt, (v) => fueZahl(v, 0));
+    metrik('Typische Liegezeit', 'kürzer ist besser', (p) => p.liege, (v) => fueDauer(v).join(' '));
+    raster.appendChild(vg);
+    // Erledigt je Tag, Woche oder Monat
+    const f = fueStatFaecher(z, z.art === 'monat');
+    const titel = z.art === 'woche' ? 'Erledigt je Tag' : z.art === 'jahr' ? 'Erledigt je Monat' : 'Erledigt je Woche';
+    const reihe = P.map((p) => f.map((b) => p.done.filter((r) => r[0] >= b.von && r[0] < b.bis).length));
+    const W = this._stBreite(true); const H = 120; const L = 24;
+    const max = fueRund(Math.max(1, ...reihe.flat())); const gw = (W - L) / f.length;
+    const bw = Math.max(3, Math.min(30, (gw - 8) / P.length - 2)); const zahlen = f.length * P.length <= 16;
+    let s = `<svg viewBox="0 0 ${W} ${H + 24}" width="100%" aria-hidden="true" style="display:block;overflow:visible">`;
+    [max / 2, max].forEach((v) => { const y = H - v / max * (H - 14); s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" class="sx-gitter"/><text x="${L - 6}" y="${y + 3.5}" class="sx-ax" text-anchor="end">${fueZahl(v, 0)}</text>`; });
+    f.forEach((b, i) => {
+      const x0 = L + i * gw + (gw - (bw + 2) * P.length + 2) / 2;
+      P.forEach((p, j) => {
+        const v = reihe[j][i]; const hh = v / max * (H - 14); const x = x0 + j * (bw + 2);
+        s += fueSaeule(x, H, bw, hh, true, this._farbe(p.id));
+        if (zahlen && v) s += `<text x="${(x + bw / 2).toFixed(1)}" y="${(H - hh - 5).toFixed(1)}" class="sx-wert" text-anchor="middle">${v}</text>`;
+      });
+      if (z.art !== 'jahr' || i % 2 === 0) s += `<text x="${(L + i * gw + gw / 2).toFixed(1)}" y="${H + 18}" class="sx-ax" text-anchor="middle">${z.art === 'woche' ? b.wt : b.kurz}</text>`;
+    });
+    s += `<line x1="${L}" x2="${W}" y1="${H}" y2="${H}" class="sx-achse"/></svg>`;
+    const bild = fueStEl('div', 'sx-bild'); bild.innerHTML = s;
+    const leg = fueStEl('div', 'sx-legende');
+    P.forEach((p) => { const i = fueStEl('i'); i.style.background = this._farbe(p.id); leg.appendChild(fueStEl('span', '', i, p.name)); });
+    const minis = fueStEl('div', 'sx-duo');
+    P.forEach((p) => {
+      const m = [0, 1, 2, 3, 4, 5, 6].map(() => [0, 0, 0, 0]); p.done.forEach((r) => { m[fueWt(r[0])][fueSlot(r[1])]++; });
+      let bt = 0; let bs = 0; m.forEach((r, i) => r.forEach((v, j) => { if (v > m[bt][bs]) { bt = i; bs = j; } }));
+      minis.appendChild(fueStEl('div', 'sx-mini', fueStEl('b', '', p.name), p.n ? fueStEl('span', '', fueStEl('span', '', 'am meisten:'), ' ', fueWtName(bt, 'long'), ', ', fueStEl('span', '', FUE_SLOTS_KLEIN[bs])) : fueStEl('span', '', 'noch nichts erledigt')));
+    });
+    raster.appendChild(this._stKarte('mdi:chart-bar', titel, fueStEl('div', 'sx-ku', 'Aufgaben, ohne Einkäufe'), bild, leg, P.length > 1 ? minis : null));
+    out.push(raster);
+    out.push(fueStEl('div', 'sx-hinweis', fueSym('mdi:shield-account-outline', 16), fueStEl('span', '', 'Hier stehen nur Zahlen, keine Aufgaben. Eigene Listen der anderen bleiben privat.')));
+    if (this._stFehler || !fueOffline.verbunden()) out.push(fueStEl('div', 'sx-hinweis', fueSym('mdi:cloud-off-outline', 16), fueStEl('span', '', 'Stand der letzten Verbindung.')));
+    return out;
   }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }

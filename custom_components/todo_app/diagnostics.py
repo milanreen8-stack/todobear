@@ -55,5 +55,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "outbox": len(data["outbox"]),
         "shared_at": datetime.fromtimestamp(shared_at, UTC).isoformat() if shared_at else None,
         "reminders_due": len(app.due),
+        "myday_since": data.get("myday_since") or None,
+        "myday_days": sum(len(days) for days in data.get("myday", {}).values()),
         "issues": issues,
     }

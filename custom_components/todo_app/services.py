@@ -1,10 +1,14 @@
-"""Actions (services) of To Do. Ordinary services, so users without admin rights can call them from the cards."""
+"""Actions (services) of To Do. Ordinary services, so users without admin rights can call them from the cards.
+The statistics page reads its numbers over a WebSocket command (todo_app/statistics), open to every user too."""
 
 from __future__ import annotations
 
+from typing import Any
+
 import voluptuous as vol
 
-from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
@@ -19,6 +23,22 @@ def _app(hass: HomeAssistant) -> ToDoApp:
     if not entries:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
     return entries[0].runtime_data
+
+
+@websocket_api.websocket_command({vol.Required("type"): "todo_app/statistics"})
+@websocket_api.async_response
+async def ws_statistics(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Numbers per person for the statistics page (no titles), for every signed-in user."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "TodoBear is not set up")
+        return
+    connection.send_result(msg["id"], await entries[0].runtime_data.async_statistics())
+
+
+@callback
+def async_register_websocket(hass: HomeAssistant) -> None:
+    websocket_api.async_register_command(hass, ws_statistics)
 
 
 def async_register(hass: HomeAssistant) -> None:

@@ -44,7 +44,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
   <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon. Works fully offline: the whole app with steps and details, changes are synced later, field by field.</td></tr>
   <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; the installer is made for your Home Assistant address.</td></tr>
-  <tr><td width="28%">📊 <b>Statistics</b></td><td>What was bought, how often, where and by whom.</td></tr>
+  <tr><td width="28%">📊 <b>Statistics</b></td><td>A page of its own for tasks and lists: how much of My Day you get done, new versus done, how long tasks wait, what you keep putting off, at which times you get things done. Week, month or year. "Household" compares everyone by numbers only (bear of the month included), without showing anyone's tasks. Shopping statistics show what was bought, how often, where and by whom.</td></tr>
   <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant in light and dark mode. The colors are derived from its primary color as a Material 3 palette.</td></tr>
   <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, moves the My Day progress bar along, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
   <tr><td width="28%">🤖 <b>Automations</b></td><td>Create a task once per key ("replace battery in the hallway sensor") and check it off automatically.</td></tr>
@@ -200,6 +200,10 @@ In your Home Assistant: the lists are Local To-do lists, store settings and lear
 integration. Only two things go out: the department corrections for [shared learning](#shared-learning) (item name
 and department; no people, stores or tasks), and, only when Home Assistant cannot be reached, one request of the app
 to `www.gstatic.com` to find out whether the device is online and show the right message.
+
+**Can the others see my tasks in the statistics?**
+No. "Household" only shows numbers per person (tasks done, My Day, shopping items checked off, typical time to
+done), never titles, and own lists stay private. Everyone in the household sees this comparison.
 
 **Can I use my existing lists?**
 Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over.

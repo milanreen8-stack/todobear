@@ -17,7 +17,8 @@
   "dependencies": [
     "http",
     "frontend",
-    "panel_custom"
+    "panel_custom",
+    "websocket_api"
   ],
   "documentation": "https://github.com/milanreen8-stack/todobear",
   "integration_type": "service",
@@ -25,5 +26,5 @@
   "issue_tracker": "https://github.com/milanreen8-stack/todobear/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.12.2"
+  "version": "0.13.0"
 }
