@@ -2541,6 +2541,10 @@ const FUE_M3_LISTEN = `
   .netz.off{background:var(--m-tcc);color:var(--m-ontcc)}
   .netz[hidden]{display:none}
   .me .netz{margin-left:auto;max-width:190px}
+  .me .knopf.stk{margin-left:auto;flex:none;width:40px;height:40px;min-width:40px;padding:0;border:0;border-radius:20px;background:var(--m-sfh);color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px}
+  .me .netz:not([hidden])+.knopf.stk{margin-left:8px}
+  .me .knopf.stk:active{border-radius:12px}
+  .me .knopf.stk.an{background:var(--m-sc);color:var(--m-onsc)}
   .appbar .netz{margin-left:4px;max-width:calc(100vw - 190px)}
   .appbar .netz span{overflow:hidden;text-overflow:ellipsis}
   .det select.versteckt{display:none}
@@ -2636,6 +2640,7 @@ const FUE_M3_LISTEN = `
     .w:not(.breit) .me{flex-direction:column;padding:4px 0 8px;gap:6px}
     .w:not(.breit) .me .met,.w:not(.breit) .me .netz span{display:none}
     .w:not(.breit) .me .netz{padding:0 7px;max-width:none}
+    .w:not(.breit) .me .knopf.stk{margin-left:0}
     .w:not(.breit) .einst{right:auto;width:280px}
     .w:not(.breit) .li{flex-direction:column;justify-content:center;gap:4px;width:84px;min-height:56px;padding:4px 0;border-radius:16px;background:none !important;color:var(--m-onv);font-size:var(--m-lm);font-weight:500;text-align:center}
     .w:not(.breit) .li::before{display:none}
@@ -4517,6 +4522,7 @@ class FueListen extends HTMLElement {
     {
       const card = this._el.card;
       const zu = () => { card.classList.remove('menu'); this._el.w.classList.remove('breit'); this._railSymbol(); };
+      this._menuZu = () => setTimeout(zu, 120);
       r.querySelector('.schleier').addEventListener('click', zu);
       this._el.nav.addEventListener('click', (e) => { if (e.target.closest('.li') && !e.target.closest('.ordner')) setTimeout(zu, 120); });
       let x0 = null;
@@ -5196,7 +5202,11 @@ class FueListen extends HTMLElement {
       const nz = document.createElement('span'); nz.className = 'netz'; nz.setAttribute('role', 'status'); nz.hidden = true;
       const av = this._avatar(p); av.classList.add('einstk'); av.setAttribute('role', 'button'); av.tabIndex = 0; av.title = 'Einstellungen für dieses Gerät';
       av.addEventListener('click', (ev) => { ev.stopPropagation(); this._einstOffen = !this._einstOffen; this._zeichnen(); });
-      me.append(av, mt, nz);
+      // Statistik: runder Knopf rechts neben dem Profil (Milans Wunsch 20.12.2026)
+      const sk = document.createElement('button'); sk.className = 'knopf stk' + (this._sicht === 'Statistik' && !this._neuOffen ? ' an' : '');
+      sk.title = 'Statistik'; sk.setAttribute('aria-label', 'Statistik'); sk.appendChild(fueSym('mdi:chart-box-outline', 22));
+      sk.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._grpDlg = null; this._sicht = 'Statistik'; this._sel = null; this._neuOffen = false; this._einstOffen = false; this._zeichnen(); if (this._menuZu) this._menuZu(); });
+      me.append(av, mt, nz, sk);
       if (this._einstOffen) me.appendChild(this._einstellungen());
       nav.push(me); this._netzMalen(me);
     }
@@ -5212,7 +5222,6 @@ class FueListen extends HTMLElement {
     };
     if (eig) nav.push(eintrag('Mein Tag', 'mdi:white-balance-sunny', this._zaehl('Mein Tag')));
     nav.push(eintrag('Einkauf', 'mdi:cart-outline', ek ? ek.state : ''));
-    if (eig) nav.push(eintrag('Statistik', 'mdi:chart-box-outline', ''));
     if (eig) {
       const tr = document.createElement('div'); tr.className = 'trenn'; nav.push(tr);
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
