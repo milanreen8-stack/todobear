@@ -4176,7 +4176,7 @@ class FueListen extends HTMLElement {
       .mit .pp.an{border-color:var(--primary-color);background:rgba(var(--rgb-primary-color),.15)}.mit .pp.an .av{opacity:1}
       .nvor{background:var(--secondary-background-color);border:none;border-radius:var(--ha-card-border-radius,12px);padding:10px 12px;font-size:14px;min-height:7em;cursor:text;line-height:1.4;word-break:break-word}
       .nvor{position:relative;white-space:pre-wrap;outline:none;-webkit-user-select:text;user-select:text}
-      .nvor.leer::before{content:attr(data-ph);position:absolute;color:var(--secondary-text-color);pointer-events:none}
+      .nvor.nleer::before{content:attr(data-ph);position:absolute;left:0;top:0;padding:inherit;box-sizing:border-box;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--secondary-text-color);pointer-events:none}
       .nw.ed .nvor{box-shadow:inset 0 0 0 2px var(--m-p,var(--primary-color))}.nw .nvor:focus-visible{outline:none}
       .nvor ul,.nvor ol{margin:2px 0;padding-left:22px}
       .nvor li.nck{list-style:none;position:relative;margin-left:-22px;padding-left:22px}
@@ -6562,7 +6562,7 @@ class FueListen extends HTMLElement {
     kopf.append(klein, kt);
     let gezeigt = null; let geaendert = false; let uhr = 0; let tippen = 0; let zeiger = 0; let linkA = [];
     const editiert = () => w.classList.contains('ed');
-    const leer = () => ed.classList.toggle('leer', !ed.textContent.trim() && !ed.querySelector('li'));
+    const leer = () => ed.classList.toggle('nleer', !ed.textContent.trim() && !ed.querySelector('li'));
     // Kästchen: ::before am li.nck, getroffen wird es links in den ersten 24 px der Zeile
     const kaestchen = (e) => { const li = e.target.closest && e.target.closest('li.nck'); return li && ed.contains(li) && e.clientX - li.getBoundingClientRect().left < 24 ? li : null; };
     const zeigen = () => { gezeigt = m.no || ''; ed.innerHTML = fueNotizHtml(gezeigt); leer(); };
