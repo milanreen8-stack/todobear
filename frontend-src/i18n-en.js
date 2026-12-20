@@ -29,6 +29,8 @@ const FUE_EN = {
   'Oft gekauft': 'Often bought',
   'Unterstrichen': 'Underline',
   'Übernehmen': 'Apply',
+  'Verkleinern': 'Exit full screen',
+  'Vollbild': 'Full screen',
   'wartet': 'pending',
   'wieder dran': 'due again',
   'Wäre wieder dran': 'Due again',

@@ -4174,7 +4174,7 @@ class FueListen extends HTMLElement {
       .mit .pp{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:6px;border:1px solid var(--divider-color);cursor:pointer;color:var(--primary-text-color);font-size:12px}
       .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
       .mit .pp.an{border-color:var(--primary-color);background:rgba(var(--rgb-primary-color),.15)}.mit .pp.an .av{opacity:1}
-      .nvor{background:var(--secondary-background-color);border:none;border-radius:var(--ha-card-border-radius,12px);padding:10px 12px;font-size:14px;min-height:20px;cursor:text;line-height:1.4;word-break:break-word}
+      .nvor{background:var(--secondary-background-color);border:none;border-radius:var(--ha-card-border-radius,12px);padding:10px 12px;font-size:14px;min-height:7em;cursor:text;line-height:1.4;word-break:break-word}
       .nvor{position:relative;white-space:pre-wrap;outline:none;-webkit-user-select:text;user-select:text}
       .nvor.leer::before{content:attr(data-ph);position:absolute;color:var(--secondary-text-color);pointer-events:none}
       .nw.ed .nvor{box-shadow:inset 0 0 0 2px var(--m-p,var(--primary-color))}.nw .nvor:focus-visible{outline:none}
@@ -4193,6 +4193,27 @@ class FueListen extends HTMLElement {
       .det .nlink input{flex:1;min-width:0;width:auto;height:auto;border:none !important;background:none !important;outline:none !important;box-shadow:none;padding:0 !important;font:inherit;font-size:14px;color:inherit;border-radius:0}
       .nlink .x,.nlink .auf{width:40px;height:40px;flex:none;border:none;background:none;border-radius:20px;color:var(--m-onv,var(--secondary-text-color));display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.nlink .auf[hidden]{display:none}
       .nlink .ok{height:48px;flex:none;padding:0 18px;border:none;border-radius:24px;background:var(--m-p,var(--primary-color));color:var(--m-onp,#fff);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+      .nleiste .nvollk{margin-left:auto}.nkopf{display:none}
+      .nw.voll{position:fixed;z-index:12;display:flex;flex-direction:column;box-sizing:border-box;margin:0;background:var(--m-sfc,var(--card-background-color,#fff));padding-bottom:env(safe-area-inset-bottom,0px);animation:fue-notiz-voll .18s ease-out}
+      .nw.voll.tast{padding-bottom:0}
+      @keyframes fue-notiz-voll{from{opacity:0;transform:translateY(12px)}}
+      .nw.voll .nkopf{display:flex;flex:none;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 4px 6px}
+      .nkopf button{width:48px;height:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--primary-text-color);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;--mdc-icon-size:24px}
+      .nkt{min-width:0;flex:1}.nkt div{font-size:20px;font-weight:700;line-height:26px;color:var(--primary-text-color)}
+      .nkt small{display:block;font-size:13px;line-height:18px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .nw.voll .nvor{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:transparent;border-radius:0;box-shadow:none;padding:8px 20px 24px;font-size:16px;line-height:1.5}
+      .nw.voll .nlink{order:2;margin:0 12px 6px}
+      .nw.voll .nleiste{order:3;flex:none;margin:0;padding:6px 8px;gap:2px;flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;border-top:1px solid var(--m-olv,var(--divider-color));scrollbar-width:none}
+      .nw.voll .nleiste button{width:40px;height:40px;flex:none;--mdc-icon-size:22px}
+      .nw.voll .nleiste .nvollk{display:none}
+      @media (min-width:721px){
+        .nw.voll{border-radius:28px;box-shadow:var(--m-schatten,0 8px 28px rgba(0,0,0,.22)),0 0 0 100vmax var(--m-scrim,rgba(0,0,0,.32));overflow:hidden;padding-bottom:0}
+        .nw.voll .nvor{order:1}
+        .nw.voll .nkopf{padding:12px 20px 4px 10px}
+        .nw.voll .nleiste{order:0;border-top:none;border-bottom:1px solid var(--m-olv,var(--divider-color));padding:4px 12px 8px}
+        .nw.voll .nlink{order:0;margin:8px auto 0;width:min(720px,calc(100% - 40px))}
+        .nw.voll .nvor{padding:20px max(24px,calc((100% - 720px) / 2)) 32px}
+      }
       @media (max-width:720px){
         ha-card{background:transparent;border:none;box-shadow:none}
         .w,.w.mitdet{grid-template-columns:minmax(0,1fr)}
@@ -4273,6 +4294,7 @@ class FueListen extends HTMLElement {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
         this._guard = false;
         if (card.classList.contains('menu')) zu();
+        else if (this._notizVoll) { this._notizVoll(); }
         else if (this._sel) { this._zurueck = true; this._blattZu(this._el.haupt.querySelector(':scope > .det')); }
         else if (this._neuOffen) { this._neuOffen = false; this._zurueck = true; this._zeichnen(); }
         else if (this._listMenue) { this._listMenue = null; this._leEl = null; this._zurueck = true; this._zeichnen(); }
@@ -6456,7 +6478,7 @@ class FueListen extends HTMLElement {
       wW.replaceChildren(...wl.map((y) => chip(y.it.summary, false, () => this._speichern(y.it, { ...y.m, nach: (y.m.nach || []).filter((z) => z !== meinRef) }))));
     };
     d.appendChild(lbl('Notiz'));
-    const notiz = this._notiz(m, sp); d.appendChild(notiz);
+    const notiz = this._notiz(m, sp, () => x.it.summary); d.appendChild(notiz);
     const fuss = document.createElement('div'); fuss.className = 'dfuss';
     const info = document.createElement('span');
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Aufgabe löschen'); del.title = 'Aufgabe löschen';
@@ -6525,7 +6547,8 @@ class FueListen extends HTMLElement {
   // Notiz als Editor wie in einer Textverarbeitung: zeigt die Formatierung an, wird beim Antippen bearbeitbar (Schreibmarke an
   // der getippten Stelle), Links und Kästchen lassen sich ohne Bearbeiten antippen. Gespeichert wird Markdown (fueNotizMd)
   // 1,5 s nach der letzten Änderung und beim Verlassen; danach wird neu aus dem Markdown gezeichnet.
-  _notiz(m, sp) {
+  // Vollbild: dieselbe Notiz deckt den ganzen Platz über der Tastatur (am PC die Fläche der Karte), Zurück verkleinert.
+  _notiz(m, sp, titel) {
     const w = document.createElement('div'); w.className = 'nw';
     const ed = document.createElement('div'); ed.className = 'nvor'; ed.tabIndex = 0;
     ed.setAttribute('role', 'textbox'); ed.setAttribute('aria-multiline', 'true'); ed.setAttribute('aria-label', 'Notiz');
@@ -6533,6 +6556,10 @@ class FueListen extends HTMLElement {
     const leiste = document.createElement('div'); leiste.className = 'nleiste';
     const lz = document.createElement('div'); lz.className = 'nlink'; lz.hidden = true;
     const icon = (i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); return e; };
+    const kopf = document.createElement('div'); kopf.className = 'nkopf';
+    const klein = document.createElement('button'); klein.type = 'button'; klein.title = 'Verkleinern'; klein.setAttribute('aria-label', 'Verkleinern'); klein.appendChild(icon('mdi:arrow-collapse'));
+    const kt = document.createElement('div'); kt.className = 'nkt'; const kn = document.createElement('div'); kn.textContent = 'Notiz'; const ks = document.createElement('small'); kt.append(kn, ks);
+    kopf.append(klein, kt);
     let gezeigt = null; let geaendert = false; let uhr = 0; let tippen = 0; let zeiger = 0; let linkA = [];
     const editiert = () => w.classList.contains('ed');
     const leer = () => ed.classList.toggle('leer', !ed.textContent.trim() && !ed.querySelector('li'));
@@ -6573,9 +6600,42 @@ class FueListen extends HTMLElement {
       if (!ed.isContentEditable) ed.contentEditable = 'true';
       if (!editiert()) { w.classList.add('ed'); document.addEventListener('selectionchange', aufSel); }
     };
+    // Vollbild: .nw wird fest über den sichtbaren Bereich gelegt (Tastatur aus fueTastatur), der Inhalt bleibt derselbe
+    let voll = false; let vollAus = null;
+    const vollLage = (mm) => {
+      if (!voll) return;
+      if (!w.isConnected) { vollWeg(); return; }
+      const st = w.style;
+      if (window.innerWidth <= 720) { st.top = st.left = st.right = '0px'; st.bottom = (mm.unten || 0) + 'px'; w.classList.toggle('tast', mm.unten > 0); return; }
+      const det = w.closest('.det'); const k = this.getBoundingClientRect(); const dr = det ? det.getBoundingClientRect() : k;
+      const rand = Math.max(0, window.innerWidth - dr.right);
+      st.top = Math.max(0, dr.top) + 'px'; st.bottom = Math.max(0, window.innerHeight - dr.bottom) + 'px';
+      st.left = Math.max(0, k.left + rand) + 'px'; st.right = rand + 'px';
+    };
+    const vollWeg = () => {
+      if (!voll) return; voll = false; if (vollAus) { vollAus(); vollAus = null; } window.removeEventListener('resize', vollGroesse);
+      if (this._notizVoll === vollZu) this._notizVoll = null;
+      w.classList.remove('voll', 'tast'); ['top', 'left', 'right', 'bottom'].forEach((k) => w.style.removeProperty(k));
+    };
+    const vollGroesse = () => vollLage(fueTastatur.messen());
+    const vollZu = () => { if (!voll) return; vollWeg(); if (w.isConnected) requestAnimationFrame(() => w.scrollIntoView({ block: 'nearest' })); zustand(); };
+    const vollAuf = () => {
+      if (voll) return; voll = true; ks.textContent = titel ? titel() : '';
+      w.classList.add('voll'); this._notizVoll = vollZu;
+      vollAus = fueTastatur.an(vollLage); window.addEventListener('resize', vollGroesse);
+      requestAnimationFrame(() => {
+        const r = bereich(); const b = r && (r.getClientRects()[0] || fueNotizEl(r.startContainer).getBoundingClientRect()); if (!b) return;
+        const e = ed.getBoundingClientRect(); if (b.bottom > e.bottom - 24 || b.top < e.top) ed.scrollTop += b.top - e.top - e.height / 3;
+      });
+      if (typeof this._wache === 'function') this._wache();
+      zustand();
+    };
+    klein.addEventListener('mousedown', (e) => e.preventDefault());
+    klein.addEventListener('touchstart', (e) => { e.preventDefault(); vollZu(); }, { passive: false });
+    klein.addEventListener('click', vollZu);
     const ende = () => {
       if (!editiert()) return;
-      linkZu(); merken();
+      vollWeg(); linkZu(); merken();
       w.classList.remove('ed'); ed.removeAttribute('contenteditable'); document.removeEventListener('selectionchange', aufSel);
       zeigen(); zustand();
     };
@@ -6597,7 +6657,7 @@ class FueListen extends HTMLElement {
     w.addEventListener('focusout', () => setTimeout(() => { if (!w.contains(w.getRootNode().activeElement)) ende(); }, 0));
     ed.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); tun('link'); }
-      else if (e.key === 'Escape') { e.preventDefault(); ed.blur(); }
+      else if (e.key === 'Escape') { e.preventDefault(); if (voll) vollZu(); else ed.blur(); }
     });
     // Kürzel am Zeilenanfang: „- “ oder „* “ Aufzählung, „1. “ Nummerierung, „[] “ Checkliste
     const kuerzel = () => {
@@ -6710,6 +6770,7 @@ class FueListen extends HTMLElement {
     const tun = (cmd) => {
       if (!editiert()) return;
       if (!bereich()) { ed.focus(); marke(); }
+      if (cmd === 'voll') { if (voll) vollZu(); else vollAuf(); return; }
       if (cmd === 'link') { if (lz.hidden) linkAuf(); else linkZu(); return; }
       const r = bereich(); const L = r ? lis(r) : [];
       const ckLis = L.length && L.every((li) => li.classList.contains('nck'));
@@ -6720,17 +6781,17 @@ class FueListen extends HTMLElement {
     };
     [['mdi:format-bold', 'Fett', 'bold'], ['mdi:format-italic', 'Kursiv', 'italic'], ['mdi:format-underline', 'Unterstrichen', 'underline'],
       ['mdi:format-strikethrough-variant', 'Durchgestrichen', 'strikeThrough'], null, ['mdi:format-list-bulleted', 'Aufzählung', 'insertUnorderedList'],
-      ['mdi:format-list-numbered', 'Nummeriert', 'insertOrderedList'], ['mdi:format-list-checks', 'Checkliste', 'ck'], null, ['mdi:link-variant', 'Link', 'link']]
+      ['mdi:format-list-numbered', 'Nummeriert', 'insertOrderedList'], ['mdi:format-list-checks', 'Checkliste', 'ck'], null, ['mdi:link-variant', 'Link', 'link'], ['mdi:arrow-expand', 'Vollbild', 'voll']]
       .forEach((k) => {
         if (!k) { const t = document.createElement('span'); t.className = 'tr'; leiste.appendChild(t); return; }
         const [ic, titelT, cmd] = k;
-        const b = document.createElement('button'); b.type = 'button'; b.title = titelT; b.setAttribute('aria-label', titelT); b.setAttribute('aria-pressed', 'false'); b.appendChild(icon(ic));
+        const b = document.createElement('button'); b.type = 'button'; b.title = titelT; if (cmd === 'voll') b.className = 'nvollk'; b.setAttribute('aria-label', titelT); b.setAttribute('aria-pressed', 'false'); b.appendChild(icon(ic));
         b.addEventListener('mousedown', (e) => e.preventDefault());
         b.addEventListener('touchstart', (e) => { e.preventDefault(); tun(cmd); }, { passive: false });
         b.addEventListener('click', () => tun(cmd));
         knoepfe.push([b, cmd]); leiste.appendChild(b);
       });
-    w.append(ed, leiste, lz);
+    w.append(kopf, ed, leiste, lz);
     zeigen();
     w._sync = () => { if (!editiert() && (m.no || '') !== gezeigt) zeigen(); };
     return w;
