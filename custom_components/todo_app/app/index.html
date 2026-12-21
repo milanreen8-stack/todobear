@@ -101,7 +101,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v27';
+  const STAND = 'v28';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -170,6 +170,11 @@
   const QK = 'fue-off-queue', IK = 'fue-off-items', CK = 'fue-off-cfg', HK = 'fue-off-hass';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  // Nicht (mehr) angemeldet: den gemerkten Stand der Listen löschen (Schlüssel wie PERSOENLICH in todo-app.js). Wartende
+  // Änderungen bleiben in der Warteschlange, bis sich derselbe Nutzer wieder anmeldet; bei einem anderen löschen sie die Karten.
+  const angemeldet = () => !!(lies('hassTokens', null) || {}).refresh_token;
+  const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
+  if (!angemeldet()) vergessen();
   const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
   // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen
   const ersteListe = (ent) => {
@@ -305,6 +310,8 @@
   // wieder abdecken, bis die neue fertig ist.
   const beobachten = (f) => f.addEventListener('load', () => {
     f.__modul = '';
+    // HA hat die Sitzung verworfen und verlangt eine neue Anmeldung: löschen und die Anmeldung gleich zeigen
+    if (anmeldung(f) && !angemeldet()) { vergessen(); if (f === live && modus === 'karten') uebernehmen(true, true); }
     try {
       const w = f.contentWindow;
       ['pointerdown', 'keydown', 'wheel'].forEach((t) => w.addEventListener(t, () => { beruehrt = Date.now(); }, { capture: true, passive: true }));
@@ -416,12 +423,12 @@
     try { if (/^\/(auth|onboarding)/.test(live.contentWindow.location.pathname)) return true; } catch (e) {}
     return Date.now() - liveSeit > 45000;
   };
-  const uebernehmen = (trotzdem) => {
+  const uebernehmen = (trotzdem, sofort) => {
     if (modus !== 'karten' || !live || !(liveBereit || trotzdem)) return;
     if (!trotzdem && lies(QK, []).length) return;
     // Die Karten melden sich live, kurz bevor HA seinen Startbildschirm entfernt: so lange noch warten
     if (!trotzdem && !seiteFertig(live)) return;
-    if (beschaeftigt()) return;
+    if (!sofort && beschaeftigt()) return;
     // Inzwischen eine andere Ansicht gewählt: die Live-Seite zeigt dieselbe
     if (!trotzdem && karte) try { tief(haDoc(live), 'todo-app-listen').uebernimm(karte); } catch (e) {}
     modus = 'live'; aufdecken();

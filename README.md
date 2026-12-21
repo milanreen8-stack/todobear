@@ -197,9 +197,12 @@ Installation opens the page directly.
 
 **Where is my data?**
 In your Home Assistant: the lists are Local To-do lists, store settings and learned words are stored by the
-integration. Only two things go out: the department corrections for [shared learning](#shared-learning) (item name
+integration. Besides push notifications (see below), only two things go out: the department corrections for [shared learning](#shared-learning) (item name
 and department; no people, stores or tasks), and, only when Home Assistant cannot be reached, one request of the app
 to `www.gstatic.com` to find out whether the device is online and show the right message.
+For offline use, the app keeps a copy of your lists in the browser. It is not encrypted, so the screen lock of the device
+protects it. The copy is deleted when you log out, when the app finds that Home Assistant has ended your session, and
+when someone else logs in. Reminders are sent as push notifications through Google or Apple, with title and note.
 
 **Can the others see my tasks in the statistics?**
 No. "Household" only shows numbers per person (tasks done, My Day, shopping items checked off, typical time to

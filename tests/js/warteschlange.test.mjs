@@ -11,12 +11,12 @@ const EK = 'todo.einkauf'; const HI = 'todo.historie';
 const fehler = (code2) => Object.assign(new Error(code2), { code: code2 });
 
 // Browser und Home Assistant im Kleinen: ha.state, ha.listen (uid, summary, description), ha.kaputt (Fehler je Dienst)
-const aufbau = ({ max = Infinity } = {}) => {
-  const daten = {}; const uhren = []; const hinweise = []; const rufe = []; let n = 0;
-  const ls = { getItem: (k) => daten[k] ?? null, setItem: (k, v) => { const rest = Object.entries(daten).reduce((s, [a, b]) => s + (a === k ? 0 : b.length), 0); if (rest + v.length > ls.max) throw new Error('voll'); daten[k] = v; }, max };
+const aufbau = ({ max = Infinity, daten = {} } = {}) => {
+  const uhren = []; const hinweise = []; const rufe = []; let n = 0;
+  const ls = { getItem: (k) => daten[k] ?? null, removeItem: (k) => { delete daten[k]; }, setItem: (k, v) => { const rest = Object.entries(daten).reduce((s, [a, b]) => s + (a === k ? 0 : b.length), 0); if (rest + v.length > ls.max) throw new Error('voll'); daten[k] = v; }, max };
   const window = { addEventListener() {}, dispatchEvent() {}, __fueNetzZiel: (x) => { if (x) hinweise.push(x.text); } }; window.parent = window;
   const ha = { state: 'RUNNING', listen: { [EK]: [], [HI]: [] }, kaputt: {} };
-  const conn = { connected: true, addEventListener() {} };
+  const hoerer = {}; const conn = { connected: true, addEventListener(t2, f) { hoerer[t2] = f; } };
   const hass = {
     connection: conn, states: {},
     callWS: async (m) => {
@@ -42,7 +42,7 @@ const aufbau = ({ max = Infinity } = {}) => {
   const schlange = () => JSON.parse(daten['fue-off-queue'] || '[]');
   // Wartet ein neuer Versuch (Uhr mit leeren)?
   const geplant = () => uhren.some((u) => u && u.f === off.leeren);
-  return { off, ha, conn, hass, ls, schlange, hinweise, rufe, geplant, namen: (e = EK) => ha.listen[e].map((i) => i.summary) };
+  return { daten, hoerer, off, ha, conn, hass, ls, schlange, hinweise, rufe, geplant, namen: (e = EK) => ha.listen[e].map((i) => i.summary) };
 };
 const offlineDann = async (a, ...ops) => { a.conn.connected = false; for (const [s, d] of ops) await a.off.svc(a.hass, 'todo', s, { entity_id: EK, ...d }); a.conn.connected = true; };
 
@@ -119,4 +119,20 @@ test('Speicher voll: erst weicht die Historie, dann gibt es einen Hinweis und ei
   a.ls.max = 0; a.conn.connected = false;
   await assert.rejects(a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Brot' }));
   assert.equal(a.schlange().length, 1); assert.ok(a.hinweise.includes('Speicher voll, Änderung nicht gespeichert'));
+});
+
+test('anderer Nutzer im selben Browser: Stand und wartende Änderungen des vorigen sind weg', async () => {
+  const a = aufbau(); a.hass.user = { id: 'anna' }; await offlineDann(a, ['add_item', { item: 'Geheim' }]);
+  a.off.speichern(EK, [{ uid: 'e', summary: 'Ei' }]);
+  const b = aufbau({ daten: a.daten }); b.hass.user = { id: 'ben' }; b.off.anmelden(b.hass); await b.off.leeren();
+  assert.equal(b.schlange().length, 0); assert.equal(b.rufe.length, 0); assert.equal(b.daten['fue-off-items'], undefined);
+});
+
+test('Sitzung beendet: Stand gelöscht, wartende Änderungen kommen nach neuer Anmeldung an', async () => {
+  const a = aufbau(); a.hass.user = { id: 'anna' }; await offlineDann(a, ['add_item', { item: 'Milch' }]);
+  a.off.speichern(EK, [{ uid: 'e', summary: 'Ei' }]);
+  a.hoerer['reconnect-error'](a.conn, 1); assert.ok(a.daten['fue-off-items']);
+  a.hoerer['reconnect-error'](a.conn, 2); assert.equal(a.daten['fue-off-items'], undefined);
+  const b = aufbau({ daten: a.daten }); b.hass.user = { id: 'anna' }; b.off.anmelden(b.hass); await b.off.leeren();
+  assert.deepEqual(b.namen(), ['Milch']);
 });

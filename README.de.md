@@ -202,9 +202,12 @@ Der Knopf unter Installation öffnet die Seite direkt.
 
 **Wo liegen meine Daten?**
 In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration.
-Nach außen gehen nur zwei Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
+Nach außen gehen neben Push-Nachrichten (siehe unten) nur zwei Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
 und Abteilung, keine Personen, Läden oder Aufgaben) und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
 der App an `www.gstatic.com`, um zu prüfen, ob das Gerät online ist, und die passende Meldung zu zeigen.
+Für die Nutzung ohne Netz merkt sich die App eine Kopie deiner Listen im Browser. Sie ist nicht verschlüsselt, es schützt
+sie die Gerätesperre. Gelöscht wird sie, wenn du dich abmeldest, wenn die App merkt, dass Home Assistant deine Sitzung
+beendet hat, und wenn sich jemand anderes anmeldet. Erinnerungen laufen als Push mit Titel und Notiz über Google oder Apple.
 
 **Sehen die anderen in der Statistik meine Aufgaben?**
 Nein. „Haushalt“ zeigt nur Zahlen je Person (erledigte Aufgaben, Mein Tag, abgehakte Einkäufe, typische Liegezeit),

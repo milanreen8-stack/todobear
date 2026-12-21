@@ -2056,6 +2056,20 @@ const fueOffline = (() => {
     return legeAb(IK, alle) && legeAb(k, v);
   };
   const huelle = () => !!window.__fueHuelle;
+  // Was der Browser über die Listen weiß (dieselben Schlüssel in app/index.html). Einstellungen des Geräts gehören nicht
+  // dazu, die Warteschlange und ihr Besitzer (WK) nur beim Nutzerwechsel.
+  const WK = 'fue-off-wer';
+  const PERSOENLICH = [IK, CK, HK, UK, 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-statistik'];
+  const vergessen = (auchWartende) => { try { [...PERSOENLICH, ...(auchWartende ? [QK, WK] : [])].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* egal */ } };
+  // Meldet sich im selben Browser jemand anderes an: Stand und wartende Änderungen des vorigen Nutzers löschen, bevor
+  // etwas angezeigt oder abgeglichen wird
+  let werGeprueft = '';
+  const werPruefen = (h) => {
+    const id = h && h.user && h.user.id; if (!id || id === werGeprueft || huelle()) return;
+    const vor = lies(WK, null) || (lies(HK, {}).user || {}).id;
+    if (vor && vor !== id) vergessen(true);
+    werGeprueft = id; schreib(WK, id);
+  };
   const roh = {}; const verb = new WeakSet();
   const FELD = { name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q' };
   const metaLesen = (s) => { if (typeof s !== 'string' || !s.startsWith('⚙')) return null; try { const v = JSON.parse(s.slice(1).trim()); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
@@ -2263,12 +2277,15 @@ const fueOffline = (() => {
     }
   }
   function anmelden(h) {
-    hass = h; aktiv = true;
+    werPruefen(h); hass = h; aktiv = true;
     const c = h && h.connection;
     if (c && !verb.has(c)) {
       verb.add(c);
       c.addEventListener('ready', () => setTimeout(leeren, 500));
       c.addEventListener('disconnected', () => zeigen());
+      // HA lehnt die Anmeldung ab (Sitzung von einem anderen Gerät beendet): gemerkten Stand löschen. Wartende
+      // Änderungen bleiben, bis sich derselbe Nutzer wieder anmeldet.
+      c.addEventListener('reconnect-error', (_c, fehler) => { if (fehler === 2) vergessen(false); });
     }
     if (queue().length) setTimeout(leeren, 300); else zeigen();
   }
@@ -2276,7 +2293,7 @@ const fueOffline = (() => {
   let abbildText = ''; let abbildZeit = 0; let abbildUhr = null;
   function abbild(h) {
     if (huelle() || !h || !h.states || !h.entities || !h.user || !(h.connection && h.connection.connected)) return;
-    hass = h;
+    werPruefen(h); hass = h;
     const jetzt = Date.now();
     if (jetzt - abbildZeit < 10000) { clearTimeout(abbildUhr); abbildUhr = setTimeout(() => abbild(h), 10000 - (jetzt - abbildZeit) + 50); return; }
     abbildZeit = jetzt;
