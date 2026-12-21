@@ -1,5 +1,6 @@
 """Actions (services) of To Do. Ordinary services, so users without admin rights can call them from the cards.
-The statistics page reads its numbers over a WebSocket command (todo_app/statistics), open to every user too."""
+The statistics page reads its numbers over a WebSocket command (todo_app/statistics), open to every user too, and the
+phone app reports the color of its surface the same way (todo_app/app_color)."""
 
 from __future__ import annotations
 
@@ -36,9 +37,23 @@ async def ws_statistics(hass: HomeAssistant, connection: websocket_api.ActiveCon
     connection.send_result(msg["id"], await entries[0].runtime_data.async_statistics())
 
 
+@websocket_api.websocket_command({vol.Required("type"): "todo_app/app_color", vol.Required("color"): vol.Match(r"^#[0-9a-fA-F]{6}$")})
+@callback
+def ws_app_color(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The phone app reports its surface in dark mode; the manifest gives it to Android for the gesture bar."""
+    entries = hass.config_entries.async_loaded_entries(DOMAIN)
+    if not entries:
+        connection.send_error(msg["id"], "not_loaded", "TodoBear is not set up")
+        return
+    app = entries[0].runtime_data
+    app.set_app_color(msg["color"])
+    connection.send_result(msg["id"], {"color": app.app_color})
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_statistics)
+    websocket_api.async_register_command(hass, ws_app_color)
 
 
 def async_register(hass: HomeAssistant) -> None:

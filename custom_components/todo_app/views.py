@@ -134,6 +134,10 @@ class ManifestView(HomeAssistantView):
         hass = request.app[KEY_HASS]
         t = MANIFEST_TEXT[_lang(hass)]
         app = f"{URL_APP}/"
+        # Android colors the gesture bar of the installed app from theme_color (not from the page): the surface the
+        # app reported in dark mode, so there is no edge above it. Android takes a new color at its next app update.
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        color = (entries[0].runtime_data.app_color if entries else "") or "#111111"
         manifest = {
             "id": app,
             "name": "TodoBear",
@@ -142,8 +146,8 @@ class ManifestView(HomeAssistantView):
             "start_url": f"{app}index.html",
             "scope": app,
             "display": "standalone",
-            "background_color": "#111111",
-            "theme_color": "#111111",
+            "background_color": color,
+            "theme_color": color,
             "lang": _lang(hass),
             "icons": [
                 {"src": f"{app}icon-192-baer.png?v=5", "sizes": "192x192", "type": "image/png", "purpose": "any"},

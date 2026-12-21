@@ -265,8 +265,9 @@ async def test_unload(hass: HomeAssistant, setup) -> None:
     await hass.async_block_till_done()
 
 
-async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_client) -> None:
-    """Installer: own address and texts, Windows line endings, only with login. Manifest in the HA language."""
+async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_client, hass_ws_client) -> None:
+    """Installer: own address and texts, Windows line endings, only with login. Manifest in the HA language, its
+    color (gesture bar on Android) is the surface the app reported in dark mode."""
     hass.config.location_name = "Häuschen"
     client = await hass_client()
     resp = await client.get("/api/todo_app/windows?origin=https%3A%2F%2Fha.example.org")
@@ -281,6 +282,18 @@ async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_c
     resp = await client.get("/todo_app/manifest.webmanifest")
     m = await resp.json(content_type=None)
     assert m["lang"] == "de" and m["shortcuts"][0]["name"] == "Einkauf hinzufügen"
+    assert m["theme_color"] == m["background_color"] == "#111111"
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json_auto_id({"type": "todo_app/app_color", "color": "#111318"})
+    res = await ws.receive_json()
+    assert res["success"] and res["result"] == {"color": "#111318"}, res
+    await ws.send_json_auto_id({"type": "todo_app/app_color", "color": "red; x"})
+    assert not (await ws.receive_json())["success"]
+    app = setup["entry"].runtime_data
+    assert app.data["app_color"] == "#111318"
+    m = await (await client.get("/todo_app/manifest.webmanifest")).json(content_type=None)
+    assert m["theme_color"] == m["background_color"] == "#111318"
 
 
 async def test_cards_loader(hass: HomeAssistant, setup, hass_client, tmp_path, monkeypatch) -> None:
@@ -646,6 +659,7 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
 
     assert hass_storage[DOMAIN]["minor_version"] == STORAGE_MINOR
     assert app.data["learned"] == {"hafermilch": "Kühlregal"} and app.data["format"] == ITEM_FORMAT
+    assert app.data["app_color"] == "" and app.app_color == ""
     tasks = {i["summary"]: meta(i) for i in await items(hass, "todo.aufgaben_anna") if i["summary"] != "⚙ Listen"}
     expected = {k: v for k, v in old.items() if k != "st"}
     # (dn: the due date is put on the item itself as usual)

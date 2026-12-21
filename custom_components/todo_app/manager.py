@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 import json
 import logging
+import re
 import time
 import uuid
 from typing import Any
@@ -135,6 +136,9 @@ class _Store(Store[dict[str, Any]]):
         if old_minor < 2:
             # 1.2: number of the ⚙ format the lists are in; data of 0.13 and older has blocks of format 1
             data.setdefault("format", 1)
+        if old_minor < 3:
+            # 1.3: color of the app's surface in dark mode (manifest, gesture bar on Android); empty = not reported yet
+            data.setdefault("app_color", "")
         return data
 
 
@@ -229,6 +233,7 @@ class ToDoApp:
             "myday_since": "",
             "myday_at": "",
             "format": 1,
+            "app_color": "",
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})
@@ -616,6 +621,20 @@ class ToDoApp:
             self.data["emoji"] = emoji
         self._save()
         self._changed()
+
+    @property
+    def app_color(self) -> str:
+        """Surface of the app in dark mode as the app last reported it, or "" (manifest: color of the gesture bar)."""
+        c = self.data.get("app_color")
+        return c if isinstance(c, str) and re.fullmatch(r"#[0-9a-f]{6}", c) else ""
+
+    @callback
+    def set_app_color(self, color: str) -> None:
+        """Remember the app's surface in dark mode; written only when it changes."""
+        color = color.lower()
+        if color != self.data.get("app_color"):
+            self.data["app_color"] = color
+            self._save()
 
     @callback
     def hide_cart(self) -> None:

@@ -2362,6 +2362,17 @@ const fueFarben = (el, hass, ziele) => {
   }
   return cs;
 };
+/** Fläche im dunklen Modus auch an die Integration melden: Android färbt die Gestenleiste unten der installierten App
+ *  aus dem Manifest (theme_color), nicht aus der Seite. Die Integration merkt sich die Farbe und schreibt sie dort
+ *  hinein. Einmal je Farbe; schlägt es fehl (z. B. Integration vor dem Neustart noch ohne den Befehl), frühestens nach
+ *  5 Minuten wieder. Offline nicht. */
+let fueAppFarbe = { f: '', bis: 0 };
+const fueAppFarbeMelden = (hass, f) => {
+  if (!hass || !hass.connection || !hass.connection.connected || typeof hass.callWS !== 'function') return;
+  if (fueAppFarbe.f === f || Date.now() < fueAppFarbe.bis) return;
+  fueAppFarbe = { f: '', bis: Date.now() + 300000 };
+  hass.callWS({ type: 'todo_app/app_color', color: f }).then(() => { fueAppFarbe = { f, bis: 0 }; }).catch(() => {});
+};
 /** In der Handy- und Windows-App (Hülle app/index.html): Farbe der Fläche (--m-sf) an die Hülle melden. Die färbt
  *  damit Statusleiste (theme-color), Ränder und Hintergrund, sonst bleibt oben und unten eine Kante. Ohne Home
  *  Assistant laufen die Karten in der Hülle selbst, dann geht die Meldung an dasselbe Fenster. */
@@ -2369,6 +2380,7 @@ const fueFlaecheMelden = (el, hass) => {
   if (!fueAppSeite()) return;
   let f = ''; try { f = fueFarbeLesen(getComputedStyle(el).getPropertyValue('--m-sf')); } catch (e) { /* egal */ }
   const dunkel = !(hass && hass.themes && hass.themes.darkMode === false);
+  if (f && dunkel) fueAppFarbeMelden(hass, f);
   const k = `${f}|${dunkel}`;
   if (!f || el._flaecheGemeldet === k) return;
   el._flaecheGemeldet = k;
