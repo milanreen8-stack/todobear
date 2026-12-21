@@ -1879,6 +1879,39 @@ const fueRoller = (el) => {
   out.push(document.scrollingElement || de);
   return out;
 };
+/** Rollbalken im Material-Stil auf der eigenen Seite (Panel, Rollbereich mit data-fue-roll), nur bei Touch. Android
+ *  zeigt sonst seinen grauen Balken über die ganze Höhe, auch über Titelleiste und Leiste unten (Milan 21.12.2026).
+ *  Hier: 4 px breit, rund, 32 bis 64 px lang, nur zwischen Titelleiste und Leiste unten; erscheint beim Rollen und
+ *  blendet 1 s danach aus. Gibt eine Funktion zum Abmelden zurück, ohne passenden Rollbereich null. */
+const fueRollbalken = (host, karte) => {
+  if (!window.matchMedia || !matchMedia('(pointer: coarse)').matches) return null;
+  const roller = fueRoller(host).find((n) => n.dataset && 'fueRoll' in n.dataset);
+  if (!roller) return null;
+  const rb = document.createElement('div'); rb.className = 'rb'; rb.setAttribute('aria-hidden', 'true');
+  const d = document.createElement('i'); rb.appendChild(d); karte.appendChild(rb);
+  let uhr = 0; let bild = 0;
+  const malen = () => {
+    bild = 0;
+    const rest = roller.scrollHeight - roller.clientHeight;
+    if (rest < 2) { rb.classList.remove('an'); return; }
+    const r = roller.getBoundingClientRect();
+    let oben = r.top; let unten = r.bottom;
+    const ab = karte.querySelector('.appbar');
+    if (ab && getComputedStyle(ab).position === 'fixed') oben = Math.max(oben, ab.getBoundingClientRect().bottom);
+    const le = karte.querySelector('.leiste');
+    if (le && getComputedStyle(le).position === 'fixed') { const b = le.getBoundingClientRect(); if (b.height && b.top < unten) unten = b.top; }
+    oben += 8; unten -= 8;
+    const spur = unten - oben; if (spur < 48) { rb.classList.remove('an'); return; }
+    const lang = Math.max(32, Math.min(64, spur * roller.clientHeight / roller.scrollHeight));
+    const y = oben + (spur - lang) * Math.min(1, Math.max(0, roller.scrollTop / rest));
+    d.style.height = `${Math.round(lang)}px`; d.style.transform = `translate3d(0,${Math.round(y)}px,0)`;
+    rb.classList.add('an');
+    clearTimeout(uhr); uhr = setTimeout(() => rb.classList.remove('an'), 1000);
+  };
+  const beimRollen = () => { if (!bild) bild = requestAnimationFrame(malen); };
+  roller.addEventListener('scroll', beimRollen, { passive: true });
+  return () => { roller.removeEventListener('scroll', beimRollen); clearTimeout(uhr); if (bild) cancelAnimationFrame(bild); rb.remove(); };
+};
 // Noch nicht besuchte Liste: so weit zurückrollen, dass der Anfang der Karte oben steht, beim Fenster unter der
 // HA-Kopfleiste. Nie nach unten; steht der Anfang schon im Blick, passiert nichts. Sofort, ohne Animation.
 const fueAnfangZeigen = (el, roller) => {
@@ -2487,8 +2520,13 @@ const FUE_M3_LISTEN = `
   :host{background:var(--m-sf)}
   ha-card{background:var(--m-sf) !important}
   .w{min-height:calc(100vh - var(--header-height, 56px))}
-  ha-card.app .w{min-height:100vh}
+  /* App: die Leiste oben (fest, --abh) steht über dem Polster der Karte; mit ihr zusammen genau eine Bildschirmhöhe, damit
+     wenig Inhalt nicht rollt */
+  ha-card.app .w{min-height:calc(100vh - var(--abh, 60px))}
   .w{grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;box-sizing:border-box}
+  .rb{position:fixed;top:0;right:3px;width:4px;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
+  .rb.an{opacity:1;transition:opacity .12s}
+  .rb i{display:block;width:4px;border-radius:2px;background:var(--m-onv);opacity:.55;will-change:transform}
   .w.mitdet{grid-template-columns:300px minmax(0,1fr)}
   .nav{background:var(--m-sfl);border-right:none;border-radius:28px;padding:16px 12px;align-self:start;gap:2px}
   .me{font-size:12px;padding:4px 8px 14px;gap:12px}
@@ -2755,12 +2793,13 @@ const FUE_M3_LISTEN = `
     @keyframes fue-m3-schleier{from{opacity:0}}
     @media (prefers-reduced-motion: reduce){.haupt > .det,.haupt:has(> .det)::after{animation:none}}
     .add.unten{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
-    .haupt.voll{padding-bottom:140px}
+    /* Platz unter dem letzten Eintrag: Leiste unten (84 px) plus 24 px Luft, nicht mehr, sonst rollt eine Liste, die
+       ganz zu sehen ist (Milan 21.12.2026). Einkauf genauso (:host([leiste]) ha-card) */
+    .haupt.voll{padding-bottom:104px}
     ha-card.app .kopf{display:flex}
     ha-card.app .appbar .abt{opacity:0;transition:opacity .2s}
     ha-card.app{display:block;padding-top:var(--abh, 60px)}
     ha-card.app .appbar{position:fixed;top:0;left:0;right:0;z-index:5;box-sizing:border-box;background:var(--m-sf);transition:background-color .2s}
-    ha-card.app.gerollt .appbar{background:var(--m-sfc)}
     ha-card.app.gerollt .appbar .abt{opacity:1}
     ha-card.nv .nav{background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
     ha-card.nv .nav .li{padding-top:8px;padding-bottom:8px}
@@ -2962,7 +3001,7 @@ const FUE_M3_EINKAUF = `
     :host([leiste][eingeben]) .eingabe{opacity:1;transform:none;pointer-events:auto;transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
     :host([leiste]) .eingabe.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     :host([leiste][gross]) .eingabe{display:none}
-    :host([leiste]) ha-card{padding-bottom:112px}
+    :host([leiste]) ha-card{padding-bottom:70px}
   }
 `;
 // Vorschläge im Einkauf (nur Einkaufsliste): „Oft gekauft“ bei leerem Feld, passende Artikel beim Tippen.
@@ -4768,6 +4807,7 @@ class FueListen extends HTMLElement {
     this._netzZiel = (z) => { this._netz = z; this._netzMalen(); }; window.__fueNetzZiel = this._netzZiel;
     // Ohne Home Assistant bekommt die Karte hass, bevor sie im Dokument hängt: Fläche erst jetzt messbar
     this._flaecheGemeldet = undefined; if (this._hass) fueFlaecheMelden(this, this._hass);
+    if (!this._rbWeg) this._rbWeg = fueRollbalken(this, this._el.card);
   }
   _aktualisieren() {
     if (!fueOffline.verbunden()) { try { this._hass.connection.reconnect(true); } catch (e) { /* egal */ } return fuePause(1500).then(() => fueOffline.leeren()); }
@@ -4777,6 +4817,7 @@ class FueListen extends HTMLElement {
     return Promise.all(p).then(() => fuePause(3500));
   }
   disconnectedCallback() {
+    if (this._rbWeg) { this._rbWeg(); this._rbWeg = null; }
     if (window.__fueNetzZiel === this._netzZiel) window.__fueNetzZiel = null;
     if (this._groesse) { window.removeEventListener('resize', this._groesse);  }
     if (this._sichtbar) document.removeEventListener('visibilitychange', this._sichtbar);
@@ -7637,9 +7678,10 @@ class TodoAppPanel extends HTMLElement {
         background:var(--app-header-background-color,var(--primary-background-color));color:var(--app-header-text-color,var(--primary-text-color))}
       .kopf b{font:400 20px/1 var(--ha-font-family-body,Roboto,sans-serif);margin-left:4px}
       :host([kopf]) .kopf{display:flex}
-      .inhalt{height:100%;overflow:auto;-webkit-overflow-scrolling:touch}
+      .inhalt{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
+      @media (pointer:coarse){.inhalt{scrollbar-width:none}.inhalt::-webkit-scrollbar{display:none}}
       :host([kopf]) .inhalt{height:calc(100% - var(--header-height,56px))}
-    </style><div class="kopf"><span class="mb"></span><b>To Do</b></div><div class="inhalt"></div>`;
+    </style><div class="kopf"><span class="mb"></span><b>To Do</b></div><div class="inhalt" data-fue-roll></div>`;
   }
   set hass(hass) {
     this._hass = hass;
