@@ -2057,7 +2057,7 @@ const fueOffline = (() => {
   const gleichOp = (o, op) => (op.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item));
   const verbunden = () => !!(hass && hass.connection && hass.connection.connected) && navigator.onLine !== false;
   const melden = () => { window.dispatchEvent(new CustomEvent('fue-offline')); zeigen(); };
-  let offenSeit = 0; let zeigUhr = null; let grund = null; let grundZeit = 0; let grundLaeuft = false;
+  let offenSeit = 0; let zeigUhr = null; let grundUhr = null; let grund = null; let grundZeit = 0; let grundLaeuft = false;
   // Hintergrund: seit wann die Seite wieder vorn ist (0 = seit dem Start nie im Hintergrund gewesen)
   let warHinten = false; let vornSeit = 0;
   const grundPruefen = () => {
@@ -2070,6 +2070,8 @@ const fueOffline = (() => {
   const huelleMelden = (bereit) => { try { if (window.parent !== window) window.parent.postMessage({ fueLive: bereit ? 1 : 0 }, location.origin); } catch (e) { /* egal */ } };
   function zeigen() {
     if (!aktiv) return;
+    // In der Hülle, nachdem die Live-Seite übernommen hat: nur sie prüft und meldet die Verbindung
+    if (huelle() && window.__fueAbgeloest) { clearTimeout(zeigUhr); clearTimeout(zeigen._t); if (pille) pille.style.display = 'none'; return; }
     const n = queue().length; const on = verbunden();
     huelleMelden(on && !n && !leert);
     // Im Hintergrund nichts prüfen und nichts zeigen: HA schließt dort die Verbindung selbst (nach 5 min, auf Android
@@ -2078,7 +2080,12 @@ const fueOffline = (() => {
     const hinten = document.visibilityState === 'hidden';
     if (warHinten && !hinten) { vornSeit = Date.now(); offenSeit = 0; grund = null; grundZeit = 0; }
     warHinten = hinten;
-    if (on || hinten) { offenSeit = 0; if (on) grund = null; } else { if (!offenSeit) offenSeit = Date.now(); grundPruefen(); }
+    if (on || hinten) { offenSeit = 0; if (on) grund = null; } else {
+      if (!offenSeit) offenSeit = Date.now();
+      // Jeder Start der App läuft kurz ohne Verbindung: erst nach 3 s nach dem Grund suchen
+      const zuFrueh = huelle() && navigator.onLine !== false ? 3000 - (Date.now() - offenSeit) : 0;
+      if (zuFrueh > 0) { clearTimeout(grundUhr); grundUhr = setTimeout(zeigen, zuFrueh + 50); } else grundPruefen();
+    }
     // Kurze Verbindungsaussetzer (Start der App, Zurückkehren, Wechsel der Hülle auf die Live-Seite) nicht melden:
     // erst nach 5 s ohne Verbindung, auch wenn Änderungen warten. Ganz ohne Netz sofort, außer in den ersten 5 s nach
     // dem Zurückholen (das WLAN braucht nach dem Aufwachen oft ein paar Sekunden).
@@ -2091,8 +2098,7 @@ const fueOffline = (() => {
     clearTimeout(zeigUhr);
     if (!on && !hinten && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
     if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
-    // In der Hülle ohne sichtbare Karten (die Live-Seite hat übernommen) zeigt die Live-Seite den Hinweis selbst
-    if (!text || huelle()) { if (pille) pille.style.display = 'none'; return; }
+    if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
       pille = document.createElement('div');
       pille.style.cssText = 'position:fixed;right:10px;z-index:9999;padding:3px 10px 3px 8px;border-radius:12px;font:500 12px/16px Roboto,system-ui,sans-serif;color:var(--secondary-text-color,#bbb);background:var(--card-background-color,#1c1c1c);border:1px solid var(--divider-color,#333);pointer-events:none;display:flex;gap:6px;align-items:center;opacity:.92';
@@ -2568,7 +2574,8 @@ const FUE_M3_LISTEN = `
   .kopf b{display:flex;align-items:center;gap:12px;flex:1 1 auto}
   .kopf b .emo{width:auto;--mdc-icon-size:40px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:36px;line-height:1}
   .datum{font-size:14px;line-height:20px;color:var(--m-onv);margin:0 0 14px}
-  .datum.vor-kopf{margin:0 0 2px}
+  /* über dem Schatten der stehenden Titelzeile (:host([seite]) .haupt > .kopf), der sonst die Zeile verdeckt */
+  .datum.vor-kopf{margin:0 0 2px;position:relative;z-index:5}
   .knopf{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;--mdc-icon-size:20px;transition:border-radius .3s var(--m-feder),background-color .2s}
   .knopf:active{border-radius:12px}
   .knopf.vbk.an{outline:none;background:var(--m-p);color:var(--m-onp)}

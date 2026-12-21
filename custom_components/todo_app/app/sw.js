@@ -1,9 +1,11 @@
-const CACHE = 'todo-app-v25';
+const CACHE = 'todo-app-v26';
 const SHELL = ['index.html', 'mdi.json', 'fonts/roboto-flex.woff2', 'kurz-einkauf.png', 'kurz-aufgabe.png', 'icon-192-baer.png', 'icon-512-baer.png', 'icon-maskable-512-baer.png', 'apple-touch-icon.png'];
 // Die Karten der Integration: ohne Home Assistant startet die App sie aus diesem Speicher
 const KARTEN = '/todo_app/frontend/todo-app.js';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).then(() => c.add(KARTEN).catch(() => {}))).then(() => self.skipWaiting()));
+  // reload: am Browser-Cache vorbei, sonst läge neben der neuen Hülle noch die alte Fassung der Karten
+  const frisch = (u) => new Request(u, { cache: 'reload' });
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map(frisch)).then(() => c.add(frisch(KARTEN)).catch(() => {}))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 // Alles (Hülle, Bilder, Schrift, Symbole, Karten) kommt sofort aus dem Speicher und wird im Hintergrund erneuert, damit

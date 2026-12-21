@@ -101,7 +101,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v25';
+  const STAND = 'v26';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -423,6 +423,9 @@
     const inhalt = !trotzdem && ((tief(haDoc(live), 'todo-app-panel') || {}).shadowRoot || document).querySelector('.inhalt');
     if (inhalt) inhalt.scrollTop = box.scrollTop;
     box.style.display = 'none'; box.replaceChildren(); karte = null;
+    // Die abgelösten Karten haben keine Verbindung und dürfen nichts mehr dazu melden; ab hier meldet es die Live-Seite.
+    // Der leere Empfänger gilt auch für ältere Karten, die noch im Speicher der App liegen.
+    window.__fueAbgeloest = true; window.__fueNetzZiel = () => {};
     document.getElementById('leer').style.display = 'none'; fueEigen = false; fueStatusleiste();
     hoehe();
   };
