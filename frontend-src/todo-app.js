@@ -2091,7 +2091,8 @@ const fueOffline = (() => {
     clearTimeout(zeigUhr);
     if (!on && !hinten && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
     if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
-    if (!text) { if (pille) pille.style.display = 'none'; return; }
+    // In der Hülle ohne sichtbare Karten (die Live-Seite hat übernommen) zeigt die Live-Seite den Hinweis selbst
+    if (!text || huelle()) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
       pille = document.createElement('div');
       pille.style.cssText = 'position:fixed;right:10px;z-index:9999;padding:3px 10px 3px 8px;border-radius:12px;font:500 12px/16px Roboto,system-ui,sans-serif;color:var(--secondary-text-color,#bbb);background:var(--card-background-color,#1c1c1c);border:1px solid var(--divider-color,#333);pointer-events:none;display:flex;gap:6px;align-items:center;opacity:.92';
@@ -2246,8 +2247,9 @@ const fueOffline = (() => {
   document.addEventListener('visibilitychange', () => zeigen());
   // In der App ohne HA: was die eingebettete HA-Seite im Hintergrund abgleicht, sofort hier anzeigen
   if (huelle()) window.addEventListener('storage', (e) => { if (e.key === QK || e.key === IK) melden(); });
-  // Die App fragt nach, ob diese (eingebettete) Seite schon live ist
-  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) zeigen(); });
+  // Die App fragt nach, ob diese (eingebettete) Seite schon live ist. Wartet noch etwas (in den Karten der Hülle
+  // eingegeben, während diese Seite schon verbunden war), gleich abgleichen; leeren meldet den Stand in jedem Fall.
+  window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) leeren(); });
   return {
     anmelden, sicht, leeren, verbunden, abbild,
     speichern(ent, items) {
@@ -4817,6 +4819,16 @@ class FueListen extends HTMLElement {
     // Ohne Home Assistant bekommt die Karte hass, bevor sie im Dokument hängt: Fläche erst jetzt messbar
     this._flaecheGemeldet = undefined; if (this._hass) fueFlaecheMelden(this, this._hass);
     if (!this._rbWeg) this._rbWeg = fueRollbalken(this, this._el.card);
+  }
+  /** App: Diese Seite löst die Karten der Hülle ab (app/index.html), die mit dem gemerkten Stand gestartet sind. Hat der
+   *  Nutzer dort inzwischen die Ansicht gewechselt, hier dieselbe zeigen. */
+  uebernimm(k) {
+    const a = k._ek; const b = this._ek; let neu = false;
+    if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
+    if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
+    if (k._board !== this._board) { this._board = k._board; neu = true; }
+    if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
+    if (neu) this._zeichnen();
   }
   _aktualisieren() {
     if (!fueOffline.verbunden()) { try { this._hass.connection.reconnect(true); } catch (e) { /* egal */ } return fuePause(1500).then(() => fueOffline.leeren()); }

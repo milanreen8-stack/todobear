@@ -47,7 +47,7 @@
   #schnell .sl b{min-width:0;overflow-wrap:anywhere}
   #schnell .sl span{color:var(--text2);font-size:12px;white-space:nowrap}
   #schnell .sl span.ok{color:var(--gut)}
-  #karten{position:fixed;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--fl)}
+  #karten{position:fixed;font-size:14px;-webkit-font-smoothing:antialiased;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--fl)}
   #karten todo-app-listen{display:block;min-height:100%}
   #leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/24px 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
   #leer .kopf{display:flex;align-items:center;gap:12px;min-height:48px}
@@ -101,7 +101,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v24';
+  const STAND = 'v25';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -269,8 +269,8 @@
   // Live: die Seite der Integration in Home Assistant. Ohne Home Assistant: dieselben Karten direkt hier, mit dem
   // zuletzt gemerkten Stand (fue-off-hass, fue-off-items); Änderungen warten in der Warteschlange. Sobald Home
   // Assistant wieder antwortet, lädt die Live-Seite unsichtbar dahinter, gleicht die Warteschlange ab und übernimmt,
-  // wenn gerade nichts getippt oder geöffnet ist.
-  let modus = 'live'; let karte = null; let live = null; let liveBereit = false; let liveSicht = ''; let liveSeit = 0; let beruehrt = 0;
+  // wenn gerade nichts getippt oder geöffnet ist. Auch jeder normale Start beginnt so (mitStandStarten).
+  let modus = 'live'; let karte = null; let live = null; let liveBereit = false; let liveSeit = 0; let beruehrt = 0;
   const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab')].join('|');
   // Die HA-Seite im iframe erst zeigen, wenn sie fertig ist. Bis dahin liegt die Fläche der App darüber (#decke),
   // sonst sähe man kurz HAs Startbildschirm mit Logo: beim Start (auch wenn Android die App im Hintergrund beendet hat
@@ -307,7 +307,7 @@
     const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
     if (versteckt) f.setAttribute('aria-hidden', 'true');
     beobachten(f);
-    document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSicht = sichtSchluessel(); liveSeit = Date.now(); hoehe();
+    document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSeit = Date.now(); hoehe();
     return f;
   };
   const netzGrund = async () => {
@@ -410,12 +410,19 @@
   };
   const uebernehmen = (trotzdem) => {
     if (modus !== 'karten' || !live || !(liveBereit || trotzdem)) return;
+    if (!trotzdem && lies(QK, []).length) return;
+    // Die Karten melden sich live, kurz bevor HA seinen Startbildschirm entfernt: so lange noch warten
+    if (!trotzdem && !seiteFertig(live)) return;
     if (beschaeftigt()) return;
-    // Inzwischen eine andere Ansicht gewählt: Live-Seite damit neu laden, dann wechseln
-    if (!trotzdem && sichtSchluessel() !== liveSicht) { liveBereit = false; liveSicht = sichtSchluessel(); liveSeit = Date.now(); live.src = ZIEL; return; }
+    // Inzwischen eine andere Ansicht gewählt: die Live-Seite zeigt dieselbe
+    if (!trotzdem && karte) try { tief(haDoc(live), 'todo-app-listen').uebernimm(karte); } catch (e) {}
     modus = 'live'; aufdecken();
     live.removeAttribute('aria-hidden');
-    const box = document.getElementById('karten'); box.style.display = 'none'; box.replaceChildren(); karte = null;
+    const box = document.getElementById('karten');
+    // Gerollte Liste: die Live-Seite an derselben Stelle zeigen
+    const inhalt = !trotzdem && ((tief(haDoc(live), 'todo-app-panel') || {}).shadowRoot || document).querySelector('.inhalt');
+    if (inhalt) inhalt.scrollTop = box.scrollTop;
+    box.style.display = 'none'; box.replaceChildren(); karte = null;
     document.getElementById('leer').style.display = 'none'; fueEigen = false; fueStatusleiste();
     hoehe();
   };
@@ -435,11 +442,16 @@
     liveBereit = !!e.data.fueLive;
     if (liveBereit) uebernehmen();
   });
+  // Karten der Hülle, die schon abgelöst sind, sollen auf „Zurück“ und neue Daten nicht mehr reagieren (hier vor ihnen
+  // angemeldet)
+  ['popstate', 'fue-offline'].forEach((t) => window.addEventListener(t, (e) => { if (modus === 'live') e.stopImmediatePropagation(); }, true));
   let prueft = false;
   const pruefen = async () => {
     if (prueft || modus !== 'karten') return; prueft = true;
     try {
       if (live) {
+        // Hier etwas eingegeben, nachdem die Live-Seite schon bereit war: erst abgleichen lassen (fueFrage)
+        if (lies(QK, []).length) liveBereit = false;
         if (liveBereit) uebernehmen();
         else if (liveHaengt()) uebernehmen(true);
         else try { live.contentWindow.postMessage({ fueFrage: 1 }, location.origin); } catch (e) {}
@@ -453,6 +465,21 @@
     modus = 'karten';
     if (!(await zeigeKarten())) { karte = null; zeigeLeer(); }
     setInterval(pruefen, 3000); window.addEventListener('online', pruefen);
+  };
+  const mitStandStarten = async () => {
+    modus = 'karten';
+    if (!(await zeigeKarten())) { modus = 'live'; karte = null; return false; }
+    // Erst malen lassen, dann die HA-Seite laden
+    await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 300); });
+    const f = zeigeLive(true); setInterval(pruefen, 3000); window.addEventListener('online', pruefen);
+    // In den ersten Sekunden öfter nachsehen, ob die Live-Seite so weit ist
+    const t0 = Date.now(); const iv = setInterval(() => { if (modus !== 'karten' || Date.now() - t0 > 15000) clearInterval(iv); else pruefen(); }, 200);
+    erreichbarMitGeduld().then((da) => {
+      if (da) { kartenMerken(); return; }
+      // Home Assistant antwortet nicht: Seite verwerfen, pruefen lädt sie neu, sobald es wieder antwortet
+      if (modus === 'karten' && live === f && !liveBereit) { f.remove(); live = null; }
+    });
+    return true;
   };
   // Karten für ohne Netz aktuell halten (der Service Worker legt sie im Speicher der App ab)
   const kartenMerken = () => setTimeout(() => { fetch(KARTEN, { cache: 'no-cache' }).catch(() => {}); fetch('mdi.json', { cache: 'no-cache' }).catch(() => {}); }, 8000);
@@ -471,6 +498,10 @@
     if (schnellArt) { zeigeSchnell(schnellArt); return; }
     // Gar kein Netz: sofort ohne Home Assistant starten
     if (navigator.onLine === false) { offlineStarten(); return; }
+    // Start: gleich die Karten mit dem gemerkten Stand zeigen (wie ohne Netz), die Live-Seite lädt unsichtbar dahinter
+    // und übernimmt. Android beendet die App im Hintergrund oft; ohne das bliebe der Bildschirm beim Zurückholen 1 bis
+    // 2 s leer, bis die ganze HA-Oberfläche geladen ist.
+    if (lies('hassTokens', null) && await mitStandStarten()) return;
     zudecken(zeigeLive(false));
     if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
@@ -557,7 +588,7 @@
   const tauschen = () => {
     const alt = live; live = neu; neu = null; neuBereit = 0;
     live.id = 'live'; live.removeAttribute('aria-hidden'); live.removeAttribute('tabindex');
-    liveBereit = true; liveSicht = sichtSchluessel(); liveSeit = Date.now();
+    liveBereit = true; liveSeit = Date.now();
     alt.remove(); hoehe();
   };
   const wache = async () => {
