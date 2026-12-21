@@ -239,7 +239,7 @@ const fueTastaturLeiste = (leiste, inp, aktiv, zu) => {
   }, { passive: false });
   fueTastatur.an((m) => {
     const alt = vorher; vorher = m.unten;
-    if (!aktiv() || leiste.classList.contains('oben')) { leiste.style.transform = ''; return; }
+    if (!aktiv()) { leiste.style.transform = ''; return; }
     const fokus = inp.getRootNode().activeElement === inp;
     if (zu && m.unten < alt - 40 && !(fokus && inp.value) && zu(false)) {
       if (fokus) { zu(true); inp.blur(); }
@@ -2671,9 +2671,8 @@ const FUE_M3_LISTEN = `
     ha-card.nv .leiste{display:flex;justify-content:center;position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:6;gap:12px;align-items:center}
     ha-card.nv .leiste{transition:transform .38s cubic-bezier(.2,0,0,1) .1s,opacity .28s .1s}
     ha-card.nv.eingeben .leiste,ha-card.nv.menu .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.3,0,.8,.15),opacity .18s}
-    ha-card.nv .add.unten{transition:opacity .24s,transform .32s cubic-bezier(.2,0,0,1),top .22s cubic-bezier(.2,0,0,1)}
+    ha-card.nv .add.unten{transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
     ha-card.nv:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
-    ha-card.nv:not(.eingeben) .add.unten.oben{transform:translate3d(0,-8px,0) scale(.98) !important}
     .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
     .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;--mdc-icon-size:24px;transition:background-color .3s var(--m-feder);-webkit-tap-highlight-color:transparent}
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
@@ -2907,7 +2906,7 @@ const FUE_M3_EINKAUF = `
     .hd .knopf{width:40px;padding:0}
     :host([appleiste]) .hd .knopf{display:none}
     :host([leiste]) .eingabe{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
-    :host([leiste][eingeben]) .eingabe{opacity:1;transform:none;pointer-events:auto;transition:opacity .24s,transform .32s cubic-bezier(.2,0,0,1)}
+    :host([leiste][eingeben]) .eingabe{opacity:1;transform:none;pointer-events:auto;transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
     :host([leiste][gross]) .eingabe{display:none}
     :host([leiste]) ha-card{padding-bottom:112px}
   }
@@ -4557,7 +4556,6 @@ class FueListen extends HTMLElement {
         ha-card.app .chips,ha-card.nv .chips{display:none}
         ha-card.app .appbar{display:flex}
         ha-card.app .kopf{display:none}
-        ha-card.app .add.unten.oben{top:calc(env(safe-area-inset-top) + 8px);bottom:auto;transform:none !important;box-shadow:var(--m-sch3)}
         .haupt > .det .dkopf{display:none}
         ha-card.app .kopf + .datum{margin-top:2px}
         ha-card.nv .nav{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}
@@ -5998,26 +5996,14 @@ class FueListen extends HTMLElement {
       add.append(inp, ab, opt); this._addBox = add; this._addInp = inp;
       // Feld hinter Leiste und FAB (nv): schließen bzw. nur prüfen, ob es so eines ist
       const addZu = (schliessen) => { const c = this._el.card; if (!c.classList.contains('nv')) return false; if (schliessen) c.classList.remove('eingeben'); return true; };
-      const ueberTastatur = (m = fueTastatur.messen()) => {
-        const alt = add._unten || 0; add._unten = m.unten;
-        if (!add.classList.contains('oben')) { add.style.top = ''; return; }
-        const fokus = add.contains(this.shadowRoot.activeElement);
-        // Tastatur geht zu: leeres Feld an Ort und Stelle ausblenden, statt erst nach unten zu springen
-        if (fokus && !inp.value && m.unten < alt - 40 && addZu(false)) { addZu(true); inp.blur(); return; }
-        if (!fokus) return; // wird gerade ausgeblendet: Position halten
-        add.style.top = `${Math.max(8, Math.round(m.sicht - add.offsetHeight - 10))}px`;
-      };
-      fueTastatur.an(ueberTastatur);
       inp.addEventListener('focus', () => {
         // Fokus auf dem versteckten Feld (z. B. Tastatur nach dem Zurückkehren in die App): Feld zeigen
         const c = this._el.card; if (c.classList.contains('nv') && add.classList.contains('unten')) c.classList.add('eingeben');
-        if (c.classList.contains('app') && add.classList.contains('unten')) { add.classList.add('oben'); ueberTastatur(); setTimeout(ueberTastatur, 350); }
       });
       add.addEventListener('focusout', (e) => { if (!add.contains(e.relatedTarget)) setTimeout(() => {
         if (add.contains(this.shadowRoot.activeElement)) return;
         const card = this._el.card;
         if (card.classList.contains('nv') && !inp.value) card.classList.remove('eingeben');
-        setTimeout(() => { if (!add.contains(this.shadowRoot.activeElement)) { add.classList.remove('oben'); add.style.top = ''; } }, card.classList.contains('eingeben') ? 0 : 240);
       }, 120); });
       fueTastaturLeiste(add, inp, () => add.classList.contains('unten'), addZu);
       inp.addEventListener('input', () => {
