@@ -3,6 +3,8 @@
 // auf jeder Seite des Frontends. Ohne eingerichtete Integration zeigen die Karten nur einen Hinweis.
 
 window.customCards = window.customCards || [];
+// Version der Karten: scripts/build.py setzt sie aus manifest.json ein (unten links im Menü zu sehen)
+const FUE_VERSION = '__TODOBEAR_VERSION__';
 
 // Sprache: Deutsch wie bisher; jede andere HA-Sprache bekommt Englisch (i18n-en.js). Übersetzt wird in der fertigen
 // Karte (Text, placeholder, title, aria-label), Daten bleiben unberührt. Bei Deutsch ist die Schicht gar nicht aktiv.
@@ -2494,6 +2496,7 @@ const FUE_M3_LISTEN = `
   .neu{min-height:48px;display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
   .li.neu{background:transparent}
   .appdl{border-top:none;border-radius:20px;padding:10px 16px}
+  .nav .ver{margin-top:auto;padding:20px 16px 4px;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .chp.appchip{gap:6px;background:var(--m-pc);color:var(--m-onpc);text-decoration:none;font-weight:600;--mdc-icon-size:18px}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
   .appban{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:16px 18px}
@@ -2784,6 +2787,7 @@ const FUE_M3_LISTEN = `
     .w:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
     .w:not(.breit) .li > i,.w:not(.breit) .li .mini,.w:not(.breit) .gh,.w:not(.breit) .appdl,.w:not(.breit) .ordner .omk,.w:not(.breit) .ordner .pf,.w:not(.breit) .li .ng{display:none}
     .w:not(.breit) .trenn{width:56px;margin:6px auto}
+    .w:not(.breit) .nav .ver{width:84px;padding:16px 0 4px;text-align:center;font-size:10px;line-height:14px}
     .w:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
     .w:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
     .w.breit .nav{z-index:21;width:284px;box-sizing:border-box;box-shadow:var(--m-sch3)}
@@ -5420,6 +5424,7 @@ class FueListen extends HTMLElement {
         nav.push(app);
       }
     }
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.textContent = `TodoBear ${FUE_VERSION}`; nav.push(ver);
     this._el.nav.replaceChildren(...nav);
     if (this._el.abt) this._el.abt.replaceChildren(this._neuOffen ? 'Neue Liste' : fueTitelEl(this._titel(this._sicht || 'Mein Tag'), 22));
     this._ziehbar(this._el.nav, 'y', false, (keys) => this._sortSpeichern(keys), {

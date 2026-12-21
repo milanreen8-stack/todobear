@@ -18,6 +18,8 @@ TOOL = os.path.join(TOOL_DIR, 'node_modules', '.bin', 'terser')
 ICONS = os.path.join(ROOT, 'custom_components', 'todo_app', 'app', 'mdi.json')
 MDI = os.path.join(TOOL_DIR, 'node_modules', '@mdi', 'js', 'mdi.js')
 MDI_VERSION = '7.4.47'
+MANIFEST = os.path.join(ROOT, 'custom_components', 'todo_app', 'manifest.json')
+VERSION = json.load(open(MANIFEST, encoding='utf-8'))['version']  # in den Karten als FUE_VERSION
 
 
 def icon_names() -> set[str]:
@@ -30,7 +32,7 @@ def icon_names() -> set[str]:
     return names
 
 
-head = f'// source:{hashlib.sha256(b"".join(open(f, "rb").read() for f in SRCS)).hexdigest()[:16]}\n'
+head = f'// source:{hashlib.sha256(b"".join(open(f, "rb").read() for f in SRCS) + VERSION.encode()).hexdigest()[:16]}\n'
 if '--check' in sys.argv:
     ok = os.path.exists(OUT) and open(OUT, encoding='utf-8').readline() == head
     missing = icon_names() - set(json.load(open(ICONS, encoding='utf-8')) if os.path.exists(ICONS) else {})
@@ -42,6 +44,9 @@ if not os.path.exists(TOOL) or not os.path.exists(MDI):
     os.makedirs(TOOL_DIR, exist_ok=True)
     subprocess.run(['npm', 'i', '--silent', 'terser@5', f'@mdi/js@{MDI_VERSION}'], cwd=TOOL_DIR, check=True)
 out = subprocess.run([TOOL, *SRCS, '-c', '-m', '--module', '--ecma', '2022'], check=True, capture_output=True, text=True).stdout
+if '__TODOBEAR_VERSION__' not in out:
+    sys.exit('placeholder __TODOBEAR_VERSION__ missing in the cards')
+out = out.replace('__TODOBEAR_VERSION__', VERSION)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, 'w', encoding='utf-8').write(head + out)
 print(f'{os.path.relpath(OUT, ROOT)}: {sum(os.path.getsize(f) for f in SRCS) // 1024} KB -> {os.path.getsize(OUT) // 1024} KB')
