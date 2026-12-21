@@ -4654,7 +4654,7 @@ class FueListen extends HTMLElement {
         .haupt > .det{background:rgba(var(--rgb-primary-color),.10);border:none;border-radius:0 0 13px 13px;margin:-4px 0 10px;padding:12px 12px 14px}
         .wr:has(.t.sel){border-radius:13px 13px 0 0}
         .t.sel{background:rgba(var(--rgb-primary-color),.18);border-color:transparent;border-radius:13px 13px 0 0}
-        .bo{display:none}
+        .knopf.bo{display:none}
         ha-card.app .chips,ha-card.nv .chips{display:none}
         ha-card.app .appbar{display:flex}
         ha-card.app .kopf{display:none}
@@ -6004,9 +6004,12 @@ class FueListen extends HTMLElement {
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
     if (sicht !== 'Mein Tag' && !grpIst) {
-      const bo = document.createElement('button'); bo.className = 'knopf bo'; bo.textContent = this._board ? 'Liste' : 'Board';
-      bo.addEventListener('click', () => { this._board = !this._board; try { localStorage.setItem('fue-listen-board', this._board ? '1' : '0'); } catch (e) { /* egal */ } this._zeichnen(); });
-      kopf.appendChild(bo);
+      // Board gibt es nur ab 721 px Kartenbreite (siehe unten), schmaler wäre der Knopf ohne Wirkung
+      if (this.clientWidth > 720) {
+        const bo = document.createElement('button'); bo.className = 'knopf bo'; bo.textContent = this._board ? 'Liste' : 'Board';
+        bo.addEventListener('click', () => { this._board = !this._board; try { localStorage.setItem('fue-listen-board', this._board ? '1' : '0'); } catch (e) { /* egal */ } this._zeichnen(); });
+        kopf.appendChild(bo);
+      }
       const lo = document.createElement('button'); lo.className = 'knopf'; lo.appendChild(fueSym('mdi:pencil-outline'));
       lo.title = 'Liste bearbeiten'; lo.setAttribute('aria-label', 'Liste bearbeiten');
       lo.addEventListener('click', () => { this._listMenue = this._listMenue === sicht ? null : sicht; this._leEl = null; this._sel = null; this._zeichnen(); });
