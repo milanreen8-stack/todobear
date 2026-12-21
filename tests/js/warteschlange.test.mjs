@@ -1,0 +1,122 @@
+// Warteschlange der Offline-Änderungen (fueOffline in frontend-src/todo-app.js): Nichts geht verloren, wenn Home
+// Assistant noch startet, ein Aufruf scheitert oder der Speicher des Browsers voll ist.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const src = readFileSync(new URL('../../frontend-src/todo-app.js', import.meta.url), 'utf8');
+const von = src.indexOf('// <fueMetaMischen>');
+const code = src.slice(von, src.indexOf('// </fueMetaMischen>')) + src.slice(src.indexOf('const fueOffline = (() => {'), src.indexOf('// Text in die Zwischenablage', von));
+const EK = 'todo.einkauf'; const HI = 'todo.historie';
+const fehler = (code2) => Object.assign(new Error(code2), { code: code2 });
+
+// Browser und Home Assistant im Kleinen: ha.state, ha.listen (uid, summary, description), ha.kaputt (Fehler je Dienst)
+const aufbau = ({ max = Infinity } = {}) => {
+  const daten = {}; const uhren = []; const hinweise = []; const rufe = []; let n = 0;
+  const ls = { getItem: (k) => daten[k] ?? null, setItem: (k, v) => { const rest = Object.entries(daten).reduce((s, [a, b]) => s + (a === k ? 0 : b.length), 0); if (rest + v.length > ls.max) throw new Error('voll'); daten[k] = v; }, max };
+  const window = { addEventListener() {}, dispatchEvent() {}, __fueNetzZiel: (x) => { if (x) hinweise.push(x.text); } }; window.parent = window;
+  const ha = { state: 'RUNNING', listen: { [EK]: [], [HI]: [] }, kaputt: {} };
+  const conn = { connected: true, addEventListener() {} };
+  const hass = {
+    connection: conn, states: {},
+    callWS: async (m) => {
+      if (m.type === 'get_config') return { state: ha.state };
+      if (!ha.listen[m.entity_id]) throw fehler('not_found');
+      if (m.type === 'todo/item/list') return { items: ha.listen[m.entity_id].map((i) => ({ ...i })) };
+      rufe.push(m.type); return null;
+    },
+    callService: async (dom, s, d) => {
+      rufe.push(s);
+      if (ha.kaputt[s]) throw ha.kaputt[s];
+      const l = ha.listen[d.entity_id]; if (!l) return; // HA meldet eine fehlende Liste nicht
+      if (s === 'add_item') l.push({ uid: `u${++n}`, summary: d.item, description: d.description || '' });
+      if (s === 'update_item') { const i = l.find((x) => x.uid === d.item); if (!i) throw fehler('service_validation_error'); if ('description' in d) i.description = d.description; }
+      if (s === 'remove_item') [].concat(d.item).forEach((u) => l.splice(l.findIndex((x) => x.uid === u), 1));
+      if (ha.danach) { const f = ha.danach; ha.danach = null; f(); }
+    },
+  };
+  const off = new Function('localStorage', 'window', 'document', 'navigator', 'location', 'CustomEvent', 'setTimeout', 'clearTimeout', 'fueNetzGrund', 'fueT', 'fueAppSeite', `${code}; return fueOffline;`)(
+    ls, window, { visibilityState: 'visible', addEventListener() {} }, { onLine: true }, { origin: '' }, class {}, (f, ms) => uhren.push({ f, ms }), (i) => { if (i) uhren[i - 1] = null; }, async () => ({ kurz: '', lang: '' }), (x) => x, () => false,
+  );
+  off.konfig({ einkauf: EK, historie: HI });
+  const schlange = () => JSON.parse(daten['fue-off-queue'] || '[]');
+  // Wartet ein neuer Versuch (Uhr mit leeren)?
+  const geplant = () => uhren.some((u) => u && u.f === off.leeren);
+  return { off, ha, conn, hass, ls, schlange, hinweise, rufe, geplant, namen: (e = EK) => ha.listen[e].map((i) => i.summary) };
+};
+const offlineDann = async (a, ...ops) => { a.conn.connected = false; for (const [s, d] of ops) await a.off.svc(a.hass, 'todo', s, { entity_id: EK, ...d }); a.conn.connected = true; };
+
+test('HA startet noch: Änderungen bleiben stehen und kommen später an', async () => {
+  const a = aufbau(); await offlineDann(a, ['add_item', { item: 'Milch' }], ['add_item', { item: 'Brot' }]);
+  a.ha.state = 'STARTING'; const l = a.ha.listen; a.ha.listen = {};
+  await a.off.leeren();
+  assert.equal(a.schlange().length, 2); assert.equal(a.rufe.length, 0); assert.ok(a.geplant());
+  a.ha.state = 'RUNNING'; a.ha.listen = l; await a.off.leeren();
+  assert.equal(a.schlange().length, 0); assert.deepEqual(a.namen(), ['Milch', 'Brot']);
+});
+
+test('Liste fehlt, obwohl HA läuft: warten statt verwerfen', async () => {
+  const a = aufbau(); await offlineDann(a, ['add_item', { item: 'Milch' }]);
+  a.ha.listen = {}; await a.off.leeren();
+  assert.equal(a.schlange().length, 1); assert.ok(a.geplant());
+});
+
+test('nicht verfügbare Liste ist leer, ihre Einträge gelten nicht als gelöscht', async () => {
+  const a = aufbau(); await offlineDann(a, ['remove_item', { item: 'x1' }]);
+  a.hass.states[EK] = { state: 'unavailable' }; await a.off.leeren();
+  assert.equal(a.schlange().length, 1);
+});
+
+test('Fehler beim Speichern in HA: Reihenfolge bleibt, nichts doppelt', async () => {
+  const a = aufbau(); await offlineDann(a, ['add_item', { item: 'Milch' }], ['add_item', { item: 'Brot' }]);
+  a.ha.kaputt.add_item = fehler('home_assistant_error'); await a.off.leeren();
+  assert.equal(a.schlange().length, 2);
+  a.ha.kaputt = {}; await a.off.leeren(); assert.deepEqual(a.namen(), ['Milch', 'Brot']);
+});
+
+test('Verbindung bricht nach dem Anlegen ab: kein zweiter Eintrag, spätere Änderung trifft ihn', async () => {
+  const a = aufbau(); await offlineDann(a, ['add_item', { item: 'Milch' }]);
+  const id = a.schlange()[0].tmp; await offlineDann(a, ['update_item', { item: id, description: 'neu' }]);
+  a.ha.danach = () => { a.conn.connected = false; throw fehler('weg'); };
+  await a.off.leeren(); assert.equal(a.schlange().length, 2);
+  a.conn.connected = true; await a.off.leeren();
+  assert.deepEqual(a.namen(), ['Milch']); assert.equal(a.ha.listen[EK][0].description, 'neu'); assert.equal(a.schlange().length, 0);
+});
+
+test('inzwischen gelöschter Eintrag: Änderung fällt weg, der Rest kommt an', async () => {
+  const a = aufbau(); await offlineDann(a, ['update_item', { item: 'weg', description: 'x' }], ['add_item', { item: 'Brot' }]);
+  await a.off.leeren(); assert.equal(a.schlange().length, 0); assert.deepEqual(a.namen(), ['Brot']);
+});
+
+test('von HA als ungültig abgelehnt: fällt mit Hinweis weg und hält den Rest nicht auf', async () => {
+  const a = aufbau(); a.ha.listen[EK].push({ uid: 'x1', summary: 'Ei' });
+  await offlineDann(a, ['update_item', { item: 'x1', due_date: 'quatsch' }], ['add_item', { item: 'Brot' }]);
+  a.ha.kaputt.update_item = fehler('invalid_format'); await a.off.leeren();
+  assert.equal(a.schlange().length, 0); assert.deepEqual(a.namen(), ['Ei', 'Brot']);
+  assert.ok(a.hinweise.includes('Eine Änderung wurde von Home Assistant abgelehnt'));
+});
+
+test('Änderung mit Verbindung, während HA startet: wartet', async () => {
+  const a = aufbau(); a.ha.state = 'STARTING'; a.ha.kaputt.add_item = fehler('not_found');
+  await a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Milch' });
+  assert.equal(a.schlange().length, 1); assert.ok(a.geplant());
+  // Die Oberfläche weiß es schon: gar nicht erst senden
+  const b = aufbau(); b.ha.state = 'STARTING'; b.hass.config = { state: 'STARTING' };
+  await b.off.svc(b.hass, 'todo', 'add_item', { entity_id: EK, item: 'Milch' });
+  assert.equal(b.schlange().length, 1); assert.equal(b.rufe.length, 0);
+});
+
+test('Fehler mit laufendem HA geht weiter an die Karte', async () => {
+  const a = aufbau(); a.ha.kaputt.add_item = fehler('home_assistant_error');
+  await assert.rejects(a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Milch' }));
+  assert.equal(a.schlange().length, 0);
+});
+
+test('Speicher voll: erst weicht die Historie, dann gibt es einen Hinweis und einen Fehler', async () => {
+  const a = aufbau(); a.off.speichern(HI, [{ uid: 'h', summary: 'x'.repeat(2000) }]); a.off.speichern(EK, [{ uid: 'e', summary: 'Ei' }]);
+  a.ls.max = 2300; await offlineDann(a, ['add_item', { item: 'Milch '.repeat(30) }]);
+  assert.equal(a.schlange().length, 1); assert.deepEqual(a.off.sicht(EK).length, 2);
+  a.ls.max = 0; a.conn.connected = false;
+  await assert.rejects(a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Brot' }));
+  assert.equal(a.schlange().length, 1); assert.ok(a.hinweise.includes('Speicher voll, Änderung nicht gespeichert'));
+});

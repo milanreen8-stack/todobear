@@ -2045,12 +2045,21 @@ const fueWartet = () => {
 const fueOffline = (() => {
   const QK = 'fue-off-queue'; const IK = 'fue-off-items'; const CK = 'fue-off-cfg'; const HK = 'fue-off-hass'; const UK = 'fue-off-uids';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-  const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* voll */ } };
+  const legeAb = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  // Speicher voll: die gemerkte Einkaufs-Historie weglassen (nur für Vorschläge und Statistik ohne Netz), dann nochmal
+  const schreib = (k, v) => {
+    if (legeAb(k, v)) return true;
+    const h = lies(CK, {}).historie; const alle = lies(IK, {});
+    if (!h || !alle[h]) return false;
+    delete alle[h];
+    if (k === IK) { v = { ...v }; delete v[h]; }
+    return legeAb(IK, alle) && legeAb(k, v);
+  };
   const huelle = () => !!window.__fueHuelle;
   const roh = {}; const verb = new WeakSet();
   const FELD = { name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q' };
   const metaLesen = (s) => { if (typeof s !== 'string' || !s.startsWith('⚙')) return null; try { const v = JSON.parse(s.slice(1).trim()); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
-  let hass = null; let leert = false; let pille = null; let aktiv = false;
+  let hass = null; let leert = false; let nochmal = null; let versuche = 0; let pille = null; let aktiv = false;
   let hinweisText = ''; let hinweisBis = 0;
   const queue = () => lies(QK, []);
   const opEnt = (op) => op.e || op.d.entity_id;
@@ -2162,7 +2171,7 @@ const fueOffline = (() => {
     // Offline angelegt und gleich wieder gelöscht: fällt ganz weg, samt allen Änderungen dazwischen
     if (dom === 'todo' && s === 'remove_item' && typeof ref === 'string' && ref.startsWith('off-')) {
       q = q.filter((o) => o.tmp !== ref && o.d.item !== ref && o.d.uid !== ref && o.d.previous_uid !== ref);
-      schreib(QK, q); melden(); return;
+      schreib(QK, q); melden(); return true;
     }
     const op = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, s, d, t: Date.now() };
     if (dom !== 'todo') op.dom = dom;
@@ -2175,42 +2184,83 @@ const fueOffline = (() => {
       const it = sicht(d.entity_id).find((y) => y.uid === d.item || y.summary === d.item);
       if (it) op.b = it.description || '';
     }
-    q.push(op); schreib(QK, q); melden();
+    q.push(op);
+    if (!schreib(QK, q)) { api.hinweis('Speicher voll, Änderung nicht gespeichert', 10000); return false; }
+    melden(); return true;
   }
+  // Nimmt HA Änderungen schon an? Beim Hochfahren steht die Verbindung, bevor die Listen geladen sind.
+  const haBereit = async () => { const c = await hass.callWS({ type: 'get_config' }); return !c || !c.state || c.state === 'RUNNING'; };
+  // Dasselbe nach dem Stand der Oberfläche, ohne Nachfrage (Aufrufe an noch fehlende Listen gehen in HA still ins Leere)
+  const startet = (h) => !!(h && h.config && h.config.state && h.config.state !== 'RUNNING');
+  // Später noch einmal: nach 3 s, dann in größeren Abständen, höchstens 1 min
+  const spaeter = () => { clearTimeout(nochmal); nochmal = setTimeout(leeren, Math.min(60000, 3000 * 2 ** Math.min(versuche, 5))); versuche++; };
+  // Warteschlange der Reihe nach an HA schicken. Eine Änderung fällt nur heraus, wenn sie angekommen ist oder nie mehr
+  // ankommen kann (Eintrag inzwischen gelöscht, von HA als ungültig abgelehnt). Bei jedem anderen Fehler (HA startet
+  // noch, Liste nicht geladen, Speichern in HA gescheitert) bleibt sie stehen und wird später noch einmal versucht.
   async function leeren() {
     if (leert || huelle() || !verbunden() || !queue().length) { zeigen(); return; }
-    leert = true; zeigen();
+    leert = true; clearTimeout(nochmal); zeigen();
     const liste = async (ent) => { const r = await hass.callWS({ type: 'todo/item/list', entity_id: ent }); return (r && r.items) || []; };
-    const echt = (k) => { if (typeof k !== 'string' || !k.startsWith('off-')) return k; const u = lies(UK, {})[k]; if (!u) throw new Error('unbekannt'); return u; };
+    const merke = (op, teil) => schreib(QK, queue().map((o) => (gleichOp(o, op) ? { ...o, ...teil } : o)));
+    let warten = false;
     try {
-      while (verbunden()) {
+      if (!(await haBereit())) warten = true;
+      while (!warten && verbunden()) {
         const q = queue(); if (!q.length) break;
         const op = q[0]; const ent = opEnt(op); const d = { ...op.d };
-        try {
-          if (op.ws) {
-            d.uid = echt(d.uid); if (d.previous_uid) d.previous_uid = echt(d.previous_uid);
-            await hass.callWS({ type: op.s, ...d });
-          } else if (!op.dom && op.s === 'add_item') {
-            // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden
-            const vor = new Set((await liste(ent)).map((i) => i.uid));
-            await hass.callService('todo', 'add_item', d);
-            const neu = (await liste(ent)).filter((i) => !vor.has(i.uid));
-            const it = neu.find((i) => i.summary === d.item) || (neu.length === 1 ? neu[0] : null);
-            if (it && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: it.uid });
-            if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
-          } else {
-            if (Array.isArray(d.item)) d.item = d.item.map(echt); else if (d.item !== undefined) d.item = echt(d.item);
-            if (!op.dom && op.s === 'update_item' && 'description' in d && op.b !== undefined) {
-              const jetzt = (await liste(ent)).find((i) => i.uid === d.item || i.summary === d.item);
-              if (jetzt) d.description = fueMetaMischen(op.b, d.description, jetzt.description || '');
+        const uids = lies(UK, {}); const fremd = (k) => typeof k === 'string' && k.startsWith('off-') && !uids[k];
+        const echt = (k) => uids[k] || k;
+        let weg = '';
+        // Bezug auf einen offline angelegten Eintrag, den es nie gab: nichts mehr zu tun
+        if ([].concat(op.ws ? [d.uid, d.previous_uid] : d.item).some(fremd)) weg = 'fehlt';
+        else {
+          try {
+            // Fehlt die Liste (noch), scheitert schon das Lesen. HA selbst meldet bei fehlenden Listen keinen Fehler.
+            const da = ent ? await liste(ent) : [];
+            const st = ent && hass.states && hass.states[ent];
+            if (!da.length && st && st.state === 'unavailable') throw new Error('unavailable');
+            const gibt = (k) => da.some((i) => i.uid === k || i.summary === k);
+            if (op.ws) {
+              d.uid = echt(d.uid); if (d.previous_uid) d.previous_uid = echt(d.previous_uid);
+              if (!gibt(d.uid) || (d.previous_uid && !gibt(d.previous_uid))) weg = 'fehlt';
+              else await hass.callWS({ type: op.s, ...d });
+            } else if (!op.dom && op.s === 'add_item') {
+              // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden. op.v: was vor dem ersten Senden
+              // da war; brach die Verbindung danach ab, zeigt das, ob der Eintrag schon angekommen ist.
+              const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
+              let it = op.v ? neu(da, op.v).find((i) => i.summary === d.item) : null;
+              if (!it) {
+                const vor = da.map((i) => i.uid); merke(op, { v: vor });
+                await hass.callService('todo', 'add_item', d);
+                const n = neu(await liste(ent), vor);
+                it = n.find((i) => i.summary === d.item) || (n.length === 1 ? n[0] : null);
+              }
+              if (it && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: it.uid });
+              if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
+            } else {
+              if (Array.isArray(d.item)) { d.item = d.item.map(echt).filter(gibt); if (!d.item.length) weg = 'fehlt'; } else if (d.item !== undefined) { d.item = echt(d.item); if (!gibt(d.item)) weg = 'fehlt'; }
+              if (!op.dom && op.s === 'update_item' && 'description' in d && op.b !== undefined) {
+                const jetzt = da.find((i) => i.uid === d.item || i.summary === d.item);
+                if (jetzt) d.description = fueMetaMischen(op.b, d.description, jetzt.description || '');
+              }
+              if (!weg) await hass.callService(op.dom || 'todo', op.s, d);
             }
-            await hass.callService(op.dom || 'todo', op.s, d);
+          } catch (e) {
+            if (!verbunden()) break;
+            // Endgültig: HA lehnt den Aufruf als ungültig ab, oder es klappt auch nach einem Tag nicht
+            if ((e && ['invalid_format', 'not_supported'].includes(e.code)) || (versuche >= 5 && Date.now() - op.t > 86400000)) weg = 'abgelehnt';
+            else { warten = true; break; }
           }
-        } catch (e) { if (!verbunden()) break; /* sonst ungültig, z. B. inzwischen gelöscht: verwerfen */ }
+        }
+        if (weg === 'abgelehnt') api.hinweis('Eine Änderung wurde von Home Assistant abgelehnt', 10000);
+        else if (!weg) versuche = 0;
         schreib(QK, queue().filter((o) => !gleichOp(o, op)));
       }
-      if (!queue().length) schreib(UK, {});
-    } finally { leert = false; melden(); }
+      if (!queue().length) { schreib(UK, {}); versuche = 0; }
+    } catch (e) { warten = true; } finally {
+      leert = false; melden();
+      if (warten && verbunden()) spaeter();
+    }
   }
   function anmelden(h) {
     hass = h; aktiv = true;
@@ -2226,7 +2276,7 @@ const fueOffline = (() => {
   let abbildText = ''; let abbildZeit = 0; let abbildUhr = null;
   function abbild(h) {
     if (huelle() || !h || !h.states || !h.entities || !h.user || !(h.connection && h.connection.connected)) return;
-    hass = hass || h;
+    hass = h;
     const jetzt = Date.now();
     if (jetzt - abbildZeit < 10000) { clearTimeout(abbildUhr); abbildUhr = setTimeout(() => abbild(h), 10000 - (jetzt - abbildZeit) + 50); return; }
     abbildZeit = jetzt;
@@ -2256,7 +2306,7 @@ const fueOffline = (() => {
   // Die App fragt nach, ob diese (eingebettete) Seite schon live ist. Wartet noch etwas (in den Karten der Hülle
   // eingegeben, während diese Seite schon verbunden war), gleich abgleichen; leeren meldet den Stand in jedem Fall.
   window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) leeren(); });
-  return {
+  const api = {
     anmelden, sicht, leeren, verbunden, abbild,
     speichern(ent, items) {
       if (huelle()) return;
@@ -2266,7 +2316,7 @@ const fueOffline = (() => {
     // Wann der Wagen zuletzt offline ausgeblendet wurde (ms), bis der Abgleich es an HA weitergibt
     alt(ent, ms) { const e = lies(IK, {})[ent]; return !e || !e.t || Date.now() - e.t > ms; },
     wagen() { return Math.max(0, ...queue().filter((o) => o.dom === 'todo_app' && o.s === 'hide_cart').map((o) => o.t)); },
-    hinweis(text) { hinweisText = text; hinweisBis = Date.now() + 3500; zeigen(); setTimeout(zeigen, 3600); },
+    hinweis(text, ms = 3500) { hinweisText = text; hinweisBis = Date.now() + ms; zeigen(); setTimeout(zeigen, ms + 100); },
     konfig(teil) { schreib(CK, { ...lies(CK, {}), ...teil }); },
     svc(h, d, s, data, x = {}) {
       if (h) anmelden(h);
@@ -2276,20 +2326,26 @@ const fueOffline = (() => {
         if (!verbunden() && d === 'todo_app' && !['shopping_started', 'fetch_inbox'].includes(s)) { this.hinweis('Offline nicht möglich'); return Promise.reject(new Error('offline')); }
         return h.callService(d, s, data);
       }
+      const merken = () => (einreihen(s, data, extra) ? undefined : Promise.reject(new Error('voll')));
       const extra = { dom: d, oben: x.oben, e: d === 'todo_app' ? lies(CK, {}).einkauf : undefined };
-      if (verbunden() && !queue().length) {
-        return h.callService(d, s, data).catch((e) => { if (!verbunden()) { einreihen(s, data, extra); return undefined; } throw e; });
+      if (verbunden() && !startet(h) && !queue().length) {
+        // Steht die Verbindung, aber HA startet noch: warten lassen wie ohne Verbindung
+        return h.callService(d, s, data).catch(async (e) => {
+          if (verbunden() && await haBereit().catch(() => false)) throw e;
+          const r = merken(); spaeter(); return r;
+        });
       }
-      einreihen(s, data, extra); leeren(); return Promise.resolve();
+      const r = merken(); leeren(); return Promise.resolve(r);
     },
     // Websocket-Befehl, der offline warten darf (Reihenfolge: todo/item/move)
     ws(h, msg) {
       if (h) anmelden(h);
       const { type, ...d } = msg;
-      if (verbunden() && !queue().length) return h.callWS(msg).catch((e) => { if (!verbunden()) { einreihen(type, d, { ws: 1 }); return null; } throw e; });
+      if (verbunden() && !startet(h) && !queue().length) return h.callWS(msg).catch(async (e) => { if (verbunden() && await haBereit().catch(() => false)) throw e; einreihen(type, d, { ws: 1 }); spaeter(); return null; });
       einreihen(type, d, { ws: 1 }); leeren(); return Promise.resolve(null);
     },
   };
+  return api;
 })();
 // Text in die Zwischenablage: erst Clipboard-API, sonst (z. B. Android-WebView der HA-App) über ein verstecktes Textfeld.
 const fueMerk = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* egal */ } return null; };

@@ -23,6 +23,8 @@ const FUE_EN = {
   'Leeren': 'Clear',
   'Link öffnen': 'Open link',
   'Offline nicht möglich': 'Not possible offline',
+  'Speicher voll, Änderung nicht gespeichert': 'Storage full, change not saved',
+  'Eine Änderung wurde von Home Assistant abgelehnt': 'Home Assistant refused a change',
   'TodoBear ist nicht bereit': 'TodoBear is not ready',
   'Home Assistant startet noch, oder die Integration ist nicht eingerichtet.': 'Home Assistant is still starting, or the integration is not set up.',
   'TodoBear einrichten': 'Set up TodoBear',

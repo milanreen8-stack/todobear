@@ -101,7 +101,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v26';
+  const STAND = 'v27';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -121,6 +121,7 @@
     'Landet in der Einkaufsliste und wird automatisch einsortiert.': 'Goes to the shopping list and is sorted automatically.',
     'Landet in Mein Tag.': 'Goes to My Day.', 'wird gesendet …': 'sending …', 'gespeichert ✓': 'saved ✓',
     'wartet, wird gesendet, sobald Netz da ist': 'waiting, sent once there is a connection',
+    'Speicher voll, nicht gespeichert': 'Storage full, not saved',
     'Kein Netz': 'No network', 'Kein Internet': 'No internet', 'Server antwortet nicht': 'Server not responding',
     'Keine Netzverbindung. WLAN und mobile Daten prüfen.': 'No network connection. Check Wi-Fi and mobile data.',
     'Mit dem Netz verbunden, aber kein Internet erreichbar.': 'Connected to the network, but no internet.',
@@ -168,7 +169,7 @@
 
   const QK = 'fue-off-queue', IK = 'fue-off-items', CK = 'fue-off-cfg', HK = 'fue-off-hass';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
-  const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
   // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen
   const ersteListe = (ent) => {
@@ -179,7 +180,7 @@
   // Gleiche Warteschlange wie die Karten (fueOffline): neue Einträge, die beim Wiederverbinden gesendet werden
   const einreihen = (d) => {
     const q = lies(QK, []); const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    q.push({ id, s: 'add_item', d, t: Date.now(), tmp: 'off-' + id }); schreib(QK, q);
+    q.push({ id, s: 'add_item', d, t: Date.now(), tmp: 'off-' + id }); return schreib(QK, q);
   };
 
   const zugang = async () => {
@@ -195,6 +196,11 @@
   };
   // Schnell-Hinzufügen schickt neue Einträge selbst (REST). Alles andere in der Warteschlange (Änderungen,
   // Verschieben, Felder) gleichen die Karten ab, weil nur sie es feldgenau zusammenführen können.
+  // Startet HA noch, ist die Liste nicht geladen, und HA verwirft den Eintrag, ohne es zu melden: dann erst einmal warten
+  const nimmtAn = async (tok, ent) => {
+    const hole = async (p) => { const r = await fetch('/api/' + p, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' }); return r.ok ? r.json() : null; };
+    try { const [c, s] = await Promise.all([hole('config'), hole('states/' + ent)]); return !!(c && s && (!c.state || c.state === 'RUNNING') && s.state !== 'unavailable'); } catch (e) { return false; }
+  };
   let sendet = false;
   const senden = async () => {
     if (sendet) return lies(QK, []).length === 0; sendet = true;
@@ -203,8 +209,9 @@
       for (let q = lies(QK, []); q.length; q = lies(QK, [])) {
         const op = q[0];
         if (op.dom || op.ws || op.s !== 'add_item') return false;
+        if (!(await nimmtAn(tok, op.d.entity_id))) return false;
         let r; try { r = await fetch('/api/services/todo/add_item', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(op.d) }); } catch (e) { return false; }
-        if (!r.ok && r.status !== 400) return false;
+        if (!r.ok) return false; // die Karten versuchen es weiter und melden, was HA ablehnt
         schreib(QK, lies(QK, []).filter((o) => !(o.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item))));
       }
       return true;
@@ -228,9 +235,10 @@
     const zeile = (text) => { const d = document.createElement('div'); const n = document.createElement('b'); n.style.fontWeight = '400'; n.textContent = text; const st = document.createElement('span'); st.textContent = 'wird gesendet …'; d.append(n, st); liste.prepend(d); return st; };
     const los = async () => {
       const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus();
-      if (ek) einreihen({ entity_id: ent, item: t });
-      else einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), tg: [], day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
+      const da = ek ? einreihen({ entity_id: ent, item: t })
+        : einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), tg: [], day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
       const st = zeile(t);
+      if (!da) { st.textContent = 'Speicher voll, nicht gespeichert'; inp.value = t; return; }
       let ok = await senden();
       if (!ok && navigator.onLine !== false && await erreichbar(2500)) ok = await ueberApp();
       st.textContent = ok ? 'gespeichert ✓' : 'wartet, wird gesendet, sobald Netz da ist'; st.className = ok ? 'ok' : '';
