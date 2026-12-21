@@ -210,6 +210,11 @@ der App an `www.gstatic.com`, um zu prüfen, ob das Gerät online ist, und die p
 Nein. „Haushalt“ zeigt nur Zahlen je Person (erledigte Aufgaben, Mein Tag, abgehakte Einkäufe, typische Liegezeit),
 nie Titel, und eigene Listen bleiben privat. Diesen Vergleich sehen alle im Haushalt.
 
+**Brauchen Updates einen Neustart?**
+Meist nicht. Die meisten Updates ändern nur die App, offene Seiten zeigen dann „TodoBear wurde aktualisiert“ mit
+**Neu laden**. Der Marketplace verlangt trotzdem einen Neustart, Neuladen reicht aber. Updates, die die Integration
+selbst ändern, brauchen einen Neustart; das steht in den Versionshinweisen.
+
 **Kann ich meine vorhandenen Listen weiter nutzen?**
 Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen.
 
@@ -221,6 +226,9 @@ Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder 
   offline braucht, `app/mdi.json`). Beides committen.
 - App-Hülle der Handy- und Windows-App: `custom_components/todo_app/app/` (Live-Seite in einem Rahmen; ohne Home
   Assistant startet sie die Karten selbst aus ihrem Speicher). Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
+- Das Frontend lädt `/todo_app/cards.js` (`views.CardsView`), das die Karten unter einem Hash der gebauten Datei
+  importiert. Neue Karten kommen so mit Neuladen an, ohne Neustart von Home Assistant; Seiten vergleichen den Hash und
+  bieten Neuladen an. Änderungen an Python brauchen weiter einen Neustart: in den Versionshinweisen angeben.
 - Datenformat der Listen und des Speichers samt Regeln für Änderungen (Englisch): [docs/data-format.md](docs/data-format.md).
 - Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle)

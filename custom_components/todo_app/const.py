@@ -5,6 +5,8 @@ DOMAIN = "todo_app"
 # Lovelace cards (todo-app-listen, todo-app-einkauf), served and loaded on every frontend page
 URL_FRONTEND = "/todo_app/frontend"
 CARDS_FILE = "todo-app.js"
+# Loader of the cards (views.CardsView): names the file as it is on disk now, so new cards arrive with a reload
+URL_CARDS = "/todo_app/cards.js"
 
 # Phone app (installable web app)
 URL_APP = "/todo_app/app"

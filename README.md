@@ -205,6 +205,11 @@ to `www.gstatic.com` to find out whether the device is online and show the right
 No. "Household" only shows numbers per person (tasks done, My Day, shopping items checked off, typical time to
 done), never titles, and own lists stay private. Everyone in the household sees this comparison.
 
+**Do updates need a restart?**
+Usually not. Most updates only change the app, and open pages then show "TodoBear was updated" with **Reload**; the
+Marketplace still asks for a restart, but a reload is enough. Updates that change the integration itself need a
+restart; the release notes say which kind an update is.
+
 **Can I use my existing lists?**
 Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over.
 
@@ -216,6 +221,9 @@ Yes. Lists named like the ones TodoBear would create (for example "Shopping" or 
   offline, `app/mdi.json`). Commit both.
 - App shell of the phone and Windows app: `custom_components/todo_app/app/` (live page in a frame; without Home
   Assistant it runs the cards itself from its cache). Windows installer template: `custom_components/todo_app/windows/`.
+- The frontend loads `/todo_app/cards.js` (`views.CardsView`), which imports the cards under a hash of the built file.
+  A new card version therefore arrives with a reload, without restarting Home Assistant; pages compare the hash and
+  offer a reload. Changes to Python still need a restart: say so in the release notes.
 - Data format of the lists and the storage, and the rules for changing it: [docs/data-format.md](docs/data-format.md).
 - Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and

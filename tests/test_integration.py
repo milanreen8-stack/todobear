@@ -283,6 +283,37 @@ async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_c
     assert m["lang"] == "de" and m["shortcuts"][0]["name"] == "Einkauf hinzufügen"
 
 
+async def test_cards_loader(hass: HomeAssistant, setup, hass_client, tmp_path, monkeypatch) -> None:
+    """The frontend loads the loader, which names the cards by their content: new cards need a reload, not a restart."""
+    import hashlib
+    import re
+
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    from custom_components.todo_app import views
+
+    assert set(hass.data[DATA_EXTRA_MODULE_URL].urls) == {"/todo_app/cards.js"}
+    client = await hass_client()
+
+    async def stamp() -> str:
+        resp = await client.get("/todo_app/cards.js")
+        assert resp.status == 200 and resp.headers["Cache-Control"] == "no-cache"
+        assert resp.content_type == "text/javascript"
+        m = re.fullmatch(r'import "/todo_app/frontend/todo-app\.js\?v=([0-9a-f]{12})";\n', await resp.text())
+        assert m
+        return m[1]
+
+    assert await stamp() == hashlib.sha1(views.CARDS.read_bytes()).hexdigest()[:12]
+    # A new version on disk (HACS download, no restart) gets a new address at once
+    cards = tmp_path / "todo-app.js"
+    monkeypatch.setattr(views, "CARDS", cards)
+    cards.write_text("// alt\n")
+    alt = await stamp()
+    assert await stamp() == alt
+    cards.write_text("// neue Version\n")
+    assert await stamp() != alt
+
+
 def _suggested(result: dict[str, Any], key: str) -> Any:
     for k in result["data_schema"].schema:
         if k == key:

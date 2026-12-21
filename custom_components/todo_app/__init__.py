@@ -17,12 +17,11 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.loader import async_get_integration
 
 from . import services
-from .const import CARDS_FILE, DOMAIN, PANEL_URL, URL_APP, URL_FRONTEND
+from .const import DOMAIN, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
 from .manager import ToDoApp
-from .views import ManifestView, WindowsInstallerView
+from .views import CardsView, ManifestView, WindowsInstallerView
 
 HERE = Path(__file__).parent
 PLATFORMS = [Platform.SENSOR]
@@ -50,6 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
             ]
         )
         hass.http.register_view(WindowsInstallerView())
+        hass.http.register_view(CardsView())
         hass.http.register_view(ManifestView())
         data["paths"] = True
 
@@ -60,8 +60,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
     await app.async_start()
     entry.async_on_unload(entry.add_update_listener(_options_changed))
 
-    integration = await async_get_integration(hass, DOMAIN)
-    url = f"{URL_FRONTEND}/{CARDS_FILE}?v={integration.version}"
+    # The loader, not the cards themselves: new cards then need a reload, not a restart (views.CardsView)
+    url = URL_CARDS
     add_extra_js_url(hass, url)
     data["cards_url"] = url
     # Own page in the sidebar; the phone and Windows apps show it in kiosk mode inside their shell (app/index.html)

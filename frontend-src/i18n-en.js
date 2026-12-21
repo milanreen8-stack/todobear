@@ -228,6 +228,8 @@ const FUE_EN = {
   '☀ aus Mein Tag': '☀ from My Day',
   '✓ Im Wagen': '✓ In the cart',
   '🛒 Einkaufsliste': '🛒 Shopping list',
+  'Neu laden': 'Reload',
+  'TodoBear wurde aktualisiert': 'TodoBear was updated',
   // Statistik
   'Ich': 'Me',
   'Zeitraum': 'Period',

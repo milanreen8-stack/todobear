@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from http import HTTPStatus
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -14,9 +15,10 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
-from .const import DOMAIN, URL_APP
+from .const import CARDS_FILE, DOMAIN, URL_APP, URL_CARDS, URL_FRONTEND
 
 INSTALLER = Path(__file__).parent / "windows" / "install.cmd"
+CARDS = Path(__file__).parent / "frontend" / CARDS_FILE
 
 # Texts of the installer (PowerShell double-quoted strings: `n is a line break; $bname, $leiste, $hinweis and
 # $bestehend are filled in by the script). ASCII only, like the rest of the script.
@@ -157,5 +159,35 @@ class ManifestView(HomeAssistantView):
         }
         return web.Response(
             text=json.dumps(manifest, ensure_ascii=False), content_type="application/manifest+json", charset="utf-8",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+
+class CardsView(HomeAssistantView):
+    """Loader of the cards, loaded by every frontend page and the sidebar page.
+
+    It imports the cards under an address made from their content. A new version of the cards (an update without
+    restarting Home Assistant) then gets a new address and arrives with the next reload; the same version stays in the
+    browser cache. The cards ask here, too, to notice that a newer version is there (fueNeueVersion).
+    """
+
+    url = URL_CARDS
+    name = "todo_app:cards"
+    requires_auth = False
+
+    def __init__(self) -> None:
+        self._seen: tuple[int, int, str] | None = None
+
+    def _stamp(self) -> str:
+        st = CARDS.stat()
+        if not self._seen or self._seen[:2] != (st.st_mtime_ns, st.st_size):
+            self._seen = (st.st_mtime_ns, st.st_size, hashlib.sha1(CARDS.read_bytes()).hexdigest()[:12])
+        return self._seen[2]
+
+    async def get(self, request: web.Request) -> web.Response:
+        stamp = await request.app[KEY_HASS].async_add_executor_job(self._stamp)
+        return web.Response(
+            text=f'import "{URL_FRONTEND}/{CARDS_FILE}?v={stamp}";\n',
+            content_type="text/javascript",
             headers={"Cache-Control": "no-cache"},
         )
