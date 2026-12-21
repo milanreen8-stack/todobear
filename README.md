@@ -34,7 +34,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
 ## Features
 
 <table>
-  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps (drag to reorder, promote to a task), tags, due dates, notes with a real text editor (bold, lists, checklists, links, full screen). Plan the day from suggestions. A springy progress bar counts along and floods the card once everything is done.</td></tr>
+  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps (drag to reorder, promote to a task), tags, due dates, notes with a real text editor (bold, lists, checklists, links, full screen), attached files (up to 50 MB each, 200 MB per task). Plan the day from suggestions. A springy progress bar counts along and floods the card once everything is done.</td></tr>
   <tr><td width="28%">🛒 <b>Shopping by store and aisle</b></td><td>"oat milk 2× at Lidl for Ben" becomes item, quantity, store and person. Items are sorted by department in the order you walk through the store.</td></tr>
   <tr><td width="28%">💡 <b>Suggestions</b></td><td>Tap the field: what you often buy and is due again. While typing: items you bought before, and "+1" for ones already on the list.</td></tr>
   <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>
@@ -197,7 +197,8 @@ Installation opens the page directly.
 
 **Where is my data?**
 In your Home Assistant: the lists are Local To-do lists, store settings and learned words are stored by the
-integration. Besides push notifications (see below), only two things go out: the department corrections for [shared learning](#shared-learning) (item name
+integration, files attached to tasks are in the folder `todobear_files` of its configuration. All of it is part of the
+Home Assistant backups, so large files make those larger. Besides push notifications (see below), only two things go out: the department corrections for [shared learning](#shared-learning) (item name
 and department; no people, stores or tasks), and, only when Home Assistant cannot be reached, one request of the app
 to `www.gstatic.com` to find out whether the device is online and show the right message.
 For offline use, the app keeps a copy of your lists in the browser. It is not encrypted, so the screen lock of the device

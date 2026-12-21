@@ -34,7 +34,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
 ## Was es kann
 
 <table>
-  <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte (per Ziehen sortieren, zur Aufgabe machen), Tags, Fälligkeit, Notizen mit echtem Texteditor (fett, Listen, Checklisten, Links, Vollbild). Den Tag aus Vorschlägen planen. Ein federnder Fortschrittsbalken zählt mit und flutet die Karte, sobald alles erledigt ist.</td></tr>
+  <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte (per Ziehen sortieren, zur Aufgabe machen), Tags, Fälligkeit, Notizen mit echtem Texteditor (fett, Listen, Checklisten, Links, Vollbild), angehängte Dateien (je bis 50 MB, 200 MB pro Aufgabe). Den Tag aus Vorschlägen planen. Ein federnder Fortschrittsbalken zählt mit und flutet die Karte, sobald alles erledigt ist.</td></tr>
   <tr><td width="28%">🛒 <b>Einkauf nach Laden und Abteilung</b></td><td>„Hafermilch 2× bei dm für Ben“ wird zu Artikel, Menge, Laden und Person. Sortiert nach Abteilungen in der Reihenfolge, in der du durch den Laden gehst.</td></tr>
   <tr><td width="28%">💡 <b>Vorschläge</b></td><td>Feld antippen: was du oft kaufst und wieder dran wäre. Beim Tippen: früher gekaufte Artikel und „+1“ für die, die schon draufstehen.</td></tr>
   <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
@@ -201,7 +201,9 @@ Ein Name aus Allerweltswörtern wie „to do“ geht zwischen Dutzenden Einträg
 Der Knopf unter Installation öffnet die Seite direkt.
 
 **Wo liegen meine Daten?**
-In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration.
+In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration,
+angehängte Dateien liegen im Ordner `todobear_files` seiner Konfiguration. Alles davon ist in den Backups von Home
+Assistant enthalten, große Dateien machen sie also größer.
 Nach außen gehen neben Push-Nachrichten (siehe unten) nur zwei Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
 und Abteilung, keine Personen, Läden oder Aufgaben) und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
 der App an `www.gstatic.com`, um zu prüfen, ob das Gerät online ist, und die passende Meldung zu zeigen.

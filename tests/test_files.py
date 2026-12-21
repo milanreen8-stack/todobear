@@ -1,0 +1,148 @@
+"""Files attached to tasks: upload, access, limits, removal and the nightly clean-up."""
+
+from __future__ import annotations
+
+from urllib.parse import quote
+
+import pytest
+from homeassistant.core import HomeAssistant
+
+from custom_components.todo_app import files as mod
+
+from .test_integration import add, install, items, meta, prepare
+
+ANNA, BEN, SHARED = "todo.aufgaben_anna", "todo.aufgaben_ben", "todo.aufgaben_geteilt"
+UP = "/api/todo_app/files"
+
+
+@pytest.fixture
+async def anna(hass: HomeAssistant, tmp_path, hass_client):
+    """Signed in as Anna, one task in every list."""
+    await prepare(hass, tmp_path)
+    app = (await install(hass)).runtime_data
+    user = next(u for u in await hass.auth.async_get_users() if u.name == "Anna")
+    token = await hass.auth.async_create_refresh_token(user, "https://example.com/")
+    client = await hass_client(hass.auth.async_create_access_token(token))
+    uids = {}
+    for eid in (ANNA, BEN, SHARED):
+        await add(hass, eid, "Steuer", '⚙ {"l":"Haus","no":"Notiz"}')
+        uids[eid] = (await items(hass, eid))[0]["uid"]
+
+    async def up(name="Bescheid.pdf", data=b"%PDF-1.4", eid=ANNA, uid=None):
+        return await client.post(UP, params={"list": eid, "task": uid or uids[eid]}, headers={"X-File-Name": quote(name)}, data=data)
+
+    return type("A", (), {"app": app, "client": client, "uids": uids, "up": staticmethod(up), "folder": tmp_path / mod.FOLDER})
+
+
+async def test_upload_open_remove(hass: HomeAssistant, anna) -> None:
+    res = await anna.up("../../Bescheid 2025.pdf")
+    entry = await res.json()
+    assert res.status == 200 and entry["n"] == "Bescheid 2025.pdf" and entry["s"] == 8 and entry["t"] == "application/pdf"
+    m = meta((await items(hass, ANNA))[0])
+    assert m["f"] == [entry] and m["no"] == "Notiz"
+    url = f"{UP}/{entry['i']}"
+    res = await anna.client.get(url)
+    assert await res.read() == b"%PDF-1.4" and res.headers["Content-Type"] == "application/pdf"
+    assert res.headers["Content-Disposition"] == "inline; filename*=UTF-8''Bescheid%202025.pdf"
+    assert res.headers["X-Content-Type-Options"] == "nosniff"
+    assert (await anna.client.get(url + "?download=1")).headers["Content-Disposition"].startswith("attachment")
+    # A done task keeps its files
+    await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": anna.uids[ANNA], "status": "completed"}, blocking=True)
+    assert (await anna.client.get(url)).status == 200
+    assert (await anna.client.delete(url)).status == 200
+    assert "f" not in meta((await items(hass, ANNA))[0]) and list(anna.folder.iterdir()) == []
+    assert (await anna.client.get(url)).status == 404
+
+
+@pytest.mark.parametrize("name", ["seite.html", "bild.svg", "skript.js", "daten.xml", "ohne"])
+async def test_active_content_is_only_downloaded(hass: HomeAssistant, anna, name) -> None:
+    entry = await (await anna.up(name, b"<script>alert(1)</script>")).json()
+    res = await anna.client.get(f"{UP}/{entry['i']}")
+    assert res.headers["Content-Type"] == "application/octet-stream" and res.headers["Content-Disposition"].startswith("attachment")
+
+
+async def test_access(hass: HomeAssistant, anna, hass_client_no_auth, hass_client) -> None:
+    """Own and shared lists only; not signed in: nothing."""
+    assert (await anna.up(eid=SHARED)).status == 200
+    assert (await anna.up(eid=BEN)).status == 403
+    assert (await anna.up(eid="todo.einkauf", uid="x")).status == 403
+    assert (await anna.up(uid="gibtsnicht")).status == 404
+    fid = "a" * 32
+    anna.folder.mkdir(exist_ok=True)
+    (anna.folder / fid).write_bytes(b"geheim")
+    (anna.folder / f"{fid}.json").write_text('{"name":"x.txt","type":"text/plain","size":6}')
+    await hass.services.async_call("todo", "update_item", {"entity_id": BEN, "item": anna.uids[BEN], "description": f'⚙ {{"f":[{{"i":"{fid}","n":"x.txt","s":6}}]}}'}, blocking=True)
+    for method in ("get", "delete"):
+        assert (await getattr(anna.client, method)(f"{UP}/{fid}")).status == 404
+    own = (await (await anna.up()).json())["i"]
+    stranger = await hass_client_no_auth()
+    assert (await stranger.get(f"{UP}/{own}")).status == 401
+    assert (await stranger.post(UP, data=b"x")).status == 401
+    # Signed in, but no person of the app (the test harness' admin)
+    assert (await (await hass_client()).get(f"{UP}/{own}")).status == 404
+    assert (await anna.client.get(f"{UP}/..%2f..%2fconfiguration.yaml")).status in (400, 404)
+
+
+async def test_limits(hass: HomeAssistant, anna, monkeypatch) -> None:
+    monkeypatch.setattr(mod, "MAX_FILE", 100)
+    monkeypatch.setattr(mod, "MAX_TASK", 250)
+    assert (await (await anna.up(data=b"x" * 101)).json())["error"] == "too_large"
+
+    async def stream():
+        for _ in range(5):
+            yield b"x" * 40
+
+    assert (await (await anna.up(data=stream())).json())["error"] == "too_large"
+    for _ in range(2):
+        assert (await anna.up(data=b"x" * 100)).status == 200
+    assert (await (await anna.up(data=b"x" * 51)).json())["error"] == "task_full"
+    # Many small files are fine
+    for _ in range(5):
+        assert (await anna.up(data=b"x" * 10)).status == 200
+    assert len(meta((await items(hass, ANNA))[0])["f"]) == 7
+    assert not [p for p in anna.folder.iterdir() if p.suffix == ".part"] and len(list(anna.folder.iterdir())) == 14
+    monkeypatch.setattr(mod, "KEEP_FREE", 10**18)
+    assert (await (await anna.up(data=b"x", eid=SHARED)).json())["error"] == "no_space"
+
+
+async def test_task_deleted_during_upload(hass: HomeAssistant, anna) -> None:
+    async def stream():
+        yield b"a"
+        await hass.services.async_call("todo", "remove_item", {"entity_id": ANNA, "item": anna.uids[ANNA]}, blocking=True)
+        yield b"b"
+
+    assert (await anna.up(data=stream())).status == 404
+    assert list(anna.folder.iterdir()) == []
+
+
+async def test_thumb(hass: HomeAssistant, anna) -> None:
+    fid = (await (await anna.up("Foto.jpg", b"\xff\xd8\xff\x00")).json())["i"]
+    url = f"{UP}/{fid}/thumb"
+    assert (await anna.client.get(url)).status == 404
+    assert (await anna.client.post(url, data=b"<svg>")).status == 400
+    assert (await anna.client.post(url, data=b"\xff\xd8\xff" + b"x" * mod.MAX_THUMB)).status == 400
+    assert (await anna.client.post(url, data=b"\xff\xd8\xffklein")).status == 200
+    assert await (await anna.client.get(url)).read() == b"\xff\xd8\xffklein"
+
+
+async def test_clean_up(hass: HomeAssistant, anna) -> None:
+    """Files of a deleted task go on the second night, and never while a list cannot be read."""
+    files = anna.app.files
+    keep = (await (await anna.up(eid=SHARED)).json())["i"]
+    gone = (await (await anna.up()).json())["i"]
+    assert await files.clean_up() == 0
+    await hass.services.async_call("todo", "remove_item", {"entity_id": ANNA, "item": anna.uids[ANNA]}, blocking=True)
+    assert await files.clean_up() == 0 and (anna.folder / gone).exists()
+    state = hass.states.get(BEN)
+    hass.states.async_set(BEN, "unavailable")
+    assert await files.clean_up() == 0 and (anna.folder / gone).exists()
+    hass.states.async_set(BEN, state.state, state.attributes)
+    assert await files.clean_up() == 1
+    assert sorted(p.name for p in anna.folder.iterdir()) == [keep, f"{keep}.json"]
+
+
+def test_clean_name() -> None:
+    assert mod.clean_name("C:\\Bilder\\a.png") == "a.png"
+    assert mod.clean_name("a\u202egnp.exe\n") == "agnp.exe"
+    assert mod.clean_name("..") == ".." and mod.clean_name("") == "file"
+    assert mod.clean_name("x" * 300 + ".pdf").endswith(".pdf") and len(mod.clean_name("x" * 300 + ".pdf")) == 120

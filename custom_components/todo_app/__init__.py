@@ -20,6 +20,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import services
 from .const import DOMAIN, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
+from .files import FileView, ThumbView, UploadView
 from .manager import ToDoApp
 from .views import CardsView, ManifestView, WindowsInstallerView
 
@@ -51,6 +52,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
         hass.http.register_view(WindowsInstallerView())
         hass.http.register_view(CardsView())
         hass.http.register_view(ManifestView())
+        for view in (UploadView, FileView, ThumbView):
+            hass.http.register_view(view())
         data["paths"] = True
 
     app = ToDoApp(hass, entry)

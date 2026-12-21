@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.3** (TodoBear 0.15.5).
+Current versions: **⚙ format 2**, **storage 1.3** (TodoBear 0.16.0).
 
 ## Lists
 
@@ -48,6 +48,7 @@ it came from.
 | `cp` | Created by (`person.…`) |
 | `x` | Completed by (`person.…`, or `ha` for an automation) |
 | `xt` | Completed at (ISO time) |
+| `f` | Attached files: `[{"i": id, "n": file name, "s": size in bytes, "t": MIME type}]`. Written by the integration; the files are in `todobear_files`, see below |
 | `q` | Created by something else than the app: `ha` (automation), `alexa`, `google` |
 | `k` | Key of a task created by an automation (`create_task` adds it once per key) |
 | `mv` | How often the task was left over in My Day (counted at midnight) |
@@ -95,6 +96,14 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `format` | ⚙ format the lists are in |
 | `app_color` | Surface of the phone app in dark mode, as the app reported it (`#rrggbb`), for the manifest; empty = not reported yet |
 
+## Attached files
+
+The files are in the folder `todobear_files` of the Home Assistant configuration, so they are part of its backups. Per
+file: `<id>` (the content), `<id>.json` (name, type, size) and, for pictures, `<id>.thumb` (a small preview). The names
+of tasks are not in there; which task a file belongs to is only in the task's `f` field. At most 50 MB per file and
+200 MB per task. Every night the integration looks for files that no task mentions any more and deletes those it found
+in two nights in a row. If a list cannot be read, it deletes nothing.
+
 Settings of a single device (open view, collapsed groups, bear on or off, offline copy) stay in that browser.
 
 ## Rules for changes
@@ -123,3 +132,4 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 | 0.13.0 | Tasks: `mv`. Storage: `myday`, `myday_since`, `myday_at` |
 | 0.14.0 | ⚙ format 2: the unused task field `st` is removed. Storage 1.2: `format` |
 | 0.15.5 | Storage 1.3: `app_color` |
+| 0.16.0 | Tasks: `f`, folder `todobear_files` |

@@ -47,6 +47,7 @@ from .const import (
     STORAGE_VERSION,
     ITEM_FORMAT,
 )
+from .files import MAX_FILE, MAX_TASK, TaskFiles
 from .lexicon import lex
 from .shared import async_exchange, dept_name, shareable
 from .parser import (
@@ -204,6 +205,7 @@ class ToDoApp:
         self._issues: dict[str, dict[str, str]] = {}
         self._inbox = _Rerun(hass, self.async_fetch_inbox)
         self._stats: tuple[float, dict[str, Any]] | None = None
+        self.files = TaskFiles(self)
 
     # ------------------------------------------------------------------ basics
 
@@ -308,6 +310,7 @@ class ToDoApp:
     @callback
     def _night(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_archive(), eager_start=True)
+        self.hass.async_create_task(self.files.clean_up(), eager_start=True)
 
     @callback
     def _midnight(self, _now: datetime) -> None:
@@ -461,6 +464,23 @@ class ToDoApp:
 
     async def _todo(self, service: str, eid: str, **data: Any) -> None:
         await self.hass.services.async_call("todo", service, {"entity_id": eid, **data}, blocking=True)
+
+    # For the attached files (files.py)
+
+    async def list_items(self, eid: str) -> list[dict[str, Any]]:
+        return await self._items(eid)
+
+    async def update_item(self, eid: str, uid: str, meta: dict[str, Any]) -> None:
+        await self._todo("update_item", eid, item=uid, description=write_meta(meta))
+
+    def is_available(self, eid: str) -> bool:
+        return _available(self.hass.states.get(eid))
+
+    def all_task_lists(self) -> list[str]:
+        """Every task list that exists, also of people who are not in scope any more."""
+        reg = er.async_get(self.hass)
+        lists = {self.list_id("shared"), *self.data["lists"]["persons"].values()}
+        return [e for e in lists if e and (reg.async_get(e) or self.hass.states.get(e))]
 
     # ------------------------------------------------------------------ shopping
 
@@ -1135,4 +1155,6 @@ class ToDoApp:
             "other": lx["other"],
             "inbox": any(self.options.get(k) for k in (*INBOX_LISTS, *INBOX_LISTS.values())),
             "panel": f"/{PANEL_URL}",
+            # Attached files: largest file and most per task in bytes. The cards offer them only if this is here.
+            "files": {"file": MAX_FILE, "task": MAX_TASK},
         }
