@@ -2524,6 +2524,14 @@ const FUE_M3_LISTEN = `
      wenig Inhalt nicht rollt */
   ha-card.app .w{min-height:calc(100vh - var(--abh, 60px))}
   .w{grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;box-sizing:border-box}
+  ha-card{--wrand:12px}
+  /* Eigene Seite (Panel), breit: Titelzeile der Liste und Seitenleiste bleiben beim Scrollen stehen, nur die Liste
+     rollt (Milan 21.12.2026). Der Schatten deckt den Rand über der Titelzeile ab, damit dort nichts durchscheint. */
+  @media (min-width:721px){
+    ha-card.app{--wrand:20px}
+    :host([seite]) .haupt > .kopf{position:sticky;top:var(--wrand);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand)) 0 var(--m-sf)}
+    :host([seite]) ha-card:not(.app) .nav{position:sticky;top:var(--wrand);max-height:calc(100vh - 2 * var(--wrand));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  }
   .rb{position:fixed;top:0;right:3px;width:4px;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
   .rb.an{opacity:1;transition:opacity .12s}
   .rb i{display:block;width:4px;border-radius:2px;background:var(--m-onv);opacity:.55;will-change:transform}
@@ -2877,6 +2885,7 @@ const FUE_M3_LISTEN = `
 const FUE_M3_EINKAUF = `
   :host(:not([eingebettet])) ha-card{background:var(--fue-k-bg,var(--m-sfl));border-radius:var(--fue-k-r,24px);border:var(--fue-k-bw,1px) solid var(--fue-k-bc,var(--m-olv));box-shadow:var(--fue-k-sh,none);padding:16px}
   .hd{padding:2px 4px 12px;gap:4px}
+  @media (min-width:721px){:host([seite]) .hd{position:sticky;top:var(--wrand,12px);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand,12px)) 0 var(--m-sf)}}
   .hd b{font-size:var(--m-hl);line-height:40px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.2px;min-width:0;hyphens:auto;-webkit-hyphens:auto}
   .hd b{display:flex;align-items:center;gap:12px;flex:1 1 auto}
   .hd b .emo{width:auto;--mdc-icon-size:30px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:28px;line-height:1}
@@ -4761,7 +4770,7 @@ class FueListen extends HTMLElement {
   _ekKnoepfe() {
     const ek = this._ek; const abk = this._el.abk; if (!ek || !abk) return;
     const app = this._el.card.classList.contains('app');
-    ek.toggleAttribute('appleiste', app);
+    ek.toggleAttribute('appleiste', app); ek.toggleAttribute('seite', this.hasAttribute('seite'));
     if (!app || this._sicht !== 'Einkauf' || this.clientWidth > 720) return;
     const k = (icon, titel, an, fn) => {
       const b = document.createElement('button'); b.className = 'knopf' + (an ? ' an' : ''); b.title = titel; b.setAttribute('aria-label', titel); b.setAttribute('aria-pressed', an ? 'true' : 'false');
@@ -5517,7 +5526,7 @@ class FueListen extends HTMLElement {
     if (this._ek) { this._ek.toggleAttribute('leiste', eig); if (this._sicht !== 'Einkauf') this._ek.removeAttribute('eingeben'); }
     this._leiste();
     if (this._sicht === 'Einkauf') {
-      if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
+      if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.toggleAttribute('seite', this.hasAttribute('seite')); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
       // gleich beim Anlegen, sonst steht das Eingabefeld bis zum nächsten Zeichnen hinter der Leiste
       this._ek.toggleAttribute('leiste', eig);
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
@@ -7673,7 +7682,9 @@ class TodoAppPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' }).innerHTML = `<style>
-      :host{display:block;height:100%;background:var(--primary-background-color)}
+      /* Feste Höhe (Bildschirm ohne sichere Ränder, die ha-panel-custom als Polster setzt): sonst wächst die Seite mit
+         der Liste und das ganze HA-Fenster rollt, dann bleiben Seitenleiste und Titelzeile nicht stehen */
+      :host{display:block;height:100vh;height:calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px));background:var(--primary-background-color)}
       .kopf{display:none;align-items:center;gap:4px;height:var(--header-height,56px);padding:0 4px;box-sizing:border-box;
         background:var(--app-header-background-color,var(--primary-background-color));color:var(--app-header-text-color,var(--primary-text-color))}
       .kopf b{font:400 20px/1 var(--ha-font-family-body,Roboto,sans-serif);margin-left:4px}
@@ -7686,7 +7697,7 @@ class TodoAppPanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this._karte) {
-      this._karte = document.createElement('todo-app-listen'); this._karte.setConfig({});
+      this._karte = document.createElement('todo-app-listen'); this._karte.setAttribute('seite', ''); this._karte.setConfig({});
       this.shadowRoot.querySelector('.inhalt').appendChild(this._karte);
     }
     this._karte.hass = hass;
