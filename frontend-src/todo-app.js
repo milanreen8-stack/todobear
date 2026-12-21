@@ -228,29 +228,65 @@ const fueTastatur = (() => {
 // zu(schliessen): nur bei Feldern, die hinter der Leiste mit FAB versteckt sind. Gibt zurück, ob das so ist, und
 // schließt das Feld bei schliessen = true. Geht die Tastatur zu, wird ein leeres Feld dann an Ort und Stelle
 // ausgeblendet, statt erst nach unten zu rutschen und dort noch kurz stehen zu bleiben.
+// Das Feld folgt dem sichtbaren unteren Rand (sicht). Android verkleinert je nach Umgebung das ganze Fenster (App,
+// HA-App) oder nur den sichtbaren Bereich, und Fenstergröße und Meldung der Hülle kommen in beliebiger Reihenfolge.
+// Ändert sich die Fensterhöhe, setzt die Verschiebung deshalb dort an, wo das Feld gerade zu sehen ist: kein Sprung.
 const fueTastaturLeiste = (leiste, inp, aktiv, zu) => {
   if (inp._fueTl) return;
   inp._fueTl = true;
-  let vorher = 0; let halt = 0;
+  let vorher = null; let halt = 0;
   inp.addEventListener('touchend', (e) => {
     if (!aktiv() || inp.getRootNode().activeElement === inp) return;
     e.preventDefault();
     try { inp.focus({ preventScroll: true }); } catch (x) { inp.focus(); }
   }, { passive: false });
+  // ziel: Verschiebung nach oben (px), null = an Ort und Stelle bleiben. dIh: Änderung der Fensterhöhe seit der
+  // letzten Meldung. Die Verschiebung liegt auf translate (eigene Animation), transform bleibt dem Ein- und Ausblenden.
+  let anim = null; let zielAlt = 0;
+  const lage = (ziel, dIh) => {
+    if (!dIh && ziel !== null && (ziel > 0 ? -ziel : 0) === zielAlt) return; // läuft schon dorthin
+    const cs = getComputedStyle(leiste);
+    const tr = (cs.translate || 'none').split(' '); const jetzt = tr.length > 1 ? parseFloat(tr[1]) || 0 : 0;
+    const start = jetzt - (dIh || 0);
+    const z = ziel === null ? start : (ziel > 0 ? -ziel : 0);
+    if (anim) { anim.cancel(); anim = null; }
+    zielAlt = z; leiste.style.translate = Math.abs(z) > 0.5 ? `0 ${z}px` : '';
+    if (Math.abs(start - z) > 0.5 && +cs.opacity > 0 && !fueRuhig()) anim = leiste.animate([{ translate: `0 ${start}px` }, { translate: `0 ${z}px` }], { duration: 280, easing: 'cubic-bezier(.2,0,0,1)' });
+  };
+  const weg = () => { if (anim) { anim.cancel(); anim = null; } zielAlt = 0; leiste.style.translate = ''; };
+  let schliesst = false; // leeres Feld blendet gerade an Ort und Stelle aus: weitere Meldungen bewegen es nicht mehr
   fueTastatur.an((m) => {
-    const alt = vorher; vorher = m.unten;
-    if (!aktiv()) { leiste.style.transform = ''; return; }
+    const alt = vorher; vorher = m;
+    if (!aktiv()) { weg(); return; }
+    const dIh = alt ? m.ih - alt.ih : 0;
+    if (schliesst) { if (dIh) lage(null, dIh); return; }
     const fokus = inp.getRootNode().activeElement === inp;
-    if (zu && m.unten < alt - 40 && !(fokus && inp.value) && zu(false)) {
+    if (zu && alt && m.sicht > alt.sicht + 40 && !(fokus && inp.value) && zu(false)) {
+      schliesst = true;
       if (fokus) { zu(true); inp.blur(); }
-      clearTimeout(halt); halt = setTimeout(() => { leiste.style.transform = ''; }, 280);
+      lage(null, dIh);
+      clearTimeout(halt); halt = setTimeout(() => { schliesst = false; weg(); }, 280);
       return;
     }
-    clearTimeout(halt);
-    leiste.style.transform = m.unten > 0 ? `translateY(${-m.unten}px)` : '';
+    lage(m.unten, dIh);
   });
-  inp.addEventListener('focus', fueTastatur.nachher);
+  inp.addEventListener('focus', () => { if (schliesst) { schliesst = false; clearTimeout(halt); } fueTastatur.nachher(); });
   inp.addEventListener('blur', () => setTimeout(fueTastatur.nachher, 300));
+};
+// Per FAB geöffnetes Feld erst zeigen, wenn die Tastatur Platz gemacht hat. Android verkleinert das Fenster sofort und
+// lässt die Tastatur erst danach in die Lücke fahren; sonst taucht das Feld unten auf und springt dann hoch. Die Leiste
+// verschwindet in dem Moment ganz, statt mit dem Fensterrand hochzuspringen. Ohne Tastatur (Maus) gleich zeigen.
+const fueFeldMitTastatur = (feld, leiste) => {
+  if (!feld || !window.matchMedia('(pointer: coarse)').matches) return;
+  const m0 = fueTastatur.messen(); let aus = null; let fertig = false; let uhr = 0;
+  const los = () => {
+    if (fertig) return; fertig = true; clearTimeout(uhr); if (aus) aus();
+    if (leiste) leiste.getAnimations().forEach((a) => { try { a.finish(); } catch (e) { /* egal */ } });
+    requestAnimationFrame(() => feld.classList.remove('tw'));
+  };
+  feld.classList.add('tw');
+  uhr = setTimeout(los, 450);
+  aus = fueTastatur.an((m) => { if (Math.abs(m.sicht - m0.sicht) > 80) los(); });
 };
 const fueEmojiRx = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|\p{Emoji_Modifier}|\u200D(?:\p{Extended_Pictographic}|\p{Regional_Indicator}))*)\s*/u;
 const fueEmoji = (t) => { const m = String(t || '').match(fueEmojiRx); return m ? { e: m[1], rest: String(t).slice(m[0].length) } : { e: '', rest: String(t || '') }; };
@@ -2673,6 +2709,7 @@ const FUE_M3_LISTEN = `
     ha-card.nv.eingeben .leiste,ha-card.nv.menu .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.3,0,.8,.15),opacity .18s}
     ha-card.nv .add.unten{transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
     ha-card.nv:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
+    ha-card.nv .add.unten.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
     .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;--mdc-icon-size:24px;transition:background-color .3s var(--m-feder);-webkit-tap-highlight-color:transparent}
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
@@ -2907,6 +2944,7 @@ const FUE_M3_EINKAUF = `
     :host([appleiste]) .hd .knopf{display:none}
     :host([leiste]) .eingabe{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
     :host([leiste][eingeben]) .eingabe{opacity:1;transform:none;pointer-events:auto;transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
+    :host([leiste]) .eingabe.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     :host([leiste][gross]) .eingabe{display:none}
     :host([leiste]) ha-card{padding-bottom:112px}
   }
@@ -4642,8 +4680,10 @@ class FueListen extends HTMLElement {
       this._el.nav.addEventListener('touchend', (e) => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) zu(); x0 = null; }, { passive: true });
       // FAB: Eingabefeld der aktuellen Ansicht öffnen (Aufgaben oder Einkauf)
       r.querySelector('.fab').addEventListener('click', () => {
+        const ek = this._sicht === 'Einkauf' && this._ek;
+        fueFeldMitTastatur(ek ? this._ek._el && this._ek._el.eingabe : this._addBox, r.querySelector('.leiste'));
         card.classList.add('eingeben');
-        if (this._sicht === 'Einkauf' && this._ek) { this._ek.setAttribute('eingeben', ''); const i = this._ek._el && this._ek._el.inp; if (i) i.focus(); return; }
+        if (ek) { this._ek.setAttribute('eingeben', ''); const i = this._ek._el && this._ek._el.inp; if (i) i.focus(); return; }
         if (this._addInp) this._addInp.focus();
       });
     }
