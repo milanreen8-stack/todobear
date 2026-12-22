@@ -65,7 +65,8 @@ class FueEinkauf extends HTMLElement {
     }
     this._platzhalter();
     const k = hass.states[this._config.konfig];
-    const key = k ? JSON.stringify(k.attributes) : '';
+    const ent = hass.states[this._config.entity];
+    const key = k ? JSON.stringify([k.attributes, ent && ent.attributes.friendly_name]) : '';
     if (key !== this._kkey) { this._kkey = key; this._zeichnen(); }
   }
   /** Die Aufgabenkarte zeigt ihre untere Leiste mit FAB: Das Eingabefeld steht dahinter */
@@ -221,7 +222,7 @@ class FueEinkauf extends HTMLElement {
     const k = this._hass.states[this._config.konfig];
     const ka = fueKA(k); const emo = ka.emoji;
     const name = (ent && ent.attributes.friendly_name) || 'Einkauf';
-    fueTitelTipp(this.shadowRoot.querySelector('#titel'), fueTitelEl(`${emo ? emo + ' ' : ''}${name}`, 22), name, 'Läden bearbeiten', () => this._laedenUmschalten());
+    fueTitelTipp(this.shadowRoot.querySelector('#titel'), fueTitelEl(`${emo ? emo + ' ' : ''}${name}`, 22), name, 'Liste bearbeiten', this._lEdit ? null : () => this._laedenUmschalten());
     const laeden = ka.laeden;
     const std = ka.standard || Object.keys(laeden)[0];
     const pers = this._personen();
@@ -236,6 +237,7 @@ class FueEinkauf extends HTMLElement {
     if (this._lEdit && !this._gross) {
       [this._el.tabs, this._el.eingabe, this._el.fil, this._el.wagen, this._el.stk, this._el.st].forEach((x) => { x.style.display = 'none'; });
       this._el.liste.replaceChildren(this._laedenEditor()); this._gleitAnsicht = null;
+      this.dispatchEvent(new CustomEvent('fue-ek'));
       return;
     }
     [this._el.tabs, this._el.fil].forEach((x) => { x.style.display = ''; });

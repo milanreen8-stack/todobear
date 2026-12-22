@@ -186,6 +186,10 @@
         "emoji": {
           "name": "Emoji",
           "description": "Emoji of the shopping list."
+        },
+        "name": {
+          "name": "Name",
+          "description": "New name of the shopping list."
         }
       }
     },

@@ -14,7 +14,7 @@ const fueApp = (hass) => {
 // Konfigurationssensor der Integration lesen
 const fueKA = (st) => {
   const a = (st && st.attributes) || {};
-  return { liste: a.stores || [], laeden: a.shops || {}, standard: a.default || '', emoji: a.emoji || '', personen: a.persons || [], wagen: a.cart_hidden_until || 0, dateien: a.files || null };
+  return { liste: a.stores || [], laeden: a.shops || {}, standard: a.default || '', emoji: a.emoji || '', personen: a.persons || [], wagen: a.cart_hidden_until || 0, dateien: a.files || null, umbenennen: !!a.rename };
 };
 const fueSonst = (hass) => { const app = fueApp(hass); return (app && app.a.other) || (fueDe() ? 'Sonstiges' : 'Other'); };
 const FUE_FELD = { n: 'name', a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity', no: 'note' };

@@ -290,7 +290,7 @@ was updated", and tapping **Reload** is enough. If an update does need a restart
 **Can I use my existing lists?**
 Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over. Shopping
 items get a store and department, their notes stay; checked-off items move to the history at night. You can rename the
-lists in Home Assistant later. If two people have the same first name, the second one's list carries the full name.
+shopping list with a tap on its name, the others in Home Assistant. If two people have the same first name, the second one's list carries the full name.
 
 ## Development
 

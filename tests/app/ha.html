@@ -34,6 +34,10 @@ const bauen = () => {
         m[{ name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q', note: 'no' }[d.field]] = d.value; i.description = '⚙ ' + JSON.stringify(m);
         sichern(n); bauen(); abos.forEach((x) => { if (x.e === e) x.cb({ items: items(e) }); }); return;
       }
+      if (dienst === 'set_stores') {
+        const n = stand(); if (d.name) n.states['todo.ek'].attributes.friendly_name = d.name;
+        if ('emoji' in d) n.states['sensor.t'].attributes = { ...n.states['sensor.t'].attributes, emoji: d.emoji }; sichern(n); bauen(); return;
+      }
       if (bereich !== 'todo') return;
       const n = stand(); const l = n.listen[d.entity_id]; if (!l) return;
       const i = l.find((x) => x.uid === d.item || x.summary === d.item);

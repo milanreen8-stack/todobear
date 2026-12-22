@@ -181,4 +181,6 @@ class ToDoApp(Shopping, Notices, Statistics):
             "panel": f"/{PANEL_URL}",
             # Attached files: largest file and most per task in bytes. The cards offer them only if this is here.
             "files": {"file": MAX_FILE, "task": MAX_TASK},
+            # set_stores takes a name for the shopping list. The cards let people change it only if this is here.
+            "rename": self.can_rename(),
         }

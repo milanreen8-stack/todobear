@@ -17,14 +17,14 @@ const FUE_TITELLEISTE_CSS = `
 `;
 const FUE_TITELTIPP_CSS = `
   .tipp{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .2s}
-  .tipp .tpf{flex:none;color:var(--m-onv);margin-left:-6px;transition:transform .2s}
+  .tipp .tpf{flex:none;color:var(--m-onv);opacity:.55;margin-left:-8px;transition:transform .2s,opacity .2s}
   .tipp:active .tpf{transform:translateX(3px)}
   .tpt{display:flex;align-items:center;gap:12px;min-width:0}
   :is(.kopf,.hd) b.tipp{flex:0 1 auto;margin-right:auto}
   .appbar .abt.tipp{display:flex;align-items:center;border-radius:0}
   .appbar .abt.tipp .tpt{display:block;overflow:hidden;text-overflow:ellipsis}
   .appbar .abt.tipp .tpf{margin-left:2px}
-  @media (hover:hover){.tipp:hover .tpf{color:var(--m-on)}}
+  @media (hover:hover){.tipp:hover .tpf{opacity:1}}
 `;
 /** Name der Liste als Taste: Tippen öffnet das Bearbeiten, der kleine Pfeil dahinter zeigt es an. tun null: nur Text */
 const fueTitelTipp = (el, inhalt, name, was, tun) => {
@@ -33,7 +33,7 @@ const fueTitelTipp = (el, inhalt, name, was, tun) => {
   if (!el._taste) { el._taste = true; fueTaste(el); }
   el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = fueT(was); el.setAttribute('aria-label', `${name}, ${fueT(was)}`);
   const t = document.createElement('span'); t.className = 'tpt'; t.append(inhalt);
-  const pf = fueSym('mdi:chevron-right', 24); pf.classList.add('tpf'); el.replaceChildren(t, pf);
+  const pf = fueSym('mdi:chevron-right', 18); pf.classList.add('tpf'); el.replaceChildren(t, pf);
 };
 /** leiste: die Leiste oben, klein: ihr Titel. ziel(titel, zeile) nennt nach jedem Zeichnen den großen Titel der Ansicht
  *  (oder null) und die kleine Zeile darüber (Datum, „13 offen“). */

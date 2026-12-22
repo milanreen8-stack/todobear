@@ -63,7 +63,7 @@ def async_register(hass: HomeAssistant) -> None:
         await _app(hass).async_set_field(call.data["item"], SHOPPING_FIELDS[call.data["field"]], call.data.get("value"))
 
     async def set_stores(call: ServiceCall) -> None:
-        _app(hass).set_stores(call.data["stores"], call.data.get("default"), call.data.get("emoji"))
+        _app(hass).set_stores(call.data["stores"], call.data.get("default"), call.data.get("emoji"), call.data.get("name"))
 
     async def archive_cart(call: ServiceCall) -> ServiceResponse:
         return {"archived": await _app(hass).async_archive()}
@@ -101,6 +101,7 @@ def async_register(hass: HomeAssistant) -> None:
             vol.Required("stores"): vol.All(cv.ensure_list, [STORE]),
             vol.Optional("default"): vol.Any(cv.string, None),
             vol.Optional("emoji"): vol.Any(cv.string, None),
+            vol.Optional("name"): vol.Any(cv.string, None),
         }),
     )
     hass.services.async_register(DOMAIN, "archive_cart", archive_cart, supports_response=SupportsResponse.OPTIONAL)
