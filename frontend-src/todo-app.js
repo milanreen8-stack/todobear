@@ -7055,7 +7055,6 @@ class FueListen extends HTMLElement {
       if (v === '?') { optionen(rsel, rsel._liste, m.r || ''); rdat.value = m.r ? m.r.slice(0, 16) : ''; picker(rdat); return; }
       rSetz(v);
     });
-    const dateien = this._dateien(d, () => x, m); d.appendChild(dateien);
     const meinRef = this._ref(x);
     const abW = document.createElement('div'); abW.className = 'abh';
     const such = document.createElement('input'); such.className = 'abs'; such.placeholder = '+ Aufgabe suchen …';
@@ -7090,6 +7089,7 @@ class FueListen extends HTMLElement {
     };
     d.appendChild(lbl('Notiz'));
     const notiz = this._notiz(m, sp, () => x.it.summary); d.appendChild(notiz);
+    const dateien = this._dateien(d, () => x, m); d.appendChild(dateien);
     const fuss = document.createElement('div'); fuss.className = 'dfuss';
     const info = document.createElement('span');
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Aufgabe löschen'); del.title = 'Aufgabe löschen';
