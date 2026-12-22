@@ -163,61 +163,6 @@ const FUE_AG_DATEN = {
     return this._svc('todo', 'add_item', { entity_id: this._ent, item: '⚙ Listen', description: JSON.stringify(l) })
       .then(() => setTimeout(() => { const m = this._merker(); if (m) this._svc('todo', 'update_item', { entity_id: this._ent, item: m.uid, status: 'completed' }); }, 800));
   },
-  _parse(text) {
-    if (!fueDe()) return this._parseEn(text);
-    let t = ` ${text} `; const m = { d: '', r: '' };
-    const heute = new Date(); heute.setHours(0, 0, 0, 0);
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    let tag = null;
-    const rel = { 'heute': 0, 'morgen': 1, 'übermorgen': 2 };
-    t = t.replace(/\s(heute|morgen|übermorgen)(?=\s)/i, (_, w) => { tag = new Date(heute); tag.setDate(tag.getDate() + rel[w.toLowerCase()]); return ' '; });
-    const wt = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
-    t = t.replace(/\s(?:am\s+)?(sonntag|montag|dienstag|mittwoch|donnerstag|freitag|samstag)(?=\s)/i, (_, w) => {
-      tag = new Date(heute); const z = wt.indexOf(w.toLowerCase()); let diff = (z - tag.getDay() + 7) % 7; if (diff === 0) diff = 7; tag.setDate(tag.getDate() + diff); return ' ';
-    });
-    t = t.replace(/\s(?:am\s+)?(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=\s)/, (_, d, mo, j) => {
-      tag = new Date(j ? (j.length === 2 ? 2000 + +j : +j) : heute.getFullYear(), +mo - 1, +d); if (!j && tag < heute) tag.setFullYear(tag.getFullYear() + 1); return ' ';
-    });
-    let zeit = null;
-    t = t.replace(/\s(?:um\s+)?(\d{1,2})(?::(\d{2}))?\s*uhr(?=\s)/i, (_, h, mi) => { zeit = [+h, +(mi || 0)]; return ' '; });
-    if (!zeit) t = t.replace(/\sum\s+(\d{1,2}):(\d{2})(?=\s)/i, (_, h, mi) => { zeit = [+h, +mi]; return ' '; });
-    if (zeit) {
-      const r = new Date(tag || heute); r.setHours(zeit[0], zeit[1], 0, 0);
-      if (!tag && r < new Date()) r.setDate(r.getDate() + 1);
-      tag = new Date(r); tag.setHours(0, 0, 0, 0);
-      m.r = `${iso(r)}T${String(zeit[0]).padStart(2, '0')}:${String(zeit[1]).padStart(2, '0')}:00`;
-    }
-    if (tag) m.d = iso(tag);
-    m.n = t.replace(/\s+/g, ' ').trim();
-    return m;
-  },
-  /** Englisch: today/tomorrow, (on) monday, 12/24, (at) 9am / 9:30 pm / at 14:00 */
-  _parseEn(text) {
-    let t = ` ${text} `; const m = { d: '', r: '' };
-    const heute = new Date(); heute.setHours(0, 0, 0, 0);
-    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    let tag = null;
-    t = t.replace(/\s(today|tomorrow)(?=\s)/i, (_, w) => { tag = new Date(heute); tag.setDate(tag.getDate() + (w.toLowerCase() === 'tomorrow' ? 1 : 0)); return ' '; });
-    const wt = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-    t = t.replace(/\s(?:on\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)(?=\s)/i, (_, w) => {
-      tag = new Date(heute); const z = wt.indexOf(w.toLowerCase()); let diff = (z - tag.getDay() + 7) % 7; if (diff === 0) diff = 7; tag.setDate(tag.getDate() + diff); return ' ';
-    });
-    t = t.replace(/\s(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?=\s)/, (_, mo, d, j) => {
-      tag = new Date(j ? (j.length === 2 ? 2000 + +j : +j) : heute.getFullYear(), +mo - 1, +d); if (!j && tag < heute) tag.setFullYear(tag.getFullYear() + 1); return ' ';
-    });
-    let zeit = null;
-    t = t.replace(/\s(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?=\s)/i, (_, h, mi, ap) => { zeit = [(+h % 12) + (ap.toLowerCase() === 'pm' ? 12 : 0), +(mi || 0)]; return ' '; });
-    if (!zeit) t = t.replace(/\sat\s+(\d{1,2}):(\d{2})(?=\s)/i, (_, h, mi) => { zeit = [+h, +mi]; return ' '; });
-    if (zeit) {
-      const r = new Date(tag || heute); r.setHours(zeit[0], zeit[1], 0, 0);
-      if (!tag && r < new Date()) r.setDate(r.getDate() + 1);
-      tag = new Date(r); tag.setHours(0, 0, 0, 0);
-      m.r = `${iso(r)}T${String(zeit[0]).padStart(2, '0')}:${String(zeit[1]).padStart(2, '0')}:00`;
-    }
-    if (tag) m.d = iso(tag);
-    m.n = t.replace(/\s+/g, ' ').trim();
-    return m;
-  },
   _hinzu(inp) {
     if (this._tippBaer) { this._tippBaer.ende(); this._tippBaer = null; }
     this._tippGeprueft = false;
@@ -226,7 +171,7 @@ const FUE_AG_DATEN = {
       this._svc('todo', 'add_item', { entity_id: this._config.einkauf, item: t });
       inp.value = ''; return;
     }
-    const p = this._parse(t); if (!p.n) return;
+    const p = fueSatz(t, fueDe()); if (!p.n) return;
     const k = this._addZiel() ;
     const ent = k.startsWith('g:') ? this._gEnt : this._ent;
     const m = { l: k.startsWith('g:') ? k.slice(2) : k, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d || this._addFaellig || '', r: p.r, rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };

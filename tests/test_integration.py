@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import asyncio
 from datetime import datetime, timedelta
 
 import aiohttp
@@ -450,7 +451,7 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     assert await items(hass, "todo.alexa_einkauf") == []
     assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Hafermilch · Rewe/Edeka"]
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
     assert device.configuration_url == "homeassistant://todo-app"
     options = await hass.config_entries.options.async_init(entry.entry_id)
     options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "apps"})
@@ -878,3 +879,94 @@ async def test_reminder_without_phone(hass: HomeAssistant, setup) -> None:
         await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_ben", "item": i["uid"], "status": "completed"}, blocking=True)
     await app.async_check_reminders()
     assert not notes()
+
+
+def _list_entry(hass: HomeAssistant, name: str) -> Any:
+    return next(e for e in hass.config_entries.async_entries("local_todo") if e.data["todo_list_name"] == name)
+
+
+async def test_inbox_waits_for_the_shopping_list(hass: HomeAssistant, setup, monkeypatch) -> None:
+    """Shopping list not loaded: the inbox keeps its items until it is. Notes of inbox items come along."""
+    app = setup["entry"].runtime_data
+    for name in ("Alexa", "Google"):
+        await local_list(hass, name)
+    sources = {"inbox_shopping_label": ["todo.alexa"], "inbox_tasks_label": ["todo.google"]}
+    monkeypatch.setattr(app, "_inbox_sources", sources.get)
+    await add(hass, "todo.alexa", "Brot")
+    await add(hass, "todo.google", "Milch kaufen", "die mit 3,8 %")
+    await hass.config_entries.async_unload(_list_entry(hass, "Einkauf").entry_id)
+    await app.async_fetch_inbox()
+    assert [len(await items(hass, e)) for e in ("todo.alexa", "todo.google")] == [1, 1]
+    await hass.config_entries.async_setup(_list_entry(hass, "Einkauf").entry_id)
+    await hass.async_block_till_done()
+    await app.async_fetch_inbox()
+    await hass.async_block_till_done()
+    assert [len(await items(hass, e)) for e in ("todo.alexa", "todo.google")] == [0, 0]
+    got = {m["n"]: m for m in map(meta, await items(hass, "todo.einkauf"))}
+    assert set(got) == {"Brot", "Milch"} and got["Milch"]["no"] == "die mit 3,8 %" and "no" not in got["Brot"]
+    assert got["Milch"]["s"] == "alexa"
+
+
+async def test_archive_keeps_what_did_not_reach_the_history(hass: HomeAssistant, setup, monkeypatch) -> None:
+    app = setup["entry"].runtime_data
+    for name in ("Milch", "Brot"):
+        await add(hass, "todo.einkauf", name)
+    await hass.async_block_till_done()
+    for i in await items(hass, "todo.einkauf"):
+        await hass.services.async_call("todo", "update_item", {"entity_id": "todo.einkauf", "item": i["uid"], "status": "completed"}, blocking=True)
+    real = app._todo
+
+    async def todo(service: str, eid: str, **data: Any) -> None:
+        if eid == "todo.einkauf_historie" and data["item"].startswith("Milch"):
+            raise OSError("disk full")
+        await real(service, eid, **data)
+
+    monkeypatch.setattr(app, "_todo", todo)
+    assert await app.async_archive() == 1
+    assert [meta(i)["n"] for i in await items(hass, "todo.einkauf")] == ["Milch"]
+    monkeypatch.setattr(app, "_todo", real)
+    assert await app.async_archive() == 1
+    assert await items(hass, "todo.einkauf") == [] and len(await items(hass, "todo.einkauf_historie")) == 2
+
+
+async def test_reminder_while_the_push_is_sent(hass: HomeAssistant, setup, monkeypatch) -> None:
+    """Sending a push takes a while: a change made meanwhile stays, and the next check does not send it again."""
+    app = setup["entry"].runtime_data
+    past = (dt_util.now() - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:00")
+    await add(hass, "todo.aufgaben_anna", "Steuer", "⚙ " + json.dumps({"l": "", "r": past, "rn": 0, "no": "alt", "s": "Offen", "sub": []}))
+    sent = []
+
+    async def push(*args: Any, **kwargs: Any) -> None:
+        sent.append(args)
+        i = (await items(hass, "todo.aufgaben_anna"))[0]
+        await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_anna", "item": i["uid"], "description": "⚙ " + json.dumps({**meta(i), "no": "neu"})}, blocking=True)
+        await asyncio.sleep(0.05)
+
+    monkeypatch.setattr(app, "async_push", push)
+    await asyncio.gather(app.async_check_reminders(), app.async_check_reminders())
+    m = meta((await items(hass, "todo.aufgaben_anna"))[0])
+    assert (len(sent), m["no"], m["rn"]) == (1, "neu", 1)
+
+
+async def test_myday_waits_for_a_list(hass: HomeAssistant, setup, freezer) -> None:
+    """A list missing at midnight: the day is counted once the list is there, in the morning at the latest."""
+    app = setup["entry"].runtime_data
+    day = dt_util.now().date()
+    app.data["myday_at"] = (day - timedelta(days=1)).isoformat()
+    await add(hass, "todo.aufgaben_anna", "Steuer", "⚙ " + json.dumps({"l": "", "day": day.isoformat(), "s": "Offen", "sub": []}))
+    entry = _list_entry(hass, "Aufgaben Anna")
+    await hass.config_entries.async_unload(entry.entry_id)
+    night = dt_util.start_of_local_day(day + timedelta(days=1))
+    freezer.move_to(night + timedelta(seconds=20))
+    await app.async_record_myday(day)
+    assert app.data["myday_at"] < day.isoformat()
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    app._minute(dt_util.now())
+    await hass.async_block_till_done()
+    assert app.data["myday_at"] == day.isoformat() and app.data["myday"]["person.anna"][day.isoformat()] == [1, 0]
+    # Gone for good: from 6:00 the day counts without it
+    await hass.config_entries.async_unload(entry.entry_id)
+    freezer.move_to(night + timedelta(days=1, hours=6))
+    await app.async_record_myday(day + timedelta(days=1))
+    assert app.data["myday_at"] == (day + timedelta(days=1)).isoformat()

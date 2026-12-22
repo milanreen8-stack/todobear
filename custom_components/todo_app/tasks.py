@@ -120,8 +120,17 @@ class Tasks(Push):
 
     async def async_check_reminders(self) -> None:
         """Every minute: push due reminders (once) to the person who set them, else the list owner, and keep the
-        to-do item's own due date in step with the app's (⚙ d)."""
+        to-do item's own due date in step with the app's (⚙ d). The pushes go out after everything is written: sending can
+        take a while, and what someone changes meanwhile must not be overwritten, nor the reminder come twice."""
+        async with self._reminder_lock:
+            pushes = await self._collect_reminders()
         lx = lex(self.language)
+        for eid, owner, item, meta in pushes:
+            await self._push_reminder(lx, eid, owner, item, meta)
+
+    async def _collect_reminders(self) -> list[tuple[str, str | None, dict[str, Any], dict[str, Any]]]:
+        """Update the tasks and what is due; returns the reminders to push (list, owner, item, ⚙ block)."""
+        pushes: list[tuple[str, str | None, dict[str, Any], dict[str, Any]]] = []
         now_s = dt_util.now().strftime("%Y-%m-%dT%H:%M:%S")
         due: list[dict[str, str]] = []
         no_phone: dict[str, set[str]] = {}
@@ -143,7 +152,7 @@ class Tasks(Push):
                         if not self.notify_services(pid):
                             no_phone.setdefault(pid, set()).add(i["uid"])
                     if not m.get("rn"):
-                        await self._push_reminder(lx, eid, owner, i, m)
+                        pushes.append((eid, owner, i, m))
                         m["rn"] = 1
                         changed = True
                 if changed:
@@ -155,6 +164,7 @@ class Tasks(Push):
         if due != self.due:
             self.due = due
             self._changed()
+        return pushes
 
     def _reminder_targets(self, owner: str | None, m: dict[str, Any]) -> list[str]:
         """Who a reminder is for: the person who set it, else the owner of the list, else everyone."""

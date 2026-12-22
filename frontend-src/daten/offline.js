@@ -190,6 +190,9 @@ const fueOffline = (() => {
   const startet = (h) => !!(h && h.config && h.config.state && h.config.state !== 'RUNNING');
   // Später noch einmal: nach 3 s, dann in größeren Abständen, höchstens 1 min
   const spaeter = () => { clearTimeout(nochmal); nochmal = setTimeout(leeren, Math.min(60000, 3000 * 2 ** Math.min(versuche, 5))); versuche++; };
+  // Mehrere offene Fenster teilen sich die Warteschlange: Nur eines sendet, die anderen warten so lange (sonst käme ein
+  // neuer Eintrag doppelt an). Web Locks gibt es nur über https; ohne sie sendet jedes Fenster für sich.
+  const allein = (f) => (navigator.locks ? navigator.locks.request(QK, f) : f());
   // Warteschlange der Reihe nach an HA schicken. Eine Änderung fällt nur heraus, wenn sie angekommen ist oder nie mehr
   // ankommen kann (Eintrag inzwischen gelöscht, von HA als ungültig abgelehnt). Bei jedem anderen Fehler (HA startet
   // noch, Liste nicht geladen, Speichern in HA gescheitert) bleibt sie stehen und wird später noch einmal versucht.
@@ -200,59 +203,61 @@ const fueOffline = (() => {
     const merke = (op, teil) => schreib(QK, queue().map((o) => (gleichOp(o, op) ? { ...o, ...teil } : o)));
     let warten = false;
     try {
-      if (!(await haBereit())) warten = true;
-      while (!warten && verbunden()) {
-        const q = queue(); if (!q.length) break;
-        const op = q[0]; const ent = opEnt(op); const d = { ...op.d };
-        const uids = lies(UK, {}); const fremd = (k) => typeof k === 'string' && k.startsWith('off-') && !uids[k];
-        const echt = (k) => uids[k] || k;
-        let weg = '';
-        // Bezug auf einen offline angelegten Eintrag, den es nie gab: nichts mehr zu tun
-        if ([].concat(op.ws ? [d.uid, d.previous_uid] : d.item).some(fremd) || (op.nach && !uids[op.nach])) weg = 'fehlt';
-        else {
-          try {
-            // Fehlt die Liste (noch), scheitert schon das Lesen. HA selbst meldet bei fehlenden Listen keinen Fehler.
-            const da = ent ? await liste(ent) : [];
-            const st = ent && hass.states && hass.states[ent];
-            if (!da.length && st && st.state === 'unavailable') throw new Error('unavailable');
-            const gibt = (k) => da.some((i) => i.uid === k || i.summary === k);
-            if (op.ws) {
-              d.uid = echt(d.uid); if (d.previous_uid) d.previous_uid = echt(d.previous_uid);
-              if (!gibt(d.uid) || (d.previous_uid && !gibt(d.previous_uid))) weg = 'fehlt';
-              else await hass.callWS({ type: op.s, ...d });
-            } else if (!op.dom && op.s === 'add_item') {
-              // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden. op.v: was vor dem ersten Senden
-              // da war; brach die Verbindung danach ab, zeigt das, ob der Eintrag schon angekommen ist.
-              const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
-              let it = op.v ? neu(da, op.v).find((i) => i.summary === d.item) : null;
-              if (!it) {
-                const vor = da.map((i) => i.uid); merke(op, { v: vor });
-                await hass.callService('todo', 'add_item', d);
-                const n = neu(await liste(ent), vor);
-                it = n.find((i) => i.summary === d.item) || (n.length === 1 ? n[0] : null);
+      await allein(async () => {
+        if (!(await haBereit())) warten = true;
+        while (!warten && verbunden()) {
+          const q = queue(); if (!q.length) break;
+          const op = q[0]; const ent = opEnt(op); const d = { ...op.d };
+          const uids = lies(UK, {}); const fremd = (k) => typeof k === 'string' && k.startsWith('off-') && !uids[k];
+          const echt = (k) => uids[k] || k;
+          let weg = '';
+          // Bezug auf einen offline angelegten Eintrag, den es nie gab: nichts mehr zu tun
+          if ([].concat(op.ws ? [d.uid, d.previous_uid] : d.item).some(fremd) || (op.nach && !uids[op.nach])) weg = 'fehlt';
+          else {
+            try {
+              // Fehlt die Liste (noch), scheitert schon das Lesen. HA selbst meldet bei fehlenden Listen keinen Fehler.
+              const da = ent ? await liste(ent) : [];
+              const st = ent && hass.states && hass.states[ent];
+              if (!da.length && st && st.state === 'unavailable') throw new Error('unavailable');
+              const gibt = (k) => da.some((i) => i.uid === k || i.summary === k);
+              if (op.ws) {
+                d.uid = echt(d.uid); if (d.previous_uid) d.previous_uid = echt(d.previous_uid);
+                if (!gibt(d.uid) || (d.previous_uid && !gibt(d.previous_uid))) weg = 'fehlt';
+                else await hass.callWS({ type: op.s, ...d });
+              } else if (!op.dom && op.s === 'add_item') {
+                // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden. op.v: was vor dem ersten Senden
+                // da war; brach die Verbindung danach ab, zeigt das, ob der Eintrag schon angekommen ist.
+                const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
+                let it = op.v ? neu(da, op.v).find((i) => i.summary === d.item) : null;
+                if (!it) {
+                  const vor = da.map((i) => i.uid); merke(op, { v: vor });
+                  await hass.callService('todo', 'add_item', d);
+                  const n = neu(await liste(ent), vor);
+                  it = n.find((i) => i.summary === d.item) || (n.length === 1 ? n[0] : null);
+                }
+                if (it && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: it.uid });
+                if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
+              } else {
+                if (Array.isArray(d.item)) { d.item = d.item.map(echt).filter(gibt); if (!d.item.length) weg = 'fehlt'; } else if (d.item !== undefined) { d.item = echt(d.item); if (!gibt(d.item)) weg = 'fehlt'; }
+                if (!op.dom && op.s === 'update_item' && 'description' in d && op.b !== undefined) {
+                  const jetzt = da.find((i) => i.uid === d.item || i.summary === d.item);
+                  if (jetzt) d.description = fueMetaMischen(op.b, d.description, jetzt.description || '');
+                }
+                if (!weg) await hass.callService(op.dom || 'todo', op.s, d);
               }
-              if (it && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: it.uid });
-              if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
-            } else {
-              if (Array.isArray(d.item)) { d.item = d.item.map(echt).filter(gibt); if (!d.item.length) weg = 'fehlt'; } else if (d.item !== undefined) { d.item = echt(d.item); if (!gibt(d.item)) weg = 'fehlt'; }
-              if (!op.dom && op.s === 'update_item' && 'description' in d && op.b !== undefined) {
-                const jetzt = da.find((i) => i.uid === d.item || i.summary === d.item);
-                if (jetzt) d.description = fueMetaMischen(op.b, d.description, jetzt.description || '');
-              }
-              if (!weg) await hass.callService(op.dom || 'todo', op.s, d);
+            } catch (e) {
+              if (!verbunden()) break;
+              // Endgültig: HA lehnt den Aufruf als ungültig ab, oder es klappt auch nach einem Tag nicht
+              if ((e && ['invalid_format', 'not_supported'].includes(e.code)) || (versuche >= 5 && Date.now() - op.t > 86400000)) weg = 'abgelehnt';
+              else { warten = true; break; }
             }
-          } catch (e) {
-            if (!verbunden()) break;
-            // Endgültig: HA lehnt den Aufruf als ungültig ab, oder es klappt auch nach einem Tag nicht
-            if ((e && ['invalid_format', 'not_supported'].includes(e.code)) || (versuche >= 5 && Date.now() - op.t > 86400000)) weg = 'abgelehnt';
-            else { warten = true; break; }
           }
+          if (weg === 'abgelehnt') api.hinweis('Eine Änderung wurde von Home Assistant abgelehnt', 10000);
+          else if (!weg) versuche = 0;
+          schreib(QK, queue().filter((o) => !gleichOp(o, op)));
         }
-        if (weg === 'abgelehnt') api.hinweis('Eine Änderung wurde von Home Assistant abgelehnt', 10000);
-        else if (!weg) versuche = 0;
-        schreib(QK, queue().filter((o) => !gleichOp(o, op)));
-      }
-      if (!queue().length) { schreib(UK, {}); versuche = 0; }
+        if (!queue().length) { schreib(UK, {}); versuche = 0; }
+      });
     } catch (e) { warten = true; } finally {
       leert = false; melden();
       if (warten && verbunden()) spaeter();

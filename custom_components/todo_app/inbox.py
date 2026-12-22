@@ -71,12 +71,9 @@ class Inbox(Tasks):
                     "homeassistant", "update_entity", {"entity_id": google}, blocking=True
                 )
                 await asyncio.sleep(3)
-            shop = self.list_id("shopping")
             for src in shop_src:
                 for i in await self._open_inbox(src):
-                    if shop:
-                        await self._todo("add_item", shop, item=i["summary"], description=f"source:{self._origin(src, google)}")
-                    await self._remove(src, i["uid"])
+                    await self._to_shopping(src, i, i["summary"], self._origin(src, google))
             if task_src:
                 await self._task_inbox(task_src, google)
 
@@ -92,6 +89,16 @@ class Inbox(Tasks):
             return "google"
         e = er.async_get(self.hass).async_get(src)
         return "app" if e and e.platform == "shopping_list" else "alexa"
+
+    async def _to_shopping(self, src: str, item: dict[str, Any], text: str, origin: str) -> None:
+        """Move an inbox item to the shopping list, with its note. If that list is not loaded, the item stays where it is
+        until the next round: Home Assistant drops additions to an unavailable list without an error."""
+        shop = self.list_id("shopping")
+        if not shop or not available(self.hass.states.get(shop)):
+            return
+        note = (item.get("description") or "").strip()
+        await self._todo("add_item", shop, item=text, description=f"source:{origin}" + (f"\n{note}" if note else ""))
+        await self._remove(src, item["uid"])
 
     async def _remove(self, src: str, uid: str) -> None:
         try:
@@ -120,8 +127,7 @@ class Inbox(Tasks):
                 text = i["summary"]
                 buy = shopping_from_task(text, self.language)
                 if buy and shop:
-                    await self._todo("add_item", shop, item=buy, description=f"source:{origin}")
-                    await self._remove(src, i["uid"])
+                    await self._to_shopping(src, i, buy, origin)
                     continue
                 d = parse_task(text, self.language, names, today)
                 to_shared = d["target"] == "shared" and bool(first_shared)

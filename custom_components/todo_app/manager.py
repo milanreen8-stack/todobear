@@ -102,6 +102,9 @@ class ToDoApp(Shopping, Notices, Statistics):
     def _minute(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
         self._check_issues()
+        if self._ready and self.data["myday_since"] and self.data["myday_at"] < (dt_util.now().date() - timedelta(days=1)).isoformat():
+            # A list was missing at midnight
+            self.hass.async_create_task(self._myday_catch_up(), eager_start=True)
 
     @callback
     def _night(self, _now: datetime) -> None:

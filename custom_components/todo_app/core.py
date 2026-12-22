@@ -111,6 +111,7 @@ class Core:
         self.due: list[dict[str, str]] = []
         self._shop_lock = asyncio.Lock()
         self._lists_lock = asyncio.Lock()
+        self._reminder_lock = asyncio.Lock()
         self._ready = False
         self._sharing = False
         self._inbox_lock = asyncio.Lock()

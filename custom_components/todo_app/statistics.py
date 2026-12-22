@@ -32,6 +32,9 @@ MYDAY_KEEP = timedelta(days=800)
 
 STATS_CACHE = 60
 
+# A list that is not loaded at midnight: the day is counted once it is there, at the latest at this hour
+MYDAY_WAIT = 6
+
 
 class Statistics(Push):
     """Statistics: My Day per person and day, figures for the statistics page, bears of the month."""
@@ -54,13 +57,17 @@ class Statistics(Push):
         if self.data["myday_at"] >= iso:
             return
         shared = self.list_id("shared")
+        wanted = [eid for eid in {shared, *(self.person_list(p) for p in self.persons())} if eid]
+        if dt_util.now().hour < MYDAY_WAIT and not all(self.is_available(eid) for eid in wanted):
+            return
         lists: dict[str, list[dict[str, Any]]] = {}
-        for eid in {shared, *(self.person_list(p) for p in self.persons())}:
-            if eid:
-                try:
-                    lists[eid] = await self._items(eid)
-                except Exception:  # noqa: BLE001
-                    lists[eid] = []
+        for eid in wanted:
+            try:
+                lists[eid] = await self._items(eid)
+            except Exception:  # noqa: BLE001
+                lists[eid] = []
+        # From here on this day counts as recorded, also for a second call while the tasks are written
+        self.data["myday_at"] = iso
         left: dict[tuple[str, str], tuple[dict[str, Any], int]] = {}
         for pid in self.persons():
             slug = pid.split(".", 1)[1]
@@ -89,7 +96,6 @@ class Statistics(Push):
         for days in self.data["myday"].values():
             for k in [k for k in days if k < cut]:
                 del days[k]
-        self.data["myday_at"] = iso
         self._stats = None
         self._save()
 

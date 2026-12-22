@@ -1,7 +1,6 @@
 // Notiz im Detailblatt: Anzeige, Editor, Vollbild
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_NOTIZ = {
-  _md(t) { return fueNotizHtml(t); },
   // Notiz als Editor wie in einer Textverarbeitung: zeigt die Formatierung an, wird beim Antippen bearbeitbar (Schreibmarke an
   // der getippten Stelle), Links und Kästchen lassen sich ohne Bearbeiten antippen. Gespeichert wird Markdown (fueNotizMd)
   // 1,5 s nach der letzten Änderung und beim Verlassen; danach wird neu aus dem Markdown gezeichnet.

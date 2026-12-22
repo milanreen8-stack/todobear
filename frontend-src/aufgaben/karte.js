@@ -467,7 +467,7 @@ class FueListen extends HTMLElement {
         const za = document.createElement('span'); za.className = 'anz'; za.textContent = fertig.length;
         z.append(fueSym(this._fertigAuf ? 'mdi:chevron-down' : 'mdi:chevron-right'), document.createTextNode('Erledigt'), za);
         z.addEventListener('click', () => {
-          // Zu: die erledigten Zeilen klappen erst zu; auf: sie blenden beim Neuzeichnen ein (fueGleiten). Der Pfeil dreht sich.
+          // Zu: die erledigten Zeilen klappen erst zu; auf: sie blenden beim Neuzeichnen ein (fueGleitAnwenden). Der Pfeil dreht sich.
           const auf = !this._fertigAuf;
           const los = () => { this._fertigAuf = auf; this._zeichnen(); fuePfeilDrehen(this._el.haupt.querySelector(':scope > .zw'), auf); };
           if (auf) los(); else fueAbschnittZu(z, los);

@@ -72,10 +72,15 @@ class Shopping(Push):
             for i in new:
                 d = parse_item(i["summary"], self.language, stores, std, persons, known)
                 desc = (i.get("description") or "").strip()
-                src = next((desc[len(p):] for p in SOURCES if desc.startswith(p)), "")
+                src = ""
+                if desc.startswith(SOURCES):
+                    # From an inbox list (inbox.py): "source:<origin>", the item's note in the lines below
+                    first, _, desc = desc.partition("\n")
+                    src, desc = first.partition(":")[2].strip(), desc.strip()
                 d["s"] = src if src in ("alexa", "google") else "app"
-                if desc and not src:
-                    # Note written in another app, or in a list from before TodoBear: the ⚙ block takes its place
+                if desc:
+                    # Note from the inbox, written in another app, or in a list from before TodoBear: the ⚙ block takes
+                    # its place
                     d["no"] = desc
                 try:
                     if twin := next(((uid, m) for uid, m in sorted_in if same_item(m, d)), None):
@@ -224,6 +229,7 @@ class Shopping(Push):
             if not done:
                 return 0
             stamp = dt_util.now().strftime("%H:%M")
+            kept: set[str] = set()
             for idx, i in enumerate(done, 1):
                 m = read_meta(i.get("description"))
                 if m is None:
@@ -238,8 +244,11 @@ class Shopping(Push):
                     meta["no"] = m["no"]
                 try:
                     await self._todo("add_item", hist, item=summary, description=write_meta(meta))
+                    kept.add(i["uid"])
                     await self._todo("update_item", hist, item=summary, status="completed")
-                except Exception:  # noqa: BLE001
+                except Exception:  # noqa: BLE001 - not in the history: stays in the cart until the next night
                     _LOGGER.warning("Could not archive %s", summary, exc_info=True)
-            await self._todo("remove_completed_items", shop)
-            return len(done)
+            # Only what is in the history now, and only if it is still checked off
+            if gone := [i["uid"] for i in await self._items(shop, ["completed"]) if i["uid"] in kept]:
+                await self._todo("remove_item", shop, item=gone)
+            return len(gone)

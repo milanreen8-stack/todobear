@@ -155,3 +155,12 @@ mit('Mehrfachauswahl: in den Listen und im Einkauf da, in Mein Tag nicht', async
   await h.tipp(knopf('Einkauf')); await h.bis("__ek() && __ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
   assert.ok(await h.wert(wahl) > 0, 'Knopf im Einkauf');
 });
+
+mit('Schnell-Hinzufügen: „morgen“ wird zum Datum und steht nicht im Titel', async (h) => {
+  await h.p.goto(new URL('/todo_app/app/index.html?schnell=aufgabe', h.p.url()).href);
+  await h.p.fill('#sin', 'Paket abholen morgen'); await h.p.click('#sadd');
+  const wartet = () => h.wert(`(JSON.parse(localStorage.getItem('fue-off-queue')) || []).map((o) => o.d).concat(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].map((i) => ({ item: i.summary, description: i.description }))).find((d) => d.item.startsWith('Paket'))`);
+  const d = await wartet(); assert.equal(d.item, 'Paket abholen');
+  const m = JSON.parse(d.description.replace('⚙ ', '')); const morgen = await h.wert("(() => { const j = new Date(); j.setDate(j.getDate() + 1); return j.toLocaleDateString('sv'); })()");
+  assert.equal(m.d, morgen); assert.equal(m.r, ''); assert.ok(m.day);
+});

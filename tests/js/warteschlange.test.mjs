@@ -10,7 +10,7 @@ const EK = 'todo.einkauf'; const HI = 'todo.historie';
 const fehler = (code2) => Object.assign(new Error(code2), { code: code2 });
 
 // Browser und Home Assistant im Kleinen: ha.state, ha.listen (uid, summary, description), ha.kaputt (Fehler je Dienst)
-const aufbau = ({ max = Infinity, daten = {} } = {}) => {
+const aufbau = ({ max = Infinity, daten = {}, locks } = {}) => {
   const uhren = []; const hinweise = []; const rufe = []; let n = 0;
   const ls = { getItem: (k) => daten[k] ?? null, removeItem: (k) => { delete daten[k]; }, setItem: (k, v) => { const rest = Object.entries(daten).reduce((s, [a, b]) => s + (a === k ? 0 : b.length), 0); if (rest + v.length > ls.max) throw new Error('voll'); daten[k] = v; }, max };
   const window = { addEventListener() {}, dispatchEvent: () => true, __fueNetzZiel: (x) => { if (x) hinweise.push(x.text); } }; window.parent = window;
@@ -35,7 +35,7 @@ const aufbau = ({ max = Infinity, daten = {} } = {}) => {
     },
   };
   const off = new Function('localStorage', 'window', 'document', 'navigator', 'location', 'CustomEvent', 'setTimeout', 'clearTimeout', 'fueNetzGrund', 'fueT', 'fueAppSeite', `${code}; return fueOffline;`)(
-    ls, window, { visibilityState: 'visible', addEventListener() {} }, { onLine: true }, { origin: '' }, class {}, (f, ms) => uhren.push({ f, ms }), (i) => { if (i) uhren[i - 1] = null; }, async () => ({ kurz: '', lang: '' }), (x) => x, () => false,
+    ls, window, { visibilityState: 'visible', addEventListener() {} }, { onLine: true, locks }, { origin: '' }, class {}, (f, ms) => uhren.push({ f, ms }), (i) => { if (i) uhren[i - 1] = null; }, async () => ({ kurz: '', lang: '' }), (x) => x, () => false,
   );
   off.konfig({ einkauf: EK, historie: HI });
   const schlange = () => JSON.parse(daten['fue-off-queue'] || '[]');
@@ -171,4 +171,13 @@ test('Marke „wartet“ und „Sync“ erst nach 5 s oder wenn „Offline“ st
     await a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Brot' });
     assert.equal(a.off.sicht(EK).find((i) => i.summary === 'Brot').haengt, 1);
   } finally { Date.now = echt; }
+});
+
+test('zwei offene Fenster: Ein offline angelegter Eintrag kommt nur einmal an', async () => {
+  let ende = Promise.resolve(); // Web Locks im Kleinen: einer nach dem anderen
+  const locks = { request: (_name, f) => { const r = ende.then(f); ende = r.catch(() => {}); return r; } };
+  const a = aufbau({ locks }); await offlineDann(a, ['add_item', { item: 'Milch' }], ['add_item', { item: 'Brot' }]);
+  const b = aufbau({ locks, daten: a.daten }); b.off.anmelden(a.hass);
+  await Promise.all([a.off.leeren(), b.off.leeren()]);
+  assert.deepEqual(a.namen(), ['Milch', 'Brot']); assert.equal(a.schlange().length, 0);
 });

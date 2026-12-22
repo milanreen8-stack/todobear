@@ -68,7 +68,6 @@ const fueGleitAnwenden = (v) => {
     }
   });
 };
-const fueGleiten = (box, sel, schluessel, bauen, an = true) => { const v = an ? fueGleitMessen(box, sel, schluessel) : null; bauen(); fueGleitAnwenden(v); };
 // Pfeil eines Abschnittskopfs (Erledigt, Im Wagen) dreht sich beim Auf- und Zuklappen, statt umzuspringen
 const fuePfeilDrehen = (kopf, auf) => { const i = kopf && kopf.querySelector('ha-icon'); if (i && !fueRuhig()) i.animate([{ transform: `rotate(${auf ? -90 : 90}deg)` }, { transform: 'none' }], { duration: 250, easing: FUE_GLEIT }); };
 // Abschnitt zuklappen: alle Zeilen nach dem Kopf gleichzeitig zuklappen, dann fertig()

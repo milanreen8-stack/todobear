@@ -112,7 +112,8 @@ async def test_task_deleted_during_upload(hass: HomeAssistant, anna) -> None:
         yield b"b"
 
     assert (await anna.up(data=stream())).status == 404
-    assert list(anna.folder.iterdir()) == []
+    # The task may already be gone when the upload is looked at for the first time: then there is no folder yet
+    assert not anna.folder.exists() or list(anna.folder.iterdir()) == []
 
 
 async def test_thumb(hass: HomeAssistant, anna) -> None:

@@ -3,6 +3,7 @@
 # Wer wen benutzen darf, prüft scripts/check_grenzen.mjs (Schicht = Ordner).
 i18n-en.js
 kern/sprache.js
+kern/satz.js
 bausteine/neue-version.js
 kern/integration.js
 bausteine/elemente.js
