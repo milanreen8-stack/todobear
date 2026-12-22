@@ -18,7 +18,7 @@ const FUE_EK_ZEILEN = {
     if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
     e.append(cb, nm);
     if (m.p) e.appendChild(this._av(m.p));
-    const mehr = document.createElement('button'); mehr.className = 'mehr'; mehr.appendChild(fueSym('mdi:chevron-down')); mehr.setAttribute('aria-label', 'Bearbeiten'); mehr.setAttribute('aria-expanded', this._offen === it.uid ? 'true' : 'false');
+    const mehr = document.createElement('button'); mehr.className = 'mehr'; const ziehbar = it.status === 'needs_action' && !m.roh && this._offen !== it.uid && !laeuft; mehr.appendChild(fueSym(ziehbar ? 'mdi:drag' : 'mdi:chevron-down')); mehr.setAttribute('aria-label', 'Bearbeiten'); mehr.setAttribute('aria-expanded', this._offen === it.uid ? 'true' : 'false');
     if (!this._gross && !m.roh) e.appendChild(mehr);
     const umschalten = () => {
       if (this._abhaken.has(it.uid)) return;
@@ -47,6 +47,7 @@ const FUE_EK_ZEILEN = {
     const wd = document.createElement('button'); wd.className = 'wd'; wd.textContent = 'Löschen';
     wd.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; fueHaptik('light'); if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
     bg.append(wl, wd); wr.append(bg, e);
+    if (ziehbar && !this._gross) this._ezGriff(mehr, wr, it, m);
     if (this._offenWisch === it.uid) { e.style.transform = 'translateX(-96px)'; bg.classList.add('rot'); }
     let x0 = null, y0 = 0, dx = 0, wisch = false;
     e.addEventListener('touchstart', (ev) => { const t = ev.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; wisch = false; e.style.transition = 'none'; }, { passive: true });
@@ -92,13 +93,13 @@ const FUE_EK_ZEILEN = {
     ['touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => { lpStop(); e._finger = false; if (e._lang && ev.cancelable) ev.preventDefault(); }));
     e.addEventListener('contextmenu', (ev) => { if (!e._finger || this._gross) return; ev.preventDefault(); lang(); });
     e.addEventListener('click', (ev) => {
-      if (e._wischte || e._lang) return;
+      if (e._wischte || e._lang || this._gezogenBis > Date.now()) return;
       if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
       if (!this._gross && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) { this._awStart([it.uid]); return; }
       if (this._gross || m.roh) { umschalten(); return; }
       this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen();
     });
-    mehr.addEventListener('click', (ev) => { ev.stopPropagation(); this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen(); });
+    mehr.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen(); });
     if (this._offen !== it.uid) return [wr];
     const ed = document.createElement('div'); ed.className = 'ed'; ed.dataset.ed = it.uid;
     const setz = (feld, wert) => this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: FUE_FELD[feld], value: String(wert) });

@@ -2,12 +2,12 @@
 // selbst in die Karte hinein. Hülle und Karten können kurz aus verschiedenen Versionen stammen: Namen hier nicht ändern.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_HUELLE = {
-  /** Mitten in etwas, das ein Seitenwechsel abbräche: Menü, Auswahlfeld, Kurzmenü, Notiz im Vollbild, Hochladen, Artikel offen */
+  /** Mitten in etwas, das ein Seitenwechsel abbräche: Menü, Auswahlfeld, Kurzmenü, Notiz im Vollbild, Hochladen, Artikel offen oder in Bewegung */
   belegt() {
     if (this._menue.offen || (this._hoch || []).some((h) => !h.fehler) || String(this._sel || '').startsWith('off-')) return true;
     if (this.shadowRoot.querySelector('.wahl-s, .km-s, .nw.voll')) return true;
     const ek = this._sicht === 'Einkauf' && this._ek;
-    return !!(ek && ek.shadowRoot.querySelector('.ed, .wahl-s'));
+    return !!(ek && (ek._zug || ek.shadowRoot.querySelector('.ed, .wahl-s')));
   },
   /** Steht so da wie frisch geladen: nichts offen, auch keine Aufgabe */
   wieFrisch() { return !this.belegt() && !this._sel; },

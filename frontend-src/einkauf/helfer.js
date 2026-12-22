@@ -4,7 +4,3 @@ const fueMehr = (q) => {
   const m = s.match(/^(\d+)\s*[×x]$/i);
   return m ? `${Number(m[1]) + 1}×` : `${s} + 1×`;
 };
-const fueVor = (t) => {
-  const d = Math.floor((Date.now() - t) / 864e5);
-  return d <= 0 ? 'heute' : d === 1 ? 'gestern' : d < 14 ? `vor ${d} Tagen` : d < 60 ? `vor ${Math.round(d / 7)} Wochen` : `vor ${Math.round(d / 30)} Monaten`;
-};

@@ -106,9 +106,6 @@ const FUE_M3_LISTEN = `
   .knopf.vbk.an{outline:none;background:var(--m-p);color:var(--m-onp)}
   .chp{flex:none;cursor:pointer;white-space:nowrap;height:36px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border-radius:8px;background:var(--m-sfh);font-size:14px;font-weight:500}
   .chp.an{outline:none;background:var(--m-p);color:var(--m-onp);border-radius:18px;font-weight:700}
-  .add .opt{flex-basis:100%;display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 0 4px;gap:4px}
-  .add .och{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--divider-color);white-space:nowrap;cursor:pointer;flex:none;user-select:none;-webkit-tap-highlight-color:transparent;height:32px;box-sizing:border-box;border-radius:8px;border-color:var(--m-olv);font-size:14px;color:var(--m-onv)}
-  .add .och.an{background:var(--m-sc);border-color:transparent;color:var(--m-onsc)}
   .add .omen{scrollbar-width:none;position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;box-shadow:var(--m-sch2);background:var(--m-sfc);border:none;border-radius:16px;padding:8px 0}
   .wr:not(.wr + .wr):not(.det + .wr){border-top-left-radius:24px;border-top-right-radius:24px}
   .wr:not(:has(+ .wr)):not(:has(+ .det + .wr)){border-bottom-left-radius:24px;border-bottom-right-radius:24px}
@@ -126,7 +123,6 @@ const FUE_M3_LISTEN = `
     .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
     .datum{font-size:14px;line-height:20px;margin:0 0 10px}
     .knopf{height:34px;min-width:34px;padding:0 12px;font-size:14px;--mdc-icon-size:20px}
-    .add .och{height:28px;font-size:12px}
     .wr:not(.wr + .wr):not(.det + .wr){border-top-left-radius:18px;border-top-right-radius:18px}
     .wr:not(:has(+ .wr)):not(:has(+ .det + .wr)){border-bottom-left-radius:18px;border-bottom-right-radius:18px}
     .t{padding:7px 10px 7px 14px;gap:12px;min-height:46px}
@@ -177,7 +173,6 @@ const FUE_M3_LISTEN = `
   .mt > span:not(.sync){display:inline-flex;align-items:center;gap:3px;--mdc-icon-size:14px}
   .mt > span.nt{--mdc-icon-size:15px}
   .tt[tabindex]{border-radius:8px}
-  .add .och .ox{font-size:11px;display:inline-flex;align-items:center;margin-left:2px;padding:0;--mdc-icon-size:14px}
   .zw{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;margin:16px 0 4px;padding:0 12px 0 8px;border-radius:24px;font-size:var(--m-ll);font-weight:600;color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px;user-select:none}
   .zw .anz{min-width:24px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm);display:inline-flex;align-items:center;justify-content:center}
   @media (min-width:721px){

@@ -29,10 +29,15 @@ const FUE_EK_VORSCHLAEGE = {
   },
   _vorschlaege() {
     const vk = this._el && this._el.vk; if (!vk) return;
-    const add = vk.parentElement;
-    const inhalt = this._vkOffen && this._hass && !this._gross && !this._lEdit ? (this._el.inp.value.trim() ? this._vkTippen(this._el.inp.value.trim()) : this._vkOft()) : null;
-    if (!inhalt) { vk.hidden = true; vk.replaceChildren(); add.classList.remove('vkoffen'); return; }
-    vk.replaceChildren(inhalt); vk.hidden = false; add.classList.add('vkoffen');
+    const add = vk.parentElement; const t = this._el.inp.value.trim();
+    const chips = this._vkOffen && this._hass && !this._gross && !this._lEdit && !this._mgAuf ? (t ? this._vkTippen(t) : this._vkOft()) : null;
+    if (!chips) { vk.hidden = true; vk.replaceChildren(); add.classList.remove('vkoffen'); return; }
+    // Die Liste zeichnet auch neu, während jemand wischt: dann bleibt die Zeile, wo sie ist
+    const alt = vk.firstElementChild; const weit = alt && vk._t === t ? alt.scrollLeft : 0; vk._t = t;
+    const reihe = this._vkEl('div', 'chips'); reihe.append(...chips);
+    // Mausrad ohne waagerechtes Rollen
+    reihe.addEventListener('wheel', (e) => { if (e.deltaX || e.ctrlKey || !e.deltaY) return; const v = reihe.scrollLeft; reihe.scrollLeft += e.deltaY; if (reihe.scrollLeft !== v) e.preventDefault(); }, { passive: false });
+    vk.replaceChildren(reihe); vk.hidden = false; add.classList.add('vkoffen'); if (weit) reihe.scrollLeft = weit;
   },
   _vkEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; },
   _vkIcon(icon) { const i = document.createElement('ha-icon'); i.setAttribute('icon', icon); return i; },
@@ -42,23 +47,18 @@ const FUE_EK_VORSCHLAEGE = {
     const k = this._kaeufe().filter((e) => e.tage >= 2 && !offen.has(e.key) && (!tab || !e.l || e.l === tab))
       .sort((a, b) => (b.dran - a.dran) || (b.zahl - a.zahl) || (b.letzt - a.letzt)).slice(0, 14);
     if (!k.length) return null;
-    const f = document.createDocumentFragment();
-    const kopf = this._vkEl('div', 'kopf'); kopf.append(this._vkIcon('mdi:history'), this._vkEl('span', '', 'Oft gekauft'));
-    if (k.some((e) => e.dran)) { const leg = this._vkEl('span', 'leg'); leg.append(this._vkEl('i'), this._vkEl('span', '', 'wieder dran')); kopf.append(leg); }
-    const chips = this._vkEl('div', 'chips');
-    k.forEach((e) => {
+    const uhr = this._vkIcon('mdi:history'); uhr.title = 'Oft gekauft'; uhr.setAttribute('aria-label', 'Oft gekauft'); uhr.setAttribute('role', 'img');
+    return [uhr, ...k.map((e) => {
       const c = this._vkEl('span', 'c' + (e.dran ? ' f' : '')); c.setAttribute('role', 'button');
       if (e.dran) c.title = 'Wäre wieder dran';
       c.append(this._vkIcon('mdi:plus'), this._vkEl('span', '', e.n));
       c.addEventListener('click', () => this._vkNehmen(e));
-      chips.append(c);
-    });
-    f.append(kopf, chips);
-    return f;
+      return c;
+    })];
   },
-  /** Beim Tippen: Artikel, die schon drauf stehen (+1), und früher gekaufte; höchstens zwei */
+  /** Beim Tippen: Artikel, die schon drauf stehen (+1), und früher gekaufte */
   _vkTippen(q) {
-    const w = q.toLowerCase().replace(/^\d+([.,]\d+)?\s*(×|x|stk\.?|stück|g|kg|ml|l|pck\.?)?\s+/i, '').trim();
+    const menge = this._mgJetzt(); const w = ((this._mgLesen(q) || {}).rest || q).toLowerCase().trim();
     if (w.length < 2) return null;
     const passt = (n) => {
       const s = String(n).toLowerCase();
@@ -81,33 +81,30 @@ const FUE_EK_VORSCHLAEGE = {
       else b.textContent = n;
       return b;
     };
-    const f = document.createDocumentFragment();
-    zeilen.slice(0, 2).forEach((z) => {
-      const d = this._vkEl('div', 'z' + (z.it ? ' d' : '')); d.setAttribute('role', 'button');
-      const ic = this._vkEl('span', 'ic'); ic.append(this._vkIcon(z.it ? 'mdi:cart-outline' : 'mdi:history'));
-      const tx = this._vkEl('span', 'tx');
-      const pl = this._vkEl('span', 'pl');
+    return zeilen.slice(0, 6).map((z) => {
+      const c = this._vkEl('span', 'c' + (z.it ? ' d' : '')); c.setAttribute('role', 'button');
+      const tx = this._vkEl('span'); const laden = z.it ? this._laden(z.m.l) : z.e.l;
+      tx.append(name(z.it ? z.m.n : z.e.n)); const dazu = [z.it ? z.m.q : '', laden !== tab ? laden : ''].filter(Boolean).join(' · ');
+      if (dazu) tx.append(this._vkEl('small', '', ` · ${dazu}`));
       if (z.it) {
-        tx.append(name(z.m.n), this._vkEl('small', '', ['Steht schon drauf', z.m.q, this._laden(z.m.l)].filter(Boolean).join(' · ')));
-        pl.textContent = '+1';
-        d.addEventListener('click', () => this._vkPlus(z.it, z.m));
+        // Steht schon drauf: eins mehr, oder die angegebene Menge dazu (zählt die Integration zusammen)
+        c.title = 'Steht schon drauf'; c.append(tx, this._vkEl('em', '', menge ? `+${fueMgText(menge)}` : '+1'));
+        c.addEventListener('click', () => (menge ? this._vkNehmen({ n: z.m.n, l: laden }) : this._vkPlus(z.it, z.m)));
       } else {
-        const e = z.e;
-        tx.append(name(e.n), this._vkEl('small', '', [e.a, `${e.zahl}× gekauft`, e.l !== tab ? e.l : '', fueVor(e.letzt)].filter(Boolean).join(' · ')));
-        pl.append(this._vkIcon('mdi:plus'));
-        d.addEventListener('click', () => this._vkNehmen(e));
+        c.append(this._vkIcon('mdi:plus'), tx);
+        c.addEventListener('click', () => this._vkNehmen(z.e));
       }
-      d.append(ic, tx, pl); f.append(d);
+      return c;
     });
-    return f;
   },
   _vkNehmen(e) {
-    const text = e.l ? `${e.n} ${fueDe() ? 'bei' : 'at'} ${e.l}` : e.n;
+    const m = this._mgJetzt(); const n = m ? `${fueMgText(m)} ${e.n}` : e.n;
+    const text = e.l ? `${n} ${fueDe() ? 'bei' : 'at'} ${e.l}` : n;
     this._svc('todo', 'add_item', { entity_id: this._config.entity, item: text });
-    fueHaptik('light'); this._el.inp.value = ''; this._vorschlaege();
+    fueHaptik('light'); this._el.inp.value = ''; this._mgWeg(); this._vorschlaege();
   },
   _vkPlus(it, m) {
     this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: 'quantity', value: fueMehr(m.q) });
-    fueHaptik('light'); this._el.inp.value = ''; this._vorschlaege();
+    fueHaptik('light'); this._el.inp.value = ''; this._mgWeg(); this._vorschlaege();
   },
 };

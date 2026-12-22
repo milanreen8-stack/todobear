@@ -10,20 +10,21 @@ class FueEinkauf extends HTMLElement {
       :host{display:block}
       ${FUE_EMO_CSS}
       ${FUE_VK_CSS}
-      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_M3_EINKAUF}${FUE_AW_CSS}
+      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_M3_EINKAUF}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten"><ha-icon icon="mdi:store-edit-outline"></ha-icon></button><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
-      <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="vk" hidden></div></div>
+      <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="opt"></div><div class="vk" hidden></div></div>
       <div class="hint">Laden, Menge und Person werden aus dem Text erkannt, auch per Alexa</div></div>
       <div class="fil"></div><div class="liste"></div><div class="wagen"></div><div class="stk"></div><div class="st"></div></ha-card>`;
     const r = this.shadowRoot;
     this._el = { tabs: r.querySelector('.tabs'), eingabe: r.querySelector('.eingabe'), inp: r.querySelector('input'), fil: r.querySelector('.fil'), liste: r.querySelector('.liste'), wagen: r.querySelector('.wagen'), stk: r.querySelector('.stk'), st: r.querySelector('.st'), card: r.querySelector('ha-card'), modus: r.querySelector('#modus'), wahl: r.querySelector('#wahl') };
-    r.querySelector('.add button').addEventListener('mousedown', (e) => e.preventDefault());
-    r.querySelector('.add button').addEventListener('click', () => { this._hinzu(); this._el.inp.focus(); });
+    r.querySelector('.add > button').addEventListener('mousedown', (e) => e.preventDefault());
+    r.querySelector('.add > button').addEventListener('click', () => { this._hinzu(); this._el.inp.focus(); });
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._hinzu(); });
     // Vorschläge: beim Antippen des Felds „Oft gekauft“, beim Tippen passende Artikel. Ein Tipp darauf lässt den
     // Fokus im Feld (Tastatur bleibt offen).
     this._el.vk = r.querySelector('.vk');
+    this._mgBauen(r.querySelector('.add > .opt'), this._el.inp);
     const vkAuf = () => { this._vkOffen = true; this._hAbo(); this._vorschlaege(); };
     this._el.inp.addEventListener('focus', vkAuf);
     this._el.inp.addEventListener('input', () => (this._vkOffen ? this._vorschlaege() : vkAuf()));
@@ -31,10 +32,10 @@ class FueEinkauf extends HTMLElement {
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this._vkOffen = false; this._vorschlaege(); } });
     ['pointerdown', 'mousedown'].forEach((t) => this._el.vk.addEventListener(t, (e) => e.preventDefault()));
     // Eingebettet in der Aufgabenkarte steht das Feld am Handy unten, sonst an seinem Platz über der Liste
-    this._feld = fueEingabefeld(this._el.eingabe, this._el.inp, () => this.dispatchEvent(new CustomEvent('fue-ek-feld')));
+    this._feld = fueEingabefeld(this._el.eingabe, this._el.inp, (offen) => { if (!offen) this._mgWeg(); this.dispatchEvent(new CustomEvent('fue-ek-feld')); });
     const schmal = window.matchMedia('(max-width:720px)'); const platz = () => this._feld.unten(this.hasAttribute('eingebettet') && schmal.matches);
     platz(); schmal.addEventListener('change', platz);
-    fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
+    fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 144}px` : ''; });
     r.querySelector('#ledit').addEventListener('click', () => this._laedenUmschalten());
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
     this._el.wahl.addEventListener('click', () => this._awStart());
@@ -119,6 +120,7 @@ class FueEinkauf extends HTMLElement {
     return Object.keys(z).sort((a, b) => z[b] - z[a])[0] || '';
   }
   disconnectedCallback() {
+    this._ezAbbruch();
     if (this._groesse) { window.removeEventListener('resize', this._groesse);  }
     if (this._sichtbar) document.removeEventListener('visibilitychange', this._sichtbar);
     clearTimeout(this._modusUhr); fueWach(false);
@@ -190,7 +192,8 @@ class FueEinkauf extends HTMLElement {
     return fueKA(this._hass.states[this._config.konfig]).standard || liste[0].n;
   }
   _hinzu() {
-    const t = this._el.inp.value.trim(); if (!t) return;
+    const roh = this._el.inp.value.trim(); if (!roh) return;
+    const t = this._mgDazu(roh);
     const esc = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
     const genannt = this._lListe().some((l) => [l.n, ...(l.w || [])].some((w) => w && new RegExp(`(^|\\s)${esc(w)}s?(\\s|$)`, 'i').test(t)));
     const text = !genannt && this._tab && this._tab !== 'Alle' ? `${t} ${fueDe() ? 'bei' : 'at'} ${this._tab}` : t;
@@ -199,7 +202,7 @@ class FueEinkauf extends HTMLElement {
       setTimeout(() => { if (this._flug === f && f.phase === 'warten') { this._flug = null; fueFlugVerpuffen(this.shadowRoot, f); } }, 2500);
     }
     this._svc('todo', 'add_item', { entity_id: this._config.entity, item: text });
-    this._el.inp.value = '';
+    this._el.inp.value = ''; this._mgWeg();
     this._vorschlaege();
   }
   // Neuzeichnen aus Abo, Speichern und Netz im nächsten Bild bündeln: kommen Antwort und Abo-Update kurz nacheinander,
@@ -208,9 +211,11 @@ class FueEinkauf extends HTMLElement {
   _zeichnen() {
     if (this._baldR) { cancelAnimationFrame(this._baldR); this._baldR = 0; }
     if (!this._hass || !this._el) return;
+    if (this._zug) { this._nachZug = true; return; } // die Liste steht still, solange ein Artikel gezogen wird
     if (this._aw && (this._gross || this._lEdit)) this._awWeg();
     this._awDa = [];
     const gleitVor = fueGleitMessen(this._el.liste, ':scope > *', (el) => el.dataset.uid || (el.dataset.ed ? 'ed:' + el.dataset.ed : el.classList.contains('grp') ? 'grp:' + el.textContent : el.classList.contains('wkopf') ? 'wkopf' : el.classList.contains('leer') ? 'leer' : null));
+    this._ezVorBau(gleitVor);
     if (this._vkOffen) this._vorschlaege();
     fueZiehen(this, () => this._aktualisieren());
     const ent = this._hass.states[this._config.entity];
@@ -272,7 +277,7 @@ class FueEinkauf extends HTMLElement {
     gruppen.forEach((g) => {
       const z = offen.filter((x) => (x.m.a || fueSonst(this._hass)) === g).sort((a, b) => (b.m.u || 0) - (a.m.u || 0) || a.m.n.localeCompare(b.m.n, 'de'));
       if (!z.length) return;
-      const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; out.push(h);
+      const h = document.createElement('div'); h.className = 'grp'; h.dataset.a = g; h.textContent = g; out.push(h);
       z.forEach((x) => out.push(...this._zeile(x, laeden, reihe)));
     });
     if (!out.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Nichts zu kaufen'; out.push(l); }
@@ -305,7 +310,7 @@ class FueEinkauf extends HTMLElement {
     // wie bei den Aufgaben: Zeilen gleiten statt zu springen, nur innerhalb derselben Ansicht (Laden, Filter, Modus)
     const ansicht = [this._tab, [...this._pf].sort().join(','), this._gross ? 'g' : ''].join('|');
     const gleiten = this._gleitAnsicht === ansicht; this._gleitAnsicht = ansicht;
-    this._el.liste.replaceChildren(...out);
+    this._el.liste.replaceChildren(...out); this._ezNachBau();
     fueFlugPruefen(this.shadowRoot, this._el.liste, this._flug, () => { this._flug = null; });
     this._el.wagen.style.display = 'none';
     this._statZeichnen(); this._awMalen();
@@ -316,7 +321,7 @@ class FueEinkauf extends HTMLElement {
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueEinkauf.prototype, FUE_AUSWAHL, FUE_EK_LAEDEN, FUE_EK_VORSCHLAEGE, FUE_EK_ZEILEN);
+Object.assign(FueEinkauf.prototype, FUE_AUSWAHL, FUE_EK_LAEDEN, FUE_EK_VORSCHLAEGE, FUE_EK_MENGE, FUE_EK_ZIEHEN, FUE_EK_ZEILEN);
 if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', FueEinkauf);
 window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 
