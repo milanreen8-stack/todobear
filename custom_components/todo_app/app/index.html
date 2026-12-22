@@ -84,6 +84,40 @@
   #leer button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
   #leer button:disabled{opacity:.6;cursor:default}
   #leer .klein{text-align:center;color:var(--text3);font-size:12px;line-height:16px}
+  /* Startbild: übernimmt das Icon, das Android beim Öffnen zeigt (Standbild aus dem Manifest), an derselben Stelle.
+     Maße in Hundertsteln des Icons (icon.svg, 104 Einheiten): Zettel bei 20/44, 64 x 44 groß. */
+  #start{--ig:192px;position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+  .ohne-start #start{display:none}
+  #start .fl{position:absolute;inset:0;background:var(--fl)}
+  #start .ib{position:absolute;left:calc(50% - var(--ig)/2);top:calc(50% - var(--ig)/2);width:var(--ig);height:var(--ig)}
+  #start .ib>*{position:absolute;inset:0;width:100%;height:100%}
+  #start .ka{background:#a6c8ff;border-radius:23.08%}
+  #start .ib>.ze{left:19.23%;top:42.31%;width:61.54%;height:42.31%;background:#f9f9ff;border-radius:calc(var(--ig)*.1346);overflow:hidden}
+  #start svg{overflow:visible}
+  #start .ze svg{position:absolute;inset:0;width:100%;height:100%}
+  #start .bk{transform-origin:50% -3.85%}
+  #start .bk .au,#start .hk{transform-box:fill-box;transform-origin:50% 50%}
+  #start .hk{transform:scale(0)}
+  #start .z3,#start .z4{opacity:0}
+  #start.wartet .bk{animation:st-nick 1.5s infinite}
+  #start.wartet .au{animation:st-blick 1.5s infinite}
+  #start.wartet .ro{animation:st-rolle 3s cubic-bezier(.65,0,.35,1) infinite}
+  #start.wartet .z1{animation:st-weg1 3s infinite}
+  #start.wartet .z2{animation:st-weg2 3s infinite}
+  #start.wartet .z3{animation:st-da3 3s infinite}
+  #start.wartet .z4{animation:st-da4 3s infinite}
+  #start.wartet .z2 .hk{animation:st-hak2 3s infinite}
+  #start.wartet .z3 .hk{animation:st-hak3 3s infinite}
+  #start.halt *{animation-play-state:paused!important}
+  @keyframes st-nick{0%,16%,35%,100%{transform:none}25%{transform:translateY(1.6%)}}
+  @keyframes st-blick{0%,5%,60%,87%,96%,100%{transform:none}15%,47%{transform:translate(-1.6px,1.8px)}91.5%{transform:scaleY(.1)}}
+  @keyframes st-rolle{0%,28%{transform:none}42%,78%{transform:translateY(-16.8px)}92%,100%{transform:translateY(-33.6px)}}
+  @keyframes st-weg1{0%,28%{opacity:1}42%,100%{opacity:0}}
+  @keyframes st-weg2{0%,78%{opacity:1}92%,100%{opacity:0}}
+  @keyframes st-da3{0%,28%{opacity:0}42%,100%{opacity:1}}
+  @keyframes st-da4{0%,78%{opacity:0}92%,100%{opacity:1}}
+  @keyframes st-hak2{0%,8%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.6,.6,1)}19%,100%{transform:none}}
+  @keyframes st-hak3{0%,58%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.6,.6,1)}69%,100%{transform:none}}
 </style>
 <script>
   // Fläche der Karten (Farbe aus dem HA-Thema, fuePalette in todo-app.js): Hintergrund, Ränder und Statusleiste
@@ -91,6 +125,7 @@
   // fueFlaeche; gemerkt je hell und dunkel, damit schon der erste Anstrich beim nächsten Start passt.
   // --fl: Fläche hinter den Karten. --bg: eigene Seiten der Hülle (Schnell-Hinzufügen, Leerseite) im Farbschema des Geräts.
   let fueEigen = new URLSearchParams(location.search).has('schnell');
+  if (fueEigen) document.documentElement.classList.add('ohne-start');
   const fueGeraetDunkel = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   const fueFlaeche = (farbe, dunkel) => {
     const s = document.documentElement.style;
@@ -114,6 +149,10 @@
 </script>
 </head>
 <body>
+<div id="start" aria-hidden="true"><div class="fl"></div><div class="ib"><div class="ka"></div>
+<svg class="bk" viewBox="0 4 104 104"><circle cx="36" cy="24" r="8" fill="#a0602e"/><circle cx="68" cy="24" r="8" fill="#a0602e"/><ellipse cx="52" cy="38" rx="22" ry="18" fill="#c98352"/><ellipse cx="52" cy="44" rx="8" ry="5" fill="#ffdbc9"/><ellipse cx="52" cy="41" rx="3" ry="2.2" fill="#331200"/><g class="au"><circle cx="44" cy="34" r="2.3" fill="#331200"/><circle cx="60" cy="34" r="2.3" fill="#331200"/></g><ellipse cx="33" cy="49" rx="7" ry="5" fill="#a0602e"/><ellipse cx="71" cy="49" rx="7" ry="5" fill="#a0602e"/></svg>
+<div class="ze"><svg viewBox="20 48 64 44"><defs><g id="st-ha"><path d="M32.0 54.2L32.4 54.3L32.8 54.7L33.1 55.3L33.4 55.8L33.7 56.1L34.0 56.1L34.5 56.0L35.0 55.8L35.6 55.6L36.1 55.7L36.5 55.9L36.6 56.4L36.6 56.9L36.5 57.5L36.4 58.0L36.5 58.4L36.8 58.6L37.3 58.8L37.8 59.0L38.3 59.3L38.7 59.7L38.7 60.1L38.4 60.6L38.0 61.0L37.5 61.4L37.2 61.7L37.1 62.0L37.2 62.4L37.5 62.9L37.8 63.4L38.0 63.9L37.9 64.4L37.5 64.7L37.0 64.8L36.4 64.9L35.8 64.8L35.4 64.9L35.2 65.2L35.1 65.6L35.0 66.2L34.9 66.8L34.6 67.2L34.2 67.4L33.7 67.3L33.2 67.0L32.7 66.6L32.3 66.3L32.0 66.2L31.7 66.3L31.3 66.6L30.8 67.0L30.3 67.3L29.8 67.4L29.4 67.2L29.1 66.8L29.0 66.2L28.9 65.6L28.8 65.2L28.6 64.9L28.2 64.8L27.6 64.9L27.0 64.8L26.5 64.7L26.1 64.4L26.0 63.9L26.2 63.4L26.5 62.9L26.8 62.4L26.9 62.0L26.8 61.7L26.5 61.4L26.0 61.0L25.6 60.6L25.3 60.1L25.3 59.7L25.7 59.3L26.2 59.0L26.7 58.8L27.2 58.6L27.5 58.4L27.6 58.0L27.5 57.5L27.4 56.9L27.4 56.4L27.5 55.9L27.9 55.7L28.4 55.6L29.0 55.8L29.5 56.0L30.0 56.1L30.3 56.1L30.6 55.8L30.9 55.3L31.2 54.7L31.6 54.3Z" fill="#2d5da1"/><path d="M29.3 61.2l2 2 3.6-3.8" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></defs><g class="ro"><g class="z1"><g transform="translate(0 0.0)"><g><use href="#st-ha"/></g></g><rect x="42" y="58.5" width="32" height="5" rx="2.5" fill="#d5e3ff"/></g><g class="z2"><circle cx="32" cy="78" r="5.5" fill="none" stroke="#74777f" stroke-width="1.8"/><g transform="translate(0 16.8)"><g class="hk"><use href="#st-ha"/></g></g><rect x="42" y="75.3" width="24" height="5" rx="2.5" fill="#d5e3ff"/></g><g class="z3"><circle cx="32" cy="94.8" r="5.5" fill="none" stroke="#74777f" stroke-width="1.8"/><g transform="translate(0 33.6)"><g class="hk"><use href="#st-ha"/></g></g><rect x="42" y="92.1" width="32" height="5" rx="2.5" fill="#d5e3ff"/></g><g class="z4"><circle cx="32" cy="111.6" r="5.5" fill="none" stroke="#74777f" stroke-width="1.8"/><g transform="translate(0 50.4)"><g class="hk"><use href="#st-ha"/></g></g><rect x="42" y="108.9" width="24" height="5" rx="2.5" fill="#d5e3ff"/></g></g></svg></div>
+<svg class="pf" viewBox="0 4 104 104"><ellipse cx="33" cy="49" rx="7" ry="5" fill="#a0602e"/><ellipse cx="71" cy="49" rx="7" ry="5" fill="#a0602e"/></svg></div></div>
 <div id="schnell"><div class="sk"><img id="sicon" alt=""><b id="stitel"></b><a href="index.html">To Do öffnen</a></div>
 <div class="se"><input id="sin" autofocus enterkeyhint="send" autocapitalize="sentences"><button id="sadd" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></button></div>
 <div class="sh" id="shin"></div><div class="sl" id="sliste"></div></div>
@@ -124,7 +163,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v30';
+  const STAND = 'v31';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -322,12 +361,52 @@
     if (anmeldung(f)) return true;
     return d.readyState !== 'loading' && !!d.querySelector('home-assistant') && !d.getElementById('ha-launch-screen');
   };
+  // Startbild (#start): liegt vom ersten Anstrich an über allem und lässt Berührungen durch. Lädt es länger, hakt der
+  // Bär Aufgaben ab (startWartet). Zum Schluss duckt er sich hinter den Zettel (startDucken), und der Zettel wächst zur
+  // App (startAuf): el ist dabei das iframe oder #karten und wird vom Umriss des Zettels aus aufgezogen.
+  const start = document.getElementById('start'); let startDa = !fueEigen; let startT = 0; let startUhr = null; let startFertig = Promise.resolve();
+  const startRuhig = () => { try { return localStorage.getItem('fue-baer-aus') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
+  const startTeil = (s) => start.querySelector(s);
+  const startWartet = () => {
+    if (!startDa || startRuhig()) return;
+    if (startT) { startT = 0; start.classList.remove('halt'); start.getAnimations({ subtree: true }).forEach((x) => x.cancel()); }
+    start.classList.add('wartet');
+  };
+  const startWeg = () => { clearTimeout(startUhr); startDa = false; startT = 0; start.style.display = 'none'; start.style.zIndex = ''; start.classList.remove('wartet', 'halt'); start.getAnimations({ subtree: true }).forEach((a) => a.cancel()); };
+  // Lädt die sichtbare Seite sich selbst neu: erst nach 250 ms zeigen, kurzes Laden soll nicht aufblitzen
+  const startZeigen = () => {
+    startWeg();
+    startUhr = setTimeout(() => { startDa = true; start.style.display = ''; start.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); startWartet(); }, 250);
+  };
+  const startDucken = () => {
+    if (!startDa || startT || startRuhig()) return;
+    startT = performance.now(); start.classList.add('halt');
+    const o = { duration: 210, fill: 'forwards' };
+    startTeil('.bk').animate([{ transform: 'none' }, { transform: 'translateY(-2.9%)', offset: 0.26, easing: 'cubic-bezier(.5,0,.3,1)' }, { transform: 'translateY(44.2%) scale(.8)' }], o);
+    startTeil('.pf').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-2.9%)', opacity: 1, offset: 0.26 }, { transform: 'translateY(-2.9%)', opacity: 0, offset: 0.27 }, { transform: 'translateY(-2.9%)', opacity: 0 }], o);
+  };
+  const startAuf = (el) => {
+    if (!startDa) { startWeg(); return; }
+    startDa = false;
+    if (startRuhig() || !el || document.hidden) {
+      start.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }); startUhr = setTimeout(startWeg, 150); return;
+    }
+    startDa = true; startDucken(); startDa = false;
+    const warten = Math.max(0, 140 - (performance.now() - startT));
+    const z = startTeil('.ze').getBoundingClientRect(); const e = el.getBoundingClientRect();
+    const zu = `inset(${z.top - e.top}px ${e.right - z.right}px ${e.bottom - z.bottom}px ${z.left - e.left}px round ${z.height * 0.318}px)`;
+    const o = { delay: warten, fill: 'backwards' };
+    el.style.zIndex = '1'; start.style.zIndex = '0';
+    el.animate([{ clipPath: zu }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { ...o, duration: 250, easing: 'cubic-bezier(.6,0,.2,1)' });
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { ...o, duration: 130 });
+    startFertig = new Promise((r) => { startUhr = setTimeout(() => { el.style.zIndex = ''; startWeg(); r(); }, warten + 260); });
+  };
   const decke = document.getElementById('decke'); let deckeUhr = null;
   const aufdecken = () => { clearInterval(deckeUhr); deckeUhr = null; decke.style.display = 'none'; };
   const zudecken = (f, vorher) => {
     clearInterval(deckeUhr); decke.style.display = 'block'; const t0 = Date.now();
     // Spätestens nach 8 s trotzdem zeigen: dann sieht man, dass HA noch lädt, oder HAs Fehlermeldung
-    deckeUhr = setInterval(() => { if (live !== f || modus !== 'live' || seiteFertig(f, vorher) || Date.now() - t0 > 8000) aufdecken(); }, 50);
+    deckeUhr = setInterval(() => { if (live !== f || modus !== 'live' || seiteFertig(f, vorher) || Date.now() - t0 > 8000) { aufdecken(); if (live === f && modus === 'live') startAuf(f); } }, 50);
   };
   // Berührungen in der HA-Seite zählen wie Berührungen hier (beruehrt). Lädt die sichtbare Seite sich selbst neu,
   // wieder abdecken, bis die neue fertig ist.
@@ -338,7 +417,7 @@
     try {
       const w = f.contentWindow;
       ['pointerdown', 'keydown', 'wheel'].forEach((t) => w.addEventListener(t, () => { beruehrt = Date.now(); }, { capture: true, passive: true }));
-      w.addEventListener('pagehide', () => { if (f === live && f.isConnected && modus === 'live') zudecken(f, haDoc(f)); });
+      w.addEventListener('pagehide', () => { if (f === live && f.isConnected && modus === 'live') { zudecken(f, haDoc(f)); startZeigen(); } });
     } catch (e) {}
   });
   const zeigeLive = (versteckt) => {
@@ -403,10 +482,11 @@
       window.__fueHuelle = true; window.__fueFenster = true;
       await import(KARTEN);
     } catch (e) { return false; }
+    startDucken(); await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 100); });
     if (!customElements.get('todo-app-listen')) return false;
     const box = document.getElementById('karten');
     karte = document.createElement('todo-app-listen'); karte.setConfig({}); karte.hass = offlineHass(abb);
-    box.replaceChildren(karte); box.style.display = 'block'; fueEigen = false; fueStatusleiste();
+    box.replaceChildren(karte); box.style.display = 'block'; startAuf(box); fueEigen = false; fueStatusleiste();
     if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (karte) karte.hass = offlineHass(abb); });
     return true;
   };
@@ -420,7 +500,7 @@
     document.getElementById('leerpill').textContent = g.kurz; document.getElementById('leergrund').textContent = g.lang;
   };
   const zeigeLeer = async () => {
-    document.getElementById('leer').style.display = 'flex'; fueEigen = true; fueStatusleiste(); versionZeigen();
+    startAuf(null); document.getElementById('leer').style.display = 'flex'; fueEigen = true; fueStatusleiste(); versionZeigen();
     const b = document.getElementById('leerneu');
     b.onclick = async () => {
       // Sofort prüfen statt auf die nächste Runde (alle 3 s) zu warten; antwortet Home Assistant, lädt die Seite neu
@@ -524,8 +604,10 @@
   const mitStandStarten = async () => {
     modus = 'karten';
     if (!(await zeigeKarten())) { modus = 'live'; karte = null; return false; }
-    // Erst malen lassen, dann die HA-Seite laden
+    // Erst malen lassen und den Übergang vom Startbild zu Ende zeigen (HA lädt im selben Prozess, der Übergang ruckelt
+    // sonst), dann die HA-Seite laden
     await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 300); });
+    await Promise.race([startFertig, new Promise((r) => { setTimeout(r, 700); })]);
     const f = zeigeLive(true); setInterval(pruefen, 3000); window.addEventListener('online', pruefen);
     // In den ersten Sekunden öfter nachsehen, ob die Live-Seite so weit ist
     const t0 = Date.now(); const iv = setInterval(() => { if (modus !== 'karten' || Date.now() - t0 > 15000) clearInterval(iv); else pruefen(); }, 200);
@@ -557,7 +639,7 @@
     // und übernimmt. Android beendet die App im Hintergrund oft; ohne das bliebe der Bildschirm beim Zurückholen 1 bis
     // 2 s leer, bis die ganze HA-Oberfläche geladen ist.
     if (lies('hassTokens', null) && await mitStandStarten()) return;
-    zudecken(zeigeLive(false));
+    startWartet(); zudecken(zeigeLive(false));
     if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
   // Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
