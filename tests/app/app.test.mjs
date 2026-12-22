@@ -64,11 +64,11 @@ mit('Menü: fährt mit seinem Schleier weich herein, Liste wählen schließt es'
   const weg = b.slice(Math.max(0, los - 1)); assert.ok(weg.every((x, i) => !i || (x[0] >= weg[i - 1][0] && x[1] >= weg[i - 1][1])), 'läuft nur in eine Richtung');
   assert.ok(weg.filter((x) => x[1] > 0 && x[1] < 1).length >= 3, 'Schleier blendet ein, statt in einem Bild zu erscheinen');
   await h.tipp(zeile(`${R}.querySelector('.nav')`, '.li', 'Aufgaben')); await h.bis("__k()._sicht === 'Aufgaben'");
-  await h.p.waitForTimeout(600); assert.equal(await h.wert(`${KARTE}.classList.contains('menu')`), false);
+  await h.p.waitForTimeout(600); assert.equal(await h.wert(`__k()._menue.offen`), false);
   assert.ok(await h.wert(`${zeile(R, '.haupt .t', 'Eintrag 7')} !== undefined`));
   await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
   await h.p.touchscreen.tap(395, 400); await h.p.waitForTimeout(500);
-  assert.equal(await h.wert(`${KARTE}.classList.contains('menu')`), false, 'Tippen daneben schließt'); assert.equal(await h.wert('__k()._sel || null'), null, 'der Tipp öffnet keine Aufgabe dahinter');
+  assert.equal(await h.wert(`__k()._menue.offen`), false, 'Tippen daneben schließt'); assert.equal(await h.wert('__k()._sel || null'), null, 'der Tipp öffnet keine Aufgabe dahinter');
 });
 
 mit('Wechsel über die Leiste: nie leer, kein Zurückspringen, auch mit spätem Klick', async (h) => {

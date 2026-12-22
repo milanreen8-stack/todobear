@@ -12,37 +12,12 @@ class FueListen extends HTMLElement {
       :host{display:block}
       ha-card{overflow:clip;background:transparent;border:none;box-shadow:none}
       .w{display:grid;grid-template-columns:200px minmax(0,1fr);min-height:calc(100vh - var(--header-height, 56px) - 56px)}
-      .w.mitdet{grid-template-columns:200px minmax(0,1fr)}
-      .w > .det{position:fixed;top:var(--header-height, 56px);right:0;bottom:0;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;background:var(--primary-background-color);border-left:1px solid var(--divider-color);box-shadow:var(--m-sch3);padding:14px 16px 24px}
-      .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 16px)}
-      .det .dzu{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}.det .dzu:hover{background:rgba(var(--rgb-primary-text-color,255,255,255),.08)}
-      .det .dgriff{position:fixed;top:var(--header-height, 56px);bottom:0;right:calc(var(--detb, 340px) - 4px);width:8px;cursor:col-resize;z-index:7;touch-action:none}
-      .det .dgriff::after{content:'';position:absolute;left:3px;top:50%;width:2px;height:40px;margin-top:-20px;border-radius:2px;background:var(--divider-color)}
-      .det .dgriff:hover::after,.det .dgriff.zieht::after{background:var(--primary-color)}
-      .w.ueber > .det{left:var(--detl, 220px);width:auto;max-width:none}
-      .w.ueber.mitdet > .haupt{padding-right:16px;visibility:hidden}
-      .w.ueber .det .dgriff{display:none}
-      ha-card.app .w.ueber > .det{top:20px}
-      .det .titel{margin-right:34px}
-      .nav{background:transparent;border-right:1px solid var(--divider-color);padding:12px 10px 12px 4px;display:flex;flex-direction:column;gap:2px}
-      .me{display:flex;align-items:center;gap:8px;padding:2px 6px 12px;font-size:12px;color:var(--secondary-text-color)}
       .av{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
-      .li{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:9px;cursor:pointer;font-size:14px}
-      .li.an{background:rgba(var(--rgb-primary-color),.18)}
-      .li ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
-      .li i{font-style:normal;margin-left:auto;font-size:12px;color:var(--secondary-text-color)}
-      .trenn{height:1px;background:var(--divider-color);margin:6px 4px}
-      .neu{color:var(--primary-color);cursor:pointer;padding:8px 9px;font-size:14px}
-      .li.neu{--mdc-icon-size:20px}
-      .ogr{border-radius:9px}.ogr .ordner .pf{--mdc-icon-size:18px;margin-left:2px;color:var(--secondary-text-color);transition:transform .2s ease}.ogr.zu .ordner .pf{transform:rotate(-90deg)}.ogr .ordner i{margin-left:auto}.ogr .ordner .omk{background:none;border:none;padding:0 2px;margin:0;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{opacity:1}@media (pointer:coarse){.ogr .ordner .omk{opacity:1}}@media (pointer:fine){.ogr .ordner .omk{display:none}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{display:flex}.ogr .ordner:hover>i,.ogr .ordner:has(.omk.an)>i{display:none}}.okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}.ogr.zu .okids{max-height:0}.okids:has(.zieht){overflow:visible}.ogr:has(.okids .zieht){z-index:3;position:relative}.ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22);outline:1px dashed var(--primary-color);outline-offset:-1px}.okids.raus{border-left-color:var(--primary-color)}.ogr.zieht{position:relative;z-index:3;box-shadow:var(--m-sch2);background:var(--card-background-color)}.ogr.sort{touch-action:pan-x pan-y}.omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}.omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}.omen button:hover{background:var(--secondary-background-color)}.omen button.rot{color:var(--error-color,#db4437)}.li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}.li.neu .ng:hover{color:var(--primary-color)}
       .sk{display:flex;align-items:center;gap:8px;margin:4px 0 10px}.sk input{flex:1;min-width:0;box-sizing:border-box;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:12px;color:var(--primary-text-color);font:inherit;font-size:16px;padding:10px 12px}
       .sk button{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:6px;--mdc-icon-size:22px}
       .fund{display:inline-flex;width:100%;box-sizing:border-box;align-items:center;gap:5px;margin-top:4px;font-size:13px;line-height:18px;color:var(--primary-text-color);--mdc-icon-size:15px}.fund ha-icon{flex:none;color:var(--secondary-text-color)}
       .fund .ft{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fund .ft + span{flex:none;color:var(--secondary-text-color)}
       .tt mark{background:rgba(var(--rgb-primary-color),.35);color:inherit;border-radius:3px;padding:0 1px}.sz{font-size:12px;color:var(--secondary-text-color);margin:12px 4px 4px}
-      .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 9px;border-top:1px solid var(--divider-color);font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px;border-radius:0 0 8px 8px}
-      .appdl:hover{color:var(--primary-color)}
-      @media (max-width:720px),(pointer:coarse){.appdl{display:none}}
       .appban{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;background:rgba(var(--rgb-primary-color),.12);border-radius:12px;padding:12px 14px;margin:4px 0 12px;--mdc-icon-size:24px}
       .appban>ha-icon{color:var(--primary-color);margin-top:2px}
       .appban .abt{display:flex;flex-direction:column;gap:2px;font-size:14px;color:var(--secondary-text-color)}
@@ -110,13 +85,11 @@ class FueListen extends HTMLElement {
       .cb{width:22px;height:22px;border-radius:50%;border:2px solid var(--secondary-text-color);flex:none;margin-top:0;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;transition:background-color .15s,border-color .15s}
       .t > .cb::after{content:'';position:absolute;inset:-10px}
       .t.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .2s ease-out forwards}
-      .sub.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .2s .06s ease-out forwards}
-      .sub.tick .stx{animation:fue-sub-grau .25s ease-out}
       @keyframes fue-sub-grau{from{color:var(--primary-text-color);text-decoration-color:transparent}}
       .t.tick .tt{animation:fue-ek-grau .2s ease-out}
       @keyframes fue-ek-haken{to{stroke-dashoffset:0}}
       @keyframes fue-ek-grau{from{color:var(--primary-text-color)}to{color:var(--secondary-text-color)}}
-      @media (prefers-reduced-motion: reduce){.t,.t.tick .cb,.t.tick .cb path,.t.tick .tt,.sub.tick .cb,.sub.tick .cb path,.sub.tick .stx{animation:none;transition:none}.t.tick .cb path,.sub.tick .cb path{stroke-dashoffset:0}}
+      @media (prefers-reduced-motion: reduce){.t,.t.tick .cb,.t.tick .cb path,.t.tick .tt{animation:none;transition:none}.t.tick .cb path{stroke-dashoffset:0}}
       .t.ok .cb{background:var(--green-color);border-color:var(--green-color)}
       .t.tick .cb{animation:fue-ek-pop .3s cubic-bezier(.3,1.6,.5,1)}
       .t.tick{background:rgba(var(--rgb-green-color,76,175,80),.16);transition:background-color .2s}
@@ -130,13 +103,6 @@ class FueListen extends HTMLElement {
       .t.gesperrt .cb{border-style:dashed;opacity:.75}
       .hin{display:none;align-items:center;gap:6px;font-size:12px;color:var(--warning-color,#ffb74d);background:rgba(255,183,77,.12);border-radius:8px;padding:6px 10px;margin:4px 0 2px;--mdc-icon-size:15px}
       .wr.hinw .hin{display:flex}.hin button{margin-left:auto;background:none;border:1px solid currentColor;color:inherit;border-radius:8px;padding:3px 8px;font:inherit;font-size:11px;cursor:pointer}
-      .abh{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
-      .abc{display:inline-flex;align-items:center;gap:4px;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:16px;padding:3px 4px 3px 10px;font-size:13px;--mdc-icon-size:14px}
-      .abc.ok{opacity:.55;text-decoration:line-through}.abc button{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:2px}
-      .abs{width:100%;box-sizing:border-box;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:10px;color:var(--primary-text-color);padding:8px 10px;font:inherit;font-size:13px;margin-bottom:4px}
-      .abv{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;border-bottom:1px solid var(--divider-color);color:var(--primary-text-color);font:inherit;font-size:13px;padding:7px 4px;cursor:pointer;text-align:left;--mdc-icon-size:15px}
-      .abv small{margin-left:auto;color:var(--secondary-text-color);font-size:11px}
-      .dhin{font-size:12px;color:var(--warning-color,#ffb74d);margin:-4px 0 8px;display:none}.dhin.an{display:block}
       .rot{color:var(--red-color,#f44336)}
       .tg{padding:1px 7px;border-radius:8px;font-size:11px;background:rgba(var(--rgb-primary-color),.18);color:var(--primary-text-color)}
       .st{color:var(--secondary-text-color);font-size:16px;line-height:1;cursor:pointer;padding:0 2px}.st.an{color:#ffca28}
@@ -144,54 +110,7 @@ class FueListen extends HTMLElement {
       .t:hover .sonne,.sonne.an{opacity:1}.sonne.an{color:var(--primary-color)}
       @media (max-width:720px){.sonne{display:none}}
       .zw{font-size:12px;color:var(--secondary-text-color);margin:12px 2px 4px;cursor:pointer}
-      .det{background:transparent;padding:14px 12px;border-left:1px solid var(--divider-color)}
-      .det input,.det textarea,.det select{width:100%;box-sizing:border-box;background:var(--input-fill-color,var(--secondary-background-color));color:var(--primary-text-color);border:none;border-bottom:1px solid var(--input-idle-line-color,var(--divider-color));border-radius:4px 4px 0 0;font:inherit;font-size:14px;padding:9px 10px;outline:none;transition:border-color .15s}
-      .det input:focus,.det textarea:focus,.det select:focus{border-bottom:2px solid var(--primary-color);padding-bottom:8px}
-      .det select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;height:40px;background-image:linear-gradient(45deg,transparent 50%,var(--secondary-text-color) 50%),linear-gradient(135deg,var(--secondary-text-color) 50%,transparent 50%);background-position:calc(100% - 16px) 18px,calc(100% - 11px) 18px;background-size:5px 5px;background-repeat:no-repeat}
-      .det select.leer{color:var(--secondary-text-color)}
-      .dkopf{display:flex;align-items:center;gap:10px;margin:2px 34px 14px 0}
-      .dkopf .cb{width:24px;height:24px}.dkopf.ok .cb{background:var(--green-color);border-color:var(--green-color)}
-      .det .dkopf .titel{font-size:22px;font-weight:500;background:transparent;padding:6px 2px;border-radius:0}
-      .dkopf.ok .titel{text-decoration:line-through;color:var(--secondary-text-color)}
-      .dl{font-size:12px;color:var(--secondary-text-color);margin:14px 0 6px}
-      .sbox{background:var(--secondary-background-color);border-radius:var(--ha-card-border-radius,12px);padding:2px 12px}
-      .sub{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14px;border-bottom:1px solid var(--divider-color)}
-      .sub:last-child{border-bottom:none}
-      .sub .cb{width:18px;height:18px;border-width:2px}
-      .sub.ok .cb{background:var(--green-color);border-color:var(--green-color)}
-      .sub .stx{flex:1;min-width:0;word-break:break-word}
-      .sub.ok .stx{text-decoration:line-through;color:var(--secondary-text-color)}
-      .sub .stx[contenteditable]{outline:none;cursor:text;border-radius:3px;padding:2px 3px;margin:-2px -3px;-webkit-user-select:text;user-select:text}
-      .sub .stx[contenteditable]:focus{box-shadow:inset 0 -2px 0 var(--m-p, var(--primary-color));text-decoration:none;color:var(--primary-text-color)}
-      .sub .x{background:none;border:none;padding:0;color:var(--secondary-text-color);cursor:pointer;--mdc-icon-size:18px;display:flex;opacity:.7}
-      .sub .griff{--mdc-icon-size:18px;padding:2px 0 2px 8px;opacity:.7}
-      @media (pointer:coarse){.sub .griff{padding:8px 4px 8px 12px;margin:-8px -4px -8px 0;--mdc-icon-size:20px}}
-      .sub.zieht{position:relative;z-index:3;margin:0 -12px;padding-left:12px;padding-right:12px;border-radius:14px;background:var(--m-sfhh,var(--secondary-background-color));box-shadow:var(--m-sch3,0 4px 14px rgba(0,0,0,.3))}
-      .sub.raufgabe{color:var(--m-p,var(--primary-color));font-weight:600;--mdc-icon-size:22px}
-      .sub .stx:not([contenteditable]){cursor:text;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-      .sub.neu{color:var(--primary-color);--mdc-icon-size:20px}
-      .det .sub.neu input{background:transparent;border:none;padding:0;height:auto;font-size:14px}
-      .det .sub.neu input:focus{border:none;padding:0}
-      .tgl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-      .tk{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:10px;border:1px solid var(--divider-color);background:none;color:var(--primary-text-color);font:inherit;font-size:14px;cursor:pointer;--mdc-icon-size:19px;transition:background-color .15s,border-color .15s,color .15s}
-      .tk ha-icon{color:var(--secondary-text-color)}
-      .tk.sonnig.an{border-color:var(--primary-color);background:rgba(var(--rgb-primary-color),.14);color:var(--primary-color)}.tk.sonnig.an ha-icon{color:var(--primary-color)}
-      .tk.wichtig.an{border-color:var(--amber-color,#ffc107);background:rgba(255,193,7,.12)}.tk.wichtig.an ha-icon{color:var(--amber-color,#ffc107)}
-      .dg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-      .mitvers{position:relative}
-      .ohnep{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px;line-height:16px;color:var(--m-onv,var(--secondary-text-color))}.ohnep ha-icon{flex:none}
-      .det input.vers{position:absolute;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;padding:0;border:none}
       .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-      .tgc{display:inline-flex;align-items:center;gap:3px;padding:4px 4px 4px 9px;border-radius:6px;background:rgba(var(--rgb-primary-color),.15);font-size:12px}
-      .tgc button{background:none;border:none;padding:0;color:var(--secondary-text-color);cursor:pointer;--mdc-icon-size:15px;display:flex}
-      .det input.tgn{width:90px;height:30px;padding:4px 9px;font-size:12px;border-radius:6px;border:1px dashed var(--divider-color);background:transparent}
-      .det input.tgn:focus{border:1px solid var(--primary-color);padding:4px 9px}
-      .dfuss{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--divider-color);font-size:12px;color:var(--secondary-text-color)}
-      .eweg{min-width:36px;height:36px;padding:0;border-radius:10px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:21px;margin-left:auto;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
-      .eweg:hover{background:rgba(244,67,54,.1)}
-      .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:14px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
-      .eweg.sicher{background:#dc2626;color:#fff;padding:0 13px 0 9px}
-      .eweg.sicher .sk{max-width:80px;opacity:1;margin-left:6px}
       .weg{color:var(--red-color,#f44336)}
       .kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
       .col{background:var(--secondary-background-color);border-radius:11px;padding:8px;min-height:300px;display:flex;flex-direction:column;gap:6px}
@@ -199,10 +118,6 @@ class FueListen extends HTMLElement {
       .ch{display:flex;justify-content:space-between;font-size:12px;color:var(--secondary-text-color);padding:0 2px 2px}
       .kc{background:var(--card-background-color);border-radius:9px;padding:9px;cursor:grab;font-size:14px}
       .leer{text-align:center;color:var(--secondary-text-color);padding:30px 0}
-      .gh{font-size:11px;color:var(--secondary-text-color);padding:6px 9px 2px;text-transform:uppercase;letter-spacing:.04em}
-      .mini{display:inline-flex;margin-left:auto}.mini .av{width:20px;height:20px;font-size:11px;margin-left:-5px;border:2px solid var(--secondary-background-color)}
-      .li .mini + i{margin-left:6px}
-      .kopf .mini .av{width:24px;height:24px;font-size:11px;border-color:var(--card-background-color)}
       .mit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--secondary-text-color);margin:-2px 0 8px 4px}
       .mit .pp{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:6px;border:1px solid var(--divider-color);cursor:pointer;color:var(--primary-text-color);font-size:12px}
       .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
@@ -223,7 +138,6 @@ class FueListen extends HTMLElement {
       .nlink{display:flex;gap:6px;align-items:center;margin-top:8px}.nlink[hidden]{display:none}
       .nlink .f{flex:1;min-width:0;display:flex;align-items:center;gap:6px;height:48px;box-sizing:border-box;border-radius:24px;background:var(--m-sfh,var(--secondary-background-color));padding:0 4px 0 14px;color:var(--primary-text-color);--mdc-icon-size:20px;box-shadow:inset 0 0 0 2px var(--m-p,var(--primary-color))}
       .nlink .f.fehl{box-shadow:inset 0 0 0 2px #dc2626}
-      .det .nlink input{flex:1;min-width:0;width:auto;height:auto;border:none !important;background:none !important;outline:none !important;box-shadow:none;padding:0 !important;font:inherit;font-size:14px;color:inherit;border-radius:0}
       .nlink .x,.nlink .auf{width:40px;height:40px;flex:none;border:none;background:none;border-radius:20px;color:var(--m-onv,var(--secondary-text-color));display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.nlink .auf[hidden]{display:none}
       .nlink .ok{height:48px;flex:none;padding:0 18px;border:none;border-radius:24px;background:var(--m-p,var(--primary-color));color:var(--m-onp,#fff);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
       .nleiste .nvollk{margin-left:auto}.nkopf{display:none}
@@ -249,32 +163,19 @@ class FueListen extends HTMLElement {
       }
       @media (max-width:720px){
         ha-card{background:transparent;border:none;box-shadow:none}
-        .w,.w.mitdet{grid-template-columns:minmax(0,1fr)}
-        .w > .det{position:static;width:auto;max-width:none;box-shadow:none;background:transparent;overflow:visible;padding:14px 12px}
-        .w.mitdet > .haupt{padding-right:16px}
-        .det .dgriff,.det .dzu{display:none}
-        .nav{display:none}.chips{display:flex}
-        .w > .det{border-left:none;border-top:1px solid var(--divider-color)}
-        .haupt > .det{background:rgba(var(--rgb-primary-color),.10);border:none;border-radius:0 0 13px 13px;margin:-4px 0 10px;padding:12px 12px 14px}
+        .w,.w.mitdet{grid-template-columns:minmax(0,1fr)}.chips{display:flex}
         .wr:has(.t.sel){border-radius:13px 13px 0 0}
         .t.sel{background:rgba(var(--rgb-primary-color),.18);border-color:transparent;border-radius:13px 13px 0 0}
         .knopf.bo{display:none}
         ha-card.app .chips,ha-card.nv .chips{display:none}
         ha-card.app .appbar{display:flex}
         ha-card.app .kopf{display:none}
-        .haupt > .det .dkopf{display:none}
         ha-card.app .kopf + .datum{margin-top:2px}
-        ha-card.nv .nav{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s cubic-bezier(.3,0,.8,.15),box-shadow 0s .22s;box-shadow:none}
-        ha-card.nv.menu .nav{transform:none;box-shadow:var(--m-sch3);transition:transform .3s cubic-bezier(.2,0,0,1)}
-        ha-card.nv .nav .li{padding-top:13px;padding-bottom:13px}
-        ha-card.nv.menu .schleier{opacity:1;visibility:visible;transition:opacity .3s cubic-bezier(.2,0,0,1)}
       }
       .appbar{display:none;align-items:center;gap:6px;padding:8px 8px 2px 4px}
       .appbar .menuk{width:44px;height:44px;border:none;background:none;color:var(--primary-text-color);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px}
       .appbar .abt{font-size:22px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .appbar .abk{display:flex;align-items:center;gap:6px;padding-right:6px}
-      /* blendet zusammen mit dem Menü ein und aus, statt in einem Bild zu erscheinen */
-      .schleier{position:fixed;inset:0;z-index:19;background:var(--m-scrim);opacity:0;visibility:hidden;touch-action:manipulation;transition:opacity .22s,visibility 0s .22s}
       .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
       .km-s{position:fixed;inset:0;z-index:40;background:var(--m-scrim,rgba(0,0,0,.32));opacity:0;transition:opacity .18s}
       .km-s.auf{opacity:1}
@@ -301,11 +202,12 @@ class FueListen extends HTMLElement {
       .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
-      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_STAT_CSS}${FUE_AW_CSS}
+      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_AG_BALKEN_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
     this._leisteBauen(r.querySelector('.leiste'));
+    this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => this._leiste.weg('menue', offen, 'flott'));
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blattZu(this._el.haupt.querySelector(':scope > .det')); });
     if (fueAppSeite()) {
       const card = this._el.card; card.classList.add('app');
@@ -321,13 +223,12 @@ class FueListen extends HTMLElement {
         try { this._io = new IntersectionObserver(meldung, { root: document, rootMargin: rand }); } catch (e) { this._io = new IntersectionObserver(meldung, { rootMargin: rand }); }
         this._rollZiel();
       }).observe(leiste);
-      const zu = () => { card.classList.remove('menu'); this._leiste.weg('menue', false); };
-      r.querySelector('.menuk').addEventListener('click', () => { card.classList.add('menu'); this._leiste.weg('menue', true, 'flott'); });
+      r.querySelector('.menuk').addEventListener('click', () => this._menue.auf());
       this._verlauf = []; this._guard = false;
       window.addEventListener('popstate', (ev) => {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
         this._guard = false;
-        if (card.classList.contains('menu')) zu();
+        if (this._menue.offen) this._menue.fachZu();
         else if (this._notizVoll) { this._notizVoll(); }
         else if (this._awOffen()) { const w = this._awOffen(); if (!w._awMenueZu()) w._awEnde(); }
         else if (this._sel) { this._zurueck = true; this._blattZu(this._el.haupt.querySelector(':scope > .det')); }
@@ -338,17 +239,6 @@ class FueListen extends HTMLElement {
         this._wache(true);
       });
       r.querySelector('.menuk').addEventListener('click', () => this._wache());
-    }
-    // Handy (App und HA-Seite): Navigationsmenü von links; Tablet: ausgeklappte Schiene. Schleier, Auswahl oder Wischen nach links schließen.
-    {
-      const card = this._el.card;
-      const zu = () => { card.classList.remove('menu'); this._leiste.weg('menue', false); this._el.w.classList.remove('breit'); this._railSymbol(); };
-      this._menuZu = () => setTimeout(zu, 120);
-      r.querySelector('.schleier').addEventListener('click', zu);
-      this._el.nav.addEventListener('click', (e) => { if (e.target.closest('.li') && !e.target.closest('.ordner')) setTimeout(zu, 120); });
-      let x0 = null;
-      this._el.nav.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-      this._el.nav.addEventListener('touchend', (e) => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) zu(); x0 = null; }, { passive: true });
     }
   }
   set hass(hass) {
@@ -563,118 +453,15 @@ class FueListen extends HTMLElement {
     if (!this._keep && this._addBox && fok && this._addBox.contains(fok) && this._sicht !== 'Einkauf') this._keep = this._addBox;
     if (!this._keep && this._keepDet && this._keepDet.parentNode === this._el.haupt) this._keep = this._keepDet;
     this._detDa = false;
-    const ps = p && this._hass.states[p];
-    const name = (ps && ps.attributes.friendly_name) || '';
-    const ek = this._hass.states[this._config.einkauf];
-    const nav = [];
-    if (eig) {
-      // Tablet (721 bis 1000 px): Navigation als schmale Schiene, dieser Knopf klappt sie aus
-      const rk = document.createElement('button'); rk.className = 'rk'; rk.title = 'Navigation'; rk.setAttribute('aria-label', 'Navigation');
-      rk.appendChild(fueSym(this._el.w.classList.contains('breit') ? 'mdi:menu-open' : 'mdi:menu'));
-      rk.addEventListener('click', (ev) => { ev.stopPropagation(); this._el.w.classList.toggle('breit'); this._railSymbol(); });
-      nav.push(rk);
-      const me = document.createElement('div'); me.className = 'me';
-      const mt = document.createElement('span'); mt.className = 'met'; mt.textContent = `${name} · nur für dich`;
-      const nz = document.createElement('span'); nz.className = 'netz'; nz.setAttribute('role', 'status'); nz.hidden = true;
-      const av = this._avatar(p); av.classList.add('einstk'); av.setAttribute('role', 'button'); av.tabIndex = 0; av.title = 'Einstellungen für dieses Gerät';
-      av.addEventListener('click', (ev) => { ev.stopPropagation(); this._einstOffen = !this._einstOffen; this._zeichnen(); });
-      // Statistik: runder Knopf rechts neben dem Profil (Milans Wunsch 20.12.2026)
-      const sk = document.createElement('button'); sk.className = 'knopf stk' + (this._sicht === 'Statistik' && !this._neuOffen ? ' an' : '');
-      sk.title = 'Statistik'; sk.setAttribute('aria-label', 'Statistik'); sk.appendChild(fueSym('mdi:chart-box-outline', 22));
-      sk.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._grpDlg = null; this._sicht = 'Statistik'; this._sel = null; this._neuOffen = false; this._einstOffen = false; this._zeichnen(); if (this._menuZu) this._menuZu(); });
-      me.append(av, mt, nz, sk);
-      if (this._einstOffen) me.appendChild(this._einstellungen());
-      nav.push(me); this._netzMalen(me);
-    }
-    const eintrag = (sicht, icon, zahl, mit) => {
-      const e = document.createElement('div'); e.className = 'li' + (sicht === this._sicht && !this._neuOffen ? ' an' : '');
-      const em = fueEmoji(this._titel(sicht));
-      let i;
-      if (em.e) { i = fueEmoEl(em.e); } else { i = document.createElement('ha-icon'); i.setAttribute('icon', icon); }
-      const s = document.createElement('span'); s.textContent = em.e ? em.rest : this._titel(sicht);
-      const z = document.createElement('i'); z.textContent = zahl || '';
-      e.append(i, s); if (mit) e.appendChild(this._minis(mit)); e.appendChild(z); e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._grpDlg = null; this._sicht = sicht; this._sel = null; this._neuOffen = false; this._zeichnen(); });
-      return e;
-    };
-    if (eig) nav.push(eintrag('Mein Tag', 'mdi:white-balance-sunny', this._zaehl('Mein Tag')));
-    nav.push(eintrag('Einkauf', 'mdi:cart-outline', ek ? ek.state : ''));
-    if (eig) {
-      const tr = document.createElement('div'); tr.className = 'trenn'; nav.push(tr);
-      let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
-      const gesehen = new Set();
-      listen.forEach((l) => {
-        const g = this._gruppe(l);
-        if (!g) { const e = eintrag(l, 'mdi:format-list-bulleted', this._zaehl(l)); e.classList.add('sort'); e.dataset.key = l; nav.push(e); return; }
-        if (gesehen.has(g)) return; gesehen.add(g);
-        nav.push(this._ordner(g, listen.filter((x) => this._gruppe(x) === g), !zu.includes(g), eintrag));
-      });
-      if (gl.length) {
-        const gh = document.createElement('div'); gh.className = 'gh'; gh.textContent = 'Geteilt'; nav.push(gh);
-        gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), (l.p || []).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
-      }
-      nav.push(this._neuListe(listen));
-      if (/Windows/.test(navigator.userAgent) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !fueAppSeite()) {
-        const app = document.createElement('a'); app.className = 'appdl';
-        // Installer: von der Integration für diese Instanz erzeugt. Beim Klick einen kurz gültigen signierten Link
-        // holen und laden.
-        app.href = '#';
-        app.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          const pfad = `/api/todo_app/windows?origin=${encodeURIComponent(location.origin)}`;
-          this._hass.callWS({ type: 'auth/sign_path', path: pfad, expires: 120 }).then((r) => {
-            const a = document.createElement('a'); a.href = r.path; a.download = fueDe() ? 'ToDo-installieren.cmd' : 'ToDo-install.cmd';
-            document.body.appendChild(a); a.click(); a.remove();
-          }).catch(() => {});
-        });
-        app.title = 'Lädt den Installer herunter: Doppelklick richtet „To Do“ im Startmenü, auf dem Desktop und in der Taskleiste ein';
-        app.innerHTML = '<ha-icon icon="mdi:microsoft-windows"></ha-icon><span>Als Windows-App installieren</span>';
-        nav.push(app);
-      }
-      const az = this._appZiel();
-      if (az && /Android/.test(navigator.userAgent) && window.top === window && !matchMedia('(display-mode: standalone)').matches) {
-        const app = document.createElement('a'); app.className = 'appdl appand'; app.href = az;
-        app.innerHTML = '<ha-icon icon="mdi:cellphone-arrow-down"></ha-icon><span>Als App installieren</span>';
-        nav.push(app);
-      }
-    }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.textContent = `TodoBear ${FUE_VERSION}`; nav.push(ver);
-    ver.addEventListener('click', () => { const t = Date.now(); this._verTipp = [...(this._verTipp || []).filter((x) => t - x < 2500), t]; if (this._verTipp.length >= 5) { this._verTipp = []; fueTastatur.diagWechseln(); } });
-    this._el.nav.replaceChildren(...nav);
     if (this._el.abt) this._el.abt.replaceChildren(this._neuOffen ? 'Neue Liste' : fueTitelEl(this._titel(this._sicht || 'Mein Tag'), 22));
-    this._ziehbar(this._el.nav, 'y', false, (keys) => this._sortSpeichern(keys), {
-      finden: (pt, el) => (el.classList.contains('ogr') ? null : this._ordnerUnter(pt, el)),
-      ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t.dataset.g),
-    });
-    this._el.nav.querySelectorAll(':scope > .ogr > .okids').forEach((kids) => {
-      const g = kids.parentNode.dataset.g;
-      this._ziehbar(kids, 'y', false, (keys) => this._gruppeSort(g, keys), {
-        finden: (pt, el) => { const o = this._ordnerUnter(pt, el); if (o) return o.dataset.g === g ? null : o; const r = kids.getBoundingClientRect(); const k = kids.parentNode.querySelector(':scope > .ordner').getBoundingClientRect(); return pt.clientY > r.bottom + 10 || pt.clientY < k.top - 4 || pt.clientX > r.right + 30 ? kids : null; },
-        ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t === kids ? null : t.dataset.g),
-      });
-    });
-    this._el.chips.replaceChildren(...[...(eig ? ['Mein Tag'] : []), 'Einkauf', ...(eig ? ['Statistik'] : []), ...listen, ...gk, ...(eig ? ['+'] : [])].map((l) => {
-      const c = document.createElement('div'); c.className = 'chp' + ((l === '+' ? this._neuOffen : l === this._sicht && !this._neuOffen) ? ' an' : '');
-      const z = l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' || l === 'Statistik' ? '' : this._zaehl(l);
-      if (l === '+') c.textContent = '+ Liste';
-      else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(fueSym('mdi:account-multiple-outline', 16), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
-      if (listen.includes(l) || gk.includes(l)) { c.classList.add('sort'); c.dataset.key = l; }
-      c.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; if (l === '+') { if (!this._neuOffen) this._neuVon = this._sicht; this._neuOffen = true; this._sicht = this._sicht === 'Einkauf' ? 'Mein Tag' : this._sicht; } else { this._sicht = l; this._neuOffen = false; } this._sel = null; this._zeichnen(); });
-      return c;
-    }));
-    this._ziehbar(this._el.chips, 'x', false, (keys) => this._sortSpeichern(keys));
-    { const az = this._appZiel();
-      if (az && /Android/.test(navigator.userAgent) && window.top === window && !matchMedia('(display-mode: standalone)').matches) {
-        const c = document.createElement('a'); c.className = 'chp appchip'; c.href = az; c.innerHTML = '<ha-icon icon="mdi:cellphone-arrow-down"></ha-icon><span>Als App</span>'; this._el.chips.appendChild(c);
-      } }
+    this._menueZeichnen(eig, listen, gl);
     if (this._sicht && this._sicht.startsWith('g:') && !gk.includes(this._sicht) && this._gEnt && this._gItems.length && !(this._gNeuBis > Date.now())) { this._sicht = 'Mein Tag'; this._sel = null; }
-    this._el.chips.style.display = eig ? '' : 'none';
-    this._el.nav.style.display = eig ? '' : 'none';
     if (!eig) this._el.w.style.gridTemplateColumns = 'minmax(0,1fr)';
     else this._el.w.style.gridTemplateColumns = '';
     const alt = this._el.w.querySelector(':scope > .det'); if (alt && alt !== this._keepDet) alt.remove();
     this._el.w.classList.remove('mitdet');
     if (this._el.abk) this._el.abk.replaceChildren();
-    this._el.card.classList.toggle('nv', eig); this._leiste.da(eig);
+    this._el.card.classList.toggle('nv', eig); this._leiste.da(eig); this._menue.fach(eig);
     if (this._feld) { this._feld.hinterFab(eig); if (this._sicht === 'Einkauf') this._feld.zu(); }
     if (this._ek) { this._ek.hinterLeiste(eig); if (this._sicht !== 'Einkauf') this._ek._feld.zu(); }
     this._leisteZeigen();
@@ -708,7 +495,7 @@ class FueListen extends HTMLElement {
   // (navigator.userActivation), nach einem Zurück per history.forward() auf den vorhandenen Wächter vorspringen.
   _wache(nachZurueck) {
     if (!this._el.card.classList.contains('app')) return;
-    const offen = this._el.card.classList.contains('menu') || this._sel || this._awOffen() || this._neuOffen || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
+    const offen = this._menue.offen || this._sel || this._awOffen() || this._neuOffen || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
     if (!offen || this._guard) return;
     if (nachZurueck) {
       this._guard = true; history.forward();
@@ -938,5 +725,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_BALKEN, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_BALKEN, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

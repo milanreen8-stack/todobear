@@ -1,7 +1,6 @@
 // Untere Leiste, Übergang zwischen den Ansichten und Anbindung der Einkaufskarte
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_LEISTE = {
-  _railSymbol() { const rk = this._el && this._el.nav.querySelector('.rk'); if (rk) rk.replaceChildren(fueSym(this._el.w.classList.contains('breit') ? 'mdi:menu-open' : 'mdi:menu')); },
   /** Einkauf in der Listen-Karte: Knöpfe in der App-Leiste aktuell halten, FAB-Eingabe wieder schließen */
   _ekAnbinden() {
     const ek = this._ek;
@@ -40,7 +39,7 @@ const FUE_AG_LEISTE = {
   /** Untere Leiste an die Ansicht anpassen (Baustein: bausteine/leiste.js) */
   _leisteBauen(el) {
     this._leiste = fueLeiste(el, ['Mein Tag', 'listen', 'Einkauf'], (z) => {
-      if (z === 'listen') { this._el.card.classList.add('menu'); this._leiste.weg('menue', true, 'flott'); if (this._wache) this._wache(); return; }
+      if (z === 'listen') { this._menue.auf(); if (this._wache) this._wache(); return; }
       if (this._feld) this._feld.zu();
       if (this._ek) this._ek._feld.zu();
       if (this._sicht === z) return;

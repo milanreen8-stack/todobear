@@ -1,5 +1,35 @@
 // Fortschrittsbalken in „Mein Tag“
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
+const FUE_AG_BALKEN_CSS = `
+  .fort{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px 16px;margin:16px 0 18px;display:flex;flex-direction:column;gap:12px}
+  .fort .fz{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .fort b{font-size:22px;line-height:28px;font-weight:700;font-variation-settings:'wdth' 112}
+  .fort .fz span{font-size:12px;color:var(--m-p)}
+  .fort{position:relative}
+  .fort .flut{position:absolute;inset:0;border-radius:inherit;background:var(--m-p);opacity:0;pointer-events:none}
+  .fort .fz,.fort .wl{position:relative}
+  .fort b{display:block;min-width:0;position:relative}
+  .fort .fz .alt{position:absolute;pointer-events:none}
+  .fort .fz b span{display:inline-block;transform-origin:0 60%;white-space:nowrap;font-size:inherit;color:inherit}
+  .fort .fz .rest{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative}
+  .fort .ziel-ic{display:none;--mdc-icon-size:18px;color:var(--m-p)}
+  .fort.fin .ziel-ic{display:inline-flex}
+  .fort .wl{height:20px}
+  .fort .wl svg{display:block;width:100%;height:20px;overflow:visible}
+  .fort .wl svg .ak,.fort .wl svg .pp{stroke:var(--m-p);stroke-width:5;transition:stroke .4s ease-in-out}
+  .fort .wl svg .tr{stroke:rgba(var(--m-rgbp),.28);stroke-width:5}
+  .fort .funken{position:absolute;inset:0;pointer-events:none}
+  .fort .funken i{position:absolute;display:block}
+  .fort b,.fort .fz .rest,.fort .fz .rest span,.fort .ziel-ic{transition:color .4s ease-in-out}
+  .fort.voll b,.fort.voll .fz .rest,.fort.voll .fz .rest span,.fort.voll .ziel-ic{color:var(--m-onp)}
+  .fort.voll .wl svg .ak,.fort.voll .wl svg .pp{stroke:var(--m-onp)}
+  .fort.voll b,.fort.voll .fz .rest,.fort.voll .fz .rest span,.fort.voll .ziel-ic,.fort.voll .wl svg .ak,.fort.voll .wl svg .pp{transition-delay:.3s}
+  @media (min-width:721px){
+    .fort{border-radius:20px;padding:12px 16px 12px;margin:12px 0 12px;gap:8px}
+    .fort b{font-size:16px;line-height:24px}
+    .fort .fz span{font-size:12px}
+  }
+`;
 const FUE_AG_BALKEN = {
   // Fortschritt in „Mein Tag“ (Federsprung): das Element bleibt über alle Neuzeichnungen bestehen, ein eigener Motor
   // (requestAnimationFrame) führt den angezeigten Anteil mit einer weichen Feder zum Ziel. Sie schwingt über, dabei
