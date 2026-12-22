@@ -30,7 +30,7 @@ const FUE_EK_LAEDEN = {
         e.addEventListener('click', () => {
           const ziel = t === this._tab ? 'Alle' : t;
           if (ziel === this._tab || (ziel === 'Alle' && Date.now() - r.seit < 450)) return; // Doppeltipp wählt nicht gleich wieder ab
-          r.seit = Date.now();
+          r.seit = Date.now(); fueHaptik('light');
           this._tab = ziel; fueMerk('fue-einkauf-tab', ziel); this._offen = null; this._ladenGleit = true; this._zeichnen();
         });
         r.knoepfe.set(t, e);

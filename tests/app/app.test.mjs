@@ -149,11 +149,13 @@ mit('Ladenleiste: vorn steht die Auswahl, der getippte Laden gleitet dorthin, no
   if (erst !== 'Alle') { await h.tipp(laden(erst)); await h.p.waitForTimeout(700); }
   assert.equal((await h.wert(reihe))[0], 'Alle');
   const fertig = await h.mitschreiben(`Math.round(${laden('Markt')}.getBoundingClientRect().x)`);
+  await h.wert(`(() => { window.__hap = []; __k().ownerDocument.defaultView.addEventListener('haptic', (e) => __hap.push(e.detail)); })()`);
   await h.tipp(laden('Markt')); await h.p.waitForTimeout(700); const b = await fertig();
   assert.equal((await h.wert(reihe))[0], 'Markt'); assert.ok(!(await h.wert(reihe)).includes('Alle'));
   assert.ok(b.every((x, i) => !i || x <= b[i - 1] + 1), 'gleitet nur nach vorn'); assert.ok(new Set(b).size >= 5, 'gleitet, statt zu springen');
   assert.equal(await h.wert(`__ek().querySelector('.tabs').classList.contains('gleitet')`), false);
   await h.tipp(laden('Markt')); await h.p.waitForTimeout(700); assert.equal((await h.wert(reihe))[0], 'Alle');
+  assert.deepEqual(await h.wert('__hap'), ['light', 'light'], 'je Wechsel eine leichte Vibration');
 });
 
 mit('Mehrfachauswahl: in den Listen und im Einkauf da, in Mein Tag nicht', async (h) => {
