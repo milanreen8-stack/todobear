@@ -60,7 +60,7 @@ mit('Menü: fährt mit seinem Schleier weich herein, Liste wählen schließt es'
   const fertig = await h.mitschreiben(`[Math.round(__ort(${R}.querySelector('.nav')).x), +getComputedStyle(${R}.querySelector('.schleier')).opacity]`);
   await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(700);
   const b = await fertig(); const los = b.findIndex((x) => x[0] > b[0][0] || x[1] > 0);
-  assert.ok(await h.wert(`!!${R}.querySelector('ha-card.menu')`), 'App-Hülle und Ziehen zum Aktualisieren erkennen das offene Menü');
+  assert.deepEqual(await h.wert(`[__k().belegt(), __k().wieFrisch()]`), [true, false], 'die App-Hülle erkennt das offene Menü');
   assert.ok(b[0][0] < 0 && b[0][1] === 0, 'zu Beginn geschlossen'); assert.deepEqual(b.at(-1), [0, 1], 'am Ende ganz offen');
   const weg = b.slice(Math.max(0, los - 1)); assert.ok(weg.every((x, i) => !i || (x[0] >= weg[i - 1][0] && x[1] >= weg[i - 1][1])), 'läuft nur in eine Richtung');
   assert.ok(weg.filter((x) => x[1] > 0 && x[1] < 1).length >= 3, 'Schleier blendet ein, statt in einem Bild zu erscheinen');
@@ -69,7 +69,7 @@ mit('Menü: fährt mit seinem Schleier weich herein, Liste wählen schließt es'
   assert.ok(await h.wert(`${zeile(R, '.haupt .t', 'Eintrag 7')} !== undefined`));
   await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
   await h.p.touchscreen.tap(395, 400); await h.p.waitForTimeout(500);
-  assert.equal(await h.wert(`__k()._menue.offen`), false, 'Tippen daneben schließt'); assert.equal(await h.wert(`!!${R}.querySelector('ha-card.menu')`), false); assert.equal(await h.wert('__k()._sel || null'), null, 'der Tipp öffnet keine Aufgabe dahinter');
+  assert.equal(await h.wert(`__k()._menue.offen`), false, 'Tippen daneben schließt'); assert.deepEqual(await h.wert(`[__k().belegt(), __k().wieFrisch()]`), [false, true]); assert.equal(await h.wert('__k()._sel || null'), null, 'der Tipp öffnet keine Aufgabe dahinter');
 });
 
 mit('Wechsel über die Leiste: nie leer, kein Zurückspringen, auch mit spätem Klick', async (h) => {

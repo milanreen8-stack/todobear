@@ -256,7 +256,8 @@ Namen.
   `einkauf`, `aufgaben`, `seite`), aufgeführt in `reihenfolge.txt`, dazu das englische Wörterbuch `i18n-en.js`. Gebaut mit
   `python3 scripts/build.py` in eine Datei, `custom_components/todo_app/frontend/todo-app.js` (dazu die Symbole, die die App
   offline braucht, `app/mdi.json`). Beides committen.
-- App-Hülle der Handy- und Windows-App: `custom_components/todo_app/app/` (Live-Seite in einem Rahmen; ohne Home
+- App-Hülle der Handy- und Windows-App: `huelle-src/`, je Thema eine Datei, von `build.py` zu einer Seite gebaut,
+  `custom_components/todo_app/app/index.html` (Live-Seite in einem Rahmen; ohne Home
   Assistant startet sie die Karten selbst aus ihrem Speicher). Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
 - Das Frontend lädt `/todo_app/cards.js` (`views.CardsView`), das die Karten unter einem Hash der gebauten Datei
   importiert. Neue Karten kommen so mit Neuladen an, ohne Neustart von Home Assistant; Seiten vergleichen den Hash und

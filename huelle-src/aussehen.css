@@ -1,0 +1,50 @@
+/* Aussehen der Hülle */
+@font-face{font-family:'Roboto Flex';src:url('fonts/roboto-flex.woff2') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}
+:root{--bg:#111111;--fl:var(--bg);--karte:#1e2024;--feld:#292a2f;--leiste:#1a1c20;--inst:#00468a;--text:#e3e2e6;--text2:#c4c6d0;--text3:#8e9099;--linie:#44474e;--hell:#e3e2e6;--warn:#ffb68d;--gut:#a6c8ff;--p:#a6c8ff;--onp:#003061;--tc:#ffb68d;--ontc:#542200}
+@media (prefers-color-scheme: light){:root{--bg:#f9f9ff;--karte:#ededf4;--feld:#e7e8ee;--leiste:#f3f3fa;--inst:#d5e3ff;--text:#191c20;--text2:#44474e;--text3:#74777f;--linie:#c4c6d0;--hell:#191c20;--warn:#b25d1d;--gut:#2d5da1;--p:#2d5da1;--onp:#fff;--tc:#ffdbc9;--ontc:#331200}}
+
+html,body{margin:0;height:100%;background:var(--fl);overflow:hidden}
+iframe{position:fixed;top:0;left:0;width:100%;height:100%;border:0;padding:env(safe-area-inset-top) 0 0;box-sizing:border-box;background:var(--fl)}
+#decke{position:fixed;inset:0;z-index:1;display:none;background:var(--fl)}
+#inst{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2;display:none;align-items:center;gap:12px;background:var(--inst);color:var(--text);border-radius:28px;padding:12px 14px;font:14px/1.35 'Roboto Flex',Roboto,system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#inst img{width:36px;height:36px;border-radius:9px}
+#inst .t{flex:1}
+#inst b{display:block;font-size:15px;color:var(--hell)}
+#inst button{height:36px;padding:0 16px;border-radius:18px;border:none;font:inherit;font-weight:500;cursor:pointer}
+#inst .ja{background:var(--p);color:var(--onp)}
+#inst .nein{background:none;color:var(--text2);padding:0 8px}
+#schnell{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;overflow:auto;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/1.45 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+#schnell .sk{display:flex;align-items:center;gap:12px;min-height:48px;margin-bottom:16px}
+#schnell .sk img{width:40px;height:40px;border-radius:12px}
+#schnell .sk b{flex:1;min-width:0;font-size:24px;line-height:32px;font-weight:800;font-variation-settings:'wdth' 115}
+#schnell .sk a{display:inline-flex;align-items:center;min-height:48px;padding:0 4px;color:var(--p);text-decoration:none;font-size:14px;font-weight:600}
+#schnell .se{display:flex;align-items:center;gap:8px;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 22px;border-radius:32px;background:var(--feld)}
+#schnell .se:focus-within{outline:2px solid var(--p)}
+#schnell input{flex:1;min-width:0;height:48px;border:none;background:transparent;color:var(--hell);font:inherit;font-size:17px;padding:0;outline:none}
+#schnell input::placeholder{color:var(--text3)}
+#schnell input:disabled{opacity:.6}
+#schnell button{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border-radius:16px;border:none;background:var(--tc);color:var(--ontc);cursor:pointer}
+#schnell button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+#schnell .sh{color:var(--text2);font-size:14px;margin:12px 6px 16px}
+#schnell .sl div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;box-sizing:border-box;background:var(--karte);border-radius:4px;padding:8px 16px;margin-bottom:2px}
+#schnell .sl div:first-child{border-top-left-radius:20px;border-top-right-radius:20px}
+#schnell .sl div:last-child{border-bottom-left-radius:20px;border-bottom-right-radius:20px}
+#schnell .sl b{min-width:0;overflow-wrap:anywhere}
+#schnell .sl span{color:var(--text2);font-size:12px;white-space:nowrap}
+#schnell .sl span.ok{color:var(--gut)}
+#karten{position:fixed;font-size:14px;-webkit-font-smoothing:antialiased;inset:0;z-index:1;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top);box-sizing:border-box;background:var(--fl)}
+#karten todo-app-listen{display:block;min-height:100%}
+#leer{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;box-sizing:border-box;background:var(--bg);color:var(--text);font:16px/24px 'Roboto Flex',Roboto,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+#leer .kopf{display:flex;align-items:center;gap:12px;min-height:48px}
+#leer .kopf b{flex:1;font-size:32px;line-height:40px;font-weight:800;font-variation-settings:'wdth' 118}
+#leer .pill{display:inline-flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;padding:0 16px 0 12px;border-radius:16px;background:var(--tc);color:var(--ontc);font-size:14px;font-weight:600;white-space:nowrap}
+#leer .mitte{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;max-width:420px;margin:0 auto;padding:24px 8px}
+#leer .mitte img{width:112px;height:112px;border-radius:32px}
+#leer h1{margin:8px 0 0;font-size:24px;line-height:32px;font-weight:800;font-variation-settings:'wdth' 106;color:var(--hell)}
+#leer p{margin:0;color:var(--text2)}
+#leer button{display:inline-flex;align-items:center;gap:8px;height:56px;margin-top:8px;padding:0 24px 0 20px;border:none;border-radius:28px;background:var(--p);color:var(--onp);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+#leer button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+#leer button:disabled{opacity:.6;cursor:default}
+#leer .klein{text-align:center;color:var(--text3);font-size:12px;line-height:16px}
+/* Startbild: übernimmt das Icon, das Android beim Öffnen zeigt (Standbild aus dem Manifest), an derselben Stelle.
+   Maße in Hundertsteln des Icons (icon.svg, 104 Einheiten): Zettel bei 20/44, 64 x 44 groß. */

@@ -16,8 +16,7 @@ class FueListen extends HTMLElement {
       faehrtAb: () => this._leiste.weg('detail', false, '', true),
       zu: () => { this._sel = null; this._zeichnen(); },
     });
-    // Klasse „menu“ an der Karte: Danach richten sich die App-Hülle (app/index.html, kein Wechsel der Seite bei offenem
-    // Menü) und das Ziehen zum Aktualisieren (bausteine/ziehen.js)
+    // Klasse „menu“: nur noch für App-Hüllen bis 0.20.13, die sie selbst suchen (jetzt aufgaben/huelle.js)
     this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => { this._el.card.classList.toggle('menu', offen); this._leiste.weg('menue', offen, 'flott'); });
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blatt.schliessen(); });
     if (fueAppSeite()) {
@@ -89,28 +88,13 @@ class FueListen extends HTMLElement {
     window.addEventListener('resize', this._groesse);
     if (this._hass && this._ent && !this._unsub) this._abo();
     if (this._hass && this._gEnt && !this._gUnsub) this._gAbo();
-    fueZiehen(this, () => this._aktualisieren());
+    fueZiehen(this, () => this._aktualisieren(), () => !this._sel && !this._menue.offen);
     this._netzZiel = (z) => { this._netz = z; this._netzMalen(); }; window.__fueNetzZiel = this._netzZiel;
     if (!this._hinwH) this._hinwH = (e) => { if (this._hinweis(e.detail.text, e.detail.ms)) e.preventDefault(); };
     window.addEventListener('fue-hinweis', this._hinwH);
     // Ohne Home Assistant bekommt die Karte hass, bevor sie im Dokument hängt: Fläche erst jetzt messbar
     this._flaecheGemeldet = undefined; if (this._hass) fueFlaecheMelden(this, this._hass);
     if (!this._rbWeg) this._rbWeg = fueRollbalken(this, this._el.card);
-  }
-  /** App: Diese Seite löst die Karten der Hülle ab (app/index.html), die mit dem gemerkten Stand gestartet sind. Hat der
-   *  Nutzer dort inzwischen die Ansicht gewechselt, hier dieselbe zeigen. */
-  uebernimm(k) {
-    const a = k._ek; const b = this._ek; let neu = false;
-    if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
-    if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
-    if (k._board !== this._board) { this._board = k._board; neu = true; }
-    if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
-    // Offene Aufgabe mitnehmen
-    if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
-    // Ohne Übergang, zu sehen ist die Ansicht ja schon
-    if (neu) { this._ohneBlende = true; try { this._zeichnen(); } finally { this._ohneBlende = false; } }
-    // Laufende Mehrfachauswahl mitnehmen
-    [[k, this], [a, b]].forEach(([von, zu]) => { if (von && zu && von._aw && !zu._aw) zu._awStart(von._aw.ids); });
   }
   _aktualisieren() {
     if (!fueOffline.verbunden()) { try { this._hass.connection.reconnect(true); } catch (e) { /* egal */ } return fuePause(1500).then(() => fueOffline.leeren()); }
@@ -216,7 +200,7 @@ class FueListen extends HTMLElement {
   _neuZeichnen() {
     if (this._baldR) { cancelAnimationFrame(this._baldR); this._baldR = 0; }
     if (!this._hass || !this._el) return;
-    fueZiehen(this, () => this._aktualisieren());
+    fueZiehen(this, () => this._aktualisieren(), () => !this._sel && !this._menue.offen);
     if (this._zieht) { this._nachZiehen = true; return; }
     // Auswahl endet mit der Ansicht, in der sie begonnen hat
     if (this._aw && (this._aw.sicht !== this._sicht || this._sel || this._neuOffen || this._suchAn || this._grpDlg || this._brett())) this._awWeg();
@@ -536,5 +520,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

@@ -1,4 +1,5 @@
-const fueZiehen = (host, aktion) => {
+/** Am Handy oben herunterziehen löst aktion aus. darf(): gerade erlaubt? */
+const fueZiehen = (host, aktion, darf = () => true) => {
   if (host._fueZiehen || host.hasAttribute('eingebettet') || !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || !host.shadowRoot) return;
   host._fueZiehen = true;
   const wurzel = host.shadowRoot;
@@ -23,7 +24,7 @@ const fueZiehen = (host, aktion) => {
     if (laeuft || e.touches.length !== 1) return;
     const pfad = e.composedPath();
     if (verboten(pfad) || !oben(pfad) || fueTastatur.messen().unten > 0) return;
-    if (host.shadowRoot && host.shadowRoot.querySelector('.haupt > .det, ha-card.menu')) return;
+    if (!darf()) return;
     start = { x: e.touches[0].clientX, y: e.touches[0].clientY }; dy = 0;
   }, { passive: true });
   host.addEventListener('touchmove', (e) => {

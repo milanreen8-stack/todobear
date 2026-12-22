@@ -1,0 +1,35 @@
+// Was die App-Hülle (huelle-src/) von den Karten wissen und wollen darf. Sie ruft nur diese Methoden auf und sieht nicht
+// selbst in die Karte hinein. Hülle und Karten können kurz aus verschiedenen Versionen stammen: Namen hier nicht ändern.
+// Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
+const FUE_AG_HUELLE = {
+  /** Mitten in etwas, das ein Seitenwechsel abbräche: Menü, Auswahlfeld, Kurzmenü, Notiz im Vollbild, Hochladen, Artikel offen */
+  belegt() {
+    if (this._menue.offen || (this._hoch || []).some((h) => !h.fehler) || String(this._sel || '').startsWith('off-')) return true;
+    if (this.shadowRoot.querySelector('.wahl-s, .km-s, .nw.voll')) return true;
+    const ek = this._sicht === 'Einkauf' && this._ek;
+    return !!(ek && ek.shadowRoot.querySelector('.ed, .wahl-s'));
+  },
+  /** Steht so da wie frisch geladen: nichts offen, auch keine Aufgabe */
+  wieFrisch() { return !this.belegt() && !this._sel; },
+  offeneAufgabe() { return this._sel || null; },
+  /** Diese Seite löst die Karten der Hülle ab (app/index.html), die mit dem gemerkten Stand gestartet sind. Hat der
+   *  Nutzer dort inzwischen die Ansicht gewechselt, hier dieselbe zeigen. */
+  uebernimm(k) {
+    const a = k._ek; const b = this._ek; let neu = false;
+    if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
+    if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
+    if (k._board !== this._board) { this._board = k._board; neu = true; }
+    if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
+    // Offene Aufgabe mitnehmen
+    if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
+    // Ohne Übergang, zu sehen ist die Ansicht ja schon
+    if (neu) { this._ohneBlende = true; try { this._zeichnen(); } finally { this._ohneBlende = false; } }
+    // Laufende Mehrfachauswahl mitnehmen
+    [[k, this], [a, b]].forEach(([von, zu]) => { if (von && zu && von._aw && !zu._aw) zu._awStart(von._aw.ids); });
+  },
+  /** Offene Aufgabe an derselben Stelle zeigen wie in der abgelösten Karte k */
+  blattRollen(k) {
+    const [von, nach] = [k, this].map((x) => x.shadowRoot.querySelector('.det'));
+    if (von && nach) nach.scrollTop = von.scrollTop;
+  },
+};

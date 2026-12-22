@@ -250,7 +250,8 @@ lists in Home Assistant later. If two people have the same first name, the secon
   `aufgaben`, `seite`), listed in `reihenfolge.txt`, plus the English dictionary `i18n-en.js`. Built with
   `python3 scripts/build.py` into one file, `custom_components/todo_app/frontend/todo-app.js` (plus the icons the app needs
   offline, `app/mdi.json`). Commit both.
-- App shell of the phone and Windows app: `custom_components/todo_app/app/` (live page in a frame; without Home
+- App shell of the phone and Windows app: `huelle-src/`, one file per topic, built by `build.py` into the single page
+  `custom_components/todo_app/app/index.html` (live page in a frame; without Home
   Assistant it runs the cards itself from its cache). Windows installer template: `custom_components/todo_app/windows/`.
 - The frontend loads `/todo_app/cards.js` (`views.CardsView`), which imports the cards under a hash of the built file.
   A new card version therefore arrives with a reload, without restarting Home Assistant; pages compare the hash and

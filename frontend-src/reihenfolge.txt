@@ -71,6 +71,7 @@ aufgaben/schritte.js
 aufgaben/detail.js
 aufgaben/dateien.js
 aufgaben/notiz.js
+aufgaben/huelle.js
 statistik/seite.js
 aufgaben/karte.js
 seite/panel.js

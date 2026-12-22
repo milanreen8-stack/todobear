@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- Fester Maßstab: kein Zoomen mit zwei Fingern oder Doppeltippen, und Chrome wartet nach einem Tipp nicht auf einen zweiten -->
 <script>
+  // Hängengebliebenen Zoom von Chrome ausgleichen; läuft vor allem anderen
   // Chrome auf Android vergrößert Seiten auf einem externen Monitor unsichtbar auf 120 % und nimmt das auf dem Handy
   // nicht zurück, bis Chrome beendet wird (issues.chromium.org/issues/592297837). Dann ist das Fenster in
   // CSS-Pixeln um den Faktor 1,2 schmaler als outerWidth, und der Maßstab der Seite gleicht es hier aus. Nur auf
@@ -38,6 +39,7 @@
 <link rel="icon" href="icon-192-baer.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
+  /* Aussehen der Hülle */
   @font-face{font-family:'Roboto Flex';src:url('fonts/roboto-flex.woff2') format('woff2');font-weight:400 900;font-stretch:100% 125%;font-display:swap}
   :root{--bg:#111111;--fl:var(--bg);--karte:#1e2024;--feld:#292a2f;--leiste:#1a1c20;--inst:#00468a;--text:#e3e2e6;--text2:#c4c6d0;--text3:#8e9099;--linie:#44474e;--hell:#e3e2e6;--warn:#ffb68d;--gut:#a6c8ff;--p:#a6c8ff;--onp:#003061;--tc:#ffb68d;--ontc:#542200}
   @media (prefers-color-scheme: light){:root{--bg:#f9f9ff;--karte:#ededf4;--feld:#e7e8ee;--leiste:#f3f3fa;--inst:#d5e3ff;--text:#191c20;--text2:#44474e;--text3:#74777f;--linie:#c4c6d0;--hell:#191c20;--warn:#b25d1d;--gut:#2d5da1;--p:#2d5da1;--onp:#fff;--tc:#ffdbc9;--ontc:#331200}}
@@ -87,6 +89,7 @@
   #leer .klein{text-align:center;color:var(--text3);font-size:12px;line-height:16px}
   /* Startbild: übernimmt das Icon, das Android beim Öffnen zeigt (Standbild aus dem Manifest), an derselben Stelle.
      Maße in Hundertsteln des Icons (icon.svg, 104 Einheiten): Zettel bei 20/44, 64 x 44 groß. */
+  /* Startbild mit dem Bären */
   #start{--ig:192px;position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
   .ohne-start #start{display:none}
   #start .fl{position:absolute;inset:0;background:var(--fl)}
@@ -121,6 +124,7 @@
   @keyframes st-hak3{0%,58%{transform:scale(0);animation-timing-function:cubic-bezier(.3,1.6,.6,1)}69%,100%{transform:none}}
 </style>
 <script>
+  // Fläche und Statusleiste in der Farbe der Karten, schon beim ersten Anstrich
   // Fläche der Karten (Farbe aus dem HA-Thema, fuePalette in todo-app.js): Hintergrund, Ränder und Statusleiste
   // (theme-color) bekommen genau diese Farbe, sonst bleibt oben und unten eine Kante. Die Karten melden sie per
   // fueFlaeche; gemerkt je hell und dunkel, damit schon der erste Anstrich beim nächsten Start passt.
@@ -165,13 +169,15 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v33';
+  // Adressen und Fassung der Hülle
+  const STAND = 'v34';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
   const KARTEN = '/todo_app/frontend/todo-app.js';
   // Windows-App (Chrome/Edge mit --app, siehe windows/install.cmd)
   const WIN = new URLSearchParams(location.search).has('win');
+  // Sprache der Hülle
   // Sprache wie Home Assistant (dort gewählt) oder wie das Gerät; alles außer Deutsch wird Englisch. Übersetzt wird
   // die fertige Seite (Text, placeholder, aria-label), wie in den Karten.
   const LANG = (() => { try { return String(JSON.parse(localStorage.getItem('selectedLanguage') || 'null') || navigator.language || 'de'); } catch (e) { return navigator.language || 'de'; } })().toLowerCase();
@@ -220,6 +226,7 @@
       if (m.type === 'childList') m.addedNodes.forEach(knoten); else if (m.type === 'characterData') knoten(m.target); else attr(m.target, m.attributeName);
     })).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
   }
+  // Service Worker anmelden, neue Fassung der Hülle erkennen
   let neueHuelle = false;
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js', { scope: './' }).then((r) => r.update()).catch(() => {});
@@ -230,7 +237,7 @@
       if (gewechselt || document.getElementById('leer').style.display !== 'flex') return; gewechselt = true; location.reload();
     });
   }
-
+  // Gemerkter Stand und Warteschlange, gemeinsam mit den Karten (daten/offline.js)
   const QK = 'fue-off-queue', IK = 'fue-off-items', CK = 'fue-off-cfg', HK = 'fue-off-hass';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
@@ -251,7 +258,31 @@
     const q = lies(QK, []); const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     q.push({ id, s: 'add_item', d, t: Date.now(), tmp: 'off-' + id }); return schreib(QK, q);
   };
-
+  // Ist Home Assistant erreichbar, und wenn nicht, warum?
+  const erreichbar = (ms = 5000) => Promise.race([
+    fetch('/manifest.json?p=' + Date.now(), { cache: 'no-store' }).then((r) => r.ok || r.status < 500).catch(() => false),
+    new Promise((r) => setTimeout(() => r(false), ms)),
+  ]);
+  // Nach dem Aufwachen braucht das WLAN oft ein paar Sekunden: bis zu 6 s lang immer wieder versuchen, erst dann offline.
+  const erreichbarMitGeduld = async () => {
+    const bis = Date.now() + 6000;
+    for (;;) {
+      const rest = bis - Date.now();
+      if (navigator.onLine !== false && await erreichbar(Math.max(800, Math.min(2500, rest)))) return true;
+      if (Date.now() >= bis) return false;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  };
+  const netzGrund = async () => {
+    if (navigator.onLine === false) return { kurz: 'Kein Netz', lang: 'Keine Netzverbindung. WLAN und mobile Daten prüfen.' };
+    const internet = await Promise.race([
+      fetch('https://www.gstatic.com/generate_204?p=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(() => true).catch(() => false),
+      new Promise((r) => setTimeout(() => r(false), 4000)),
+    ]);
+    if (!internet) return { kurz: 'Kein Internet', lang: 'Mit dem Netz verbunden, aber kein Internet erreichbar.' };
+    return { kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
+  };
+  // Schnell-Hinzufügen über das Kurzbefehl-Menü des App-Symbols
   const zugang = async () => {
     let t = lies('hassTokens', null); if (!t || !t.access_token) return null;
     if (!t.expires || Date.now() > t.expires - 60000) {
@@ -317,10 +348,7 @@
     setTimeout(() => inp.focus(), 150);
     window.addEventListener('online', () => senden());
   };
-  const erreichbar = (ms = 5000) => Promise.race([
-    fetch('/manifest.json?p=' + Date.now(), { cache: 'no-store' }).then((r) => r.ok || r.status < 500).catch(() => false),
-    new Promise((r) => setTimeout(() => r(false), ms)),
-  ]);
+  // Sichtbare Höhe ohne Tastatur melden
   try { const d = new URLSearchParams(location.search).get('diag'); if (d !== null) { if (d === '0') localStorage.removeItem('fue-diag'); else localStorage.setItem('fue-diag', '1'); } } catch (e) {}
   let tastatur = 0;
   // Sichtbare Höhe ohne Tastatur an die Karten melden (die Tastatur liegt wegen overlaysContent über der Seite):
@@ -343,7 +371,7 @@
   }
   setInterval(hoehe, 1000);
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', hoehe); }
-
+  // Die HA-Seite im iframe: was sie gerade zeigt
   // Live: die Seite der Integration in Home Assistant. Ohne Home Assistant: dieselben Karten direkt hier, mit dem
   // zuletzt gemerkten Stand (fue-off-hass, fue-off-items); Änderungen warten in der Warteschlange. Sobald Home
   // Assistant wieder antwortet, lädt die Live-Seite unsichtbar dahinter, gleicht die Warteschlange ab und übernimmt,
@@ -364,6 +392,25 @@
     if (anmeldung(f)) return true;
     return d.readyState !== 'loading' && !!d.querySelector('home-assistant') && !d.getElementById('ha-launch-screen');
   };
+  const modulUrl = (f) => {
+    const h = haHass(f); const p = h && h.panels && h.panels['todo-app'];
+    return (p && p.config && p.config._panel_custom && p.config._panel_custom.module_url) || '';
+  };
+  const verbundenLive = (f) => { const h = haHass(f); return !!(h && h.connected); };
+  // Erstes passendes Element, auch in Shadow-DOM
+  const tief = (wurzel, sel) => {
+    const stapel = [wurzel];
+    while (stapel.length) {
+      const r = stapel.pop(); const t = r.querySelector(sel); if (t) return t;
+      r.querySelectorAll('*').forEach((el) => { if (el.shadowRoot) stapel.push(el.shadowRoot); });
+    }
+    return null;
+  };
+  const tippt = (d) => {
+    let a = d && d.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+  };
+  // Startbild mit dem Bären
   // Startbild (#start): liegt über allem und lässt Berührungen durch, bis es fertig geladen hat. Nur wenn es länger
   // dauert (kein gemerkter Stand, HA-Seite lädt sich neu): der normale Start soll nicht auf eine Animation warten. Der
   // Bär hakt Aufgaben ab (startWartet). Zum Schluss duckt er sich hinter den Zettel (startDucken), und der Zettel wächst zur
@@ -401,6 +448,7 @@
     el.animate([{ opacity: 0 }, { opacity: 1 }], { ...o, duration: 130 });
     startUhr = setTimeout(() => { el.style.zIndex = ''; startWeg(); }, warten + 260);
   };
+  // Live-Seite laden, abdecken bis sie fertig ist
   const decke = document.getElementById('decke'); let deckeUhr = null;
   const aufdecken = () => { clearInterval(deckeUhr); deckeUhr = null; decke.style.display = 'none'; };
   const zudecken = (f, vorher) => {
@@ -427,15 +475,7 @@
     document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSeit = Date.now(); hoehe();
     return f;
   };
-  const netzGrund = async () => {
-    if (navigator.onLine === false) return { kurz: 'Kein Netz', lang: 'Keine Netzverbindung. WLAN und mobile Daten prüfen.' };
-    const internet = await Promise.race([
-      fetch('https://www.gstatic.com/generate_204?p=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(() => true).catch(() => false),
-      new Promise((r) => setTimeout(() => r(false), 4000)),
-    ]);
-    if (!internet) return { kurz: 'Kein Internet', lang: 'Mit dem Netz verbunden, aber kein Internet erreichbar.' };
-    return { kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
-  };
+  // Karten ohne Home Assistant direkt in der Hülle
   // Ersatz für die Bausteine der HA-Oberfläche, die die Karten benutzen; Symbole aus mdi.json (scripts/build.py)
   const bausteine = async () => {
     let pfade = {};
@@ -489,6 +529,9 @@
     if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (karte) karte.hass = offlineHass(abb); });
     return true;
   };
+  // Karten für ohne Netz aktuell halten (der Service Worker legt sie im Speicher der App ab)
+  const kartenMerken = () => setTimeout(() => { fetch(KARTEN, { cache: 'no-cache' }).catch(() => {}); fetch('mdi.json', { cache: 'no-cache' }).catch(() => {}); }, 8000);
+  // Seite „Noch nichts gespeichert“
   const versionZeigen = () => {
     const el = document.getElementById('leerver');
     const sp = (window.caches ? caches.keys() : Promise.resolve([])).then((ks) => ks.filter((k) => k.startsWith('todo-app-')).map((k) => k.replace('todo-app-', '')).join(', ')).catch(() => '');
@@ -508,6 +551,7 @@
     };
     await leerGrund();
   };
+  // Von den Karten der Hülle zur Live-Seite wechseln
   // Für die Karten hier: die Verbindung der Live-Seite, die schon dahinter bereitsteht (Dateien öffnen und hochladen,
   // Hinweis „Offline“). Ohne das stünden sie bis zum Wechsel ohne Verbindung da, obwohl Home Assistant erreichbar ist.
   window.__fueLive = () => { if (modus !== 'karten' || !live) return null; const h = haHass(live); return h && h.connected ? h : null; };
@@ -516,12 +560,7 @@
   // Fokus behält er nach jedem Antippen.
   const beschaeftigt = () => {
     if (Date.now() - beruehrt < 4000) return true;
-    if (!karte) return false;
-    if (tippt(document) || (karte._hoch || []).some((h) => !h.fehler) || String(karte._sel || '').startsWith('off-')) return true;
-    const r = karte.shadowRoot; if (!r) return false;
-    if (r.querySelector('ha-card.menu, .wahl-s, .km-s, .nw.voll')) return true;
-    const ek = r.querySelector('todo-app-einkauf');
-    return !!(ek && ek.shadowRoot && ek.shadowRoot.querySelector('.ed, .wahl-s'));
+    return !!karte && (tippt(document) || !!(karte.belegt && karte.belegt()));
   };
   ['pointerdown', 'keydown', 'wheel'].forEach((t) => document.addEventListener(t, () => { beruehrt = Date.now(); }, { capture: true, passive: true }));
   // Live-Seite will eine Anmeldung (oder meldet sich nach 45 s nicht): dann trotzdem zeigen, die Warteschlange
@@ -538,7 +577,7 @@
     if (!trotzdem && !seiteFertig(live)) return;
     if (!sofort && beschaeftigt()) return;
     // Inzwischen eine andere Ansicht gewählt: die Live-Seite zeigt dieselbe
-    const auf = !trotzdem && karte ? karte._sel || null : null;
+    const auf = !trotzdem && karte && karte.offeneAufgabe ? karte.offeneAufgabe() : null;
     if (!trotzdem && karte) try { tief(haDoc(live), 'todo-app-listen').uebernimm(karte); } catch (e) {}
     // Offene Aufgabe: die Live-Seite öffnet sie erst verdeckt (das Blatt fährt am Handy von unten herein), dann wechseln
     if (auf && mitgabe !== auf) { mitgabe = auf; setTimeout(() => uebernehmen(), 450); setTimeout(() => { mitgabe = null; }, 3000); return; }
@@ -548,7 +587,7 @@
     // Gerollte Liste: die Live-Seite an derselben Stelle zeigen
     const inhalt = !trotzdem && ((tief(haDoc(live), 'todo-app-panel') || {}).shadowRoot || document).querySelector('.inhalt');
     if (inhalt) inhalt.scrollTop = box.scrollTop;
-    try { const det = (w) => w.shadowRoot.querySelector('.det'); const l = tief(haDoc(live), 'todo-app-listen'); if (auf && det(karte) && det(l)) det(l).scrollTop = det(karte).scrollTop; } catch (e) {}
+    if (auf) try { tief(haDoc(live), 'todo-app-listen').blattRollen(karte); } catch (e) {}
     box.style.display = 'none'; box.replaceChildren(); karte = null;
     // Die abgelösten Karten haben keine Verbindung und dürfen nichts mehr dazu melden; ab hier meldet es die Live-Seite.
     // Der leere Empfänger gilt auch für ältere Karten, die noch im Speicher der App liegen.
@@ -594,6 +633,8 @@
       if (await erreichbar(2500)) zeigeLive(true);
     } finally { prueft = false; }
   };
+  // Start der App
+  const schnellArt = new URLSearchParams(location.search).get('schnell');
   const offlineStarten = async () => {
     if (live) { live.remove(); live = null; }
     modus = 'karten';
@@ -615,19 +656,6 @@
     });
     return true;
   };
-  // Karten für ohne Netz aktuell halten (der Service Worker legt sie im Speicher der App ab)
-  const kartenMerken = () => setTimeout(() => { fetch(KARTEN, { cache: 'no-cache' }).catch(() => {}); fetch('mdi.json', { cache: 'no-cache' }).catch(() => {}); }, 8000);
-  const schnellArt = new URLSearchParams(location.search).get('schnell');
-  // Nach dem Aufwachen braucht das WLAN oft ein paar Sekunden: bis zu 6 s lang immer wieder versuchen, erst dann offline.
-  const erreichbarMitGeduld = async () => {
-    const bis = Date.now() + 6000;
-    for (;;) {
-      const rest = bis - Date.now();
-      if (navigator.onLine !== false && await erreichbar(Math.max(800, Math.min(2500, rest)))) return true;
-      if (Date.now() >= bis) return false;
-      await new Promise((r) => setTimeout(r, 400));
-    }
-  };
   (async () => {
     if (schnellArt) { zeigeSchnell(schnellArt); return; }
     // Gar kein Netz: sofort ohne Home Assistant starten
@@ -640,6 +668,7 @@
     zudecken(zeigeLive(false));
     if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
+  // Windows-App
   // Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
   if (WIN && window.top === window) {
     const K = 'fue-fenster'; const ruhe = Date.now() + 2500;
@@ -659,6 +688,7 @@
     setInterval(() => { const a = jetzt(); if (a.x !== letzte.x || a.y !== letzte.y) { letzte = a; bald(); } }, 1500);
     window.addEventListener('pagehide', merken);
   }
+  // Hinweis „To Do installieren“ im Browser
   (() => {
     const app = WIN || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (app) return;
@@ -674,6 +704,7 @@
     };
     setTimeout(() => { if (!angebot && /Android|iPhone|iPad/.test(navigator.userAgent)) box.style.display = 'flex'; }, 4000);
   })();
+  // Nach dem Zurückholen und bei neuer Version: unsichtbar neu laden und tauschen
   // Nach dem Zurückholen verbindet HA die Seite selbst wieder (die Karten holen dann den neuen Stand). Neu geladen
   // wird nur, wenn es nötig ist, und nie so, dass man HAs Startbildschirm sieht:
   // - Neue TodoBear-Version auf dem Server (Adresse der Karten in den Panels von HA geändert): neue Seite unsichtbar
@@ -683,33 +714,13 @@
   // - Nach über 30 min im Hintergrund: neue Fassung dieser Hülle installiert, oder die Seite hängt (20 s nach dem
   //   Zurückholen noch nicht wieder verbunden, obwohl HA zweimal antwortet): ganz neu laden, die Abdeckung (zudecken)
   //   verbirgt den Startbildschirm.
-  const modulUrl = (f) => {
-    const h = haHass(f); const p = h && h.panels && h.panels['todo-app'];
-    return (p && p.config && p.config._panel_custom && p.config._panel_custom.module_url) || '';
-  };
-  const verbundenLive = (f) => { const h = haHass(f); return !!(h && h.connected); };
-  // Erstes passendes Element, auch in Shadow-DOM
-  const tief = (wurzel, sel) => {
-    const stapel = [wurzel];
-    while (stapel.length) {
-      const r = stapel.pop(); const t = r.querySelector(sel); if (t) return t;
-      r.querySelectorAll('*').forEach((el) => { if (el.shadowRoot) stapel.push(el.shadowRoot); });
-    }
-    return null;
-  };
-  const tippt = (d) => {
-    let a = d && d.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
-    return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
-  };
   const wieFrisch = (f) => {
     const d = haDoc(f); if (!d || Date.now() - beruehrt < 4000 || tippt(d)) return false;
     const pr = (tief(d, 'todo-app-panel') || {}).shadowRoot; if (!pr) return false;
     const inhalt = pr.querySelector('.inhalt');
     if ((inhalt && inhalt.scrollTop > 0) || (d.scrollingElement && d.scrollingElement.scrollTop > 0)) return false;
-    const r = (pr.querySelector('todo-app-listen') || {}).shadowRoot; if (!r) return false;
-    if (r.querySelector('.haupt > .det, ha-card.menu, .wahl-s')) return false;
-    const ek = r.querySelector('todo-app-einkauf');
-    return !(ek && ek.shadowRoot && ek.shadowRoot.querySelector('.ed, .wahl-s'));
+    const k = pr.querySelector('todo-app-listen');
+    return !!(k && k.wieFrisch && k.wieFrisch());
   };
   let neu = null; let neuSeit = 0; let neuBereit = 0; let neuSicht = ''; let neuNicht = 0;
   let vornSeit = 0; let haengtAb = 0; let haengtMal = 0;
