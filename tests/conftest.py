@@ -9,8 +9,8 @@ pytest_plugins = "pytest_homeassistant_custom_component"
 
 
 @pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Load custom_components/ in every test."""
+def auto_enable_custom_integrations(no_network, enable_custom_integrations):
+    """Load custom_components/ in every test. no_network comes first: enable_custom_integrations starts Home Assistant."""
     yield
 
 
