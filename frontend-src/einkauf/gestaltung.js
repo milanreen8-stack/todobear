@@ -101,7 +101,8 @@ const FUE_M3_EINKAUF = `
   :host(:not([eingebettet])) ha-card{background:var(--fue-k-bg,var(--m-sfl));border-radius:var(--fue-k-r,24px);border:var(--fue-k-bw,1px) solid var(--fue-k-bc,var(--m-olv));box-shadow:var(--fue-k-sh,none);padding:16px}
   .hd{display:flex;align-items:center;padding:2px 4px 12px;gap:4px}
   @media (min-width:721px){
-    :host([seite]) .hd{position:sticky;top:var(--wrand,12px);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand,12px)) 0 var(--m-sf)}
+    :host([seite]) .hd{position:sticky;top:8px;z-index:4;background:var(--m-sf);box-shadow:0 -8px 0 var(--m-sf)}
+    :host([seite]) .hd::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;background:linear-gradient(var(--m-sf),transparent);opacity:0}
   }
   .hd b{font-size:var(--m-hl);line-height:40px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.2px;min-width:0;hyphens:auto;-webkit-hyphens:auto;display:flex;align-items:center;gap:12px;flex:1 1 auto}
   .hd b .emo{width:auto;--mdc-icon-size:30px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:28px;line-height:1}

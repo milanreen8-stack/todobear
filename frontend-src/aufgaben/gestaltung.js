@@ -84,7 +84,7 @@ const FUE_M3_LISTEN = `
      rollt (Milan 21.12.2026). Der Schatten deckt den Rand über der Titelzeile ab, damit dort nichts durchscheint. */
   @media (min-width:721px){
     ha-card.app{--wrand:20px}
-    :host([seite]) .haupt > .kopf{position:sticky;top:var(--wrand);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand)) 0 var(--m-sf)}
+    :host([seite]) .haupt > .kopf{position:sticky;top:8px;z-index:4;background:var(--m-sf);box-shadow:0 -8px 0 var(--m-sf)}
     /* über dem Schatten der stehenden Titelzeile; nur hier, am Handy läge die Zeile sonst über der Leiste oben */
     .datum.vor-kopf{position:relative;z-index:5}
   }
