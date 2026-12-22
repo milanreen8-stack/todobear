@@ -20,7 +20,7 @@ const FUE_AG_LEISTE = {
       b.appendChild(fueSym(icon)); b.addEventListener('click', fn); return b;
     };
     if (ek._aw) { abk.replaceChildren(); return; }
-    abk.replaceChildren(k('mdi:store-edit-outline', 'Läden bearbeiten', !!ek._lEdit, () => ek._laedenUmschalten()), ...(ek._gross || ek._lEdit || !ek._items.length ? [] : [k('mdi:checkbox-multiple-marked-outline', 'Auswählen', false, () => ek._awStart())]), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
+    abk.replaceChildren(...(ek._gross || ek._lEdit || !ek._items.length ? [] : [k('mdi:checkbox-multiple-marked-outline', 'Auswählen', false, () => ek._awStart())]), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
   },
   _ekName() {
     const e = this._hass.states[this._config.einkauf]; const k = this._hass.states[this._config.konfig];
