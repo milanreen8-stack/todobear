@@ -25,6 +25,8 @@ const FUE_EN = {
   'Offline nicht möglich': 'Not possible offline',
   // Dateien an Aufgaben
   'Dateien': 'Files',
+  'Schritt': 'Step',
+  'Datei': 'File',
   'Öffnen': 'Open',
   'Nicht gelöscht': 'Not deleted',
   'Verbindet …': 'Connecting …',
@@ -203,7 +205,7 @@ const FUE_EN = {
   'Teilen mit': 'Share with',
   'Text kopieren': 'Copy text',
   'Titel': 'Title',
-  'Titel, Notizen und Schritte in allen Listen': 'Titles, notes and steps in all lists',
+  'Titel, Notizen, Schritte und Dateinamen in allen Listen': 'Titles, notes, steps and file names in all lists',
   'To Do als eigene App': 'To Do as its own app',
   'TodoBear: Einkauf': 'TodoBear: Shopping',
   'TodoBear: Listen': 'TodoBear: Lists',

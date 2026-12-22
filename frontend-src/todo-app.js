@@ -4297,6 +4297,17 @@ const fueNotizKlar = (() => {
     return v;
   };
 })();
+// <fueFundstelle>
+/** Suchtext vergleichbar machen: NFC, weil Dateinamen vom Mac oder iPhone Umlaute zerlegt speichern (u + ¨) */
+const fueSuchText = (t) => String(t || '').normalize('NFC');
+/** Ausschnitt um den Treffer als [davor, Treffer, danach], null ohne Treffer. q ist klein geschrieben. */
+const fueFundstelle = (t, q) => {
+  const s = fueSuchText(t).replace(/\s+/g, ' ').trim(); const i = s.toLowerCase().indexOf(q); if (i < 0) return null;
+  let von = i > 24 ? i - 16 : 0;
+  if (von) { const w = s.indexOf(' ', von - 1); if (w >= 0 && w < i - 1) von = w + 1; } // möglichst am Wortanfang
+  return [(von ? '…' : '') + s.slice(von, i), s.slice(i, i + q.length), s.slice(i + q.length, i + q.length + 120)];
+};
+// </fueFundstelle>
 const fueNotizEl = (n) => (n.nodeType === 1 ? n : n.parentElement);
 const fueNotizBefehl = (cmd, wert) => { try { document.execCommand('styleWithCSS', false, false); } catch (e) { /* egal */ } try { return document.execCommand(cmd, false, wert); } catch (e) { return false; } };
 const fueNotizAuspacken = (a) => { const p = a.parentNode; if (!p) return; while (a.firstChild) p.insertBefore(a.firstChild, a); p.removeChild(a); };
@@ -4548,6 +4559,8 @@ class FueListen extends HTMLElement {
       .ogr{border-radius:9px}.ogr .ordner .pf{--mdc-icon-size:18px;margin-left:2px;color:var(--secondary-text-color);transition:transform .2s ease}.ogr.zu .ordner .pf{transform:rotate(-90deg)}.ogr .ordner i{margin-left:auto}.ogr .ordner .omk{background:none;border:none;padding:0 2px;margin:0;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{opacity:1}@media (pointer:coarse){.ogr .ordner .omk{opacity:1}}@media (pointer:fine){.ogr .ordner .omk{display:none}.ogr .ordner:hover .omk,.ogr .ordner .omk.an{display:flex}.ogr .ordner:hover>i,.ogr .ordner:has(.omk.an)>i{display:none}}.okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}.ogr.zu .okids{max-height:0}.okids:has(.zieht){overflow:visible}.ogr:has(.okids .zieht){z-index:3;position:relative}.ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22);outline:1px dashed var(--primary-color);outline-offset:-1px}.okids.raus{border-left-color:var(--primary-color)}.ogr.zieht{position:relative;z-index:3;box-shadow:var(--m-sch2);background:var(--card-background-color)}.ogr.sort{touch-action:pan-x pan-y}.omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}.omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}.omen button:hover{background:var(--secondary-background-color)}.omen button.rot{color:var(--error-color,#db4437)}.li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}.li.neu .ng:hover{color:var(--primary-color)}
       .sk{display:flex;align-items:center;gap:8px;margin:4px 0 10px}.sk input{flex:1;min-width:0;box-sizing:border-box;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:12px;color:var(--primary-text-color);font:inherit;font-size:16px;padding:10px 12px}
       .sk button{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:6px;--mdc-icon-size:22px}
+      .fund{display:inline-flex;width:100%;box-sizing:border-box;align-items:center;gap:5px;margin-top:4px;font-size:13px;line-height:18px;color:var(--primary-text-color);--mdc-icon-size:15px}.fund ha-icon{flex:none;color:var(--secondary-text-color)}
+      .fund .ft{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fund .ft + span{flex:none;color:var(--secondary-text-color)}
       .tt mark{background:rgba(var(--rgb-primary-color),.35);color:inherit;border-radius:3px;padding:0 1px}.sz{font-size:12px;color:var(--secondary-text-color);margin:12px 4px 4px}
       .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 9px;border-top:1px solid var(--divider-color);font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px;border-radius:0 0 8px 8px}
       .appdl:hover{color:var(--primary-color)}
@@ -5867,10 +5880,30 @@ class FueListen extends HTMLElement {
     const out = [sk, erg];
     const zeigen = this._suchZeigen = () => {
       alle = this._aufgaben();
-      const q = (this._suche || '').trim().toLowerCase(); erg.replaceChildren();
-      if (!q) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Titel, Notizen und Schritte in allen Listen'; erg.appendChild(l); return; }
-      const passt = (x) => [x.it.summary, fueNotizKlar(x.m.no), ...(x.m.sub || []).map((s2) => s2[0])].some((t) => String(t).toLowerCase().includes(q));
-      const tr = alle.filter(passt);
+      const q = fueSuchText(this._suche).replace(/\s+/g, ' ').trim().toLowerCase(); erg.replaceChildren();
+      if (!q) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Titel, Notizen, Schritte und Dateinamen in allen Listen'; erg.appendChild(l); return; }
+      // Fundstellen außerhalb des Titels: je Art die erste, mit Anzahl der weiteren
+      const stellen = (x) => [
+        ['mdi:note-text-outline', 'Notiz', [[fueNotizKlar(x.m.no)]]],
+        ['mdi:checkbox-marked-circle-outline', 'Schritt', (x.m.sub || []).map((s2) => [s2[0]])],
+        ['mdi:paperclip', 'Datei', (x.m.f || []).map((f) => [f.n, fueDateiSymbol(f.t)])],
+      ].map(([icon, art, texte]) => {
+        const fund = texte.map(([t, ic]) => [fueFundstelle(t, q), ic]).filter(([f]) => f);
+        return fund.length ? { icon: fund[0][1] || icon, art, teile: fund[0][0], mehr: fund.length - 1 } : null;
+      }).filter(Boolean);
+      const imTitel = (x) => !!fueFundstelle(x.it.summary, q);
+      const tr = alle.filter((x) => imTitel(x) || stellen(x).length);
+      // Steckt der Treffer nicht im Titel, steht darunter, wo er ist
+      const wo = (x, wr) => {
+        const tt = wr.querySelector('.tt'); if (!tt || imTitel(x)) return;
+        stellen(x).forEach((f) => {
+          const z = document.createElement('div'); z.className = 'fund'; const t = document.createElement('span'); t.className = 'ft';
+          const m = document.createElement('mark'); m.textContent = f.teile[1]; t.append(f.teile[0], m, f.teile[2]);
+          const ic = fueSym(f.icon); ic.title = f.art; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', f.art);
+          z.append(ic, t); if (f.mehr) { const n = document.createElement('span'); n.textContent = `+${f.mehr}`; z.appendChild(n); }
+          tt.appendChild(z);
+        });
+      };
       const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action');
       const mark = (wr) => {
         const tt = wr.querySelector('.tt'); const tn = tt && tt.firstChild; if (!tn || tn.nodeType !== 3) return;
@@ -5879,8 +5912,8 @@ class FueListen extends HTMLElement {
         tt.replaceChild(document.createTextNode(t.slice(i + q.length)), tn); tt.insertBefore(m, tt.firstChild); tt.insertBefore(document.createTextNode(t.slice(0, i)), m);
       };
       const hin = (x, el) => el.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('.cb')) return; this._suchAn = false; this._keep = null; this._sicht = x.k; this._sel = x.it.uid; this._zeichnen(); });
-      offen.forEach((x) => this._zeile(x, true, false).forEach((el) => { mark(el); hin(x, el); erg.appendChild(el); }));
-      if (fertig.length) { const z = document.createElement('div'); z.className = 'sz'; z.textContent = `Erledigt ${fertig.length}`; erg.appendChild(z); fertig.forEach((x) => this._zeile(x, true, false).forEach((el) => { mark(el); hin(x, el); el.style.opacity = '.6'; erg.appendChild(el); })); }
+      offen.forEach((x) => this._zeile(x, true, false).forEach((el) => { mark(el); wo(x, el); hin(x, el); erg.appendChild(el); }));
+      if (fertig.length) { const z = document.createElement('div'); z.className = 'sz'; z.textContent = `Erledigt ${fertig.length}`; erg.appendChild(z); fertig.forEach((x) => this._zeile(x, true, false).forEach((el) => { mark(el); wo(x, el); hin(x, el); el.style.opacity = '.6'; erg.appendChild(el); })); }
       if (!tr.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Nichts gefunden'; erg.appendChild(l); }
     };
     zeigen();
