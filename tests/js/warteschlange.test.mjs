@@ -153,3 +153,23 @@ test('lehnt HA das Anlegen beim Umzug ab, bleibt die alte Aufgabe stehen', async
   a.ha.kaputt.add_item = fehler('invalid_format'); await a.off.leeren();
   assert.deepEqual(a.namen(), ['Steuer']); assert.equal(a.ha.listen[HI].length, 0); assert.equal(a.schlange().length, 0);
 });
+
+test('Marke „wartet“ und „Sync“ erst nach 5 s oder wenn „Offline“ steht', async () => {
+  const echt = Date.now; let jetzt = echt(); Date.now = () => jetzt;
+  try {
+    const a = aufbau(); a.off.speichern(EK, [{ uid: 'x1', summary: 'Milch', description: '' }]);
+    a.ha.state = 'STARTING'; a.conn.connected = false;
+    await a.off.svc(a.hass, 'todo', 'update_item', { entity_id: EK, item: 'x1', status: 'completed' });
+    const it = () => a.off.sicht(EK)[0];
+    assert.equal(it().status, 'completed'); assert.equal(it().wartet, 1); assert.equal(it().haengt, undefined);
+    // Wieder verbunden, aber noch nicht angekommen: erst still, nach 5 s sichtbar
+    a.conn.connected = true; await a.off.leeren();
+    assert.deepEqual(a.hinweise, []);
+    jetzt += 5100; assert.equal(it().haengt, 1); await a.off.leeren();
+    assert.ok(a.hinweise.includes('Sync · 1'));
+    // Mit „Offline“ gilt es sofort, auch für eine ganz neue Änderung
+    a.conn.connected = false; a.off.hinweis('x', 0); jetzt += 5100; a.off.hinweis('x', 0);
+    await a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Brot' });
+    assert.equal(a.off.sicht(EK).find((i) => i.summary === 'Brot').haengt, 1);
+  } finally { Date.now = echt; }
+});

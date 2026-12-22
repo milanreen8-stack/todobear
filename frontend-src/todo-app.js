@@ -2320,6 +2320,15 @@ const fueOffline = (() => {
   const netz = () => { if (verbunden()) return hass; try { return (huelle() && navigator.onLine !== false && window.__fueLive && window.__fueLive()) || null; } catch (e) { return null; } };
   // Verbindung erst seit unter 5 s weg (Start der App, Zurückholen): noch nichts von „offline“ zeigen, das bringt nur Unruhe
   const kurz = () => !netz() && navigator.onLine !== false && (!offenSeit || Date.now() - offenSeit < 5000);
+  // Marke „wartet“ und „Sync“ erst zeigen, wenn etwas wirklich hängt: ohne Verbindung (sobald der Hinweis „Offline“
+  // steht) oder wenn eine Änderung nach 5 s noch nicht angekommen ist. Kurz in der Warteschlange liegen Änderungen auch
+  // im normalen Betrieb: beim Start der App, nach dem Zurückholen, beim Umzug in eine andere Liste.
+  let offlineGezeigt = false; let markeUhr = null;
+  const haengt = (op) => offlineGezeigt || Date.now() - op.t >= 5000;
+  const markeSpaeter = (q) => {
+    clearTimeout(markeUhr); const offen = q.filter((op) => !haengt(op)).map((op) => op.t);
+    if (offen.length) markeUhr = setTimeout(melden, Math.max(0, 5000 - (Date.now() - Math.min(...offen))) + 50);
+  };
   const melden = () => { window.dispatchEvent(new CustomEvent('fue-offline')); zeigen(); };
   let offenSeit = 0; let zeigUhr = null; let grundUhr = null; let grund = null; let grundZeit = 0; let grundLaeuft = false;
   // Hintergrund: seit wann die Seite wieder vorn ist (0 = seit dem Start nie im Hintergrund gewesen)
@@ -2336,7 +2345,7 @@ const fueOffline = (() => {
     if (!aktiv) return;
     // In der Hülle, nachdem die Live-Seite übernommen hat: nur sie prüft und meldet die Verbindung
     if (huelle() && window.__fueAbgeloest) { clearTimeout(zeigUhr); clearTimeout(zeigen._t); if (pille) pille.style.display = 'none'; return; }
-    const n = queue().length; const on = !!netz();
+    const q = queue(); const n = q.length; const on = !!netz();
     huelleMelden(verbunden() && !n && !leert);
     // Im Hintergrund nichts prüfen und nichts zeigen: HA schließt dort die Verbindung selbst (nach 5 min, auf Android
     // auch, wenn das System die Seite einfriert). Gezählt wird erst ab dem Zurückholen, sonst stünde der Hinweis dann
@@ -2356,9 +2365,11 @@ const fueOffline = (() => {
     const frisch = vornSeit && Date.now() - vornSeit < 5000;
     const warte = navigator.onLine === false && !frisch ? 0 : 5000;
     const offlineLange = !on && !hinten && Date.now() - offenSeit > warte;
+    if (offlineLange !== offlineGezeigt) { offlineGezeigt = offlineLange; if (n) window.dispatchEvent(new CustomEvent('fue-offline')); }
+    markeSpaeter(q);
     const was = grund ? grund.kurz : 'Offline';
     const hinweis = !hinweisZiel && Date.now() < hinweisBis ? hinweisText : '';
-    const text = hinten ? '' : hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : ''));
+    const text = hinten ? '' : hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (q.some(haengt) ? `Sync · ${n}` : ''));
     clearTimeout(zeigUhr);
     if (!on && !hinten && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
     if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '', knapp: !on ? `Offline${n ? ` · ${n}` : ''}` : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
@@ -2395,19 +2406,19 @@ const fueOffline = (() => {
       const dom = op.dom || 'todo';
       if (op.ws) {
         const i = finde(op.d.uid); if (i < 0) continue;
-        const [it] = l.splice(i, 1); it.wartet = 1;
+        const [it] = l.splice(i, 1); it.wartet = 1; if (haengt(op)) it.haengt = 1;
         l.splice(op.d.previous_uid ? finde(op.d.previous_uid) + 1 : 0, 0, it);
         continue;
       }
       if (dom === 'todo' && op.s === 'add_item') {
-        const it = { uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', due: op.d.due_date, wartet: 1 };
+        const it = { uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', due: op.d.due_date, wartet: 1 }; if (haengt(op)) it.haengt = 1;
         if (!it.description) it.vorl = vorlaeufig(ent, op.d.item);
         if (op.oben) l.unshift(it); else l.push(it);
         continue;
       }
       if (dom === 'todo' && op.s === 'remove_item') { [].concat(op.d.item).forEach((k) => { const i = finde(k); if (i >= 0) l.splice(i, 1); }); continue; }
       const i = finde(op.d.item); if (i < 0) continue;
-      const it = l[i]; it.wartet = 1;
+      const it = l[i]; it.wartet = 1; if (haengt(op)) it.haengt = 1;
       if (dom === 'todo_app') {
         const m = metaLesen(it.description); const k = FELD[op.d.field];
         if (op.s === 'update_shopping_item' && m && k) { m[k] = k === 'u' ? (parseInt(op.d.value, 10) || 0) : String(op.d.value == null ? '' : op.d.value); it.description = '⚙ ' + JSON.stringify(m); }
@@ -4203,7 +4214,7 @@ class FueEinkauf extends HTMLElement {
     if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); nm.prepend(f); }
     if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
     const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
-    if (sub || it.wartet) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.wartet) s.appendChild(fueWartet()); nm.appendChild(s); }
+    if (sub || it.haengt) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.haengt) s.appendChild(fueWartet()); nm.appendChild(s); }
     if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
     e.append(cb, nm);
     if (m.p) e.appendChild(this._av(m.p));
@@ -7140,7 +7151,7 @@ class FueListen extends HTMLElement {
       else if (this._bereit && this._bereit[x.it.uid] > Date.now()) mk('bereit', 'mdi:lock-open-variant-outline', 'bereit');
       const w = this._warten(x).length; if (w) mk('wart', 'mdi:arrow-right-bold', `${w} ${w > 1 ? 'warten' : 'wartet'} darauf`);
     }
-    if (x.it.wartet) mt.appendChild(fueWartet());
+    if (x.it.haengt) mt.appendChild(fueWartet());
     return mt;
   }
   _zeile(x, mitListe, sortierbar) {
