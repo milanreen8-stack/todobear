@@ -1,10 +1,7 @@
 // Inhalt des Menüs links: Profil, Listen, Ordner, geteilte Listen, App-Hinweise. Dazu die Chips der Karte im Dashboard.
 // Fach, Schiene und Schleier: bausteine/menue.js. Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_MENUE_CSS = `
-  .nav{display:flex;flex-direction:column}
-  .me{display:flex;align-items:center;color:var(--secondary-text-color);position:relative}
-  .li{display:flex;align-items:center;cursor:pointer}
-  .neu{cursor:pointer;font-size:14px}
+  .nav{display:flex;flex-direction:column;background:var(--m-sfl);border-right:none;border-radius:28px;padding:16px 12px;align-self:start;gap:2px}
   .omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}
   .omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}
   .omen button:hover{background:var(--secondary-background-color)}
@@ -32,7 +29,7 @@ const FUE_AG_MENUE_CSS = `
   .ogr.sort{touch-action:pan-x pan-y}
   .li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}
   .li.neu .ng:hover{color:var(--primary-color)}
-  .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px}
+  .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px;border-top:none;border-radius:20px;padding:10px 16px}
   .appdl:hover{color:var(--primary-color)}
   @media (max-width:720px),(pointer:coarse){
     .appdl{display:none}
@@ -47,10 +44,9 @@ const FUE_AG_MENUE_CSS = `
   @media (min-width:721px){
     :host([seite]) ha-card:not(.app) .nav{position:sticky;top:var(--wrand);max-height:calc(100vh - 2 * var(--wrand));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   }
-  .nav{background:var(--m-sfl);border-right:none;border-radius:28px;padding:16px 12px;align-self:start;gap:2px}
-  .me{font-size:12px;padding:4px 8px 14px;gap:12px}
+  .me{display:flex;align-items:center;color:var(--secondary-text-color);position:relative;font-size:12px;padding:4px 8px 14px;gap:12px}
   .me .av{width:40px;height:40px;border-radius:14px;font-size:16px;font-weight:800}
-  .li{min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:14px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
+  .li{display:flex;align-items:center;cursor:pointer;min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:14px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
   .li>span{flex:1;min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .li:hover{background:rgba(var(--m-rgbon),.08)}
   .li.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
@@ -62,9 +58,8 @@ const FUE_AG_MENUE_CSS = `
   .ogr{background:var(--m-sfc);border-radius:24px;padding:2px 0 4px;margin:4px 0}
   .ogr.zu{background:transparent}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
-  .neu{min-height:48px;display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
+  .neu{cursor:pointer;font-size:14px;min-height:48px;display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
   .li.neu{--mdc-icon-size:20px;background:transparent}
-  .appdl{border-top:none;border-radius:20px;padding:10px 16px}
   .nav .ver{margin-top:auto;padding:20px 16px 4px;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
   .me .av.einstk{cursor:pointer}

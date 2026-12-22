@@ -1,8 +1,7 @@
 // Blatt: am PC eine Spalte rechts mit ziehbarer Breite, am Handy ein Blatt von unten, das sich herunterziehen lässt.
 // Breite, Schließen, Griffe und Tastatur gehören dem Baustein. Was darin steht, baut die Karte.
 const FUE_BLATT_CSS = `
-  .w > .det{position:fixed;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
-  .det .dzu{position:absolute;border:none;color:var(--secondary-text-color);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
+  .det .dzu{position:absolute;border:none;color:var(--secondary-text-color);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px;background:var(--m-sfh);width:44px;height:44px;top:16px;right:16px}
   .det .dzu:hover{background:rgba(var(--rgb-primary-text-color,255,255,255),.08)}
   .det .dgriff::after{content:'';position:absolute;left:3px;top:50%;width:2px;height:40px;margin-top:-20px;border-radius:2px;background:var(--divider-color)}
   .det .dgriff:hover::after,.det .dgriff.zieht::after{background:var(--primary-color)}
@@ -12,7 +11,7 @@ const FUE_BLATT_CSS = `
   @media (max-width:720px){
     .det .dgriff,.det .dzu{display:none}
   }
-  .w > .det{top:calc(var(--header-height, 56px) + 12px);right:12px;bottom:12px;background:var(--m-sfc);border-left:none;border-radius:28px;box-shadow:var(--m-schatten);padding:20px 22px 24px}
+  .w > .det{position:fixed;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;top:calc(var(--header-height, 56px) + 12px);right:12px;bottom:12px;background:var(--m-sfc);border-left:none;border-radius:28px;box-shadow:var(--m-schatten);padding:20px 22px 24px}
   .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 28px)}
   .w.ueber.mitdet > .haupt{visibility:hidden;padding-right:16px}
   .w.ueber > .det{width:auto;max-width:none;left:calc(var(--detl, 220px) + 4px)}
@@ -26,7 +25,6 @@ const FUE_BLATT_CSS = `
   }
   .dhandle{display:none}
   .det .dgriff{position:fixed;width:8px;cursor:col-resize;z-index:7;touch-action:none;top:calc(var(--header-height, 56px) + 12px);bottom:12px;right:calc(var(--detb, 340px) + 8px)}
-  .det .dzu{background:var(--m-sfh);width:44px;height:44px;top:16px;right:16px}
   @media (max-width:720px){
     .w > .det{overflow:visible;border-top:1px solid var(--divider-color);position:static;width:auto;max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:14px 16px}
     .w.mitdet > .haupt{padding-right:16px}

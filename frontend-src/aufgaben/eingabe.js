@@ -6,12 +6,9 @@ const FUE_AG_EINGABE_CSS = `
     .add{margin-bottom:12px}
     .add > button{--mdc-icon-size:26px}
   }
-  .add .opt{flex-basis:100%;display:flex;overflow-x:auto;scrollbar-width:none}
-  .add .och{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--divider-color);white-space:nowrap;cursor:pointer;flex:none;user-select:none;-webkit-tap-highlight-color:transparent}
   .add .och ha-icon{--mdc-icon-size:15px}
   .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
   .add .omen::-webkit-scrollbar{display:none}
-  .add .omen{scrollbar-width:none;position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;box-shadow:var(--m-sch2)}
   .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
   .add .oit ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
   .add .oit.an{color:var(--primary-color)}
