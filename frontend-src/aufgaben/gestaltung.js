@@ -78,7 +78,7 @@ const FUE_M3_LISTEN = `
   /* App: die Leiste oben (fest, --abh) steht über dem Polster der Karte; mit ihr zusammen genau eine Bildschirmhöhe, damit
      wenig Inhalt nicht rollt */
   ha-card.app .w{min-height:calc(100vh - var(--abh, 60px))}
-  .w{display:grid;min-height:calc(100vh - var(--header-height, 56px));grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;box-sizing:border-box}
+  .w{display:grid;min-height:var(--todo-seite-hoehe, calc(100vh - var(--header-height, 56px)));grid-template-columns:300px minmax(0,1fr);gap:12px;padding:12px;box-sizing:border-box}
   ha-card{overflow:clip;border:none;box-shadow:none;background:var(--m-sf) !important;--wrand:12px}
   /* Eigene Seite (Panel), breit: Titelzeile der Liste und Seitenleiste bleiben beim Scrollen stehen, nur die Liste
      rollt (Milan 21.12.2026). Der Schatten deckt den Rand über der Titelzeile ab, damit dort nichts durchscheint. */

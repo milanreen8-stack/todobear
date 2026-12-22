@@ -87,9 +87,9 @@ LINKS = {
 def _app_url(hass: HomeAssistant) -> str:
     """Address of the phone app, the external one if there is one (for the iPhone, which opens it in Safari)."""
     try:
-        return f"{get_url(hass, prefer_external=True)}/todo_app/app/"
+        return f"{get_url(hass, prefer_external=True)}/todo_app/app/index.html"
     except NoURLAvailableError:
-        return "/todo_app/app/"
+        return "/todo_app/app/index.html"
 
 
 # Switches that are on unless switched off

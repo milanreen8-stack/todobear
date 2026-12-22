@@ -35,6 +35,7 @@ class TodoAppPanel extends HTMLElement {
         background:var(--app-header-background-color,var(--primary-background-color));color:var(--app-header-text-color,var(--primary-text-color))}
       .kopf b{font:400 20px/1 var(--ha-font-family-body,Roboto,sans-serif);margin-left:4px}
       :host([kopf]) .kopf{display:flex}
+      :host(:not([kopf])){--todo-seite-hoehe:calc(100dvh - var(--safe-area-inset-top, 0px) - var(--safe-area-inset-bottom, 0px))}
       .inhalt{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
       @media (pointer:coarse){.inhalt{scrollbar-width:none}.inhalt::-webkit-scrollbar{display:none}}
       :host([kopf]) .inhalt{height:calc(100% - var(--header-height,56px))}

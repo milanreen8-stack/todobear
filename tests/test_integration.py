@@ -428,7 +428,7 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {
         "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_tasks_lists": [], "inbox_person": "person.ben",
     })
-    assert result["description"] == "apps" and result["description_placeholders"]["app"].endswith("/todo_app/app/")
+    assert result["description"] == "apps" and result["description_placeholders"]["app"].endswith("/todo_app/app/index.html")
     entry = result["result"]
     assert entry.options == {"persons": ["person.anna", "person.ben"], "shopping_push": True, "bears_push": True, "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
