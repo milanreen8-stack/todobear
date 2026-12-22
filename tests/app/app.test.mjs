@@ -262,3 +262,21 @@ mit('Rollen: die Zeile über dem Titel bleibt unter der Leiste oben, großer und
     await imBild('__k()._zeichnen()'); assert.deepEqual(await stand(), [0, 1], `${sicht}: schon das erste Bild nach dem Neuzeichnen stimmt`);
   }
 });
+
+mit('Rollen in der breiten Ansicht: der Titel wird klein und bleibt mit den Knöpfen oben stehen, am Handy wieder wie dort', async (h) => {
+  const gemalt = `new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))`;
+  const rolle = async (y) => { await h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}; })()`); await h.wert(gemalt); };
+  await h.p.setViewportSize({ width: 1100, height: 800 }); await h.p.waitForTimeout(400);
+  for (const sicht of ['Mein Tag', 'Aufgaben', 'Einkauf', 'Statistik']) {
+    await h.wert(`(() => { const k = __k(); k._sicht = '${sicht}'; k._zeichnen(); k._el.haupt.style.minHeight = '1500px'; })()`); await h.p.waitForTimeout(600);
+    const titel = sicht === 'Einkauf' ? `__ek().querySelector('#titel')` : `${R}.querySelector('.haupt > .kopf b')`;
+    const stand = () => h.wert(`(() => { const t = ${titel}; return [new DOMMatrix(getComputedStyle(t).transform).a, t.parentElement.getBoundingClientRect().top]; })()`);
+    await rolle(0); assert.equal((await stand())[0], 1, `${sicht}: oben groß`);
+    await rolle(28); const halb = (await stand())[0]; assert.ok(halb < 0.95 && halb > 0.72, `${sicht}: dazwischen ${halb}`);
+    await rolle(200); let [a, y] = await stand(); assert.ok(Math.abs(a * 32 - 22) < 0.5 && Math.abs(y - 8) < 1, `${sicht}: klein (${a}) und oben (${y})`);
+    await h.wert('__k()._zeichnen()'); await h.wert(gemalt); [a, y] = await stand(); assert.ok(Math.abs(a * 32 - 22) < 0.5 && Math.abs(y - 8) < 1, `${sicht}: nach dem Neuzeichnen`);
+  }
+  await h.p.setViewportSize({ width: 412, height: 870 }); await h.p.waitForTimeout(500);
+  await h.wert(`(() => { const k = __k(); k._sicht = 'Aufgaben'; k._zeichnen(); })()`); await rolle(200);
+  assert.deepEqual(await h.wert(`(() => { const t = ${R}.querySelector('.haupt > .kopf b'); return [getComputedStyle(t).transform, +getComputedStyle(t).opacity, +getComputedStyle(__k()._el.abt).opacity]; })()`), ['none', 0, 1], 'schmal gilt die Leiste oben');
+});
