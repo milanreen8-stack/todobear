@@ -1233,14 +1233,22 @@ const fueBaerAbhaken = (wurzel, wr, e, tick) => new Promise((fertig) => {
 // fo.zeige Bild für Bild und lässt die Zahl erst am Ende umspringen. Nach dem Ende oder einem Abbruch übernimmt wieder
 // die Feder des Balkens und läuft von dort zum echten Stand.
 const FUE_BALKEN_ARTEN = ['schieben', 'ziehen', 'huepfen'];
+// Welle des Mein-Tag-Balkens fließen lassen: läuft weich an (fliessAb) und weich aus (fliessBis).
+// sacht (Mein Tag wird geöffnet): langsamer, mit längerem An- und Auslaufen
+const fueFortFliessen = (fo, ms, sacht) => {
+  const j = performance.now(); const neu = j >= fo.fliessBis;
+  if (neu) fo.fliessAb = j;
+  if (neu || !sacht) { fo.fliessV = sacht ? 14 : 22; fo.fliessAn = sacht ? 900 : 500; fo.fliessAus = sacht ? 1600 : 1000; }
+  fo.fliessBis = Math.max(fo.fliessBis, j + ms);
+};
 const fueBaerBalken = (wurzel, karte, art, erwartet) => {
   const fo = karte._fo; const S = fueSzene(wurzel); const b = S.b; const { fueAn, fuePause, fueHaptik, fueRaf, fueLauf } = S.fx;
   const r = fo.svg.getBoundingClientRect(); const W = r.width; const ox = r.left - b._o.x; const oy = r.top - b._o.y;
   const l = document.createElement('div'); l.style.cssText = `position:absolute;left:${ox}px;top:${oy}px;width:${W}px;height:20px`; b.appendChild(l);
   const alt = fo.zeige; fo.halt = true;
-  const fliessen = () => { fo.fliessBis = performance.now() + 900; };
+  const fliessen = () => fueFortFliessen(fo, 900);
   const zahl = () => { if (fo.textNach) { const f = fo.textNach; fo.textNach = null; f(); } };
-  const frei = () => { if (!fo.halt) return; fo.halt = false; fo.delle = null; fo.fliessBis = performance.now() + 1200; zahl(); karte._fortStart(); };
+  const frei = () => { if (!fo.halt) return; fo.halt = false; fo.delle = null; fueFortFliessen(fo, 1200); zahl(); karte._fortStart(); };
   S.beiAbbruch.push(frei);
   const zz = () => (Math.abs(fo.ziel - alt) > 1e-4 ? fo.ziel : erwartet);
   const spitze = (z) => Math.max(0, Math.min(1, z)) * W - 2;
@@ -1300,7 +1308,7 @@ const fueBaerBalken = (wurzel, karte, art, erwartet) => {
         await fueRaf(340, (t) => { fliessen(); const tiefe = 7 * Math.exp(-t * 4) * Math.cos(t * 9); fo.delle = { x, t: tiefe }; by = oben + Math.max(0, tiefe); pos(bx, by); if (schritt) fo.zeige = a + (stufe - a) * Math.min(1, t * 1.6); });
         fo.delle = null;
       };
-      pos(bx, by); br.classList.add('halt');
+      pos(bx, by); br.classList.add('halt'); fueAn(br, [{ opacity: 0 }, { opacity: 1 }], 360, 'ease-out');
       const a0 = fo.zeige; const zl = Math.max(a0, zz()); const n = 3;
       await sprung(spitze(a0) - 6, oben, 460, 46); br.classList.remove('halt'); await landen(a0, false);
       for (let i = 1; i <= n; i++) {
@@ -1312,7 +1320,7 @@ const fueBaerBalken = (wurzel, karte, art, erwartet) => {
       frei(); br.classList.add('halt');
       await sprung(bx + 46, 110, 520, 40);
     }
-  })().catch((x) => { console.warn('TodoBear: Balken-Bär', art, x); }).then(() => { frei(); if (!S.ab) S.ende(); });
+  })().catch((x) => { console.warn('TodoBear: Balken-Bär', art, x); }).then(() => { frei(); if (!S.ab) S.ende(420); });
   return S.vorbei;
 };
 const FUE_BAER_RUECKEN_SVG = '<svg viewBox="0 0 80 100"><g class="l1"><rect x="28" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><g class="l2"><rect x="41" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><ellipse cx="40" cy="66" rx="19" ry="16" fill="#c98352"/><g class="rs"><rect x="27" y="54" width="26" height="16" rx="3" fill="var(--secondary-background-color,#262626)" stroke="var(--primary-color,#4a4a4a)"/><rect x="31" y="59" width="18" height="2" fill="#8e9099"/><rect x="31" y="63" width="11" height="2" fill="#8e9099"/></g><circle cx="40" cy="81" r="4" fill="#a0602e"/><g class="al"><ellipse cx="22" cy="62" rx="7" ry="5" fill="#a0602e"/></g><g class="ar"><ellipse cx="58" cy="62" rx="7" ry="5" fill="#a0602e"/></g><circle cx="24" cy="18" r="8" fill="#a0602e"/><circle cx="56" cy="18" r="8" fill="#a0602e"/><ellipse cx="40" cy="34" rx="22" ry="18" fill="#c98352"/><ellipse cx="40" cy="30" rx="15" ry="9" fill="#a0602e" opacity=".35"/></svg>';
@@ -2910,20 +2918,22 @@ const FUE_M3_LISTEN = `
   .fort{position:relative}
   .fort .flut{position:absolute;inset:0;border-radius:inherit;background:var(--m-p);opacity:0;pointer-events:none}
   .fort .fz,.fort .wl{position:relative}
-  .fort b{display:block;min-width:0}
+  .fort b{display:block;min-width:0;position:relative}
+  .fort .fz .alt{position:absolute;pointer-events:none}
   .fort .fz b span{display:inline-block;transform-origin:0 60%;white-space:nowrap;font-size:inherit;color:inherit}
-  .fort .fz .rest{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .fort .fz .rest{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative}
   .fort .ziel-ic{display:none;--mdc-icon-size:18px;color:var(--m-p)}
   .fort.fin .ziel-ic{display:inline-flex}
   .fort .wl{height:20px}
   .fort .wl svg{display:block;width:100%;height:20px;overflow:visible}
-  .fort .wl svg .ak,.fort .wl svg .pp{stroke:var(--m-p);stroke-width:5;transition:stroke .3s .18s}
+  .fort .wl svg .ak,.fort .wl svg .pp{stroke:var(--m-p);stroke-width:5;transition:stroke .4s ease-in-out}
   .fort .wl svg .tr{stroke:rgba(var(--m-rgbp),.28);stroke-width:5}
   .fort .funken{position:absolute;inset:0;pointer-events:none}
   .fort .funken i{position:absolute;display:block}
-  .fort b,.fort .fz .rest,.fort .fz .rest span,.fort .ziel-ic{transition:color .3s}
+  .fort b,.fort .fz .rest,.fort .fz .rest span,.fort .ziel-ic{transition:color .4s ease-in-out}
   .fort.voll b,.fort.voll .fz .rest,.fort.voll .fz .rest span,.fort.voll .ziel-ic{color:var(--m-onp)}
   .fort.voll .wl svg .ak,.fort.voll .wl svg .pp{stroke:var(--m-onp)}
+  .fort.voll b,.fort.voll .fz .rest,.fort.voll .fz .rest span,.fort.voll .ziel-ic,.fort.voll .wl svg .ak,.fort.voll .wl svg .pp{transition-delay:.3s}
   .vor{background:var(--m-sfc);border-radius:24px;padding:14px 16px 10px;margin:0 0 16px}
   .vz{border-bottom-color:var(--m-olv)}
   .vplus{border:none;background:var(--m-sfh);width:40px;height:40px}
@@ -6834,16 +6844,19 @@ class FueListen extends HTMLElement {
     const geaendert = fo.fertig !== fertig || fo.gesamt !== gesamt;
     if (!war) {
       // Beim Öffnen hochlaufen; ist schon alles erledigt, gleich voll und ohne Flut-Animation
-      fo.zeige = ruhig || anteil >= 0.999 ? anteil : 0; fo.tempo = 0; fo.knall = 0; fo.funkeBei = null; fo.leise = true;
+      fo.zeige = ruhig || anteil >= 0.999 ? anteil : 0; fo.tempo = 0; fo.knall = 0; fo.knallT = 0; fo.funkeBei = null; fo.leise = true; fo.tw = null; fo.zj = fo.zeige; fo.amp = 0;
       if (fo.fin) this._fortFinale(fo, false, true);
     }
+    const vorher = fo.tw ? fo.tw.nach : war ? fo.ziel : fo.zeige;
     const altF = fo.fertig || 0; fo.fertig = fertig; fo.gesamt = gesamt; fo.ziel = anteil;
     if (war && fertig > altF) fo.funkeBei = anteil;
+    // Neuer Stand: das Ziel gleitet weich (langsam an, langsam aus) dorthin, die Feder folgt
+    if (!ruhig && Math.abs(anteil - vorher) > 1e-6) { const von = fo.zj === undefined ? fo.zeige : fo.zj; fo.tw = { von, nach: anteil, t0: performance.now(), d: 600 + 600 * Math.abs(anteil - von) }; }
     fo.el.setAttribute('aria-valuemax', String(gesamt)); fo.el.setAttribute('aria-valuenow', String(fertig));
     const offen = gesamt - fertig;
-    const text = () => this._fortText(fo, `${fertig} von ${gesamt} erledigt`, offen ? `noch ${offen} offen` : 'alles geschafft', war && !ruhig && fertig > altF);
+    const text = () => this._fortText(fo, `${fertig} von ${gesamt} erledigt`, offen ? `noch ${offen} offen` : 'alles geschafft', war && !ruhig);
     if (fo.halt && war) { if (geaendert) fo.textNach = text; } else { fo.textNach = null; text(); }
-    if (!ruhig && (geaendert || !war)) fo.fliessBis = performance.now() + 2600;
+    if (!ruhig && (geaendert || !war)) fueFortFliessen(fo, war ? 3200 : 2800, !war);
     if (ruhig && !fo.halt) fo.zeige = anteil;
     this._fortStart();
     return fo.el;
@@ -6853,16 +6866,23 @@ class FueListen extends HTMLElement {
     el.innerHTML = '<div class="flut"></div><div class="fz"><b><span></span></b><span class="rest"><ha-icon class="ziel-ic" icon="mdi:party-popper"></ha-icon><span></span></span></div><div class="wl"><svg aria-hidden="true"><path class="tr" fill="none" stroke-linecap="round"/><path class="ak" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="pp" fill="none" stroke-linecap="round"/></svg><div class="funken"></div></div>';
     el.setAttribute('role', 'progressbar'); el.setAttribute('aria-valuemin', '0');
     const fo = { el, svg: el.querySelector('svg'), ak: el.querySelector('.ak'), tr: el.querySelector('.tr'), pp: el.querySelector('.pp'), b: el.querySelector('b'), rest: el.querySelector('.rest > span'), ic: el.querySelector('.ziel-ic'), flut: el.querySelector('.flut'), funken: el.querySelector('.funken'),
-      zeige: 0, ziel: 0, tempo: 0, amp: 0, ampZ: 0, phase: 0, fliessBis: 0, knall: 0, fin: false, halt: false, delle: null, raf: 0, W: 0, funkeBei: null, textNach: null, leise: false };
+      zeige: 0, ziel: 0, tempo: 0, amp: 0, ampZ: 0, phase: 0, fliessBis: 0, knall: 0, fin: false, halt: false, delle: null, raf: 0, W: 0, funkeBei: null, textNach: null, leise: false, fliessAb: 0, fliessV: 22, fliessAn: 500, fliessAus: 1000, vIst: 0, knallT: 0, tw: null, zj: undefined };
     if (window.ResizeObserver) new ResizeObserver((e) => { const w = e[0].contentRect.width; if (w && w !== fo.W) { fo.W = w; this._fortMalen(fo); } }).observe(fo.svg);
     return fo;
   }
-  _fortText(fo, txt, rest, hupf) {
-    const sp = fo.b.firstChild;
-    fo.rest.textContent = rest;
-    if (sp.textContent === txt) return;
-    sp.textContent = txt;
-    if (hupf) sp.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+  _fortText(fo, txt, rest, blenden) {
+    // Alter Text blendet nach oben aus, der neue kommt kurz danach von unten (kein harter Wechsel)
+    const ueber = (sp, neu, dy) => {
+      if (sp.textContent === neu) return;
+      if (!blenden || !sp.textContent) { sp.textContent = neu; return; }
+      const alt = sp.cloneNode(true); alt.className = 'alt'; alt.style.left = `${sp.offsetLeft}px`; alt.style.top = `${sp.offsetTop}px`;
+      sp.parentNode.appendChild(alt); const weg = () => alt.remove();
+      alt.animate([{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: `translateY(${-dy}px)` }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished.then(weg, weg);
+      setTimeout(weg, 800);
+      sp.textContent = neu;
+      sp.animate([{ opacity: 0, transform: `translateY(${dy}px)` }, { opacity: 1, transform: 'translateY(0)' }], { duration: 380, delay: 150, easing: 'ease-out', fill: 'backwards' });
+    };
+    ueber(fo.b.firstChild, txt, 5); ueber(fo.rest, rest, 3);
   }
   _fortStart() {
     const fo = this._fo; if (!fo || fo.raf) return;
@@ -6873,30 +6893,40 @@ class FueListen extends HTMLElement {
       const dt = Math.min(0.064, Math.max(0, (jetzt - last) / 1000)); last = jetzt;
       const ruhig = fueRuhig();
       if (!fo.halt) {
-        if (ruhig) { fo.zeige = fo.ziel; fo.tempo = 0; } else {
-          // weiche Feder (Dämpfung 0,36): schwingt sichtbar über und pendelt sich ein
-          const k = 320; const c = 2 * 0.36 * Math.sqrt(k); let r = dt;
-          while (r > 0) { const h = Math.min(0.004, r); r -= h; fo.tempo += (-k * (fo.zeige - fo.ziel) - c * fo.tempo) * h; fo.zeige += fo.tempo * h; }
+        if (ruhig) { fo.zeige = fo.ziel; fo.tempo = 0; fo.tw = null; fo.zj = fo.ziel; } else {
+          // Das Ziel gleitet mit ease-in-out (fo.tw), eine weiche Feder (k 160, Dämpfung 0,45) folgt ihm:
+          // läuft sanft an, schwingt am Ende leicht über (etwa 7 %) und pendelt sich in gut einer Sekunde ein
+          let zj = fo.ziel;
+          if (fo.tw) { const p = Math.min(1, (jetzt - fo.tw.t0) / fo.tw.d); const e = p < 0.5 ? 4 * p ** 3 : 1 - ((-2 * p + 2) ** 3) / 2; zj = fo.tw.von + (fo.tw.nach - fo.tw.von) * e; if (p >= 1) fo.tw = null; }
+          fo.zj = zj;
+          const k = 160; const c = 2 * 0.45 * Math.sqrt(k); let r = dt;
+          while (r > 0) { const h = Math.min(0.004, r); r -= h; fo.tempo += (-k * (fo.zeige - zj) - c * fo.tempo) * h; fo.zeige += fo.tempo * h; }
         }
-      }
+      } else { fo.tw = null; fo.zj = fo.zeige; }
       const z = Math.max(0, Math.min(1, fo.zeige));
       fo.ampZ = z >= 0.999 ? 0 : 2.2;
-      fo.amp = ruhig ? fo.ampZ : fo.amp + (fo.ampZ - fo.amp) * (1 - Math.exp(-dt / 0.16));
-      fo.phase += dt * 22 * (ruhig ? 0 : Math.max(0, Math.min(1, (fo.fliessBis - jetzt) / 700)));
-      fo.knall *= Math.exp(-dt / 0.2);
+      // beim Öffnen formt sich die Welle langsam aus der Linie
+      fo.amp = ruhig ? fo.ampZ : fo.amp + (fo.ampZ - fo.amp) * (1 - Math.exp(-dt / (fo.leise ? 0.4 : 0.16)));
+      // Welle: läuft weich an und weich aus (Tempo und Rampen aus fueFortFliessen), das Tempo folgt geglättet
+      const glatt = (u) => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v); };
+      const vZ = ruhig ? 0 : fo.fliessV * glatt((jetzt - fo.fliessAb) / fo.fliessAn) * glatt((fo.fliessBis - jetzt) / fo.fliessAus);
+      fo.vIst = ruhig ? 0 : fo.vIst + (vZ - fo.vIst) * (1 - Math.exp(-dt / 0.12));
+      fo.phase += dt * fo.vIst;
+      // Spitze schwillt in 0,14 s an und klingt weich ab
+      if (fo.knallT) { const t = (jetzt - fo.knallT) / 1000; fo.knall = t < 0.14 ? Math.sin(t / 0.14 * Math.PI / 2) : Math.exp(-(t - 0.14) / 0.22); if (t > 0.14 && fo.knall < 0.01) { fo.knall = 0; fo.knallT = 0; } }
       if (fo.funkeBei !== null && fo.zeige >= fo.funkeBei - 0.003) {
         fo.funkeBei = null;
         if (!ruhig && fo.ziel < 0.999) {
-          fo.knall = 1; this._fortFunken(fo, z * fo.W - 2, 10, 7, false);
-          fo.el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.012,.97)', offset: 0.3 }, { transform: 'scale(.996,1.012)', offset: 0.65 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+          fo.knallT = jetzt; this._fortFunken(fo, z * fo.W - 2, 10, 7, false);
+          fo.el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.008,.982)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 600, easing: 'ease-in-out' });
         }
       }
       const fin = fo.ziel >= 0.999 && fo.zeige >= 0.995;
       if (fin && !fo.fin) this._fortFinale(fo, true, fo.leise);
       else if (!fin && fo.fin && fo.ziel < 0.999) this._fortFinale(fo, false);
       this._fortMalen(fo);
-      const ruht = !fo.halt && Math.abs(fo.zeige - fo.ziel) < 0.0005 && Math.abs(fo.tempo) < 0.003 && jetzt > fo.fliessBis && fo.knall < 0.01 && Math.abs(fo.amp - fo.ampZ) < 0.02;
-      if (ruht) { fo.zeige = fo.ziel; fo.tempo = 0; fo.knall = 0; fo.amp = fo.ampZ; fo.leise = false; this._fortMalen(fo); return; }
+      const ruht = !fo.halt && Math.abs(fo.zeige - fo.ziel) < 0.0005 && Math.abs(fo.tempo) < 0.003 && jetzt > fo.fliessBis && fo.knall < 0.01 && !fo.knallT && !fo.tw && fo.vIst < 0.05 && Math.abs(fo.amp - fo.ampZ) < 0.02;
+      if (ruht) { fo.zeige = fo.ziel; fo.tempo = 0; fo.knall = 0; fo.amp = fo.ampZ; fo.vIst = 0; fo.leise = false; this._fortMalen(fo); return; }
       fo.raf = requestAnimationFrame(bild);
     };
     fo.raf = requestAnimationFrame(bild);
@@ -6913,7 +6943,7 @@ class FueListen extends HTMLElement {
     fo.tr.setAttribute('d', z < 0.999 && t0 <= W - R ? `M${t0.toFixed(1)} ${Y}L${(W - R).toFixed(1)} ${Y}` : '');
     // Spitze: ein Punkt, der beim Aufprall kurz anschwillt
     fo.pp.setAttribute('d', fo.knall > 0.02 && z > 0.002 ? `M${ende.toFixed(1)} ${yAn(ende).toFixed(2)}l0.01 0` : '');
-    fo.pp.style.strokeWidth = 5 + 8 * fo.knall;
+    fo.pp.style.strokeWidth = 5 + 6 * fo.knall;
   }
   _fortFunken(fo, x, y, n, gross) {
     if (fueRuhig()) return;
@@ -6926,8 +6956,8 @@ class FueListen extends HTMLElement {
       fo.funken.appendChild(s);
       const w = (i / n) * Math.PI * 2 + Math.random() * 0.6 - Math.PI / 2; const dist = (gross ? 40 : 24) + Math.random() * (gross ? 50 : 20);
       const dx = Math.cos(w) * dist; const dy = Math.sin(w) * dist * 0.8; const weg = () => s.remove();
-      s.animate([{ transform: 'translate(0,0) scale(.3) rotate(0)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(1) rotate(${(Math.random() * 300) | 0}deg)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(${dx * 1.18}px,${dy * 1.18 + 6}px) scale(.2) rotate(${(Math.random() * 400) | 0}deg)`, opacity: 0 }], { duration: (gross ? 760 : 560) + Math.random() * 220, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).finished.then(weg, weg);
+      s.animate([{ transform: 'translate(0,0) scale(.3) rotate(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${dx}px,${dy}px) scale(1) rotate(${(Math.random() * 300) | 0}deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${dx * 1.18}px,${dy * 1.18 + 6}px) scale(.2) rotate(${(Math.random() * 400) | 0}deg)`, opacity: 0 }], { duration: (gross ? 900 : 700) + Math.random() * 220, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' }).finished.then(weg, weg);
       setTimeout(weg, 1500);
     }
   }
@@ -6937,17 +6967,17 @@ class FueListen extends HTMLElement {
     fo.fin = an; fo.el.classList.toggle('fin', an); fo.el.classList.toggle('voll', an);
     fo.flut.getAnimations().forEach((a) => a.cancel()); fo.ic.getAnimations().forEach((a) => a.cancel());
     if (!an) {
-      if (!still) fo.flut.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+      if (!still) fo.flut.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: 'ease-in-out' });
       fo.flut.style.opacity = '0'; return;
     }
     fo.flut.style.opacity = '1';
     if (still) return;
     const r = fo.el.getBoundingClientRect(); const sr = fo.svg.getBoundingClientRect();
     const x = sr.right - r.left - 2; const y = sr.top - r.top + 10; const R = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)) + 4;
-    fo.flut.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: 620, easing: 'cubic-bezier(.2,0,0,1)' });
+    fo.flut.animate([{ clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 0 }, { opacity: 1, offset: 0.35 }, { clipPath: `circle(${R}px at ${x}px ${y}px)`, opacity: 1 }], { duration: 900, easing: 'cubic-bezier(.4,0,.2,1)' });
     this._fortFunken(fo, sr.width - 2, 10, 16, true);
-    fo.el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03,.95)', offset: 0.25 }, { transform: 'scale(.99,1.02)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 560, easing: 'ease-out' });
-    fo.ic.animate([{ transform: 'scale(0) rotate(-120deg)' }, { transform: 'scale(1.3) rotate(12deg)', offset: 0.6 }, { transform: 'scale(1) rotate(0)' }], { duration: 520, delay: 60, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'both' });
+    fo.el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.015,.975)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-in-out' });
+    fo.ic.animate([{ transform: 'scale(.4) rotate(-60deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(6deg)', opacity: 1, offset: 0.6 }, { transform: 'scale(1) rotate(0)', opacity: 1 }], { duration: 680, delay: 350, easing: 'ease-in-out', fill: 'both' });
   }
   _metaZeile(x, mitListe) {
     const mt = document.createElement('div'); mt.className = 'mt'; const h = this._heute();
