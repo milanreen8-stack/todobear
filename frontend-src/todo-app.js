@@ -220,7 +220,14 @@ const fueTastatur = (() => {
       diag.style.cssText = 'position:fixed;top:4px;right:4px;z-index:99999;background:rgba(0,0,0,.78);color:#fff;font:11px/1.35 monospace;padding:4px 7px;border-radius:6px;pointer-events:none;white-space:pre';
       document.body.appendChild(diag);
     }
-    diag.textContent = `innen ${m.ih}  vv ${m.vvh}+${m.vvo}\nhuelle ${m.huelle || '–'}  sicht ${m.sicht}\nTastatur ${m.unten}`;
+    let aussen = '';
+    try {
+      const t = window.top; const v = t.visualViewport; const k = t.navigator.virtualKeyboard; const q = k && k.boundingRect; const f = t.document.querySelector('iframe#live');
+      const z = (n) => Math.round(n * 10) / 10;
+      aussen = `\naußen ${t.innerWidth}x${t.innerHeight}  vv ${z(v.height)}+${z(v.offsetTop)} x${z(v.scale)}\nVK ${q ? `${z(q.top)}+${z(q.height)}` : '–'}  Schirm ${t.screen.height}  Fenster ${t.outerWidth}x${t.outerHeight}`
+        + `\nRand ${f ? z(parseFloat(t.getComputedStyle(f).paddingTop)) : '–'}  Rahmen ${f ? z(f.getBoundingClientRect().height) : '–'}  Chrome ${(navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '–'}`;
+    } catch (e) { /* egal */ }
+    diag.textContent = `innen ${m.ih}  vv ${m.vvh}+${m.vvo}\nhuelle ${m.huelle || '–'}  sicht ${m.sicht}\nTastatur ${m.unten}${aussen}`;
   };
   const melden = () => { const m = messen(); abos.forEach((f) => { try { f(m); } catch (e) { /* egal */ } }); diagZeigen(m); };
   const nachher = () => { melden(); setTimeout(melden, 120); setTimeout(melden, 350); };
@@ -229,7 +236,9 @@ const fueTastatur = (() => {
   window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueSicht) { huelle = e.data.fueSicht; melden(); } });
   document.addEventListener('focusin', nachher, true);
   document.addEventListener('focusout', () => setTimeout(melden, 300), true);
-  return { messen, nachher, an: (f) => { abos.add(f); f(messen()); return () => abos.delete(f); } };
+  // Messwerte oben rechts ein- und ausblenden (fünfmal auf die Versionsnummer im Menü tippen, oder ?diag=1)
+  const diagWechseln = () => { try { if (localStorage.getItem('fue-diag') === '1') localStorage.removeItem('fue-diag'); else localStorage.setItem('fue-diag', '1'); } catch (e) { /* egal */ } melden(); };
+  return { messen, nachher, diagWechseln, an: (f) => { abos.add(f); f(messen()); return () => abos.delete(f); } };
 })();
 // zu(schliessen): nur bei Feldern, die hinter der Leiste mit FAB versteckt sind. Gibt zurück, ob das so ist, und
 // schließt das Feld bei schliessen = true. Geht die Tastatur zu, wird ein leeres Feld dann an Ort und Stelle
@@ -3277,7 +3286,7 @@ const FUE_M3_LISTEN = `
     .w:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
     .w.breit .nav{z-index:21;width:284px;box-sizing:border-box;box-shadow:var(--m-sch3)}
     ha-card:not(.app) .w.breit .nav{position:relative}
-    .w.breit ~ .schleier{display:block}
+    .w.breit ~ .schleier{opacity:1;visibility:visible;transition:opacity .3s cubic-bezier(.2,0,0,1)}
   }
   /* Neue Liste / Liste bearbeiten: Beschriftung über den Chips, M3-Filterchips, Knöpfe mit Zuständen */
   .nl .mit,.nl .grw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 16px;font-size:var(--m-ll);color:var(--m-onv)}
@@ -5307,16 +5316,17 @@ class FueListen extends HTMLElement {
         ha-card.app .kopf{display:none}
         .haupt > .det .dkopf{display:none}
         ha-card.app .kopf + .datum{margin-top:2px}
-        ha-card.nv .nav{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s ease;box-shadow:none}
-        ha-card.nv.menu .nav{transform:none;box-shadow:var(--m-sch3)}
+        ha-card.nv .nav{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s cubic-bezier(.3,0,.8,.15),box-shadow 0s .22s;box-shadow:none}
+        ha-card.nv.menu .nav{transform:none;box-shadow:var(--m-sch3);transition:transform .3s cubic-bezier(.2,0,0,1)}
         ha-card.nv .nav .li{padding-top:13px;padding-bottom:13px}
-        ha-card.nv.menu .schleier{display:block}
+        ha-card.nv.menu .schleier{opacity:1;visibility:visible;transition:opacity .3s cubic-bezier(.2,0,0,1)}
       }
       .appbar{display:none;align-items:center;gap:6px;padding:8px 8px 2px 4px}
-      .appbar .menuk{width:44px;height:44px;border:none;background:none;color:var(--primary-text-color);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:24px}
+      .appbar .menuk{width:44px;height:44px;border:none;background:none;color:var(--primary-text-color);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px}
       .appbar .abt{font-size:22px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .appbar .abk{display:flex;align-items:center;gap:6px;padding-right:6px}
-      .schleier{display:none;position:fixed;inset:0;z-index:19;background:var(--m-scrim)}
+      /* blendet zusammen mit dem Menü ein und aus, statt in einem Bild zu erscheinen */
+      .schleier{position:fixed;inset:0;z-index:19;background:var(--m-scrim);opacity:0;visibility:hidden;touch-action:manipulation;transition:opacity .22s,visibility 0s .22s}
       .t{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
       .km-s{position:fixed;inset:0;z-index:40;background:var(--m-scrim,rgba(0,0,0,.32));opacity:0;transition:opacity .18s}
       .km-s.auf{opacity:1}
@@ -6181,6 +6191,7 @@ class FueListen extends HTMLElement {
       }
     }
     const ver = document.createElement('div'); ver.className = 'ver'; ver.textContent = `TodoBear ${FUE_VERSION}`; nav.push(ver);
+    ver.addEventListener('click', () => { const t = Date.now(); this._verTipp = [...(this._verTipp || []).filter((x) => t - x < 2500), t]; if (this._verTipp.length >= 5) { this._verTipp = []; fueTastatur.diagWechseln(); } });
     this._el.nav.replaceChildren(...nav);
     if (this._el.abt) this._el.abt.replaceChildren(this._neuOffen ? 'Neue Liste' : fueTitelEl(this._titel(this._sicht || 'Mein Tag'), 22));
     this._ziehbar(this._el.nav, 'y', false, (keys) => this._sortSpeichern(keys), {
