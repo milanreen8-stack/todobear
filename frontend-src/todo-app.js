@@ -5368,7 +5368,12 @@ class FueListen extends HTMLElement {
   _minis(ps) { const m = document.createElement('span'); m.className = 'mini'; ps.forEach((p) => m.appendChild(this._avatar(p))); return m; }
   _entVon(uid) { return this._gEnt && this._gItems.some((i) => i.uid === uid) ? this._gEnt : this._ent; }
   _titel(k) { return k === 'Einkauf' ? this._ekName() : k.startsWith('g:') ? k.slice(2) : k.startsWith('grp:') ? k.slice(4) : k; }
+  /** Eigene Person. Durchsucht alle Entitäten und wird beim Zeichnen je Aufgabe gebraucht, darum je Stand von hass gemerkt */
   _person() {
+    if (this._personVon !== this._hass) { this._personVon = this._hass; this._personId = this._personSuchen(); }
+    return this._personId;
+  }
+  _personSuchen() {
     const uid = this._hass.user && this._hass.user.id;
     const p = Object.values(this._hass.states).find((s) => s.entity_id.startsWith('person.') && s.attributes.user_id === uid);
     const app = fueApp(this._hass);
@@ -5488,7 +5493,13 @@ class FueListen extends HTMLElement {
     });
     return box;
   }
+  /** Alle sichtbaren Aufgaben. Während eines Zeichnens (dutzende Aufrufe, schon für die Zahlen in der Seitenleiste) nur
+   *  einmal gelesen, darum die Einträge nie ändern, sondern mit _kopie arbeiten */
   _aufgaben() {
+    if (!this._gelesen) return this._aufgabenLesen();
+    return this._gelesen.a || (this._gelesen.a = this._aufgabenLesen());
+  }
+  _aufgabenLesen() {
     const l0 = this._listen()[0];
     const a = this._items.filter((i) => i.summary !== '⚙ Listen').map((it) => { const m = this._meta(it, false); return { it, m, e: this._ent, k: m.l || l0 }; });
     const sicht = new Set(this._geteilt().map((l) => l.n));
@@ -5828,6 +5839,10 @@ class FueListen extends HTMLElement {
   // wird die Liste einmal statt zwei- bis dreimal neu gebaut (jeder Neubau kostet auf dem Handy spürbar Zeit)
   _bald() { if (!this._baldR) this._baldR = requestAnimationFrame(() => { this._baldR = 0; this._zeichnen(); }); }
   _zeichnen() {
+    const vorher = this._gelesen; this._gelesen = {};
+    try { this._neuZeichnen(); } finally { this._gelesen = vorher; }
+  }
+  _neuZeichnen() {
     if (this._baldR) { cancelAnimationFrame(this._baldR); this._baldR = 0; }
     if (!this._hass || !this._el) return;
     fueZiehen(this, () => this._aktualisieren());
