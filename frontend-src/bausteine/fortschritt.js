@@ -1,14 +1,12 @@
 // Fortschrittsbalken „Federsprung“: Element, Motor und Aussehen. Der Zustand (fo) gehört dem Baustein: stand() meldet einen
 // neuen Stand, start() weckt den Motor. Balken-Bären (baeren/balken.js) setzen fo.halt und bewegen fo.zeige selbst.
 const FUE_FORT_CSS = `
-  .fort{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px 16px;margin:16px 0 18px;display:flex;flex-direction:column;gap:12px}
   .fort .fz{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-  .fort b{font-size:22px;line-height:28px;font-weight:700;font-variation-settings:'wdth' 112}
   .fort .fz span{font-size:12px;color:var(--m-p)}
-  .fort{position:relative}
+  .fort{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px 16px;margin:16px 0 18px;display:flex;flex-direction:column;gap:12px;position:relative}
   .fort .flut{position:absolute;inset:0;border-radius:inherit;background:var(--m-p);opacity:0;pointer-events:none}
   .fort .fz,.fort .wl{position:relative}
-  .fort b{display:block;min-width:0;position:relative}
+  .fort b{font-size:22px;line-height:28px;font-weight:700;font-variation-settings:'wdth' 112;display:block;min-width:0;position:relative}
   .fort .fz .alt{position:absolute;pointer-events:none}
   .fort .fz b span{display:inline-block;transform-origin:0 60%;white-space:nowrap;font-size:inherit;color:inherit}
   .fort .fz .rest{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative}

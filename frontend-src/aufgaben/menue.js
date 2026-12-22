@@ -1,16 +1,14 @@
 // Inhalt des Menüs links: Profil, Listen, Ordner, geteilte Listen, App-Hinweise. Dazu die Chips der Karte im Dashboard.
 // Fach, Schiene und Schleier: bausteine/menue.js. Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_MENUE_CSS = `
-  .nav{background:transparent;border-right:1px solid var(--divider-color);padding:12px 10px 12px 4px;display:flex;flex-direction:column;gap:2px}
-  .me{display:flex;align-items:center;gap:8px;padding:2px 6px 12px;font-size:12px;color:var(--secondary-text-color)}
-  .li{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:9px;cursor:pointer;font-size:14px}
-  .li.an{background:rgba(var(--rgb-primary-color),.18)}
-  .li ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
-  .li i{font-style:normal;margin-left:auto;font-size:12px;color:var(--secondary-text-color)}
-  .trenn{height:1px;background:var(--divider-color);margin:6px 4px}
-  .neu{color:var(--primary-color);cursor:pointer;padding:8px 9px;font-size:14px}.omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}.omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}.omen button:hover{background:var(--secondary-background-color)}.omen button.rot{color:var(--error-color,#db4437)}
-  .li.neu{--mdc-icon-size:20px}
-  .ogr{border-radius:9px}
+  .nav{display:flex;flex-direction:column}
+  .me{display:flex;align-items:center;color:var(--secondary-text-color);position:relative}
+  .li{display:flex;align-items:center;cursor:pointer}
+  .neu{cursor:pointer;font-size:14px}
+  .omen{display:flex;flex-direction:column;margin:2px 6px 6px 26px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:10px;overflow:hidden}
+  .omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}
+  .omen button:hover{background:var(--secondary-background-color)}
+  .omen button.rot{color:var(--error-color,#db4437)}
   .ogr .ordner .pf{--mdc-icon-size:18px;margin-left:2px;color:var(--secondary-text-color);transition:transform .2s ease}
   .ogr.zu .ordner .pf{transform:rotate(-90deg)}
   .ogr .ordner i{margin-left:auto}
@@ -34,19 +32,17 @@ const FUE_AG_MENUE_CSS = `
   .ogr.sort{touch-action:pan-x pan-y}
   .li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}
   .li.neu .ng:hover{color:var(--primary-color)}
-  .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;padding:8px 9px;border-top:1px solid var(--divider-color);font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px;border-radius:0 0 8px 8px}
+  .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px}
   .appdl:hover{color:var(--primary-color)}
   @media (max-width:720px),(pointer:coarse){
     .appdl{display:none}
   }
-  .gh{font-size:11px;color:var(--secondary-text-color);padding:6px 9px 2px;text-transform:uppercase;letter-spacing:.04em}
   .mini{display:inline-flex;margin-left:auto}
   .mini .av{width:20px;height:20px;font-size:11px;margin-left:-5px;border:2px solid var(--secondary-background-color)}
   .li .mini + i{margin-left:6px}
   .kopf .mini .av{width:24px;height:24px;font-size:11px;border-color:var(--card-background-color)}
   @media (max-width:720px){
     .nav{display:none}
-    .nav.mn-fach .li{padding-top:13px;padding-bottom:13px}
   }
   @media (min-width:721px){
     :host([seite]) ha-card:not(.app) .nav{position:sticky;top:var(--wrand);max-height:calc(100vh - 2 * var(--wrand));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -60,18 +56,17 @@ const FUE_AG_MENUE_CSS = `
   .li.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
   .li.an ha-icon,.li.an i{color:var(--m-onsc)}
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
-  .li i{font-size:12px;font-weight:600;color:var(--m-onv)}
-  .trenn{background:var(--m-olv);margin:10px 16px}
+  .li i{font-style:normal;margin-left:auto;font-size:12px;font-weight:600;color:var(--m-onv)}
+  .trenn{height:1px;background:var(--m-olv);margin:10px 16px}
   .gh{font-size:12px;font-weight:600;letter-spacing:.1px;text-transform:none;padding:10px 16px 4px;color:var(--m-onv)}
   .ogr{background:var(--m-sfc);border-radius:24px;padding:2px 0 4px;margin:4px 0}
   .ogr.zu{background:transparent}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
   .neu{min-height:48px;display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
-  .li.neu{background:transparent}
+  .li.neu{--mdc-icon-size:20px;background:transparent}
   .appdl{border-top:none;border-radius:20px;padding:10px 16px}
   .nav .ver{margin-top:auto;padding:20px 16px 4px;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
-  .me{position:relative}
   .me .av.einstk{cursor:pointer}
   .einst{position:absolute;left:0;right:0;top:52px;z-index:30;background:var(--m-sfh);color:var(--m-on);border-radius:16px;box-shadow:var(--m-schatten);padding:10px 14px 12px}
   .einst .eh{font-size:12px;font-weight:600;color:var(--m-onv);margin-bottom:6px}

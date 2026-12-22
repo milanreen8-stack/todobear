@@ -3,16 +3,12 @@
 // Klassen: mn-fach (Menü ist am Handy ein Fach), mn-auf (offen); breit am Rahmen (Schiene ausgeklappt).
 const FUE_MENUE_CSS = `
   @media (max-width:720px){
-    .nav.mn-fach{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;background:var(--card-background-color,#1c1c1c);border-right:none;padding:calc(env(safe-area-inset-top) + 14px) 10px 20px;transform:translateX(-105%);transition:transform .22s cubic-bezier(.3,0,.8,.15),box-shadow 0s .22s;box-shadow:none}
+    .nav.mn-fach{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;border-right:none;transform:translateX(-105%);transition:transform .22s cubic-bezier(.3,0,.8,.15),box-shadow 0s .22s;box-shadow:none;background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
     .nav.mn-fach.mn-auf{transform:none;box-shadow:var(--m-sch3);transition:transform .3s cubic-bezier(.2,0,0,1)}
     .schleier.mn-auf{opacity:1;visibility:visible;transition:opacity .3s cubic-bezier(.2,0,0,1)}
   }
   /* blendet zusammen mit dem Menü ein und aus, statt in einem Bild zu erscheinen */
-     .schleier{position:fixed;inset:0;z-index:19;background:var(--m-scrim);opacity:0;visibility:hidden;touch-action:manipulation;transition:opacity .22s,visibility 0s .22s}
-  .schleier{background:var(--m-scrim)}
-  @media (max-width:720px){
-    .nav.mn-fach{background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
-  }
+  .schleier{position:fixed;inset:0;z-index:19;opacity:0;visibility:hidden;touch-action:manipulation;transition:opacity .22s,visibility 0s .22s;background:var(--m-scrim)}
   .rk{display:none}
   @media (min-width:721px) and (max-width:1000px){
     .rk{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:56px;margin:0 0 4px;padding:0;border:none;border-radius:16px;background:none;color:var(--m-onv);cursor:pointer;--mdc-icon-size:24px}

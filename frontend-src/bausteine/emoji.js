@@ -50,14 +50,16 @@ const fueEmojiWahl = (inp, aufNeu) => {
   zeigen();
   return { knopf: b, raster: g };
 };
-const FUE_EMO_CSS = `.emok{flex:none;width:34px;height:34px;border-radius:6px;border:1px solid var(--divider-color);background:var(--card-background-color);font-size:18px;cursor:pointer;padding:0;line-height:1}
-      .emog{grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:2px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:6px;margin:4px 0 8px}
-      .emog span{font-size:20px;text-align:center;padding:4px 0;border-radius:6px;cursor:pointer;user-select:none}
-      .emog span:active{background:rgba(var(--rgb-primary-color),.15)}
-      .emo{width:20px;text-align:center;font-size:16px;flex:none;line-height:1;--mdc-icon-size:20px;color:var(--secondary-text-color)}
-      .emo-grau{color:transparent;text-shadow:0 0 0 var(--secondary-text-color)}
-      .emog span{display:flex;align-items:center;justify-content:center;color:var(--primary-text-color)}
-      .emog .emo{color:var(--primary-text-color)}
-      .emog .emo-grau,.emok .emo-grau{text-shadow:0 0 0 var(--primary-text-color)}
-      .emok{display:inline-flex;align-items:center;justify-content:center;color:var(--primary-text-color)}
-      .emok .emo{color:var(--primary-text-color)}`;
+const FUE_EMO_CSS = `
+  .emok{flex:none;width:34px;height:34px;border-radius:6px;border:1px solid var(--divider-color);background:var(--card-background-color);font-size:18px;cursor:pointer;padding:0;line-height:1}
+  .emog{grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:2px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:6px;margin:4px 0 8px}
+  .emog span{font-size:20px;text-align:center;padding:4px 0;border-radius:6px;cursor:pointer;user-select:none}
+  .emog span:active{background:rgba(var(--rgb-primary-color),.15)}
+  .emo{width:20px;text-align:center;font-size:16px;flex:none;line-height:1;--mdc-icon-size:20px;color:var(--secondary-text-color)}
+  .emo-grau{color:transparent;text-shadow:0 0 0 var(--secondary-text-color)}
+  .emog span{display:flex;align-items:center;justify-content:center;color:var(--primary-text-color)}
+  .emog .emo{color:var(--primary-text-color)}
+  .emog .emo-grau,.emok .emo-grau{text-shadow:0 0 0 var(--primary-text-color)}
+  .emok{display:inline-flex;align-items:center;justify-content:center;color:var(--primary-text-color)}
+  .emok .emo{color:var(--primary-text-color)}
+`;

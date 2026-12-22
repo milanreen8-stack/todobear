@@ -11,7 +11,9 @@ const FUE_AW_CSS = `
   .wr.aw > .an{background:var(--m-sc)}
   .wr.aw > .an > .cb{background:var(--m-p);border-color:var(--m-p)}
   .wr.aw > .an :is(.tt,.nm){color:var(--m-onsc)}
-  @media (min-width:721px){.wr.aw > div > .cb{border-radius:7px;--mdc-icon-size:16px}}
+  @media (min-width:721px){
+    .wr.aw > div > .cb{border-radius:7px;--mdc-icon-size:16px}
+  }
   .wr.aw > div:focus-visible{outline:2px solid var(--m-p);outline-offset:-2px}
   .awk{display:flex !important;align-items:center;gap:4px;min-height:48px;margin:0 0 8px;color:var(--m-on)}
   .awk b,.kopf.awk b{flex:1;min-width:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:0;font-variation-settings:'wdth' 106}
@@ -21,7 +23,9 @@ const FUE_AW_CSS = `
   .awl{position:fixed;z-index:7;box-sizing:border-box;display:flex;align-items:center;gap:4px;height:64px;padding:0 8px;border-radius:32px;background:var(--m-sfh);color:var(--m-on);box-shadow:var(--m-schatten);animation:fue-aw .25s cubic-bezier(.2,0,0,1)}
   .awl button{padding:0 16px 0 12px;--mdc-icon-size:22px;transition:background-color .2s,color .2s}
   :is(.awl,.awk) button::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
-  @media (hover:hover){:is(.awl,.awk) button:not(:disabled):hover::before{opacity:.08}}
+  @media (hover:hover){
+    :is(.awl,.awk) button:not(:disabled):hover::before{opacity:.08}
+  }
   :is(.awl,.awk) button:not(:disabled):is(:focus-visible,:active)::before{opacity:.1}
   .awl button:disabled{opacity:.38;cursor:default}
   .awl .weg{color:var(--m-err)}
@@ -60,9 +64,13 @@ const FUE_AW_CSS = `
     .awl .awm button{height:52px;font-size:16px}
     :host(:not([eingebettet])) ha-card.auswahl{padding-bottom:100px}
   }
-  @media (max-width:359px){.awl > button{font-size:13px;padding:0 5px;gap:4px;--mdc-icon-size:20px}}
+  @media (max-width:359px){
+    .awl > button{font-size:13px;padding:0 5px;gap:4px;--mdc-icon-size:20px}
+  }
   @keyframes fue-aw-blatt{from{transform:translateY(100%)}}
-  @media (prefers-reduced-motion: reduce){.awl,.awm,.aws{animation:none}}
+  @media (prefers-reduced-motion: reduce){
+    .awl,.awm,.aws{animation:none}
+  }
 `;
 // <fueAuswahlRechnen>
 /** Umschalt-Klick: alle Einträge zwischen Anker und Ziel (in Reihenfolge der Ansicht), ohne Anker nur das Ziel */

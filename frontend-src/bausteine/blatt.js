@@ -1,32 +1,23 @@
 // Blatt: am PC eine Spalte rechts mit ziehbarer Breite, am Handy ein Blatt von unten, das sich herunterziehen lässt.
 // Breite, Schließen, Griffe und Tastatur gehören dem Baustein. Was darin steht, baut die Karte.
 const FUE_BLATT_CSS = `
-  .w > .det{position:fixed;top:var(--header-height, 56px);right:0;bottom:0;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;background:var(--primary-background-color);border-left:1px solid var(--divider-color);box-shadow:var(--m-sch3);padding:14px 16px 24px}
-  .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 16px)}
-  .det .dzu{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
+  .w > .det{position:fixed;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
+  .det .dzu{position:absolute;border:none;color:var(--secondary-text-color);cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
   .det .dzu:hover{background:rgba(var(--rgb-primary-text-color,255,255,255),.08)}
-  .det .dgriff{position:fixed;top:var(--header-height, 56px);bottom:0;right:calc(var(--detb, 340px) - 4px);width:8px;cursor:col-resize;z-index:7;touch-action:none}
   .det .dgriff::after{content:'';position:absolute;left:3px;top:50%;width:2px;height:40px;margin-top:-20px;border-radius:2px;background:var(--divider-color)}
   .det .dgriff:hover::after,.det .dgriff.zieht::after{background:var(--primary-color)}
-  .w.ueber > .det{left:var(--detl, 220px);width:auto;max-width:none}
-  .w.ueber.mitdet > .haupt{padding-right:16px;visibility:hidden}
   .w.ueber .det .dgriff{display:none}
   ha-card.app .w.ueber > .det{top:20px}
   .det{background:transparent;padding:14px 12px;border-left:1px solid var(--divider-color)}
   @media (max-width:720px){
-    .w > .det{position:static;width:auto;max-width:none;box-shadow:none;background:transparent;overflow:visible;padding:14px 12px}
-    .w.mitdet > .haupt{padding-right:16px}
     .det .dgriff,.det .dzu{display:none}
-    .w > .det{border-left:none;border-top:1px solid var(--divider-color)}
-    .haupt > .det{background:rgba(var(--rgb-primary-color),.10);border:none;border-radius:0 0 13px 13px;margin:-4px 0 10px;padding:12px 12px 14px}
   }
   .w > .det{top:calc(var(--header-height, 56px) + 12px);right:12px;bottom:12px;background:var(--m-sfc);border-left:none;border-radius:28px;box-shadow:var(--m-schatten);padding:20px 22px 24px}
   .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 28px)}
-  .w.ueber.mitdet > .haupt{padding-right:16px}
-  .w.ueber > .det{left:calc(var(--detl, 220px) + 4px)}
+  .w.ueber.mitdet > .haupt{visibility:hidden;padding-right:16px}
+  .w.ueber > .det{width:auto;max-width:none;left:calc(var(--detl, 220px) + 4px)}
   @media (min-width:721px){
     .w > .det{padding:16px 18px 20px}
-    .det .dzu{width:38px;height:38px;top:12px;right:12px}
   }
   @media (min-width:721px){
     ha-card.app .w > .det{top:20px;right:20px;bottom:20px}
@@ -34,13 +25,12 @@ const FUE_BLATT_CSS = `
     ha-card.app .det .dgriff{top:20px;bottom:20px;right:calc(var(--detb, 340px) + 16px)}
   }
   .dhandle{display:none}
-  .det .dgriff{top:calc(var(--header-height, 56px) + 12px);bottom:12px;right:calc(var(--detb, 340px) + 8px)}
+  .det .dgriff{position:fixed;width:8px;cursor:col-resize;z-index:7;touch-action:none;top:calc(var(--header-height, 56px) + 12px);bottom:12px;right:calc(var(--detb, 340px) + 8px)}
   .det .dzu{background:var(--m-sfh);width:44px;height:44px;top:16px;right:16px}
   @media (max-width:720px){
-    .w > .det{position:static;width:auto;max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:14px 16px}
+    .w > .det{overflow:visible;border-top:1px solid var(--divider-color);position:static;width:auto;max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:14px 16px}
     .w.mitdet > .haupt{padding-right:16px}
-    .haupt > .det{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:calc(100% - 64px - env(safe-area-inset-top, 0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;z-index:21;margin:0;background:var(--m-sfc);border:none;border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom, 0px));box-shadow:var(--m-sch2);animation:fue-m3-blatt .4s cubic-bezier(.2,.9,.25,1)}
-    .haupt > .det{padding-top:0}
+    .haupt > .det{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:calc(100% - 64px - env(safe-area-inset-top, 0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;z-index:21;margin:0;background:var(--m-sfc);border:none;border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom, 0px));box-shadow:var(--m-sch2);animation:fue-m3-blatt .4s cubic-bezier(.2,.9,.25,1);padding-top:0}
     .haupt > .det::-webkit-scrollbar{display:none}
     .haupt > .det .dhandle{display:flex;justify-content:center;align-items:flex-start;padding-top:12px;box-sizing:border-box;position:sticky;top:0;z-index:2;height:54px;margin:0 -20px 0;background:var(--m-sfc);touch-action:none;cursor:grab}
     .haupt > .det .dhandle::after{content:'';width:36px;height:4px;border-radius:2px;background:var(--m-ol)}

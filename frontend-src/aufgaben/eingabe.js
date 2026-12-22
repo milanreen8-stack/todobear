@@ -2,17 +2,20 @@
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_EINGABE_CSS = `
   .add{flex-wrap:wrap;margin-bottom:18px}
-  @media (min-width:721px){.add{margin-bottom:12px} .add > button{--mdc-icon-size:26px}}
-  .add .opt{flex-basis:100%;display:flex;gap:6px;padding:4px 0 0;overflow-x:auto;scrollbar-width:none}
-  .add .och{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:5px;border:1px solid var(--divider-color);font-size:12px;color:var(--secondary-text-color);white-space:nowrap;cursor:pointer;flex:none;user-select:none;-webkit-tap-highlight-color:transparent}
-  .add .och.an{color:var(--primary-color);border-color:var(--primary-color)}
+  @media (min-width:721px){
+    .add{margin-bottom:12px}
+    .add > button{--mdc-icon-size:26px}
+  }
+  .add .opt{flex-basis:100%;display:flex;overflow-x:auto;scrollbar-width:none}
+  .add .och{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--divider-color);white-space:nowrap;cursor:pointer;flex:none;user-select:none;-webkit-tap-highlight-color:transparent}
   .add .och ha-icon{--mdc-icon-size:15px}
-  .add .och .ox{margin-left:2px;padding:0 2px;font-size:11px}
   .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
-  .add .omen::-webkit-scrollbar{display:none}.add .omen{scrollbar-width:none;position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;box-shadow:var(--m-sch2);padding:4px 0}
+  .add .omen::-webkit-scrollbar{display:none}
+  .add .omen{scrollbar-width:none;position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;box-shadow:var(--m-sch2)}
   .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
   .add .oit ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
-  .add .oit.an{color:var(--primary-color)}.add .oit.an ha-icon{color:var(--primary-color)}
+  .add .oit.an{color:var(--primary-color)}
+  .add .oit.an ha-icon{color:var(--primary-color)}
   .add .oit:active{background:rgba(var(--rgb-primary-color),.12)}
   .add .otr{height:1px;background:var(--divider-color);margin:4px 0}
   .add:not(.fe-unten) .omen{bottom:auto;top:calc(100% + 6px)}
