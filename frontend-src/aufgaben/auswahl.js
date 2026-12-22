@@ -37,7 +37,7 @@ const FUE_AG_AUSWAHL = {
           // Höchstens eine Bärenszene je Aktion, und nur am Balken von „Mein Tag“
           const fo = this._fo; const fr = this._sicht === 'Mein Tag' && fo && fo.el.isConnected ? fo.el.getBoundingClientRect() : null;
           if (fr && fr.width && fr.top >= 0 && fr.bottom <= window.innerHeight && !fueRuhig() && fueZaehl('fue-baer-ab')) {
-            fueBaerBalken(this.shadowRoot, this, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + los.length) / fo.gesamt) : 1);
+            fueBaerBalken(this.shadowRoot, fo, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + los.length) / fo.gesamt) : 1);
           }
           this._awAbhaken(los, '.t', (u) => status(u, true));
         }],

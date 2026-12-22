@@ -159,7 +159,7 @@ const FUE_AG_ZEILEN = {
         // wie ohne Bär ab und der Bär kümmert sich um den Balken.
         const fo = this._fo; const fr = this._sicht === 'Mein Tag' && fo && fo.el.isConnected ? fo.el.getBoundingClientRect() : null;
         if (fr && fr.width && fr.top >= 0 && fr.bottom <= window.innerHeight && Math.random() < 0.5) {
-          fueBaerBalken(this.shadowRoot, this, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + 1) / fo.gesamt) : 1);
+          fueBaerBalken(this.shadowRoot, fo, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + 1) / fo.gesamt) : 1);
         } else {
           let getickt = false; const tick = () => { if (getickt) return; getickt = true; e.classList.add('ok', 'tick'); cb.innerHTML = haken; };
           fueBaerAbhaken(this.shadowRoot, e.parentNode || e, e, tick).then(fertigMachen, fertigMachen);

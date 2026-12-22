@@ -35,6 +35,7 @@ design/basis.js
 bausteine/eingabefeld.js
 bausteine/leiste.js
 bausteine/menue.js
+bausteine/fortschritt.js
 aufgaben/gestaltung.js
 einkauf/gestaltung.js
 einkauf/helfer.js
@@ -54,7 +55,6 @@ aufgaben/eingabe.js
 aufgaben/ordner.js
 aufgaben/leiste.js
 aufgaben/menue.js
-aufgaben/balken.js
 aufgaben/zeilen.js
 aufgaben/ziehen.js
 aufgaben/auswahl.js
