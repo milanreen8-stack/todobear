@@ -264,7 +264,7 @@ const FUE_AG_ZEILEN = {
     e.addEventListener('click', (ev) => {
       if (e._wischte || e._lang || this._gezogenBis > Date.now()) return;
       if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
-      if ((ev.ctrlKey || ev.metaKey || ev.shiftKey) && !this._suchAn) { this._awStart([x.it.uid]); return; }
+      if ((ev.ctrlKey || ev.metaKey || ev.shiftKey) && this._awGeht()) { this._awStart([x.it.uid]); return; }
       this._sel = this._sel === x.it.uid ? null : x.it.uid; this._zeichnen();
     });
     if (this._sel === x.it.uid && this.clientWidth <= 720) { this._detDa = true; return [wr, this._detail(x, this._listen())]; }
@@ -338,7 +338,7 @@ const FUE_AG_ZEILEN = {
     const vb = knopf('mdi:folder-move-outline', 'Verschieben nach …', (b) => { uw.hidden = !uw.hidden; b.classList.toggle('offen', !uw.hidden); this._kontextLage(rect, mn, kl); });
     const pf = document.createElement('ha-icon'); pf.className = 'pf'; pf.setAttribute('icon', 'mdi:chevron-right'); vb.appendChild(pf);
     mn.append(vb, uw);
-    if (!this._suchAn) mn.appendChild(knopf('mdi:checkbox-multiple-marked-outline', 'Auswählen', () => { zu(); this._awStart([x.it.uid]); }));
+    if (this._awGeht()) mn.appendChild(knopf('mdi:checkbox-multiple-marked-outline', 'Auswählen', () => { zu(); this._awStart([x.it.uid]); }));
     mn.appendChild(knopf('mdi:pencil-outline', 'Bearbeiten', () => { zu(); this._sel = x.it.uid; this._zeichnen(); }));
     mn.appendChild(knopf('mdi:content-copy', 'Text kopieren', () => { zu(); try { navigator.clipboard.writeText(x.it.summary); fueHaptik('light'); } catch (e2) { /* egal */ } }));
     const tr2 = document.createElement('div'); tr2.className = 'kmt'; mn.appendChild(tr2);

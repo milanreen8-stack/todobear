@@ -387,7 +387,7 @@ class FueListen extends HTMLElement {
     const su = document.createElement('button'); su.className = 'knopf'; su.title = 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
-    if (teil.length && !this._brett()) {
+    if (teil.length && this._awGeht() && !this._brett()) {
       const wa = document.createElement('button'); wa.className = 'knopf'; wa.title = 'Auswählen'; wa.setAttribute('aria-label', 'Auswählen'); wa.appendChild(fueSym('mdi:checkbox-multiple-marked-outline'));
       wa.addEventListener('click', () => this._awStart());
       kopf.appendChild(wa);

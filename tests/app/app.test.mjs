@@ -141,3 +141,17 @@ mit('Detailblatt: kurz gezogen federt es zurück, weit gezogen schließt es; Sch
   await ziehen(200); assert.equal(await h.wert(`!${det} && !__k()._sel`), true, 'geschlossen');
   const l = await h.wert(`__ort(${R}.querySelector('.leiste'))`); assert.ok(l.unten <= 872 && l.y > 730, 'Leiste ist wieder da');
 });
+
+mit('Mehrfachauswahl: in den Listen und im Einkauf da, in Mein Tag nicht', async (h) => {
+  const wahl = `[...${R}.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') === 'Auswählen' && b.isConnected).length`;
+  const menue = async () => {
+    await h.wert(`(() => { const z = ${R}.querySelector('.haupt .t'); const x = __k()._aufgaben().find((y) => y.it.uid === 'a1'); __k()._kontext(x, z, false); })()`);
+    const da = await h.wert(`[...${R}.querySelectorAll('.kmb')].map((b) => b.textContent.trim())`); await h.wert('__k()._kontextZu()'); await h.p.waitForTimeout(500); return da;
+  };
+  assert.equal(await h.wert(wahl), 0, 'kein Knopf in Mein Tag'); const m = await menue();
+  assert.ok(m.length > 3 && !m.includes('Auswählen'), `Menü in Mein Tag: ${m}`);
+  await h.wert(`(() => { __k()._sicht = 'Aufgaben'; __k()._zeichnen(); })()`); await h.p.waitForTimeout(500);
+  assert.ok(await h.wert(wahl) > 0, 'Knopf in der Liste'); assert.ok((await menue()).includes('Auswählen'), 'Menü in der Liste');
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek() && __ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  assert.ok(await h.wert(wahl) > 0, 'Knopf im Einkauf');
+});

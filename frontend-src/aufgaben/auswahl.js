@@ -14,6 +14,8 @@ const FUE_AG_AUSWAHL = {
     return w;
   },
   // Mehrfachauswahl (FUE_AUSWAHL)
+  /** nur in den Listen: in „Mein Tag“ will Milan sie nicht (22.12.2026), bei der Suche passt sie nicht */
+  _awGeht() { return !this._suchAn && !!this._sicht && this._sicht !== 'Mein Tag'; },
   _awOffen() { return this._aw ? this : this._ek && this._ek._aw ? this._ek : null; },
   _awVor() { this._sel = null; this._offenWisch = null; this._kontextZu(); if (this._feld) this._feld.zu(); if (this._addInp) this._addInp.blur(); },
   _awMitte() { return this._el.haupt; },
