@@ -86,7 +86,7 @@ const fueWerkzeug = (S) => {
   const fueHerz = (l, x, y) => { const h = fueEl(l, x, y, 10, 10, '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 9L1 5A2.2 2.2 0 1 1 5 2A2.2 2.2 0 1 1 9 5Z" fill="#ff6f61"/></svg>'); fueAn(h, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-24px)', opacity: 0 }], 900).then(() => h.remove()); };
   return { fueAn, fuePause, fueZeit, fueTakt, fueRaf, fueHaptik: fueVibra, fueWeg, fueWegZeit, fueGehen, fueLauf, fueKruemel, fuePicken, fueHupe, fueHerz };
 };
-const { fueAn, fuePause } = fueWerkzeug({ ab: false, zeiten: new Set(), takte: new Set() });
+const { fueAn } = fueWerkzeug({ ab: false, zeiten: new Set(), takte: new Set() });
 // Rahmen einer Bären-Szene: eigene Bühne (oder o.box), Werkzeuge in S.fx, sanftes Ein- und Ausblenden.
 // Macht der Nutzer weiter (Tippen, Klicken, Scrollen, Taste), blendet die Bühne in 0,2 s aus und S.beiAbbruch räumt auf.
 // o.ignorier(ev) nimmt Eingaben aus (Tipp-Bären: Tippen ins Eingabefeld), o.baer: false für Szenen ohne Bär.

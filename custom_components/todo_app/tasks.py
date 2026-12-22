@@ -74,7 +74,7 @@ class Tasks(Push):
         else:
             targets = [self.person_list(p) for p in self.persons()]
         meta = {"l": list_name or "", "d": dt_util.now().date().isoformat() if due_today else "", "no": note or "",
-                "c": dt_util.now().isoformat(), "q": "ha", "k": key, "s": "Offen", "sub": [], "tg": []}
+                "c": dt_util.now().isoformat(), "q": "ha", "k": key, "s": "Offen", "sub": []}
         added = 0
         for eid in [t for t in targets if t]:
             if not available(self.hass.states.get(eid)):

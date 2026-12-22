@@ -25,9 +25,7 @@ const ERLAUBT = {
   seite: ['aufgaben', 'einkauf', 'statistik', 'baeren', 'bausteine', 'daten', 'design', 'kern'],
 };
 // Bekannte Ausnahmen, sollen weniger werden: '<datei> <name>'
-const AUSNAHMEN = new Set([
-  'bausteine/ziehen.js fuePause', // allgemeine Pause, steckt noch in den Werkzeugen der Bären (fueWerkzeug)
-]);
+const AUSNAHMEN = new Set([]);
 
 const dateien = fs.readFileSync(path.join(DIR, 'reihenfolge.txt'), 'utf8').split('\n').map((z) => z.trim()).filter((z) => z && !z.startsWith('#') && z !== 'i18n-en.js');
 const fehler = [];
@@ -71,4 +69,4 @@ anweisungen.forEach(({ datei, schicht, n }, platz) => gehe(n, (id, sofort) => {
 AUSNAHMEN.forEach((k) => { if (!benutzt.has(k)) fehler.push(`Ausnahme nicht mehr nötig, bitte in scripts/check_grenzen.mjs löschen: ${k}`); });
 
 if (fehler.length) { console.error(fehler.join('\n')); process.exit(1); }
-console.log(`Schichten in Ordnung (${dateien.length} Dateien, ${AUSNAHMEN.size} Ausnahme)`);
+console.log(`Schichten in Ordnung (${dateien.length} Dateien, ${AUSNAHMEN.size} Ausnahmen)`);

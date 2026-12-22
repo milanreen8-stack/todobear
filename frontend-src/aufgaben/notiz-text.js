@@ -1,7 +1,7 @@
 // Listen: richtet sich nach dem angemeldeten Benutzer. Person, die TodoBear nutzt → Mein Tag,
 // Einkauf (gemeinsam, eingebettete todo-app-einkauf) und eigene Listen aus der Liste der Person; alle anderen
 // (Kiosk, Wall-Display) sehen nur die Einkaufsliste. Aufgaben-Meta als „⚙ {json}“ in der Beschreibung:
-// l Liste, tg Tags, day Mein-Tag-Datum, d fällig (YYYY-MM-DD), r Erinnerung (ISO), rn erinnert, s Kanban-Spalte,
+// l Liste, day Mein-Tag-Datum, d fällig (YYYY-MM-DD), r Erinnerung (ISO), rn erinnert, s Kanban-Spalte,
 // sub [[Text, 0/1]], st Stern, no Notiz (Markdown), rp Person der Erinnerung. Listen stehen im erledigten
 // Merker-Eintrag „⚙ Listen“. Geteilte Listen liegen in der geteilten Aufgabenliste (Merker: [{n, p:[person…]}]),
 // dort ist „Mein Tag“ je Person in dy {<person>: Datum} gespeichert; sichtbar nur für Mitglieder.

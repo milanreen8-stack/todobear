@@ -24,11 +24,11 @@ const FUE_AG_DATEN = {
     const d = it.description || '';
     let m = {};
     if (d.startsWith('⚙')) { try { m = JSON.parse(d.slice(1).trim()); } catch (e) { m = {}; } }
-    m = { l: '', tg: [], day: '', d: '', r: '', rn: 0, s: '', sub: [], no: '', nach: [], ...m };
+    m = { l: '', day: '', d: '', r: '', rn: 0, s: '', sub: [], no: '', nach: [], ...m };
     if (geteilt) { m.day = (m.dy || {})[this._slug()] || ''; m.mo = (m.mdo || {})[this._slug()] || null; }
     return m;
   },
-  _kopie(m) { return { ...m, sub: [...(m.sub || []).map((s) => [...s])], tg: [...(m.tg || [])], nach: [...(m.nach || [])], dy: { ...(m.dy || {}) }, mdo: { ...(m.mdo || {}) } }; },
+  _kopie(m) { return { ...m, sub: [...(m.sub || []).map((s) => [...s])], nach: [...(m.nach || [])], dy: { ...(m.dy || {}) }, mdo: { ...(m.mdo || {}) } }; },
   _fuerEnt(m, ent) {
     const mm = this._kopie(m);
     if (ent === this._gEnt) { const sl = this._slug(); if (m.day) mm.dy[sl] = m.day; else delete mm.dy[sl]; delete mm.day; if (m.mo) mm.mdo[sl] = m.mo; else delete mm.mdo[sl]; delete mm.mo; } else { delete mm.dy; delete mm.mdo; }
@@ -165,7 +165,7 @@ const FUE_AG_DATEN = {
   },
   _parse(text) {
     if (!fueDe()) return this._parseEn(text);
-    let t = ` ${text} `; const m = { tg: [], d: '', r: '' };
+    let t = ` ${text} `; const m = { d: '', r: '' };
     const heute = new Date(); heute.setHours(0, 0, 0, 0);
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     let tag = null;
@@ -193,7 +193,7 @@ const FUE_AG_DATEN = {
   },
   /** Englisch: today/tomorrow, (on) monday, 12/24, (at) 9am / 9:30 pm / at 14:00 */
   _parseEn(text) {
-    let t = ` ${text} `; const m = { tg: [], d: '', r: '' };
+    let t = ` ${text} `; const m = { d: '', r: '' };
     const heute = new Date(); heute.setHours(0, 0, 0, 0);
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     let tag = null;
@@ -229,7 +229,7 @@ const FUE_AG_DATEN = {
     const p = this._parse(t); if (!p.n) return;
     const k = this._addZiel() ;
     const ent = k.startsWith('g:') ? this._gEnt : this._ent;
-    const m = { l: k.startsWith('g:') ? k.slice(2) : k, tg: p.tg, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d || this._addFaellig || '', r: p.r, rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };
+    const m = { l: k.startsWith('g:') ? k.slice(2) : k, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d || this._addFaellig || '', r: p.r, rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };
     this._addFaellig = ''; if (this._addOptZeichnen) this._addOptZeichnen();
     if (p.r) m.rp = this._person();
     this._nachOben = { ent, n: p.n, c: m.c, t: Date.now() };

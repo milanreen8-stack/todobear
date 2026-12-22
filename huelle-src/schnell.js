@@ -52,7 +52,7 @@ const zeigeSchnell = (art) => {
   const los = async () => {
     const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus();
     const da = ek ? einreihen({ entity_id: ent, item: t })
-      : einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), tg: [], day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
+      : einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
     const st = zeile(t);
     if (!da) { st.textContent = 'Speicher voll, nicht gespeichert'; inp.value = t; return; }
     let ok = await senden();

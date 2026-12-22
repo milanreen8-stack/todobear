@@ -34,6 +34,7 @@ const fueWer = (hass, m) => {
   const z = t && !isNaN(t) ? (t >= h ? t.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : '';
   return `✓ ${n}${z ? ' · ' + z : ''}`;
 };
+const fuePause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const fueRuhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 const fueWahl = (sel, root) => {
   if (sel._wahl) return sel._wahl;

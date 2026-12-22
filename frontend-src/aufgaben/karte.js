@@ -16,7 +16,8 @@ class FueListen extends HTMLElement {
       faehrtAb: () => this._leiste.weg('detail', false, '', true),
       zu: () => { this._sel = null; this._zeichnen(); },
     });
-    // Klasse „menu“: nur noch für App-Hüllen bis 0.20.13, die sie selbst suchen (jetzt aufgaben/huelle.js)
+    // Klasse „menu“: für App-Hüllen bis 0.20.13, die sie selbst suchen (jetzt aufgaben/huelle.js). Muss bleiben: Ein Gerät
+    // startet nach dem Update einmal mit der alten Hülle aus dem Speicher, die Karte im Live-Fenster ist dann schon neu.
     this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => { this._el.card.classList.toggle('menu', offen); this._leiste.weg('menue', offen, 'flott'); });
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blatt.schliessen(); });
     if (fueAppSeite()) {

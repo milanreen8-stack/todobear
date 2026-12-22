@@ -170,7 +170,7 @@
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
   // Adressen und Fassung der Hülle
-  const STAND = 'v34';
+  const STAND = 'v35';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -336,7 +336,7 @@
     const los = async () => {
       const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus();
       const da = ek ? einreihen({ entity_id: ent, item: t })
-        : einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), tg: [], day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], st: 0, no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
+        : einreihen({ entity_id: ent, item: t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), day: heute(), d: '', r: '', rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
       const st = zeile(t);
       if (!da) { st.textContent = 'Speicher voll, nicht gespeichert'; inp.value = t; return; }
       let ok = await senden();

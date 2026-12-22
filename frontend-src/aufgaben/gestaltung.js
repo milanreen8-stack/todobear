@@ -117,7 +117,6 @@ const FUE_M3_LISTEN = `
   .t.sel .tt{color:var(--m-onsc);font-weight:600}
   .tt{flex:1;min-width:0;font-size:16px;line-height:22px}
   .mt{display:flex;flex-wrap:wrap;align-items:center;font-size:12px;line-height:16px;gap:2px 8px;margin-top:3px;color:var(--m-onv)}
-  .tg{border-radius:8px;padding:1px 8px;background:var(--m-sc);color:var(--m-onsc);font-size:11px}
   .st.an{color:var(--m-stern)}
   .leer{text-align:center;color:var(--m-onv);padding:36px 0}
   @media (min-width:721px){

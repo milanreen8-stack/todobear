@@ -1,5 +1,5 @@
 // Adressen und Fassung der Hülle
-const STAND = 'v34';
+const STAND = 'v35';
 // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
 const ZIEL = '/todo-app?kiosk';
 // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)

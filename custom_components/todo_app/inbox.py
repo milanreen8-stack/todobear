@@ -128,7 +128,7 @@ class Inbox(Tasks):
                 person = d["target"] if d["target"].startswith("person.") else fallback
                 eid = shared if to_shared else self.person_list(person)
                 due = d["d"] or (str(i.get("due"))[:10] if str(i.get("due") or "")[:4].isdigit() and int(str(i.get("due"))[:4]) > 2000 else "")
-                meta = {"l": first_shared if to_shared else "", "tg": [], "d": due, "r": "", "rn": 0, "s": "Offen",
+                meta = {"l": first_shared if to_shared else "", "d": due, "r": "", "rn": 0, "s": "Offen",
                         "sub": [], "no": i.get("description") or "", "c": dt_util.now().isoformat(),
                         "cp": person, "q": origin}
                 if d["n"] and eid and available(self.hass.states.get(eid)):

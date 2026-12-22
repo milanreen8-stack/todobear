@@ -19,7 +19,7 @@ The names follow the language of Home Assistant:
 
 Every item keeps its title in the summary and its state in the to-do status (`needs_action`, `completed`).
 Everything else is a **⚙ block** in the description: the character ⚙, a space and a compact JSON object, for example
-`⚙ {"l":"Work","tg":[],"d":"2026-12-24","s":"Offen","sub":[]}`.
+`⚙ {"l":"Work","d":"2026-12-24","s":"Offen","sub":[]}`.
 
 A shopping item without a ⚙ block is new (typed in another app, or said to a voice assistant): the integration reads
 it ("oat milk 2× at Lidl for Ben") and writes the block. A description `source:alexa` or `source:google` tells where
@@ -30,7 +30,7 @@ it came from.
 | Field | Meaning |
 |---|---|
 | `l` | List name inside the person's (or the shared) list. `""` is the first list. In a group: `Group / List` |
-| `tg` | Tags, list of strings |
+| `tg` | Not used any more and not written since 0.20.17. Older tasks may still have it (usually `[]`); it is ignored and kept |
 | `day` | My Day: the date the task is planned for (`YYYY-MM-DD`), own lists |
 | `dy` | My Day in the shared list, per person: `{"anna": "2026-12-21"}` (key is the person's slug) |
 | `mo` | Position in My Day: `{"d": date, "p": index}`, own lists |
@@ -83,7 +83,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.3**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.4**:
 
 | Key | Meaning |
 |---|---|
@@ -119,7 +119,7 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
    the new format once and remembers it in `format`; if a list is missing or a write fails, it tries again at the
    next start, so every step must be safe to run twice. The cards stop writing the old field and drop it when they
    save an item.
-4. **Storage:** an addition raises `STORAGE_MINOR` and adds a step to `_Store._async_migrate_func`; older versions keep
+4. **Storage:** an addition raises `STORAGE_MINOR` and adds a step to `AppStore._async_migrate_func`; older versions keep
    reading the file. A change that older versions could not read raises `STORAGE_VERSION`; older versions then refuse
    the file instead of misreading it.
 5. Every change of the format is listed below.
@@ -139,3 +139,4 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 | 0.17.0 | Shopping items: `xs` |
 | 0.18.0 | Shopping items and history: `no` |
 | 0.20.0 | Storage 1.4: `bears_sent` |
+| 0.20.17 | Tasks: `tg` is no longer written (tasks that have it keep it) |

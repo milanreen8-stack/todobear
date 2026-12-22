@@ -26,7 +26,7 @@ const FUE_AG_SCHRITTE = {
     const sBefoerdern = (s, r) => {
       const j = m.sub.indexOf(s); if (j < 0 || !s[0]) return;
       const c = new Date().toISOString();
-      const nm = { l: m.l || '', tg: [], day: m.day === this._heute() ? m.day : '', d: '', r: '', rn: 0, s: 'Offen', sub: [], no: '', c, cp: fueIch(this._hass) };
+      const nm = { l: m.l || '', day: m.day === this._heute() ? m.day : '', d: '', r: '', rn: 0, s: 'Offen', sub: [], no: '', c, cp: fueIch(this._hass) };
       // erst die Zeile umstellen und die Aufgabe ohne den Schritt speichern, dann die neue Aufgabe anlegen: ein
       // Update dazwischen baut die Schritte so nicht mit dem alten Stand neu auf
       m.sub.splice(j, 1); fueHaptik('success');
