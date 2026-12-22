@@ -3196,12 +3196,12 @@ const FUE_M3_LISTEN = `
     ha-card.nv:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
     ha-card.nv .add.unten.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
-    .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;--mdc-icon-size:24px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
+    .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
     .lb ha-icon,.lb span{flex:none}
     .lb:not(.an,.geht) span{display:none}
     .lb span{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .fab{flex:none;width:64px;height:64px;border:none;border-radius:20px;background:var(--m-tc);color:var(--m-ontc);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:28px;box-shadow:var(--m-schatten);transition:border-radius .3s var(--m-feder)}
+    .fab{flex:none;width:64px;height:64px;border:none;border-radius:20px;background:var(--m-tc);color:var(--m-ontc);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:28px;box-shadow:var(--m-schatten);transition:border-radius .3s var(--m-feder)}
     .fab:active{border-radius:32px}
     .w,.w.mitdet{padding:0;gap:0;grid-template-columns:minmax(0,1fr)}
     .w > .det{position:static;width:auto;max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:14px 16px}
@@ -4249,7 +4249,7 @@ class FueEinkauf extends HTMLElement {
     this._statZeichnen(); this._awMalen();
     this.dispatchEvent(new CustomEvent('fue-ek'));
     this._fuellen();
-    if (gleiten) fueGleitAnwenden(gleitVor);
+    if (gleiten && !(this._ruheBis > Date.now())) fueGleitAnwenden(gleitVor);
   }
   _zeile(x, laeden, reihe) {
     const { it, m } = x;
@@ -6223,6 +6223,8 @@ class FueListen extends HTMLElement {
       if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.toggleAttribute('seite', this.hasAttribute('seite')); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
       // gleich beim Anlegen, sonst steht das Eingabefeld bis zum nächsten Zeichnen hinter der Leiste
       this._ek.toggleAttribute('leiste', eig);
+      // Solange die Ansicht einblendet, blenden ihre Zeilen nicht noch einmal einzeln ein
+      if (this._blenden) this._ek._ruheBis = Date.now() + 500;
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
       this._el.haupt.classList.remove('voll'); this._gleitAnsicht = null;
       this._ekKnoepfe();
@@ -7009,23 +7011,14 @@ class FueListen extends HTMLElement {
     });
     const me = (neu && neu.querySelector('.met')) || this.shadowRoot.querySelector('.me .met'); if (me) me.hidden = !!z;
   }
-  // Wechsel der Ansicht am Handy weich: Die alte Ansicht blendet schon beim Aufsetzen des Fingers aus, die neue nach dem
-  // Zeichnen ein. So kostet der Übergang keine Wartezeit. Nur Deckkraft: Eine Verschiebung auf .haupt würde die fest
-  // stehenden Teile darin (Eingabefeld, Detailblatt) versetzen, und der Mein-Tag-Balken soll stehen bleiben.
-  _blendeTeile() { return [this._el.haupt, this._el.abk].filter(Boolean); }
-  _blendeWeg() { (this._blenden || []).forEach((a) => a.cancel()); this._blenden = null; }
-  _blendeAus() {
-    if (fueRuhig()) return;
-    this._blendeWeg();
-    const an = this._blenden = this._blendeTeile().map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'forwards' }));
-    // Finger weggezogen oder kein Klick: alte Ansicht wieder zeigen
-    const zurueck = () => { ['pointerup', 'pointercancel'].forEach((t) => window.removeEventListener(t, zurueck, true)); setTimeout(() => { if (this._blenden === an) this._blendeEin(); }, 80); };
-    ['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, zurueck, true));
-  }
+  // Wechsel der Ansicht am Handy weich: Die neue Ansicht blendet nach dem Zeichnen ein, von Anfang an schwach sichtbar,
+  // damit nie ein leeres Bild steht. Die alte bleibt bis dahin voll stehen: Am echten Handy kommt der Klick bis zu
+  // 0,3 s nach dem Aufsetzen, früheres Ausblenden flackert (0.20.4). Nur Deckkraft: Eine Verschiebung auf .haupt würde
+  // die fest stehenden Teile darin (Eingabefeld, Detailblatt) versetzen, und der Mein-Tag-Balken soll stehen bleiben.
   _blendeEin() {
-    this._blendeWeg();
+    (this._blenden || []).forEach((a) => a.cancel()); this._blenden = null;
     if (this._ohneBlende || fueRuhig() || !this._el.card.classList.contains('nv') || this.clientWidth > 720) return;
-    const an = this._blenden = this._blendeTeile().map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: FUE_GLEIT }));
+    const an = this._blenden = [this._el.haupt, this._el.abk].filter(Boolean).map((el) => el.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,0,.4,1)' }));
     an[0].finished.then(() => { if (this._blenden === an) this._blenden = null; }, () => {});
   }
   _leiste() {
@@ -7044,7 +7037,6 @@ class FueListen extends HTMLElement {
     if (!this._lbs) {
       this._lbs = knoepfe.map(([z]) => {
         const b = document.createElement('button'); b.className = 'lb'; b.append(document.createElement('ha-icon'), document.createElement('span'));
-        if (z !== 'listen') b.addEventListener('pointerdown', () => { if (this._sicht !== z) this._blendeAus(); });
         b.addEventListener('click', () => {
           if (z === 'listen') { card.classList.add('menu'); if (this._wache) this._wache(); return; }
           card.classList.remove('eingeben'); if (this._sicht === z) return;
@@ -7056,7 +7048,7 @@ class FueListen extends HTMLElement {
     }
     const stand = `${an}|${name}`;
     if (this._lbStand !== stand) {
-      const vor = this._ohneBlende ? [] : this._lbs.map((b, i) => (b._an ? b.getBoundingClientRect().width : (this._lbBreit || [])[i]));
+      const vor = this._ohneBlende ? [] : this._lbs.map((b, i) => (b._an || (this._lbBreit && !this._lbBreit[i]) ? b.getBoundingClientRect().width : (this._lbBreit || [])[i]));
       this._lbStand = stand;
       this._lbs.forEach((b, i) => {
         const [z, ic, t] = knoepfe[i];
