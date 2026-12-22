@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<!-- Fester Maßstab: kein Zoomen mit zwei Fingern oder Doppeltippen, und Chrome wartet nach einem Tipp nicht auf einen zweiten -->
 <script>
   // Chrome auf Android vergrößert Seiten auf einem externen Monitor unsichtbar auf 120 % und nimmt das auf dem Handy
   // nicht zurück, bis Chrome beendet wird (issues.chromium.org/issues/592297837). Dann ist das Fenster in
@@ -18,7 +19,7 @@
       const neu = !handy || Math.abs(zoom - 1) < 0.03 ? 1 : Math.abs(zoom - HAENGT) < 0.03 ? 1 / HAENGT : skala;
       if (neu === skala) return;
       skala = neu;
-      meta.content = neu === 1 ? normal : normal.replace('initial-scale=1', `initial-scale=${neu}, minimum-scale=${neu}`);
+      meta.content = neu === 1 ? normal : normal.replace(/-scale=1\b/g, `-scale=${neu}`);
     };
     const bald = () => { pruefen(); clearTimeout(uhr); uhr = setTimeout(pruefen, 300); };
     window.addEventListener('resize', bald);
@@ -164,7 +165,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v32';
+  const STAND = 'v33';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -326,7 +327,8 @@
   // an die Live-Seite im iframe und, ohne Home Assistant, an die Karten hier in der Hülle (fueTastatur hört auf beides)
   const hoehe = () => {
     const vv = window.visualViewport; if (!vv) return;
-    const sicht = Math.min(vv.height + vv.offsetTop, window.innerHeight - tastatur);
+    // Chrome meldet die Tastatur ohne den Maßstab der Seite (ungleich 1 beim Ausgleich des hängenden Zooms, siehe oben)
+    const sicht = Math.min(vv.height + vv.offsetTop, window.innerHeight - tastatur / (vv.scale || 1));
     if (document.getElementById('karten').style.display === 'block') try { window.postMessage({ fueSicht: Math.round(sicht) }, location.origin); } catch (e) {}
     const f = document.querySelector('iframe#live'); if (!f) return;
     f.style.height = Math.round(vv.height) + 'px';
@@ -336,7 +338,7 @@
   if ('virtualKeyboard' in navigator) {
     try {
       navigator.virtualKeyboard.overlaysContent = true;
-      navigator.virtualKeyboard.addEventListener('geometrychange', (e) => { tastatur = Math.round((e.target.boundingRect && e.target.boundingRect.height) || 0); hoehe(); setTimeout(hoehe, 200); });
+      navigator.virtualKeyboard.addEventListener('geometrychange', (e) => { tastatur = (e.target.boundingRect && e.target.boundingRect.height) || 0; hoehe(); setTimeout(hoehe, 200); });
     } catch (e) {}
   }
   setInterval(hoehe, 1000);
