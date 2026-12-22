@@ -2421,7 +2421,8 @@ const fueOffline = (() => {
     if (x.ws) op.ws = 1;
     if (x.e) op.e = x.e;
     if (x.oben) op.oben = 1;
-    if (dom === 'todo' && !x.ws && s === 'add_item') op.tmp = `off-${op.id}`;
+    if (dom === 'todo' && !x.ws && s === 'add_item') op.tmp = x.tmp || `off-${op.id}`;
+    if (x.nach) op.nach = x.nach; // erst senden, wenn der Eintrag mit dieser vorläufigen uid angekommen ist
     // Stand vor der Änderung merken: beim Abgleich wird nur übertragen, was sich gegenüber diesem Stand geändert hat
     if (dom === 'todo' && s === 'update_item' && 'description' in d) {
       const it = sicht(d.entity_id).find((y) => y.uid === d.item || y.summary === d.item);
@@ -2455,7 +2456,7 @@ const fueOffline = (() => {
         const echt = (k) => uids[k] || k;
         let weg = '';
         // Bezug auf einen offline angelegten Eintrag, den es nie gab: nichts mehr zu tun
-        if ([].concat(op.ws ? [d.uid, d.previous_uid] : d.item).some(fremd)) weg = 'fehlt';
+        if ([].concat(op.ws ? [d.uid, d.previous_uid] : d.item).some(fremd) || (op.nach && !uids[op.nach])) weg = 'fehlt';
         else {
           try {
             // Fehlt die Liste (noch), scheitert schon das Lesen. HA selbst meldet bei fehlenden Listen keinen Fehler.
@@ -2587,6 +2588,15 @@ const fueOffline = (() => {
         });
       }
       const r = merken(); leeren(); return Promise.resolve(r);
+    },
+    // Erledigten Eintrag in eine andere Liste umziehen. HA legt neue Einträge immer offen an, darum anlegen, erledigen und
+    // erst dann den alten löschen, alles über die Warteschlange: nur sie kennt die uid des neuen Eintrags.
+    umzugErledigt(h, von, uid, nach, data) {
+      if (h) anmelden(h);
+      const tmp = `off-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+      const ok = einreihen('add_item', { entity_id: nach, ...data }, { tmp }) && einreihen('update_item', { entity_id: nach, item: tmp, status: 'completed' })
+        && einreihen('remove_item', { entity_id: von, item: uid }, { nach: tmp });
+      leeren(); return ok ? Promise.resolve() : Promise.reject(new Error('voll'));
     },
     // Websocket-Befehl, der offline warten darf (Reihenfolge: todo/item/move)
     ws(h, msg) {
@@ -5519,7 +5529,9 @@ class FueListen extends HTMLElement {
     if (ent === x.e) return this._speichern(x.it, nm);
     nm.rn = 0; if (nm.r) nm.rp = this._person();
     this._sel = null;
-    return this._svc('todo', 'add_item', { entity_id: ent, item: x.it.summary, description: '⚙ ' + JSON.stringify(this._fuerEnt(nm, ent)) })
+    const neu = { item: x.it.summary, description: '⚙ ' + JSON.stringify(this._fuerEnt(nm, ent)) };
+    if (x.it.status === 'completed') return fueOffline.umzugErledigt(this._hass, x.e, x.it.uid, ent, neu);
+    return this._svc('todo', 'add_item', { entity_id: ent, ...neu })
       .then(() => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
   }
   _listenSpeichern(l) {
@@ -6449,9 +6461,8 @@ class FueListen extends HTMLElement {
         ...(this._geteilt().length ? [null, ...this._geteilt().map((l) => ['mdi:account-multiple-outline', l.n, 'g:' + l.n])] : []),
         ...(this._config.einkauf && !zu ? [null, ['mdi:cart-outline', 'Einkaufsliste', '@einkauf']] : [])],
       ziehen: (ziel) => {
-        // Eine andere HA-Liste legt den Eintrag neu an, und zwar immer offen: Erledigte bleiben deshalb, wo sie sind
-        const ent = ziel === '@einkauf' ? null : ziel.startsWith('g:') ? this._gEnt : this._ent;
-        const wahl = xs.filter((x) => x.k !== ziel); const los = wahl.filter((x) => istOffen(x) || x.e === ent);
+        // Auf die Einkaufsliste nur Offenes, wie im Menü einer einzelnen Aufgabe
+        const wahl = xs.filter((x) => x.k !== ziel); const los = wahl.filter((x) => istOffen(x) || ziel !== '@einkauf');
         const rest = wahl.filter((x) => !los.includes(x)).map(uid);
         if (rest.length) fueOffline.hinweis(rest.length === 1 ? '1 erledigte Aufgabe bleibt in ihrer Liste' : `${rest.length} erledigte Aufgaben bleiben in ihrer Liste`, 5000);
         fueHaptik('light'); this._awNach(rest);

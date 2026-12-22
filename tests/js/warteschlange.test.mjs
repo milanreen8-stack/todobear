@@ -30,7 +30,7 @@ const aufbau = ({ max = Infinity, daten = {} } = {}) => {
       if (ha.kaputt[s]) throw ha.kaputt[s];
       const l = ha.listen[d.entity_id]; if (!l) return; // HA meldet eine fehlende Liste nicht
       if (s === 'add_item') l.push({ uid: `u${++n}`, summary: d.item, description: d.description || '' });
-      if (s === 'update_item') { const i = l.find((x) => x.uid === d.item); if (!i) throw fehler('service_validation_error'); if ('description' in d) i.description = d.description; }
+      if (s === 'update_item') { const i = l.find((x) => x.uid === d.item); if (!i) throw fehler('service_validation_error'); if ('description' in d) i.description = d.description; if (d.status) i.status = d.status; }
       if (s === 'remove_item') [].concat(d.item).forEach((u) => l.splice(l.findIndex((x) => x.uid === u), 1));
       if (ha.danach) { const f = ha.danach; ha.danach = null; f(); }
     },
@@ -135,4 +135,21 @@ test('Sitzung beendet: Stand gelöscht, wartende Änderungen kommen nach neuer A
   a.hoerer['reconnect-error'](a.conn, 2); assert.equal(a.daten['fue-off-items'], undefined);
   const b = aufbau({ daten: a.daten }); b.hass.user = { id: 'anna' }; b.off.anmelden(b.hass); await b.off.leeren();
   assert.deepEqual(b.namen(), ['Milch']);
+});
+
+test('erledigte Aufgabe zieht in eine andere Liste um und bleibt erledigt, auch ohne Netz', async () => {
+  const a = aufbau(); a.ha.listen[EK].push({ uid: 'alt', summary: 'Steuer', description: '', status: 'completed' });
+  a.conn.connected = false;
+  await a.off.umzugErledigt(a.hass, EK, 'alt', HI, { item: 'Steuer', description: 'x' });
+  assert.deepEqual(a.off.sicht(HI).map((i) => [i.summary, i.status]), [['Steuer', 'completed']]);
+  a.conn.connected = true; await a.off.leeren();
+  assert.deepEqual(a.namen(), []); assert.equal(a.schlange().length, 0);
+  assert.deepEqual(a.ha.listen[HI].map((i) => [i.summary, i.description, i.status]), [['Steuer', 'x', 'completed']]);
+});
+
+test('lehnt HA das Anlegen beim Umzug ab, bleibt die alte Aufgabe stehen', async () => {
+  const a = aufbau(); a.ha.listen[EK].push({ uid: 'alt', summary: 'Steuer', description: '', status: 'completed' });
+  a.conn.connected = false; await a.off.umzugErledigt(a.hass, EK, 'alt', HI, { item: 'Steuer' }); a.conn.connected = true;
+  a.ha.kaputt.add_item = fehler('invalid_format'); await a.off.leeren();
+  assert.deepEqual(a.namen(), ['Steuer']); assert.equal(a.ha.listen[HI].length, 0); assert.equal(a.schlange().length, 0);
 });
