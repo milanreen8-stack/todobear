@@ -16,7 +16,9 @@ class FueListen extends HTMLElement {
       faehrtAb: () => this._leiste.weg('detail', false, '', true),
       zu: () => { this._sel = null; this._zeichnen(); },
     });
-    this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => this._leiste.weg('menue', offen, 'flott'));
+    // Klasse „menu“ an der Karte: Danach richten sich die App-Hülle (app/index.html, kein Wechsel der Seite bei offenem
+    // Menü) und das Ziehen zum Aktualisieren (bausteine/ziehen.js)
+    this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => { this._el.card.classList.toggle('menu', offen); this._leiste.weg('menue', offen, 'flott'); });
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blatt.schliessen(); });
     if (fueAppSeite()) {
       const card = this._el.card; card.classList.add('app');
