@@ -7,6 +7,8 @@ URL_FRONTEND = "/todo_app/frontend"
 CARDS_FILE = "todo-app.js"
 # Loader of the cards (views.CardsView): names the file as it is on disk now, so new cards arrive with a reload
 URL_CARDS = "/todo_app/cards.js"
+# Picture of the bears in the push "Bears of the month" (views.BearsImageView), put together from baeren/*.png
+URL_BEARS = "/todo_app/bears.png"
 
 # Phone app (installable web app)
 URL_APP = "/todo_app/app"
@@ -25,6 +27,8 @@ CONF_INBOX_SHOPPING_LISTS = "inbox_shopping_lists"
 CONF_INBOX_TASKS_LISTS = "inbox_tasks_lists"
 # Push to the others when someone goes shopping (on unless switched off)
 CONF_SHOPPING_PUSH = "shopping_push"
+# Push "Bears of the month" on the 1st at 18:00 (on unless switched off)
+CONF_BEARS_PUSH = "bears_push"
 # Integrations whose to-do lists are voice inboxes: Alexa (Alexa Devices, HA 2026.7+) and Google Tasks (also Gemini)
 VOICE_PLATFORMS = ("alexa_devices", "google_tasks")
 # Home Assistant's own shopping list (set up with every new Home Assistant): "add milk to my shopping list" lands there
@@ -40,7 +44,7 @@ ACTION_ADD = "TODO_APP_ADD"
 # Data format (docs/data-format.md). Stored data of the integration: additions raise STORAGE_MINOR (older versions
 # keep reading it), changes they could not read raise STORAGE_VERSION.
 STORAGE_VERSION = 1
-STORAGE_MINOR = 3
+STORAGE_MINOR = 4
 # Version of the ⚙ blocks in the lists; manager.ITEM_STEPS brings older blocks up to it once
 ITEM_FORMAT = 2
 # Shared learning service (cloud/worker.js)

@@ -29,12 +29,13 @@ from .const import (
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
     CONF_SHOPPING_PUSH,
+    CONF_BEARS_PUSH,
     DOMAIN,
     HA_SHOPPING,
     VOICE_PLATFORMS,
 )
 
-PEOPLE = (CONF_PERSONS, CONF_PERSON_LABEL, CONF_PUSH_PREFIX, CONF_SHOPPING_PUSH)
+PEOPLE = (CONF_PERSONS, CONF_PERSON_LABEL, CONF_PUSH_PREFIX, CONF_SHOPPING_PUSH, CONF_BEARS_PUSH)
 VOICE = (CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS_LISTS, CONF_INBOX_PERSON)
 LABELS = (CONF_INBOX_SHOPPING, CONF_INBOX_TASKS)
 SECTION = "labels"
@@ -49,6 +50,7 @@ SELECTORS: dict[str, Any] = {
     CONF_PERSON_LABEL: LabelSelector(),
     CONF_PUSH_PREFIX: TextSelector(),
     CONF_SHOPPING_PUSH: BooleanSelector(),
+    CONF_BEARS_PUSH: BooleanSelector(),
     CONF_INBOX_SHOPPING_LISTS: _list_selector(SHOPPING_PLATFORMS),
     CONF_INBOX_TASKS_LISTS: _list_selector(VOICE_PLATFORMS),
     CONF_INBOX_PERSON: EntitySelector(EntitySelectorConfig(domain="person")),
@@ -91,7 +93,7 @@ def _app_url(hass: HomeAssistant) -> str:
 
 
 # Switches that are on unless switched off
-ON = (CONF_SHOPPING_PUSH,)
+ON = (CONF_SHOPPING_PUSH, CONF_BEARS_PUSH)
 
 
 def _fields(keys: tuple[str, ...], current: dict[str, Any]) -> dict[Any, Any]:

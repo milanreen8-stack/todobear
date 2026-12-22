@@ -22,7 +22,7 @@ from . import services
 from .const import DOMAIN, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
 from .files import FileView, ThumbView, UploadView
 from .manager import ToDoApp
-from .views import CardsView, ManifestView, WindowsInstallerView
+from .views import BearsImageView, CardsView, ManifestView, WindowsInstallerView
 
 HERE = Path(__file__).parent
 PLATFORMS = [Platform.SENSOR]
@@ -52,6 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
         hass.http.register_view(WindowsInstallerView())
         hass.http.register_view(CardsView())
         hass.http.register_view(ManifestView())
+        hass.http.register_view(BearsImageView())
         for view in (UploadView, FileView, ThumbView):
             hass.http.register_view(view())
         data["paths"] = True

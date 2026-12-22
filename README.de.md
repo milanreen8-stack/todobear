@@ -44,7 +44,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa und Google Tasks (auch über Gemini befüllt) wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna. <a href="#spracheingabe-alexa-google">Einrichten</a></td></tr>
   <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol. Funktioniert ganz offline: die volle App mit Schritten und Details, Änderungen werden später feldgenau abgeglichen.</td></tr>
   <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste, funktioniert offline wie die Handy-App; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
-  <tr><td width="28%">📊 <b>Statistik</b></td><td>Eigene Seite für Aufgaben und Listen: wie viel von Mein Tag du schaffst, neu gegen erledigt, wie lange Aufgaben liegen, was du vor dir herschiebst, zu welchen Zeiten du Dinge erledigst. Woche, Monat oder Jahr. „Haushalt“ vergleicht alle nur in Zahlen (samt Bär des Monats), ohne Aufgaben zu zeigen. Die Einkaufsstatistik zeigt, was gekauft wurde, wie oft, wo und von wem.</td></tr>
+  <tr><td width="28%">📊 <b>Statistik</b></td><td>Eigene Seite für Aufgaben und Listen: wie viel von Mein Tag du schaffst, neu gegen erledigt, wie lange Aufgaben liegen, was du vor dir herschiebst, zu welchen Zeiten du Dinge erledigst. Woche, Monat oder Jahr. „Haushalt“ vergleicht alle nur in Zahlen, ohne Aufgaben zu zeigen, und kürt drei Bären der Woche, des Monats oder des Jahres: den Fleißbären (meiste erledigte Aufgaben), den Einkaufsbären (meiste abgehakte Einkäufe) und den Speed-Bären (kürzeste typische Liegezeit). Am 1. um 18 Uhr bekommen alle die Bären des Vormonats als Push mit Bild. Die Einkaufsstatistik zeigt, was gekauft wurde, wie oft, wo und von wem.</td></tr>
   <tr><td width="28%">🌙 <b>Hell und dunkel</b></td><td>Folgt dem Design von Home Assistant im hellen und im dunklen Modus. Die Farben werden als Material-3-Palette aus seiner Hauptfarbe abgeleitet.</td></tr>
   <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, bringt den Balken in „Mein Tag“ voran, schiebt den Einkaufswagen, tippt mit und winkt. Sobald du weitermachst, macht er Platz. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
   <tr><td width="28%">🤖 <b>Automationen</b></td><td>Eine Aufgabe je Schlüssel nur einmal anlegen („Batterie im Flursensor tauschen“) und automatisch abhaken.</td></tr>
@@ -117,6 +117,7 @@ Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, d
 | Oder: Personen mit diesem Label | Ersetzt die Auswahl darüber: Personen, die das Label später bekommen, kommen automatisch dazu. |
 | Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
 | Push, wenn jemand einkaufen geht | Ab Werk an. Einkaufsmodus in der App einschalten oder mehr als drei Artikel in 5 Minuten abhaken sagt es den anderen (je Person höchstens einmal in 2 Stunden). Sie können direkt in der Benachrichtigung eintippen, was fehlt. |
+| Push „Bären des Monats“ | Ab Werk an. Am 1. jedes Monats um 18 Uhr bekommen alle den Fleißbären, Einkaufsbären und Speed-Bären des Vormonats, mit Bild der Bären. Antippen öffnet die Haushalt-Statistik dieses Monats. Braucht mindestens zwei Personen. |
 | Listen für Einkauf | Alexa- oder Google-Listen, die alle 2 Minuten auf die Einkaufsliste wandern. |
 | Listen für Aufgaben | Alexa- oder Google-Listen, die zur genannten Person oder in die geteilte Liste („für uns“) wandern. |
 | Person für Aufgaben ohne Namen | Bekommt Eingangsaufgaben, in denen niemand genannt ist. |
@@ -223,7 +224,9 @@ beendet hat, und wenn sich jemand anderes anmeldet. Erinnerungen laufen als Push
 
 **Sehen die anderen in der Statistik meine Aufgaben?**
 Nein. „Haushalt“ zeigt nur Zahlen je Person (erledigte Aufgaben, Mein Tag, abgehakte Einkäufe, typische Liegezeit),
-nie Titel, und eigene Listen bleiben privat. Diesen Vergleich sehen alle im Haushalt.
+nie Titel, und eigene Listen bleiben privat. Diesen Vergleich sehen alle im Haushalt. Der Speed-Bär zählt ab 3 erledigten
+Aufgaben in der Woche (5 im Monat, 10 im Jahr), eine einzelne schnelle Aufgabe gewinnt ihn also nicht; bei Gleichstand
+teilen sich alle den Titel.
 
 **Sehen die anderen meine Aufgaben?**
 In TodoBear nicht: Jeder sieht die eigenen Aufgaben, die geteilten Listen und den Einkauf. Die Listen sind aber normale
@@ -258,6 +261,8 @@ Namen.
   importiert. Neue Karten kommen so mit Neuladen an, ohne Neustart von Home Assistant; Seiten vergleichen den Hash und
   bieten Neuladen an. Änderungen an Python brauchen weiter einen Neustart: in den Versionshinweisen angeben.
 - Datenformat der Listen und des Speichers samt Regeln für Änderungen (Englisch): [docs/data-format.md](docs/data-format.md).
+- Bilder der Bären im Push „Bären des Monats“: `custom_components/todo_app/baeren/`, nach einer Änderung an einem Bären
+  aus den Karten gezeichnet mit `node scripts/baeren_png.mjs` (braucht Playwright).
 - Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle)
   und `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag).

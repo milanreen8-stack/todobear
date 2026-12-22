@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import aiohttp
 from typing import Any
@@ -339,14 +339,14 @@ async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
     await prepare(hass, tmp_path)
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["step_id"] == "user" and _suggested(result, "persons") == ["person.anna"]
-    assert next(k for k in result["data_schema"].schema if k == "shopping_push").default() is True
+    assert all(next(k for k in result["data_schema"].schema if k == o).default() is True for o in ("shopping_push", "bears_push"))
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": []})
     assert result["errors"] == {"base": "no_people"}
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ"})
     assert result["step_id"] == "voice"
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {"inbox_person": "person.ben"})
     assert result["type"] == "create_entry"
-    assert result["result"].options == {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ", "shopping_push": True, "inbox_person": "person.ben"}
+    assert result["result"].options == {"persons": ["person.anna", "person.ben"], "push_prefix": "FÜ", "shopping_push": True, "bears_push": True, "inbox_person": "person.ben"}
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.todobear_einkauf").attributes["persons"] == ["person.anna", "person.ben"]
@@ -438,7 +438,7 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     })
     assert result["description"] == "apps" and result["description_placeholders"]["app"].endswith("/todo_app/app/")
     entry = result["result"]
-    assert entry.options == {"persons": ["person.anna", "person.ben"], "shopping_push": True, "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
+    assert entry.options == {"persons": ["person.anna", "person.ben"], "shopping_push": True, "bears_push": True, "inbox_shopping_lists": ["todo.alexa_einkauf"], "inbox_person": "person.ben"}
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
     await hass.async_block_till_done()
     assert hass.states.get("sensor.todobear_einkauf").attributes["inbox"] is True
@@ -658,6 +658,75 @@ async def test_myday_record_and_statistics(hass: HomeAssistant, setup, hass_ws_c
     assert "Steuer" not in json.dumps(stats, ensure_ascii=False)
 
 
+async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_client_no_auth, aioclient_mock) -> None:
+    """On the 1st at 18:00 everyone gets the bears of the past month (busy, shopping, speedy) once, with a picture of
+    them and a link to the household statistics of that month; the picture is served without sign-in."""
+    import re
+
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    pushes, app = setup["pushes"], setup["entry"].runtime_data
+    tz = dt_util.get_default_time_zone()
+    # Jumping ahead runs the other timers too (shared learning): offline here
+    aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", exc=aiohttp.ClientError())
+    aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", exc=aiohttp.ClientError())
+
+    def z(when: str) -> str:
+        return dt_util.as_utc(datetime.fromisoformat(when).replace(tzinfo=tz)).isoformat().replace("+00:00", "Z")
+
+    async def done(eid: str, who: str, text: str, created: str, finished: str) -> None:
+        await add(hass, eid, text, "⚙ " + json.dumps({"l": "", "c": z(created), "x": who, "xt": z(finished)}))
+        uid = next(i["uid"] for i in await items(hass, eid) if i["summary"] == text)
+        await hass.services.async_call("todo", "update_item", {"entity_id": eid, "item": uid, "status": "completed"}, blocking=True)
+
+    for n in range(6):  # Anna: six tasks in December, each done 6 hours after it was made
+        await done("todo.aufgaben_anna", "person.anna", f"A{n}", f"2026-12-{10 + n}T08:00:00", f"2026-12-{10 + n}T14:00:00")
+    await done("todo.aufgaben_anna", "person.anna", "Neujahr", "2027-01-01T08:00:00", "2027-01-01T09:00:00")  # January
+    for n in range(2):  # Ben: two tasks (too few for the speedy bear), but the most shopping
+        await done("todo.aufgaben_ben", "person.ben", f"B{n}", "2026-12-01T08:00:00", "2026-12-01T08:30:00")
+    for n in range(3):
+        await add(hass, "todo.einkauf_historie", f"Milch {n} · x", "⚙ " + json.dumps({"n": "Milch", "x": "person.ben", "d": "2026-12-15"}))
+
+    # The 1st before 18:00: nothing yet
+    freezer.move_to(dt_util.as_utc(datetime(2027, 1, 1, 17, 59, tzinfo=tz)))
+    await app.async_bears_push()
+    assert pushes == []
+    at = dt_util.as_utc(datetime(2027, 1, 1, 18, 0, 10, tzinfo=tz))
+    freezer.move_to(at)
+    async_fire_time_changed(hass, at)
+    await hass.async_block_till_done()
+    assert len(pushes) == 1  # only Anna has a phone
+    data = pushes[0].data
+    assert data["title"] == "FÜ: Die Bären des Dezembers"
+    assert data["message"] == "🏆 Fleißbär: Anna, 6 Aufgaben\n🛒 Einkaufsbär: Ben, 3 Einkäufe\n⚡ Speed-Bär: Anna, typisch 6 Std."
+    assert data["data"]["url"] == data["data"]["clickAction"] == "/todo-app?statistik=haushalt&monat=2026-12"
+    assert re.fullmatch(r"/todo_app/bears\.png\?b=f[0-2]e[0-2]t[0-2]", data["data"]["image"])
+    assert data["data"]["tag"] == "todo_app_bears" and app.data["bears_sent"] == "2026-12"
+    # Once a month, also after a restart that evening
+    app._stats = None
+    await app.async_bears_push()
+    assert len(pushes) == 1
+
+    client = await hass_client_no_auth()
+    res = await client.get(data["data"]["image"])
+    assert res.status == 200 and res.content_type == "image/png"
+    body = await res.read()
+    assert body[:8] == b"\x89PNG\r\n\x1a\n"
+    for bad in ("", "x1", "f3", "t0f0", "f0f0"):
+        assert (await client.get(f"/todo_app/bears.png?b={bad}")).status == 400
+
+    # Switched off under Configure → People and push
+    entry = setup["entry"]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(flow["flow_id"], {"next_step_id": "people"})
+    await hass.config_entries.options.async_configure(flow["flow_id"], {"person_label": "bewohner", "push_prefix": "FÜ", "bears_push": False})
+    await hass.async_block_till_done()
+    assert entry.options["bears_push"] is False and entry.options["shopping_push"] is True
+    entry.runtime_data.data["bears_sent"] = ""
+    await entry.runtime_data.async_bears_push()
+    assert len(pushes) == 1
+
+
 async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage) -> None:
     """Data of 0.13 (storage 1.1, ⚙ blocks of format 1) is brought to the current format once at the start: storage
     gets its new keys, the unused task field "st" disappears, everything else in the lists stays as it was."""
@@ -679,6 +748,7 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     assert hass_storage[DOMAIN]["minor_version"] == STORAGE_MINOR
     assert app.data["learned"] == {"hafermilch": "Kühlregal"} and app.data["format"] == ITEM_FORMAT
     assert app.data["app_color"] == "" and app.app_color == ""
+    assert app.data["bears_sent"] == ""
     tasks = {i["summary"]: meta(i) for i in await items(hass, "todo.aufgaben_anna") if i["summary"] != "⚙ Listen"}
     expected = {k: v for k, v in old.items() if k != "st"}
     # (dn: the due date is put on the item itself as usual)

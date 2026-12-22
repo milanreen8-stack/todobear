@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 import json
 import logging
+import random
 import re
 import time
 import uuid
@@ -41,13 +42,16 @@ from .const import (
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
     CONF_SHOPPING_PUSH,
+    CONF_BEARS_PUSH,
     DOMAIN,
     PANEL_URL,
     STORAGE_KEY,
     STORAGE_MINOR,
     STORAGE_VERSION,
     ITEM_FORMAT,
+    URL_BEARS,
 )
+from . import bears
 from .files import MAX_FILE, MAX_TASK, TaskFiles
 from .lexicon import lex
 from .shared import async_exchange, dept_name, shareable
@@ -141,6 +145,9 @@ class _Store(Store[dict[str, Any]]):
         if old_minor < 3:
             # 1.3: color of the app's surface in dark mode (manifest, gesture bar on Android); empty = not reported yet
             data.setdefault("app_color", "")
+        if old_minor < 4:
+            # 1.4: month ("YYYY-MM") whose bears the push on the 1st has already announced
+            data.setdefault("bears_sent", "")
         return data
 
 
@@ -240,6 +247,7 @@ class ToDoApp:
             "myday_at": "",
             "format": 1,
             "app_color": "",
+            "bears_sent": "",
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})
@@ -268,6 +276,7 @@ class ToDoApp:
             async_track_time_change(self.hass, self._minute, second=0),
             async_track_time_change(self.hass, self._night, hour=3, minute=30, second=0),
             async_track_time_change(self.hass, self._midnight, hour=0, minute=0, second=20),
+            async_track_time_change(self.hass, self._bears_tick, hour=18, minute=0, second=10),
             # Shared learning once a day, at a minute of its own per installation so the service is not hit at once
             async_track_time_change(self.hass, self._share_tick, hour=4, minute=int(self.data["install_id"][:4], 16) % 60, second=0),
             async_track_time_interval(self.hass, self._inbox_tick, INBOX_INTERVAL),
@@ -295,6 +304,9 @@ class ToDoApp:
             self._save()
         if dt_util.utcnow().timestamp() - float(self.data["shared_at"] or 0) > 20 * 3600:
             self._unsubs.append(async_call_later(self.hass, 120, self._share_tick))
+        if (now := dt_util.now()).day == 1 and now.hour >= 18:
+            # Started on the 1st after 18:00: the bears of the month follow once the phones are back
+            self._unsubs.append(async_call_later(self.hass, 90, self._bears_tick))
 
     @callback
     def async_stop(self) -> None:
@@ -322,6 +334,37 @@ class ToDoApp:
     @callback
     def _midnight(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_record_myday(dt_util.now().date() - timedelta(days=1)), eager_start=True)
+
+    @callback
+    def _bears_tick(self, _now: Any) -> None:
+        self.hass.async_create_task(self.async_bears_push(), eager_start=True)
+
+    async def async_bears_push(self) -> None:
+        """On the 1st from 18:00, once: the bears of the past month (busy, shopping, speedy) to everyone, with a
+        picture of them. Needs two people; a month nobody earned a title in sends nothing."""
+        now = dt_util.now()
+        if now.day != 1 or now.hour < 18 or not self.options.get(CONF_BEARS_PUSH, True):
+            return
+        month = (now.date().replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
+        people = self.persons()
+        if self.data["bears_sent"] == month or len(people) < 2:
+            return
+        self.data["bears_sent"] = month
+        self._save()
+        lang = "de" if self.language.split("-")[0] == "de" else "en"
+        stats = await self.async_statistics()
+        won = bears.titles(stats["persons"], month, lang)
+        if not any(won.values()):
+            return
+        title, message = bears.message(won, {p["id"]: p["name"] for p in stats["persons"]}, month, lang)
+        picture = "".join(
+            f"{bears.PICTURE[key][0]}{random.randrange(bears.VARIANTS)}" for key in bears.TITLES if won[key]
+        )
+        for pid in people:
+            await self.async_push(
+                pid, title, message, "todo_app_bears", [], "active",
+                url=f"/{PANEL_URL}?statistik=haushalt&monat={month}", image=f"{URL_BEARS}?b={picture}",
+            )
 
     @callback
     def _inbox_tick(self, _now: datetime) -> None:
@@ -949,15 +992,19 @@ class ToDoApp:
         return out
 
     async def async_push(
-        self, pid: str, title: str, message: str, tag: str, actions: list[dict[str, str]], level: str = "time-sensitive"
+        self, pid: str, title: str, message: str, tag: str, actions: list[dict[str, str]], level: str = "time-sensitive",
+        url: str = f"/{PANEL_URL}", image: str | None = None,
     ) -> None:
         prefix = (self.options.get(CONF_PUSH_PREFIX) or "").strip()
         full = f"{prefix}: {title}" if prefix else title
         data = {
-            "tag": tag, "group": "todo_app", "url": f"/{PANEL_URL}", "clickAction": f"/{PANEL_URL}",
+            "tag": tag, "group": "todo_app", "url": url, "clickAction": url,
             "actions": actions, "priority": "high", "ttl": 0, "channel": "To Do",
             "push": {"interruption-level": level},
         }
+        if image:
+            # Relative to Home Assistant: the Companion app (Android and iOS) loads it from there
+            data["image"] = image
         for svc in self.notify_services(pid):
             try:
                 await self.hass.services.async_call("notify", svc, {"title": full, "message": message, "data": data}, blocking=True)

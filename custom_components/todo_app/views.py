@@ -15,10 +15,11 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 
-from .const import CARDS_FILE, DOMAIN, URL_APP, URL_CARDS, URL_FRONTEND
+from .const import CARDS_FILE, DOMAIN, URL_APP, URL_BEARS, URL_CARDS, URL_FRONTEND
 
 INSTALLER = Path(__file__).parent / "windows" / "install.cmd"
 CARDS = Path(__file__).parent / "frontend" / CARDS_FILE
+BEARS = Path(__file__).parent / "baeren"
 
 # Texts of the installer (PowerShell double-quoted strings: `n is a line break; $bname, $leiste, $hinweis and
 # $bestehend are filled in by the script). ASCII only, like the rest of the script.
@@ -194,4 +195,62 @@ class CardsView(HomeAssistantView):
             text=f'import "{URL_FRONTEND}/{CARDS_FILE}?v={stamp}";\n',
             content_type="text/javascript",
             headers={"Cache-Control": "no-cache"},
+        )
+
+
+class BearsImageView(HomeAssistantView):
+    """Picture of the push "Bears of the month": the awarded bears side by side, each on the colour of its title.
+
+    ?b=f1e0t2 names the titles (f busy, e shopping, t speed) with the variant drawn (0 to 2), in this order. The
+    drawings come from scripts/baeren_png.mjs. Without sign-in, because the phone loads it for the notification; it
+    shows nothing but bears.
+    """
+
+    url = URL_BEARS
+    name = "todo_app:bears"
+    requires_auth = False
+
+    QUERY = re.compile(r"^(f[0-2])?(e[0-2])?(t[0-2])?$")
+    FILES = {"f": "fleiss", "e": "einkauf", "t": "tempo"}
+    COLOURS = {"f": (255, 224, 139), "e": (255, 219, 201), "t": (213, 227, 255)}
+    SIZE = (1024, 512)
+    BASE = 360  # bottom of the viewBox in the drawings (300 px high, 60 px room above and below)
+
+    def __init__(self) -> None:
+        self._made: dict[str, bytes] = {}
+
+    def _make(self, query: str) -> bytes:
+        from io import BytesIO
+
+        from PIL import Image
+
+        parts = [query[i : i + 2] for i in range(0, len(query), 2)]
+        W, H = self.SIZE
+        out = Image.new("RGB", self.SIZE)
+        drawings = []
+        for part in parts:
+            with Image.open(BEARS / f"{self.FILES[part[0]]}-{part[1]}.png") as im:
+                im = im.convert("RGBA")
+                box = im.getchannel("A").getbbox() or (0, 0, im.width, im.height)
+                drawings.append((im.crop(box), box[1]))
+        tile = W / len(parts)
+        # One size for all, so the bears stand side by side at the same scale; the widest fills its tile
+        scale = min(1.25, min((tile - 56) / d.width for d, _ in drawings))
+        for i, (part, (d, top)) in enumerate(zip(parts, drawings, strict=True)):
+            x0, x1 = round(i * tile), round((i + 1) * tile)
+            out.paste(self.COLOURS[part[0]], (x0, 0, x1, H))
+            d = d.resize((max(1, round(d.width * scale)), max(1, round(d.height * scale))), Image.LANCZOS)
+            out.paste(d, (round((x0 + x1 - d.width) / 2), round(H - 64 - (self.BASE - top) * scale)), d)
+        buf = BytesIO()
+        out.save(buf, "PNG")
+        return buf.getvalue()
+
+    async def get(self, request: web.Request) -> web.Response:
+        query = request.query.get("b", "")
+        if not query or not self.QUERY.match(query):
+            return web.Response(status=HTTPStatus.BAD_REQUEST)
+        if query not in self._made:
+            self._made[query] = await request.app[KEY_HASS].async_add_executor_job(self._make, query)
+        return web.Response(
+            body=self._made[query], content_type="image/png", headers={"Cache-Control": "public, max-age=86400"}
         )

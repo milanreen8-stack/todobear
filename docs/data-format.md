@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.3** (TodoBear 0.16.0).
+Current versions: **⚙ format 2**, **storage 1.4** (TodoBear 0.20.0).
 
 ## Lists
 
@@ -97,6 +97,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `myday`, `myday_since`, `myday_at` | My Day per person and day, `[planned, done]`; first counted day; last counted day |
 | `format` | ⚙ format the lists are in |
 | `app_color` | Surface of the phone app in dark mode, as the app reported it (`#rrggbb`), for the manifest; empty = not reported yet |
+| `bears_sent` | Month (`YYYY-MM`) whose bears the push on the 1st has announced; empty = none yet |
 
 ## Attached files
 
@@ -137,3 +138,4 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 | 0.16.0 | Tasks: `f`, folder `todobear_files` |
 | 0.17.0 | Shopping items: `xs` |
 | 0.18.0 | Shopping items and history: `no` |
+| 0.20.0 | Storage 1.4: `bears_sent` |

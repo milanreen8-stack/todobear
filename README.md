@@ -44,7 +44,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
   <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon. Works fully offline: the whole app with steps and details, changes are synced later, field by field.</td></tr>
   <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; the installer is made for your Home Assistant address.</td></tr>
-  <tr><td width="28%">📊 <b>Statistics</b></td><td>A page of its own for tasks and lists: how much of My Day you get done, new versus done, how long tasks wait, what you keep putting off, at which times you get things done. Week, month or year. "Household" compares everyone by numbers only (bear of the month included), without showing anyone's tasks. Shopping statistics show what was bought, how often, where and by whom.</td></tr>
+  <tr><td width="28%">📊 <b>Statistics</b></td><td>A page of its own for tasks and lists: how much of My Day you get done, new versus done, how long tasks wait, what you keep putting off, at which times you get things done. Week, month or year. "Household" compares everyone by numbers only, without showing anyone's tasks, and names three bears of the week, month or year: the busy bear (most tasks done), the shopping bear (most items checked off) and the speedy bear (shortest typical time to done). On the 1st at 6 pm everyone gets the bears of the past month as a push with a picture. Shopping statistics show what was bought, how often, where and by whom.</td></tr>
   <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant in light and dark mode. The colors are derived from its primary color as a Material 3 palette.</td></tr>
   <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, moves the My Day progress bar along, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
   <tr><td width="28%">🤖 <b>Automations</b></td><td>Create a task once per key ("replace battery in the hallway sensor") and check it off automatically.</td></tr>
@@ -116,6 +116,7 @@ Settings → Devices & services → TodoBear → Configure opens a menu: **Peopl
 | Or: people with this label | Takes the place of the choice above: people who get the label later join automatically. |
 | Push prefix | Put in front of every notification, e.g. the name of the home. |
 | Push when someone goes shopping | On by default. Switching on shopping mode in the app, or checking off more than three items within 5 minutes, tells the others (at most once in 2 hours per person). They can type what is missing right into the notification. |
+| Push "Bears of the month" | On by default. On the 1st of each month at 6 pm everyone gets the busy bear, shopping bear and speedy bear of the past month, with a picture of the bears. Tapping it opens the household statistics of that month. Needs two people or more. |
 | Lists for shopping | Alexa or Google lists moved to the shopping list every 2 minutes. |
 | Lists for tasks | Alexa or Google lists moved to the person named in the text, or to the shared list ("for us"). |
 | Person for unnamed tasks | Gets inbox tasks that name nobody. |
@@ -218,7 +219,9 @@ when someone else logs in. Reminders are sent as push notifications through Goog
 
 **Can the others see my tasks in the statistics?**
 No. "Household" only shows numbers per person (tasks done, My Day, shopping items checked off, typical time to
-done), never titles, and own lists stay private. Everyone in the household sees this comparison.
+done), never titles, and own lists stay private. Everyone in the household sees this comparison. The speedy bear
+counts from 3 tasks done in a week (5 in a month, 10 in a year), so a single quick task does not win it; a tie shares
+the title.
 
 **Can the others see my tasks?**
 Not in TodoBear: everyone sees their own tasks, the shared lists and the shopping list. The lists are ordinary to-do
@@ -252,6 +255,8 @@ lists in Home Assistant later. If two people have the same first name, the secon
   A new card version therefore arrives with a reload, without restarting Home Assistant; pages compare the hash and
   offer a reload. Changes to Python still need a restart: say so in the release notes.
 - Data format of the lists and the storage, and the rules for changing it: [docs/data-format.md](docs/data-format.md).
+- Pictures of the bears in the push "Bears of the month": `custom_components/todo_app/baeren/`, drawn from the cards
+  with `node scripts/baeren_png.mjs` (needs Playwright) after changing a bear.
 - Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
   `node scripts/check_i18n.mjs` (every text of the cards has an English entry).
