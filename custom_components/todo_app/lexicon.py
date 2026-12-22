@@ -198,6 +198,9 @@ GRAMMAR: dict[str, dict[str, Any]] = {
         "trip_ask": "Fehlt noch was?",
         "add": "Hinzufügen",
         "add_hint": "z. B. Hafermilch 2×",
+        "due_for": "Erinnerung fällig für {name}",
+        "due_text": "Steht hier, weil kein Handy mit der Home-Assistant-App zugeordnet ist.",
+        "due_open": "TodoBear öffnen",
     },
     "en": {
         "urgent": "urgent|important|asap",
@@ -233,6 +236,9 @@ GRAMMAR: dict[str, dict[str, Any]] = {
         "trip_ask": "Anything missing?",
         "add": "Add",
         "add_hint": "e.g. oat milk 2×",
+        "due_for": "Reminder due for {name}",
+        "due_text": "Shown here because no phone with the Home Assistant app is assigned.",
+        "due_open": "Open TodoBear",
     },
 }
 

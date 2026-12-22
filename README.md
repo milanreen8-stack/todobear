@@ -73,10 +73,17 @@ Marketplace asks for it. Before 2026.11: HACS → ⋮ → Custom repositories, t
 Setup asks two things. First, who uses TodoBear: everyone with a phone is preselected; instead you can give a label,
 then people who get the label later join automatically. Second, the voice assistants: TodoBear finds the lists of
 Alexa and Google Tasks by itself, preselects Alexa's and links to setting them up if they are missing (see
-[Voice input](#voice-input-alexa-google)); you can leave this empty. At the end it tells you how to install the apps.
+[Voice input](#voice-input-alexa-google)); you can leave this empty. The shopping list Home Assistant comes with is
+preselected as well, so that "add milk to my shopping list" ends up in TodoBear. At the end it tells you how to install
+the apps.
 
 The page "To Do" then appears in the sidebar. The integration creates the to-do lists it needs (Local To-do): shopping,
-history, shared tasks and one task list per person. Existing lists with the same names are taken over.
+history, shared tasks and one task list per person. Existing lists with the same names are taken over. TodoBear does not
+create a dashboard and does not change yours.
+
+**The apps need https.** The phone app can only be installed and used offline if Home Assistant has an address with
+https, through Nabu Casa or your own domain. Over `http://homeassistant.local:8123` the page in the sidebar works, but
+"Install as app" does not appear.
 
 ## Screenshots
 
@@ -116,7 +123,9 @@ Settings → Devices & services → TodoBear → Configure opens a menu: **Peopl
 
 Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker). If a
 person has no such phone, or a voice list cannot be read for an hour, TodoBear says so under Settings → System →
-Repairs. For a bug report, the TodoBear entry under Devices & services offers "Download diagnostics" (no item texts
+Repairs. Due reminders of a person without a phone appear in the notifications of Home Assistant instead (bell in the
+sidebar). Everyone sees those, so they name the person but not the task. The TodoBear phone app cannot receive push
+notifications by itself. For a bug report, the TodoBear entry under Devices & services offers "Download diagnostics" (no item texts
 or names in it).
 
 ## Voice input (Alexa, Google)
@@ -140,7 +149,9 @@ to-do list". A name at the start ("Anna: …") or "for Anna" sends the task to A
 words like "tomorrow" or "on Friday" set the due date. New lists with the label are picked up automatically.
 
 **Assist**, the voice assistant of Home Assistant, needs no setup: "Add oat milk to Shopping" (with the name of your
-shopping list) puts the item straight on the list, sorted by store and aisle like an item typed in the app.
+shopping list) puts the item straight on the list, sorted by store and aisle like an item typed in the app. "My shopping
+list" means the list Home Assistant comes with; it is preselected during setup, and TodoBear takes its items over. If
+you set TodoBear up before 0.18, choose it under Configure → Voice assistants.
 
 ## Automations
 
@@ -209,13 +220,25 @@ when someone else logs in. Reminders are sent as push notifications through Goog
 No. "Household" only shows numbers per person (tasks done, My Day, shopping items checked off, typical time to
 done), never titles, and own lists stay private. Everyone in the household sees this comparison.
 
+**Can the others see my tasks?**
+Not in TodoBear: everyone sees their own tasks, the shared lists and the shopping list. The lists are ordinary to-do
+lists of Home Assistant though, and its own page "To-do lists" shows every user all of them (with the technical ⚙ text
+TodoBear keeps its details in). Home Assistant has no permissions for single lists.
+
+**How do I remove TodoBear?**
+Delete the entry under Settings → Devices & services → TodoBear, then remove TodoBear in the Marketplace and restart.
+Your data stays: the to-do lists (delete them under Local To-do if you no longer want them), the folder `todobear_files`
+and the settings in `.storage/todo_app`. If you set TodoBear up again, it continues with them.
+
 **Do updates need a restart?**
 Usually not. Most updates only change the app, and open pages then show "TodoBear was updated" with **Reload**; the
 Marketplace still asks for a restart, but a reload is enough. Updates that change the integration itself need a
 restart; the release notes say which kind an update is.
 
 **Can I use my existing lists?**
-Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over.
+Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over. Shopping
+items get a store and department, their notes stay; checked-off items move to the history at night. You can rename the
+lists in Home Assistant later. If two people have the same first name, the second one's list carries the full name.
 
 ## Development
 

@@ -27,6 +27,8 @@ CONF_INBOX_TASKS_LISTS = "inbox_tasks_lists"
 CONF_SHOPPING_PUSH = "shopping_push"
 # Integrations whose to-do lists are voice inboxes: Alexa (Alexa Devices, HA 2026.7+) and Google Tasks (also Gemini)
 VOICE_PLATFORMS = ("alexa_devices", "google_tasks")
+# Home Assistant's own shopping list (set up with every new Home Assistant): "add milk to my shopping list" lands there
+HA_SHOPPING = "shopping_list"
 
 # Push buttons of a reminder: <action>|<todo entity>|<item uid> (done, again in an hour, again tomorrow)
 ACTION_DONE = "TODO_APP_DONE"
@@ -46,4 +48,4 @@ CLOUD_URL = "https://todobear.flat-cloud-04fd.workers.dev"
 STORAGE_KEY = DOMAIN
 
 # Service fields of update_shopping_item → keys in the item's ⚙ block
-SHOPPING_FIELDS = {"name": "n", "department": "a", "store": "l", "person": "p", "urgent": "u", "quantity": "q"}
+SHOPPING_FIELDS = {"name": "n", "department": "a", "store": "l", "person": "p", "urgent": "u", "quantity": "q", "note": "no"}

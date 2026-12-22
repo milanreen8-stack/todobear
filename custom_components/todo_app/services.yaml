@@ -16,6 +16,7 @@ update_shopping_item:
             - person
             - urgent
             - quantity
+            - note
     value:
       selector:
         text:

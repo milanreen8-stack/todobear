@@ -30,6 +30,7 @@ from .const import (
     CONF_PUSH_PREFIX,
     CONF_SHOPPING_PUSH,
     DOMAIN,
+    HA_SHOPPING,
     VOICE_PLATFORMS,
 )
 
@@ -38,16 +39,18 @@ VOICE = (CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS_LISTS, CONF_INBOX_PERSON)
 LABELS = (CONF_INBOX_SHOPPING, CONF_INBOX_TASKS)
 SECTION = "labels"
 
-VOICE_LISTS = EntitySelector(
-    EntitySelectorConfig(filter=[{"domain": "todo", "integration": p} for p in VOICE_PLATFORMS], multiple=True)
-)
+def _list_selector(platforms: tuple[str, ...]) -> EntitySelector:
+    return EntitySelector(EntitySelectorConfig(filter=[{"domain": "todo", "integration": p} for p in platforms], multiple=True))
+
+
+SHOPPING_PLATFORMS = (*VOICE_PLATFORMS, HA_SHOPPING)
 SELECTORS: dict[str, Any] = {
     CONF_PERSONS: EntitySelector(EntitySelectorConfig(domain="person", multiple=True)),
     CONF_PERSON_LABEL: LabelSelector(),
     CONF_PUSH_PREFIX: TextSelector(),
     CONF_SHOPPING_PUSH: BooleanSelector(),
-    CONF_INBOX_SHOPPING_LISTS: VOICE_LISTS,
-    CONF_INBOX_TASKS_LISTS: VOICE_LISTS,
+    CONF_INBOX_SHOPPING_LISTS: _list_selector(SHOPPING_PLATFORMS),
+    CONF_INBOX_TASKS_LISTS: _list_selector(VOICE_PLATFORMS),
     CONF_INBOX_PERSON: EntitySelector(EntitySelectorConfig(domain="person")),
     CONF_INBOX_SHOPPING: LabelSelector(),
     CONF_INBOX_TASKS: LabelSelector(),
@@ -59,12 +62,16 @@ TEXT = {
         "empty": "{name} ist eingerichtet, zeigt aber keine Listen. Alexa-Listen gibt es ab Home Assistant 2026.7.",
         "add": "[{name} einrichten](/_my_redirect/config_flow_start?domain={domain})",
         "gemini": " (auch für Gemini-Aufgaben)",
+        "assist": "✓ Assist: Einkaufsliste von Home Assistant gefunden",
+        "assist_none": "✓ Assist: nichts einzurichten",
     },
     "en": {
         "found": "✓ {name}: {n} list(s) found",
         "empty": "{name} is set up but shows no lists. Alexa lists need Home Assistant 2026.7 or later.",
         "add": "[Set up {name}](/_my_redirect/config_flow_start?domain={domain})",
         "gemini": " (also for Gemini tasks)",
+        "assist": "✓ Assist: shopping list of Home Assistant found",
+        "assist_none": "✓ Assist: nothing to set up",
     },
 }
 NAMES = {"alexa_devices": "Alexa Devices", "google_tasks": "Google Tasks"}
@@ -108,18 +115,21 @@ def _no_people(data: dict[str, Any]) -> dict[str, str]:
 
 
 def _voice_lists(hass: HomeAssistant) -> dict[str, list[er.RegistryEntry]]:
-    found: dict[str, list[er.RegistryEntry]] = {p: [] for p in VOICE_PLATFORMS}
+    found: dict[str, list[er.RegistryEntry]] = {p: [] for p in SHOPPING_PLATFORMS}
     for e in er.async_get(hass).entities.values():
         if e.domain == "todo" and e.platform in found and not e.disabled_by:
             found[e.platform].append(e)
     return found
 
 
-def _voice_defaults(hass: HomeAssistant, current: dict[str, Any], people: list[str]) -> dict[str, Any]:
-    """Alexa's shopping list for shopping and its to-do list for tasks; Google lists are left to the user."""
-    alexa = _voice_lists(hass)["alexa_devices"]
+def _voice_defaults(hass: HomeAssistant, current: dict[str, Any], people: list[str], new: bool = False) -> dict[str, Any]:
+    """Alexa's shopping list for shopping and its to-do list for tasks; Google lists are left to the user. When setting
+    up also Home Assistant's own shopping list; later not, it may be in use on purpose."""
+    found = _voice_lists(hass)
+    alexa = found["alexa_devices"]
     defaults = {
-        CONF_INBOX_SHOPPING_LISTS: [e.entity_id for e in alexa if e.translation_key == "shop"],
+        CONF_INBOX_SHOPPING_LISTS: [e.entity_id for e in alexa if e.translation_key == "shop"]
+        + [e.entity_id for e in found[HA_SHOPPING] if new],
         CONF_INBOX_TASKS_LISTS: [e.entity_id for e in alexa if e.translation_key == "todo"],
         CONF_INBOX_PERSON: people[0] if people else None,
     }
@@ -141,6 +151,7 @@ def _voice_status(hass: HomeAssistant) -> dict[str, str]:
         else:
             line = t["add"].format(name=name, domain=platform)
         lines[key] = line + (t["gemini"] if platform == "google_tasks" else "")
+    lines["assist"] = t["assist" if found[HA_SHOPPING] else "assist_none"]
     return lines | LINKS
 
 
@@ -172,7 +183,7 @@ class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
                 title="TodoBear", data={}, options=self._options | _clean(user_input), description="apps",
                 description_placeholders={"app": _app_url(self.hass)},
             )
-        current = _voice_defaults(self.hass, {}, self._options.get(CONF_PERSONS) or [])
+        current = _voice_defaults(self.hass, {}, self._options.get(CONF_PERSONS) or [], new=True)
         return self.async_show_form(
             step_id="voice",
             data_schema=vol.Schema(_fields(VOICE, current) | _labels_section(current)),

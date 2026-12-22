@@ -16,6 +16,7 @@ import time
 import uuid
 from typing import Any
 
+from homeassistant.components import persistent_notification
 from homeassistant.config_entries import SOURCE_USER, ConfigEntry
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, HomeAssistant, callback
@@ -204,6 +205,9 @@ class ToDoApp:
         self._unavailable_since: dict[str, float] = {}
         self._issues: dict[str, dict[str, str]] = {}
         self._inbox = _Rerun(hass, self.async_fetch_inbox)
+        # Reminders already shown as a notification in Home Assistant (person → tasks), see _notify_in_ha
+        self._told: dict[str, set[str]] = {}
+        self._no_push: list[str] | None = None
         self._stats: tuple[float, dict[str, Any]] | None = None
         self.files = TaskFiles(self)
 
@@ -301,6 +305,9 @@ class ToDoApp:
         for iid in self._issues:
             ir.async_delete_issue(self.hass, DOMAIN, iid)
         self._issues.clear()
+        for pid in self._told:
+            persistent_notification.async_dismiss(self.hass, f"todo_app_due_{slugify(pid)}")
+        self._told = {}
 
     @callback
     def _minute(self, _now: datetime) -> None:
@@ -339,9 +346,26 @@ class ToDoApp:
     def _on_registry(self, event: Event) -> None:
         """New person, changed label, inbox list added: re-check lists and what is watched."""
         eid = event.data.get("entity_id", "")
+        if old := event.data.get("old_entity_id"):
+            self._list_renamed(old, eid)
         if self._ready and eid.startswith(("person.", "todo.")):
             self._watch()
             self.hass.async_create_task(self.async_ensure_lists(), eager_start=False)
+
+    @callback
+    def _list_renamed(self, old: str, new: str) -> None:
+        """One of the app's lists got another entity ID in Home Assistant: keep using it."""
+        lists = self.data["lists"]
+        changed = False
+        for group in (lists, lists["persons"]):
+            for key, eid in group.items():
+                if eid == old:
+                    group[key] = new
+                    changed = True
+        if changed:
+            self._save()
+            self._watch()
+            self._changed()
 
     @callback
     def _watch(self) -> None:
@@ -403,31 +427,71 @@ class ToDoApp:
     async def _ensure_lists(self) -> None:
         lx = lex(self.language)
         reg = er.async_get(self.hass)
-        wanted: list[tuple[str, str]] = [
-            ("shopping", lx["list_shopping"]),
-            ("history", lx["list_history"]),
-            ("shared", lx["list_shared"]),
-        ] + [(pid, lx["list_person"].format(name=self.first_name(pid))) for pid in self.persons()]
+        lists, own = self.data["lists"], self.data["lists"]["persons"]
         changed = False
-        for key, name in wanted:
-            per = key.startswith("person.")
-            cur = self.data["lists"]["persons"].get(key) if per else self.data["lists"].get(key)
-            if cur and reg.async_get(cur):
+        for key, name in (("shopping", lx["list_shopping"]), ("history", lx["list_history"]), ("shared", lx["list_shared"])):
+            if (cur := lists.get(key)) and reg.async_get(cur):
                 continue
-            eid = f"todo.{slugify(name)}"
-            if not reg.async_get(eid) and not self.hass.states.get(eid):
-                eid = await self._create_list(name)
-            if not eid:
+            if eid := await self._adopt_or_create(name):
+                lists[key] = eid
+                changed = True
+        # In the order they got their lists: if two people ended up with the same one (same first name, up to 0.17),
+        # the first keeps it and the other gets a list of their own
+        scope = self.persons()
+        for pid in [*(p for p in own if p in scope), *(p for p in scope if p not in own)]:
+            taken = self._taken_lists(pid)
+            if (cur := own.get(pid)) and reg.async_get(cur) and cur not in taken:
                 continue
-            if per:
-                self.data["lists"]["persons"][key] = eid
-            else:
-                self.data["lists"][key] = eid
-            changed = True
+            for name in dict.fromkeys((self.first_name(pid), self._name(pid), f"{self._name(pid)} ({pid.split('.', 1)[1]})")):
+                eid = await self._adopt_or_create(lx["list_person"].format(name=name), taken)
+                if eid:
+                    # A person who is gone leaves the list to the one taking it over (same name, new person entity)
+                    for other in [p for p, e in own.items() if e == eid and p != pid and not self._person_exists(p)]:
+                        del own[other]
+                    own[pid] = eid
+                    changed = True
+                    break
         if changed:
             self._save()
             self._watch()
             self._changed()
+
+    def _person_exists(self, pid: str) -> bool:
+        return self.hass.states.get(pid) is not None or er.async_get(self.hass).async_get(pid) is not None
+
+    def _taken_lists(self, pid: str) -> set[str]:
+        """Lists pid must not get: the common ones, those of other people (also of people not in scope any more), and
+        of people with the same list only those who got it earlier."""
+        lists = self.data["lists"]
+        taken = {e for k in ("shopping", "history", "shared") if (e := lists.get(k))}
+        own = lists["persons"]
+        before = True
+        for other, eid in own.items():
+            if other == pid:
+                before = False
+            elif self._person_exists(other) and (before or eid != own.get(pid)):
+                taken.add(eid)
+        return taken
+
+    async def _adopt_or_create(self, name: str, taken: set[str] | frozenset[str] = frozenset()) -> str | None:
+        """Entity ID of the to-do list with this name, created if there is none; None if it belongs to someone else."""
+        eid = f"todo.{slugify(name)}"
+        if eid in taken:
+            return None
+        if er.async_get(self.hass).async_get(eid) or self.hass.states.get(eid):
+            return eid
+        eid = self._local_list(name) or await self._create_list(name)
+        return None if eid in taken else eid
+
+    def _local_list(self, name: str) -> str | None:
+        """Local To-do list created under this name, whatever its entity ID is by now."""
+        reg = er.async_get(self.hass)
+        for entry in self.hass.config_entries.async_entries("local_todo"):
+            if slugify(str(entry.data.get("todo_list_name") or "")) == slugify(name):
+                for e in er.async_entries_for_config_entry(reg, entry.entry_id):
+                    if e.domain == "todo":
+                        return e.entity_id
+        return None
 
     async def _create_list(self, name: str) -> str | None:
         """Create a Local To-do list and return its entity id."""
@@ -514,12 +578,17 @@ class ToDoApp:
                 desc = (i.get("description") or "").strip()
                 src = next((desc[len(p):] for p in SOURCES if desc.startswith(p)), "")
                 d["s"] = src if src in ("alexa", "google") else "app"
+                if desc and not src:
+                    # Note written in another app, or in a list from before TodoBear: the ⚙ block takes its place
+                    d["no"] = desc
                 try:
                     if twin := next(((uid, m) for uid, m in sorted_in if same_item(m, d)), None):
                         uid, m = twin
                         m["q"] = merge_quantity(m.get("q"), d["q"])
                         m["p"] = m.get("p") or d["p"]
                         m["u"] = max(int(m.get("u") or 0), int(d["u"] or 0))
+                        if d.get("no") and d["no"] not in (m.get("no") or ""):
+                            m["no"] = "\n".join(x for x in (m.get("no"), d["no"]) if x)
                         await self._todo("update_item", eid, item=uid, rename=display(m), description=write_meta(m))
                         await self._todo("remove_item", eid, item=i["uid"])
                         continue
@@ -676,13 +745,17 @@ class ToDoApp:
                 return 0
             stamp = dt_util.now().strftime("%H:%M")
             for idx, i in enumerate(done, 1):
-                m = read_meta(i.get("description")) or {}
+                m = read_meta(i.get("description"))
+                if m is None:
+                    m = {"no": (i.get("description") or "").strip()}
                 t = dt_util.parse_datetime(str(m.get("xt") or ""))
                 day = (dt_util.as_local(t) if t else dt_util.now()).strftime("%Y-%m-%d")
                 name = m.get("n") or i["summary"]
                 summary = f"{name} · {day} {stamp} #{idx}"
                 meta = {"n": name, "q": m.get("q") or "", "a": m.get("a") or other, "l": m.get("l") or "",
                         "p": m.get("p") or "", "x": m.get("x") or "", "d": day}
+                if m.get("no") and not str(m["no"]).startswith(SOURCES):
+                    meta["no"] = m["no"]
                 try:
                     await self._todo("add_item", hist, item=summary, description=write_meta(meta))
                     await self._todo("update_item", hist, item=summary, status="completed")
@@ -754,6 +827,7 @@ class ToDoApp:
         lx = lex(self.language)
         now_s = dt_util.now().strftime("%Y-%m-%dT%H:%M:%S")
         due: list[dict[str, str]] = []
+        no_phone: dict[str, set[str]] = {}
         for eid, owner in self.task_lists().items():
             st = self.hass.states.get(eid)
             can_due = bool(int((st.attributes.get("supported_features") if st else 0) or 0) & FEATURE_DUE_DATE)
@@ -768,6 +842,9 @@ class ToDoApp:
                 changed, extra = _sync_due(m, i) if can_due else (False, {})
                 if m.get("r") and str(m["r"]) <= now_s:
                     due.append({"n": i.get("summary", ""), "list": eid})
+                    for pid in self._reminder_targets(owner, m):
+                        if not self.notify_services(pid):
+                            no_phone.setdefault(pid, set()).add(i["uid"])
                     if not m.get("rn"):
                         await self._push_reminder(lx, eid, owner, i, m)
                         m["rn"] = 1
@@ -777,12 +854,32 @@ class ToDoApp:
                         await self._todo("update_item", eid, item=i["uid"], description=write_meta(m), **extra)
                     except Exception:  # noqa: BLE001
                         _LOGGER.debug("Could not update %s", i.get("summary"), exc_info=True)
+        self._notify_in_ha(no_phone)
         if due != self.due:
             self.due = due
             self._changed()
 
-    async def _push_reminder(self, lx: dict[str, Any], eid: str, owner: str | None, i: dict[str, Any], m: dict[str, Any]) -> None:
+    def _reminder_targets(self, owner: str | None, m: dict[str, Any]) -> list[str]:
+        """Who a reminder is for: the person who set it, else the owner of the list, else everyone."""
         target = m.get("rp") or owner or m.get("cp")
+        return [target] if target else self.persons()
+
+    @callback
+    def _notify_in_ha(self, due: dict[str, set[str]]) -> None:
+        """People without a phone for push: a notification in Home Assistant while a reminder is due. Everyone sees
+        those, so it names the person but not the task."""
+        lx = lex(self.language)
+        for pid, uids in due.items():
+            if uids - self._told.get(pid, set()):
+                persistent_notification.async_create(
+                    self.hass, f"{lx['due_text']}\n\n[{lx['due_open']}](/{PANEL_URL})",
+                    title=lx["due_for"].format(name=self._name(pid)), notification_id=f"todo_app_due_{slugify(pid)}",
+                )
+        for pid in self._told.keys() - due.keys():
+            persistent_notification.async_dismiss(self.hass, f"todo_app_due_{slugify(pid)}")
+        self._told = due
+
+    async def _push_reminder(self, lx: dict[str, Any], eid: str, owner: str | None, i: dict[str, Any], m: dict[str, Any]) -> None:
         steps = sum(1 for s in m.get("sub") or [] if isinstance(s, list) and len(s) > 1 and s[1] == 0)
         parts = [m.get("l") or lx["tasks"]]
         if steps:
@@ -795,7 +892,7 @@ class ToDoApp:
             {"action": f"{ACTION_LATER}|{ref}", "title": lx["later"]},
             {"action": f"{ACTION_TOMORROW}|{ref}", "title": lx["tomorrow"]},
         ]
-        for pid in [target] if target else self.persons():
+        for pid in self._reminder_targets(owner, m):
             await self.async_push(pid, f"⏰ {i.get('summary', '')}", " · ".join(parts), f"todo_app_{i['uid']}", actions)
 
     async def _snooze(self, eid: str, uid: str, tomorrow: bool) -> None:
@@ -873,9 +970,12 @@ class ToDoApp:
     def _check_issues(self) -> None:
         """Repair notices for what fails silently: a person without a phone for push, an inbox list gone for an hour."""
         wanted: dict[str, tuple[str, dict[str, str]]] = {}
-        for pid in self.persons():
-            if not self.notify_services(pid):
-                wanted[f"no_push_{pid}"] = ("no_push_device", {"person": self._name(pid)})
+        no_push = [pid for pid in self.persons() if not self.notify_services(pid)]
+        if no_push != self._no_push:
+            self._no_push = no_push
+            self._changed()
+        for pid in no_push:
+            wanted[f"no_push_{pid}"] = ("no_push_device", {"person": self._name(pid)})
         now = dt_util.utcnow().timestamp()
         watched = self.inbox_watch()
         for src in list(self._unavailable_since):
@@ -950,9 +1050,12 @@ class ToDoApp:
             return []
         return [i for i in await self._items(src, ["needs_action"]) if (i.get("summary") or "").strip()]
 
-    @staticmethod
-    def _origin(src: str, google: list[str]) -> str:
-        return "google" if src in google else "alexa"
+    def _origin(self, src: str, google: list[str]) -> str:
+        """Where an inbox item came from (⚙ s / q); "app" for Home Assistant's own shopping list (Assist)."""
+        if src in google:
+            return "google"
+        e = er.async_get(self.hass).async_get(src)
+        return "app" if e and e.platform == "shopping_list" else "alexa"
 
     async def _remove(self, src: str, uid: str) -> None:
         try:
@@ -972,7 +1075,8 @@ class ToDoApp:
                 first_shared = ""
         persons = self.persons()
         fallback = self.options.get(CONF_INBOX_PERSON) or (persons[0] if persons else "")
-        names = [(self.first_name(p), p) for p in persons]
+        # Full names first: with two people of the same first name, "Anna Jones: …" reaches the right one
+        names = [(self._name(p), p) for p in persons if " " in self._name(p)] + [(self.first_name(p), p) for p in persons]
         today = dt_util.now().date()
         for src in sources:
             origin = self._origin(src, google)
@@ -1146,6 +1250,8 @@ class ToDoApp:
             "default": self.standard(),
             "emoji": self.data["emoji"],
             "persons": persons,
+            # People no push can reach (no phone with the Companion app): the cards say so at the reminder
+            "no_push": [p for p in persons if not self.notify_services(p)],
             "lists": {
                 "shopping": self.list_id("shopping"),
                 "history": self.list_id("history"),

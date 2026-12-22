@@ -117,7 +117,9 @@ const fueKA = (st) => {
   return { liste: a.stores || [], laeden: a.shops || {}, standard: a.default || '', emoji: a.emoji || '', personen: a.persons || [], wagen: a.cart_hidden_until || 0, dateien: a.files || null };
 };
 const fueSonst = (hass) => { const app = fueApp(hass); return (app && app.a.other) || (fueDe() ? 'Sonstiges' : 'Other'); };
-const FUE_FELD = { n: 'name', a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity' };
+const FUE_FELD = { n: 'name', a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity', no: 'note' };
+// Kein Push möglich (kein Handy mit der Home-Assistant-App zugeordnet, meldet die Integration ab 0.18.0)
+const fueOhnePush = (hass, p) => { const app = fueApp(hass); return !!p && !!app && (app.a.no_push || []).includes(p); };
 const fueAufgabenListe = (hass, p) => {
   const app = fueApp(hass);
   return app ? ((app.a.lists && app.a.lists.persons) || {})[p] || null : null;
@@ -2298,7 +2300,7 @@ const fueOffline = (() => {
     werGeprueft = id; schreib(WK, id);
   };
   const roh = {}; const verb = new WeakSet();
-  const FELD = { name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q' };
+  const FELD = { name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q', note: 'no' };
   const metaLesen = (s) => { if (typeof s !== 'string' || !s.startsWith('⚙')) return null; try { const v = JSON.parse(s.slice(1).trim()); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
   let hass = null; let leert = false; let nochmal = null; let versuche = 0; let pille = null; let aktiv = false;
   let hinweisText = ''; let hinweisBis = 0; let hinweisZiel = false;
@@ -3483,6 +3485,7 @@ class FueEinkauf extends HTMLElement {
       .mehr{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;padding:0 2px}
       .wr.auf{border-radius:13px 13px 0 0;margin-bottom:0}.wr.auf > .it{border-radius:13px 13px 0 0}
       .ed{background:var(--card-background-color);border:1px solid var(--divider-color);border-top:none;border-radius:0 0 13px 13px;padding:12px;margin:0 0 8px}
+      .ed textarea.notiz{box-sizing:border-box;width:100%;background:var(--m-sfh,var(--secondary-background-color));color:var(--primary-text-color);border:none;border-radius:14px;font:inherit;font-size:15px;line-height:20px;padding:10px 12px;outline:none;resize:vertical}.ed textarea.notiz:focus{outline:2px solid var(--m-p,var(--primary-color))}
       .nrow{display:grid;grid-template-columns:1fr 84px;gap:8px}
       .ed input,.ed select{box-sizing:border-box;width:100%;min-width:0;background:var(--input-fill-color,var(--secondary-background-color));color:var(--primary-text-color);border:none;border-bottom:1px solid var(--input-idle-line-color,var(--divider-color));border-radius:4px 4px 0 0;font:inherit;font-size:15px;padding:9px 10px;height:40px;outline:none}
       .ed select{appearance:none;-webkit-appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--secondary-text-color) 50%),linear-gradient(135deg,var(--secondary-text-color) 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
@@ -4189,7 +4192,7 @@ class FueEinkauf extends HTMLElement {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.n;
     if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); nm.prepend(f); }
     if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
-    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
+    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
     if (sub || it.wartet) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.wartet) s.appendChild(fueWartet()); nm.appendChild(s); }
     if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
     e.append(cb, nm);
@@ -4314,7 +4317,14 @@ class FueEinkauf extends HTMLElement {
     del.innerHTML = '<ha-icon icon="mdi:trash-can-outline"></ha-icon>';
     fueSicherKnopf(del, () => { this._offen = null; if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(ed); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
     fuer.appendChild(del);
-    ed.append(nr, g2, fuer);
+    ed.append(nr, g2);
+    // Notiz aus einer anderen App oder einer übernommenen Liste: zeigen, ändern, leeren
+    if (m.no) {
+      const no = document.createElement('textarea'); no.className = 'notiz'; no.value = m.no; no.rows = Math.min(4, String(m.no).split('\n').length);
+      no.addEventListener('change', () => { const v = no.value.trim(); if (v !== m.no) setz('no', v); });
+      ed.append(feld('Notiz', no));
+    }
+    ed.append(fuer);
     return [wr, ed];
   }
   // Mehrfachauswahl (FUE_AUSWAHL)
@@ -5001,6 +5011,7 @@ class FueListen extends HTMLElement {
       .tk.wichtig.an{border-color:var(--amber-color,#ffc107);background:rgba(255,193,7,.12)}.tk.wichtig.an ha-icon{color:var(--amber-color,#ffc107)}
       .dg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
       .mitvers{position:relative}
+      .ohnep{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px;line-height:16px;color:var(--m-onv,var(--secondary-text-color))}.ohnep ha-icon{flex:none}
       .det input.vers{position:absolute;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;padding:0;border:none}
       .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
       .tgc{display:inline-flex;align-items:center;gap:3px;padding:4px 4px 4px 9px;border-radius:6px;background:rgba(var(--rgb-primary-color),.15);font-size:12px}
@@ -7446,7 +7457,13 @@ class FueListen extends HTMLElement {
     const rdat = document.createElement('input'); rdat.type = 'datetime-local'; rdat.className = 'vers'; rdat.tabIndex = -1;
     const rSetz = (v) => { m.r = v; m.rn = 0; m.rp = v ? this._person() : ''; if (v && !m.d) m.d = v.slice(0, 10); ui(); sp(); };
     rdat.addEventListener('change', () => rSetz(rdat.value ? rdat.value.slice(0, 16) + ':00' : ''));
-    const rw = document.createElement('div'); rw.className = 'mitvers'; rw.append(lbl('Erinnerung (Push an dein Handy)'), rsel, rdat);
+    const rw = document.createElement('div'); rw.className = 'mitvers'; const ohnePush = fueOhnePush(this._hass, this._person());
+    rw.append(lbl(ohnePush ? 'Erinnerung' : 'Erinnerung (Push an dein Handy)'), rsel, rdat);
+    if (ohnePush) {
+      const oh = document.createElement('div'); oh.className = 'ohnep';
+      oh.append(fueSym('mdi:cellphone-off', 18), fueText('span', '', 'Kein Handy verbunden: Die Erinnerung steht dann nur unter „Benachrichtigungen“ in Home Assistant. Für Push die Home-Assistant-App installieren und das Handy deiner Person zuordnen.'));
+      rw.appendChild(oh);
+    }
     d.appendChild(rw);
     const picker = (inp) => { try { inp.showPicker(); } catch (e) { inp.focus(); inp.click(); } };
     const optionen = (s, liste, akt) => {

@@ -64,13 +64,14 @@ it came from.
 | `p` | For whom (`person.…`), or `""` |
 | `u` | Urgent: 1 or 0 |
 | `s` | Source: `app`, `alexa`, `google` |
+| `no` | Note (plain text) the item had before TodoBear sorted it in; missing if there is none |
 | `x`, `xt` | Checked off by and at, as for tasks |
 | `xs` | 1: checked off together with others (multi-select); does not count for the push "… is out shopping" |
 
 ### Shopping history
 
 Checked-off items move to the history list every night (and when the cart is cleared). Summary
-`Name · YYYY-MM-DD HH:MM #n`, status `completed`, ⚙ block with `n`, `q`, `a`, `l`, `p`, `x` as above and `d`, the day
+`Name · YYYY-MM-DD HH:MM #n`, status `completed`, ⚙ block with `n`, `q`, `a`, `l`, `p`, `x` (and `no`, if there is one) as above and `d`, the day
 it was bought.
 
 ### The item "⚙ Listen"
@@ -135,3 +136,4 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 | 0.15.5 | Storage 1.3: `app_color` |
 | 0.16.0 | Tasks: `f`, folder `todobear_files` |
 | 0.17.0 | Shopping items: `xs` |
+| 0.18.0 | Shopping items and history: `no` |

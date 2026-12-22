@@ -687,3 +687,121 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     await add(hass, "todo.aufgaben_anna", "Alt", "⚙ " + json.dumps({"l": "", "st": 0}))
     await app._migrate_items()
     assert meta(next(i for i in await items(hass, "todo.aufgaben_anna") if i["summary"] == "Alt")) == {"l": "", "st": 0}
+
+
+async def _setup_people(hass: HomeAssistant, tmp_path, names: list[str]) -> Any:
+    hass.config.language = "en"
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / ".storage").mkdir(exist_ok=True)
+    people = [{"id": n.lower().replace(" ", "_"), "name": n} for n in names]
+    assert await async_setup_component(hass, "person", {"person": people})
+    assert await async_setup_component(hass, "todo", {})
+    await hass.async_block_till_done()
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": [f"person.{p['id']}" for p in people]})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    return result["result"]
+
+
+async def test_same_first_name(hass: HomeAssistant, tmp_path) -> None:
+    """Two people with the same first name get a list each; an installation where they share one is put right."""
+    entry = await _setup_people(hass, tmp_path, ["Anna Smith", "Anna Jones", "Shared"])
+    app = entry.runtime_data
+    own = {"person.anna_jones": "todo.tasks_anna", "person.anna_smith": "todo.tasks_anna_smith", "person.shared": "todo.tasks_shared_shared"}
+    assert app.data["lists"]["persons"] == own
+    # As up to 0.17: Anna Smith came first, both ended up with the same list
+    await add(hass, "todo.tasks_anna", "Taxes")
+    app.data["lists"]["persons"] = {"person.anna_smith": "todo.tasks_anna", "person.anna_jones": "todo.tasks_anna"}
+    await app.async_ensure_lists()
+    got = app.data["lists"]["persons"]
+    assert got["person.anna_smith"] == "todo.tasks_anna" and got["person.anna_jones"] == "todo.tasks_anna_jones"
+    assert [i["summary"] for i in await items(hass, "todo.tasks_anna")] == ["Taxes"]
+    # The person entity was created anew: the list of the one who is gone goes to the new one
+    app.data["lists"]["persons"] = {"person.gone": "todo.tasks_anna"}
+    await app.async_ensure_lists()
+    assert app.data["lists"]["persons"]["person.anna_jones"] == "todo.tasks_anna" and "person.gone" not in app.data["lists"]["persons"]
+
+
+async def test_renamed_list_is_kept(hass: HomeAssistant, setup) -> None:
+    app, reg = setup["entry"].runtime_data, er.async_get(hass)
+    reg.async_update_entity("todo.einkauf", new_entity_id="todo.lebensmittel")
+    reg.async_update_entity("todo.aufgaben_anna", new_entity_id="todo.annas_liste")
+    await hass.async_block_till_done()
+    lists = hass.states.get("sensor.todobear_einkauf").attributes["lists"]
+    assert lists["shopping"] == "todo.lebensmittel" and lists["persons"]["person.anna"] == "todo.annas_liste"
+    await add(hass, "todo.lebensmittel", "Milch")
+    await hass.async_block_till_done()
+    assert [i["summary"] for i in await items(hass, "todo.lebensmittel")] == ["Milch · Rewe/Edeka"]
+    # Renamed while TodoBear was not running (or with a version up to 0.17): found again by the list's own name
+    app.data["lists"]["shopping"] = "todo.einkauf"
+    await app.async_ensure_lists()
+    assert app.list_id("shopping") == "todo.lebensmittel"
+
+
+async def test_notes_of_shopping_items_are_kept(hass: HomeAssistant, tmp_path) -> None:
+    await prepare(hass, tmp_path)
+    await local_list(hass, "Einkauf")
+    await add(hass, "todo.einkauf", "Batterien", "die flachen")
+    await add(hass, "todo.einkauf", "Brot", "vom Bäcker")
+    await hass.services.async_call("todo", "update_item", {"entity_id": "todo.einkauf", "item": "Brot", "status": "completed"}, blocking=True)
+    app = (await install(hass)).runtime_data
+    item = (await items(hass, "todo.einkauf", ["needs_action"]))[0]
+    assert meta(item)["n"] == "Batterien" and meta(item)["no"] == "die flachen"
+    # Added again with another note: one item, both notes
+    await add(hass, "todo.einkauf", "Batterien", "4 Stück")
+    await hass.async_block_till_done()
+    got = await items(hass, "todo.einkauf", ["needs_action"])
+    assert len(got) == 1 and meta(got[0])["no"] == "die flachen\n4 Stück"
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": item["uid"], "field": "note", "value": "AAA"}, blocking=True)
+    assert meta((await items(hass, "todo.einkauf", ["needs_action"]))[0])["no"] == "AAA"
+    await app.async_archive()
+    assert meta((await items(hass, "todo.einkauf_historie"))[0])["no"] == "vom Bäcker"
+
+
+async def test_ha_shopping_list_as_inbox(hass: HomeAssistant, tmp_path) -> None:
+    """Home Assistant's own shopping list is preselected when setting up, not when changing the options later."""
+    await prepare(hass, tmp_path)
+    own = MockConfigEntry(domain="shopping_list")
+    own.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create("todo", "shopping_list", "s1", suggested_object_id="shopping_list", config_entry=own)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"persons": ["person.anna"]})
+    assert _suggested(result, "inbox_shopping_lists") == ["todo.shopping_list"]
+    assert result["description_placeholders"]["assist"].startswith("✓ Assist")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    entry = result["result"]
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
+    await hass.async_block_till_done()
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "voice"})
+    assert not _suggested(options, "inbox_shopping_lists")
+    assert entry.runtime_data._origin("todo.shopping_list", []) == "app"
+
+
+async def test_reminder_without_phone(hass: HomeAssistant, setup) -> None:
+    """No phone for push: a notification in Home Assistant that names the person, not the task; gone once it is done."""
+    from homeassistant.components import persistent_notification as pn
+
+    app = setup["entry"].runtime_data
+    notes = lambda: {k: v for k, v in pn._async_get_or_create_notifications(hass).items() if k.startswith("todo_app_due_")}  # noqa: E731
+    assert hass.states.get("sensor.todobear_einkauf").attributes["no_push"] == ["person.ben"]
+    due = "⚙ " + json.dumps({"r": "2020-01-01T08:00", "rn": 0})
+    await add(hass, "todo.aufgaben_anna", "Wäsche", due)
+    await add(hass, "todo.aufgaben_ben", "Geschenk für Anna", due)
+    await app.async_check_reminders()
+    assert len(setup["pushes"]) == 1
+    got = list(notes().values())
+    assert len(got) == 1 and got[0]["title"] == "Erinnerung fällig für Ben" and "Geschenk" not in str(got)
+    # Dismissed by hand: stays away until another reminder is due
+    pn.async_dismiss(hass, got[0]["notification_id"])
+    await app.async_check_reminders()
+    assert not notes()
+    await add(hass, "todo.aufgaben_ben", "Müll", due)
+    await app.async_check_reminders()
+    assert len(notes()) == 1
+    for i in await items(hass, "todo.aufgaben_ben"):
+        await hass.services.async_call("todo", "update_item", {"entity_id": "todo.aufgaben_ben", "item": i["uid"], "status": "completed"}, blocking=True)
+    await app.async_check_reminders()
+    assert not notes()

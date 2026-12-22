@@ -73,12 +73,17 @@ Marketplace fragt danach. Vor 2026.11: HACS → ⋮ → Benutzerdefinierte Repos
 Die Einrichtung fragt zwei Dinge. Zuerst, wer TodoBear nutzt: Vorausgewählt sind alle mit Handy; stattdessen geht
 auch ein Label, dann kommen Personen, die es später bekommen, automatisch dazu. Danach die Sprachassistenten: TodoBear
 findet die Listen von Alexa und Google Tasks selbst, wählt die von Alexa vor und verlinkt die Einrichtung, wenn sie
-fehlen (siehe [Spracheingabe](#spracheingabe-alexa-google)); das kann man auch leer lassen. Zum Schluss steht da, wie
-man die Apps installiert.
+fehlen (siehe [Spracheingabe](#spracheingabe-alexa-google)); das kann man auch leer lassen. Die Einkaufsliste, die Home
+Assistant selbst mitbringt, ist ebenfalls vorausgewählt, damit „auf meine Einkaufsliste“ in TodoBear landet. Zum Schluss
+steht da, wie man die Apps installiert.
 
 Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die nötigen To-do-Listen an (Local To-do):
 Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhandene Listen mit gleichem Namen werden
-übernommen.
+übernommen. Ein Dashboard legt TodoBear nicht an, vorhandene bleiben unverändert.
+
+**Die Apps brauchen https.** Die Handy-App lässt sich nur installieren und offline nutzen, wenn Home Assistant eine
+Adresse mit https hat, über Nabu Casa oder eine eigene Domain. Über `http://homeassistant.local:8123` funktioniert die
+Seite in der Seitenleiste, aber „Als App installieren“ erscheint nicht.
 
 ## Bilder
 
@@ -118,7 +123,9 @@ Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein M
 
 Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet). Hat eine
 Person kein solches Handy oder ist eine Sprachliste seit einer Stunde nicht lesbar, meldet TodoBear das unter
-Einstellungen → System → Reparaturen. Für eine Fehlermeldung bietet der Eintrag TodoBear unter Geräte & Dienste
+Einstellungen → System → Reparaturen. Fällige Erinnerungen einer Person ohne Handy erscheinen stattdessen unter
+„Benachrichtigungen“ in Home Assistant (Glocke in der Seitenleiste). Die sehen alle, deshalb steht dort die Person, aber nicht die
+Aufgabe. Die TodoBear-App selbst kann keine Push-Meldungen empfangen. Für eine Fehlermeldung bietet der Eintrag TodoBear unter Geräte & Dienste
 „Diagnosedaten herunterladen“ (ohne Artikeltexte und Namen).
 
 ## Spracheingabe (Alexa, Google)
@@ -144,7 +151,9 @@ werden automatisch mitgenommen.
 
 **Assist**, der Sprachassistent von Home Assistant, braucht keine Einrichtung: „Füge Hafermilch zu Einkauf hinzu“ (mit
 dem Namen deiner Einkaufsliste) setzt den Artikel direkt auf die Liste, nach Laden und Abteilung einsortiert wie in
-der App getippt.
+der App getippt. „Meine Einkaufsliste“ meint die Liste, die Home Assistant selbst mitbringt; sie ist bei der Einrichtung
+vorausgewählt, TodoBear übernimmt ihre Einträge. Wer TodoBear vor 0.18 eingerichtet hat, wählt sie unter Konfigurieren →
+Sprachassistenten aus.
 
 ## Automationen
 
@@ -215,13 +224,26 @@ beendet hat, und wenn sich jemand anderes anmeldet. Erinnerungen laufen als Push
 Nein. „Haushalt“ zeigt nur Zahlen je Person (erledigte Aufgaben, Mein Tag, abgehakte Einkäufe, typische Liegezeit),
 nie Titel, und eigene Listen bleiben privat. Diesen Vergleich sehen alle im Haushalt.
 
+**Sehen die anderen meine Aufgaben?**
+In TodoBear nicht: Jeder sieht die eigenen Aufgaben, die geteilten Listen und den Einkauf. Die Listen sind aber normale
+To-do-Listen von Home Assistant, und dessen eigene Seite „To-do-Listen“ zeigt jedem Nutzer alle (mit dem technischen
+⚙-Text, in dem TodoBear die Details ablegt). Rechte für einzelne Listen kennt Home Assistant nicht.
+
+**Wie entferne ich TodoBear?**
+Den Eintrag unter Einstellungen → Geräte & Dienste → TodoBear löschen, dann TodoBear im Marketplace entfernen und neu
+starten. Deine Daten bleiben: die To-do-Listen (bei Bedarf unter Local To-do löschen), der Ordner `todobear_files` und
+die Einstellungen in `.storage/todo_app`. Richtest du TodoBear wieder ein, macht es damit weiter.
+
 **Brauchen Updates einen Neustart?**
 Meist nicht. Die meisten Updates ändern nur die App, offene Seiten zeigen dann „TodoBear wurde aktualisiert“ mit
 **Neu laden**. Der Marketplace verlangt trotzdem einen Neustart, Neuladen reicht aber. Updates, die die Integration
 selbst ändern, brauchen einen Neustart; das steht in den Versionshinweisen.
 
 **Kann ich meine vorhandenen Listen weiter nutzen?**
-Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen.
+Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen. Artikel
+bekommen Laden und Abteilung, ihre Notizen bleiben; abgehakte wandern nachts in die Historie. Umbenennen in Home
+Assistant ist später jederzeit möglich. Haben zwei Personen denselben Vornamen, trägt die Liste der zweiten den vollen
+Namen.
 
 ## Entwicklung
 
