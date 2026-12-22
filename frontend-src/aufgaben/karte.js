@@ -301,10 +301,11 @@ class FueListen extends HTMLElement {
       .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
-      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_M3_LISTEN}${FUE_STAT_CSS}${FUE_AW_CSS}
-    </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div><nav class="leiste" aria-label="Bereiche"><div class="lp"></div><button class="fab" aria-label="Neue Aufgabe"><ha-icon icon="mdi:plus"></ha-icon></button></nav></ha-card>`;
+      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_STAT_CSS}${FUE_AW_CSS}
+    </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
-    this._el = { leiste: r.querySelector('.leiste'), chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
+    this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
+    this._leisteBauen(r.querySelector('.leiste'));
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blattZu(this._el.haupt.querySelector(':scope > .det')); });
     if (fueAppSeite()) {
       const card = this._el.card; card.classList.add('app');
@@ -320,8 +321,8 @@ class FueListen extends HTMLElement {
         try { this._io = new IntersectionObserver(meldung, { root: document, rootMargin: rand }); } catch (e) { this._io = new IntersectionObserver(meldung, { rootMargin: rand }); }
         this._rollZiel();
       }).observe(leiste);
-      const zu = () => card.classList.remove('menu');
-      r.querySelector('.menuk').addEventListener('click', () => card.classList.add('menu'));
+      const zu = () => { card.classList.remove('menu'); this._leiste.weg('menue', false); };
+      r.querySelector('.menuk').addEventListener('click', () => { card.classList.add('menu'); this._leiste.weg('menue', true, 'flott'); });
       this._verlauf = []; this._guard = false;
       window.addEventListener('popstate', (ev) => {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
@@ -341,18 +342,13 @@ class FueListen extends HTMLElement {
     // Handy (App und HA-Seite): Navigationsmenü von links; Tablet: ausgeklappte Schiene. Schleier, Auswahl oder Wischen nach links schließen.
     {
       const card = this._el.card;
-      const zu = () => { card.classList.remove('menu'); this._el.w.classList.remove('breit'); this._railSymbol(); };
+      const zu = () => { card.classList.remove('menu'); this._leiste.weg('menue', false); this._el.w.classList.remove('breit'); this._railSymbol(); };
       this._menuZu = () => setTimeout(zu, 120);
       r.querySelector('.schleier').addEventListener('click', zu);
       this._el.nav.addEventListener('click', (e) => { if (e.target.closest('.li') && !e.target.closest('.ordner')) setTimeout(zu, 120); });
       let x0 = null;
       this._el.nav.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
       this._el.nav.addEventListener('touchend', (e) => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) zu(); x0 = null; }, { passive: true });
-      // FAB: Eingabefeld der aktuellen Ansicht öffnen (Aufgaben oder Einkauf)
-      r.querySelector('.fab').addEventListener('click', () => {
-        const f = this._sicht === 'Einkauf' ? this._ek && this._ek._feld : this._feld;
-        if (f) f.auf(r.querySelector('.leiste'));
-      });
     }
   }
   set hass(hass) {
@@ -678,10 +674,10 @@ class FueListen extends HTMLElement {
     const alt = this._el.w.querySelector(':scope > .det'); if (alt && alt !== this._keepDet) alt.remove();
     this._el.w.classList.remove('mitdet');
     if (this._el.abk) this._el.abk.replaceChildren();
-    this._el.card.classList.toggle('nv', eig);
+    this._el.card.classList.toggle('nv', eig); this._leiste.da(eig);
     if (this._feld) { this._feld.hinterFab(eig); if (this._sicht === 'Einkauf') this._feld.zu(); }
     if (this._ek) { this._ek.hinterLeiste(eig); if (this._sicht !== 'Einkauf') this._ek._feld.zu(); }
-    this._leiste();
+    this._leisteZeigen();
     if (this._sicht === 'Einkauf') {
       if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.toggleAttribute('seite', this.hasAttribute('seite')); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
       // gleich beim Anlegen, sonst steht das Eingabefeld bis zum nächsten Zeichnen hinter der Leiste
@@ -691,18 +687,18 @@ class FueListen extends HTMLElement {
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
       this._el.haupt.classList.remove('voll'); this._gleitAnsicht = null;
       this._ekKnoepfe();
-      this._rollZiel();
+      this._nachZeichnen();
       return;
     }
     if (this._sicht === 'Statistik' && !this._neuOffen && !this._grpDlg) {
       const det = this._el.w.querySelector(':scope > .det'); if (det) det.remove();
       this._statistik(); this._gleitAnsicht = null;
-      this._rollZiel();
+      this._nachZeichnen();
       return;
     }
     this._stBaerWahl = null;
     this._haupt(listen, gl);
-    this._rollZiel();
+    this._nachZeichnen();
     const rest = this._el.w.querySelector(':scope > .det');
     if (rest && !this._detDa) rest.remove();
   }

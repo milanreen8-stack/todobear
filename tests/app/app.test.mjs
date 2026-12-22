@@ -49,7 +49,7 @@ for (const [fenster, art] of [['Tastatur liegt über der Seite'], ['Android verk
       await h.p.keyboard.type(text); await h.p.keyboard.press('Enter');
       await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['${ent}'].some((i) => i.summary.includes('${text}') || i.description.includes('${text}'))`, `${text} kommt in Home Assistant an`);
       await h.wert(`${inp}.blur()`); await tastatur(false);
-      await h.bis(`!${KARTE}.classList.contains('eingeben')`, `${sicht}: Feld schließt mit der Tastatur`); await h.p.waitForTimeout(600);
+      await h.bis(`!__k()._feld.offen && !(__k()._ek && __k()._ek._feld.offen)`, `${sicht}: Feld schließt mit der Tastatur`); await h.p.waitForTimeout(600);
       const l = await h.wert(`__ort(${R}.querySelector('.leiste'))`); assert.ok(l.unten <= hoehe && l.y > hoehe - 140, `${sicht}: Leiste steht wieder unten (${l.y})`);
       assert.equal(await h.wert(`(() => { const o = __ort(${feld}); const d = __k().ownerDocument; return getComputedStyle(${feld}).visibility === 'hidden' || +getComputedStyle(${feld}).opacity === 0 || getComputedStyle(${feld}).pointerEvents === 'none' || o.y >= ${hoehe}; })()`), true, `${sicht}: Feld ist weg`);
     }

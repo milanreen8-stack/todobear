@@ -19,7 +19,7 @@ const FUE_AG_DETAIL = {
     const h = this._el.haupt; const rest = Math.max(1, d.offsetHeight - dy);
     let ms = 320, kurve = 'cubic-bezier(.3,0,.2,1)';
     if (v > 0.15) { ms = Math.round(Math.max(220, Math.min(380, (rest / v) * 1.8))); const y1 = Math.min(1, (0.25 * v * ms) / rest); kurve = `cubic-bezier(.25,${y1.toFixed(3)},.4,1)`; }
-    d.style.willChange = 'transform'; d.style.transition = `transform ${ms}ms ${kurve}`; d.classList.add('zu');
+    d.style.willChange = 'transform'; d.style.transition = `transform ${ms}ms ${kurve}`; d.classList.add('zu'); this._leiste.weg('detail', false, '', true);
     if (h) { h.style.setProperty('--zugms', ms + 'ms'); h.style.setProperty('--zugkurve', kurve); }
     requestAnimationFrame(() => { d.style.transform = 'translate3d(0,100%,0)'; if (h) h.style.setProperty('--zug', '1'); });
     setTimeout(() => {

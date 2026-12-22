@@ -33,6 +33,7 @@ design/farben.js
 design/schrift.js
 design/basis.js
 bausteine/eingabefeld.js
+bausteine/leiste.js
 aufgaben/gestaltung.js
 einkauf/gestaltung.js
 einkauf/helfer.js

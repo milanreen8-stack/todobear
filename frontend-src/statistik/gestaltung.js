@@ -152,7 +152,6 @@ const FUE_STAT_CSS = `
   .sx-pn > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .sx-pn .av.sx-avk{width:18px;height:18px;border-radius:6px;font-size:10px;font-weight:800}
   .sx-leer{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--m-onv)}
-  ha-card.nv.stat .fab{display:none}
   @media (max-width:720px){
     .sx-zeit{justify-content:space-between;margin:0 0 14px;width:100%}
     .sx-bg{grid-template-columns:1fr;gap:2px}

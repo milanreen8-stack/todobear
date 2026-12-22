@@ -266,19 +266,7 @@ const FUE_M3_LISTEN = `
   .appbar .menuk{width:48px;height:48px}
   .appbar .abk .knopf{background:transparent}
   .schleier{background:var(--m-scrim)}
-  .leiste{display:none}
   @media (max-width:720px){
-    ha-card.nv .leiste{display:flex;justify-content:center;position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:6;gap:12px;align-items:center}
-    ha-card.nv .leiste{transition:transform .38s cubic-bezier(.2,0,0,1) .1s,opacity .28s .1s}
-    ha-card.nv.eingeben .leiste,ha-card.nv.menu .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.3,0,.8,.15),opacity .18s}
-    .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
-    .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
-    .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
-    .lb ha-icon,.lb span{flex:none}
-    .lb:not(.an,.geht) span{display:none}
-    .lb span{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .fab{flex:none;width:64px;height:64px;border:none;border-radius:20px;background:var(--m-tc);color:var(--m-ontc);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:28px;box-shadow:var(--m-schatten);transition:border-radius .3s var(--m-feder)}
-    .fab:active{border-radius:32px}
     .w,.w.mitdet{padding:0;gap:0;grid-template-columns:minmax(0,1fr)}
     .w > .det{position:static;width:auto;max-width:none;box-shadow:none;border-radius:0;background:transparent;padding:14px 16px}
     .w.mitdet > .haupt{padding-right:16px}
@@ -296,9 +284,6 @@ const FUE_M3_LISTEN = `
     .haupt > .det .dzu{display:flex !important;position:absolute;top:56px;right:16px;z-index:3}
     .haupt:has(> .det)::after{content:'';position:fixed;inset:0;background:var(--m-scrim);opacity:calc(1 - var(--zug, 0));z-index:20;animation:fue-m3-schleier .25s ease-out;transition:opacity var(--zugms, 0ms) var(--zugkurve, linear)}
     ha-card:has(.haupt > .det:not(.zu)) .add.fe-unten{display:none}
-    ha-card.nv .leiste{transition:transform .4s cubic-bezier(.2,0,0,1),opacity .3s}
-    ha-card.nv:has(.haupt > .det) .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:none}
-    ha-card.nv:has(.haupt > .det.zu) .leiste{transform:none;opacity:1;transition:transform .4s cubic-bezier(.2,0,0,1) .06s,opacity .25s .06s}
     @keyframes fue-m3-blatt{from{transform:translateY(100%)}to{transform:none}}
     @keyframes fue-m3-schleier{from{opacity:0}}
     @media (prefers-reduced-motion: reduce){.haupt > .det,.haupt:has(> .det)::after{animation:none}}

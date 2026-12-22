@@ -59,7 +59,6 @@ const FUE_AW_CSS = `
     .awm .aut{display:block;padding:12px 14px 8px;font-size:18px;line-height:24px;font-weight:700}
     .awl .awm button{height:52px;font-size:16px}
     :host(:not([eingebettet])) ha-card.auswahl{padding-bottom:100px}
-    ha-card.nv:is(.auswahl,.ekauswahl) .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none}
   }
   @media (max-width:359px){.awl > button{font-size:13px;padding:0 5px;gap:4px;--mdc-icon-size:20px}}
   @keyframes fue-aw-blatt{from{transform:translateY(100%)}}

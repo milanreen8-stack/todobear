@@ -107,7 +107,7 @@ const FUE_AG_ORDNER = {
   _neueGruppe() { this._grpDialog({ art: 'neu' }); },
   _grpDialog(d) {
     this._grpDlg = d; this._grpEl = null; this._sel = null; if (this._sicht === 'Einkauf') this._sicht = 'Mein Tag'; this._neuOffen = false; this._listMenue = false;
-    if (this._el.card) this._el.card.classList.remove('menu');
+    if (this._el.card) { this._el.card.classList.remove('menu'); this._leiste.weg('menue', false); }
     this._zeichnen();
   },
   _grpDialogEl(listen) {
