@@ -131,13 +131,13 @@ const FUE_EK_ZEILEN = {
       const a = this._av(p.id); a.classList.add('pa'); if (m.p === p.id) a.classList.add('an');
       a.addEventListener('click', () => setz('p', m.p === p.id ? '' : p.id)); fuer.appendChild(a);
     });
-    const sp = document.createElement('span'); sp.className = 'sp'; fuer.appendChild(sp);
+    const ende = document.createElement('div'); ende.className = 'fende'; fuer.appendChild(ende);
     const fl = document.createElement('button'); fl.className = 'fl' + (m.u ? ' an' : ''); fl.innerHTML = `<ha-icon icon="${m.u ? 'mdi:flag' : 'mdi:flag-outline'}"></ha-icon>Dringend`;
-    fl.addEventListener('click', () => { fueHaptik('light'); setz('u', m.u ? 0 : 1); }); fuer.appendChild(fl);
+    fl.addEventListener('click', () => { fueHaptik('light'); setz('u', m.u ? 0 : 1); }); ende.appendChild(fl);
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Löschen');
     del.innerHTML = '<ha-icon icon="mdi:trash-can-outline"></ha-icon>';
     fueSicherKnopf(del, () => { this._offen = null; if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(ed); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
-    fuer.appendChild(del);
+    ende.appendChild(del);
     ed.append(nr, g2);
     // Notiz aus einer anderen App oder einer übernommenen Liste: zeigen, ändern, leeren
     if (m.no) {

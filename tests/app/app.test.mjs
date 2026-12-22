@@ -106,3 +106,20 @@ mit('Detailblatt: fährt herein, Schritt und Notiz da, Zurück schließt es', as
   const o = await h.wert(`__ort(${R}.querySelector('.det'))`); assert.ok(o.x === 0 && o.w === 412 && o.y < 300, `Lage ${JSON.stringify(o)}`);
   await h.wert('history.back()'); await h.bis(`!${R}.querySelector('.det')`, 'Zurück schließt das Blatt'); assert.ok(await h.wert(`${R}.querySelectorAll('.haupt .t').length > 2`));
 });
+
+mit('Löschen mit Rückfrage: „Sicher?“ verschiebt nichts, erst das zweite Tippen löscht', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek() && __ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(700);
+  await h.tipp(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr')`); await h.bis("__ek().querySelector('.ed')"); await h.p.waitForTimeout(600);
+  for (const breite of [360, 412]) {
+    await h.p.setViewportSize({ width: breite, height: 870 }); await h.p.waitForTimeout(500);
+    const fertig = await h.mitschreiben("(() => { const r = (s) => __ek().querySelector(s).getBoundingClientRect(); const e = r('.ed'); const k = r('.eweg'); return [Math.round(e.height), Math.round(k.top - e.top), Math.round(e.right - k.right), k.width]; })()");
+    await h.tipp("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(700); const b = await fertig();
+    for (const i of [0, 1, 2]) assert.equal(new Set(b.map((x) => x[i])).size, 1, `${breite} px: ${['Höhe des Feldes', 'Höhe der Pille', 'rechter Rand'][i]} bleibt: ${[...new Set(b.map((x) => x[i]))]}`);
+    assert.ok(b.at(-1)[3] > 70, 'Pille ist offen'); assert.equal((await h.liste('todo.ek')).length, 3, 'noch nichts gelöscht');
+    if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-${breite}.png` });
+    await h.bis("!__ek().querySelector('.eweg.sicher')", 'klappt nach 3 s wieder zu'); await h.p.waitForTimeout(300);
+  }
+  await h.tipp("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(400); await h.tipp("__ek().querySelector('.eweg')");
+  await h.bis("!JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].some((i) => i.uid === 'e2')", 'Artikel ist in Home Assistant gelöscht');
+  assert.equal((await h.liste('todo.ek')).length, 2);
+});

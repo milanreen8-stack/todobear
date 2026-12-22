@@ -73,7 +73,9 @@ class FueEinkauf extends HTMLElement {
       .pa{width:30px;height:30px;font-size:12px;cursor:pointer;opacity:.4;border:2px solid transparent;box-sizing:border-box;transition:opacity .15s}
       .pa.an{opacity:1;border-color:var(--primary-text-color)}
       .pa.alle{width:auto;height:30px;padding:0 11px;border-radius:15px;background:var(--secondary-background-color);color:var(--primary-text-color);font:inherit;font-size:12px}
-      .fuer .sp{flex:1}
+      /* „Sicher?“ klappt über „Dringend“ auf: Die Zeile bricht nicht um, darunter verrutscht nichts */
+      .fende{position:relative;display:flex;margin-left:auto;padding-right:48px}.fende .eweg.eweg{position:absolute;right:0;top:0}
+      .fende .fl{transition:opacity .15s}.fende:has(.eweg.sicher) .fl{opacity:0;pointer-events:none}
       .fl{display:inline-flex;align-items:center;gap:5px;--mdc-icon-size:18px;font:inherit;font-size:14px;height:34px;padding:0 11px;border-radius:8px;border:1px solid var(--divider-color);background:none;color:var(--secondary-text-color);cursor:pointer}
       .fl.an{border-color:var(--orange-color,#ef6c00);color:var(--orange-color,#ff9800);background:rgba(255,152,0,.1)}
       .eweg{min-width:34px;height:34px;padding:0;border-radius:17px;border:none;background:none;color:var(--red-color,#f44336);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:19px;font:inherit;transition:background-color .15s,color .15s,padding .22s cubic-bezier(.2,.8,.2,1)}
