@@ -251,7 +251,8 @@ Namen.
 
 ## Entwicklung
 
-- Integration: `custom_components/todo_app/`. Tests: `pytest` (mit echtem Home Assistant und Local To-do).
+- Integration: `custom_components/todo_app/`, je Thema eine Datei; `manager.py` setzt sie zusammen. Tests: `pytest` (mit echtem
+  Home Assistant und Local To-do).
 - Karten: `frontend-src/`, ein Ordner je Schicht (`kern`, `daten`, `design`, `bausteine`, `baeren`, `statistik`,
   `einkauf`, `aufgaben`, `seite`), aufgeführt in `reihenfolge.txt`, dazu das englische Wörterbuch `i18n-en.js`. Gebaut mit
   `python3 scripts/build.py` in eine Datei, `custom_components/todo_app/frontend/todo-app.js` (dazu die Symbole, die die App

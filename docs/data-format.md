@@ -115,7 +115,7 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 2. **Only add.** A new feature gets a new field. An existing field never changes its meaning or type and is never
    renamed. Older versions then keep working with newer data, and the other way round.
 3. **Removing or reshaping a field needs a format step.** The ⚙ format number (`ITEM_FORMAT` in `const.py`) goes up by
-   one and `ITEM_STEPS` in `manager.py` gets a step for it. At the next start the integration brings every list up to
+   one and `ITEM_STEPS` in `core.py` gets a step for it. At the next start the integration brings every list up to
    the new format once and remembers it in `format`; if a list is missing or a write fails, it tries again at the
    next start, so every step must be safe to run twice. The cards stop writing the old field and drop it when they
    save an item.

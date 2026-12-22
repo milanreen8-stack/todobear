@@ -245,7 +245,8 @@ lists in Home Assistant later. If two people have the same first name, the secon
 
 ## Development
 
-- Integration: `custom_components/todo_app/`. Tests: `pytest` (uses a real Home Assistant with Local To-do).
+- Integration: `custom_components/todo_app/`, one file per topic; `manager.py` puts them together. Tests: `pytest` (uses a real
+  Home Assistant with Local To-do).
 - Cards: `frontend-src/`, one folder per layer (`kern`, `daten`, `design`, `bausteine`, `baeren`, `statistik`, `einkauf`,
   `aufgaben`, `seite`), listed in `reihenfolge.txt`, plus the English dictionary `i18n-en.js`. Built with
   `python3 scripts/build.py` into one file, `custom_components/todo_app/frontend/todo-app.js` (plus the icons the app needs

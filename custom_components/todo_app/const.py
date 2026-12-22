@@ -45,7 +45,7 @@ ACTION_ADD = "TODO_APP_ADD"
 # keep reading it), changes they could not read raise STORAGE_VERSION.
 STORAGE_VERSION = 1
 STORAGE_MINOR = 4
-# Version of the ⚙ blocks in the lists; manager.ITEM_STEPS brings older blocks up to it once
+# Version of the ⚙ blocks in the lists; core.ITEM_STEPS brings older blocks up to it once
 ITEM_FORMAT = 2
 # Shared learning service (cloud/worker.js)
 CLOUD_URL = "https://todobear.flat-cloud-04fd.workers.dev"
