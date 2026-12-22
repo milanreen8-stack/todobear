@@ -1,4 +1,4 @@
-const CACHE = 'todo-app-v31';
+const CACHE = 'todo-app-v32';
 const SHELL = ['index.html', 'mdi.json', 'fonts/roboto-flex.woff2', 'kurz-einkauf.png', 'kurz-aufgabe.png', 'icon-192-baer.png', 'icon-512-baer.png', 'icon-maskable-512-baer.png', 'apple-touch-icon.png'];
 // Die Karten der Integration: ohne Home Assistant startet die App sie aus diesem Speicher
 const KARTEN = '/todo_app/frontend/todo-app.js';

@@ -125,7 +125,8 @@
   // fueFlaeche; gemerkt je hell und dunkel, damit schon der erste Anstrich beim nächsten Start passt.
   // --fl: Fläche hinter den Karten. --bg: eigene Seiten der Hülle (Schnell-Hinzufügen, Leerseite) im Farbschema des Geräts.
   let fueEigen = new URLSearchParams(location.search).has('schnell');
-  if (fueEigen) document.documentElement.classList.add('ohne-start');
+  // Startbild (#start) nur, wenn es länger lädt: mit gemerktem Stand stehen die Karten sofort da
+  try { if (fueEigen || (localStorage.getItem('hassTokens') && localStorage.getItem('fue-off-hass'))) document.documentElement.classList.add('ohne-start'); } catch (e) {}
   const fueGeraetDunkel = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   const fueFlaeche = (farbe, dunkel) => {
     const s = document.documentElement.style;
@@ -163,7 +164,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v31';
+  const STAND = 'v32';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -361,21 +362,18 @@
     if (anmeldung(f)) return true;
     return d.readyState !== 'loading' && !!d.querySelector('home-assistant') && !d.getElementById('ha-launch-screen');
   };
-  // Startbild (#start): liegt vom ersten Anstrich an über allem und lässt Berührungen durch. Lädt es länger, hakt der
-  // Bär Aufgaben ab (startWartet). Zum Schluss duckt er sich hinter den Zettel (startDucken), und der Zettel wächst zur
+  // Startbild (#start): liegt über allem und lässt Berührungen durch, bis es fertig geladen hat. Nur wenn es länger
+  // dauert (kein gemerkter Stand, HA-Seite lädt sich neu): der normale Start soll nicht auf eine Animation warten. Der
+  // Bär hakt Aufgaben ab (startWartet). Zum Schluss duckt er sich hinter den Zettel (startDucken), und der Zettel wächst zur
   // App (startAuf): el ist dabei das iframe oder #karten und wird vom Umriss des Zettels aus aufgezogen.
-  const start = document.getElementById('start'); let startDa = !fueEigen; let startT = 0; let startUhr = null; let startFertig = Promise.resolve();
+  const start = document.getElementById('start'); let startDa = !document.documentElement.classList.contains('ohne-start'); let startT = 0; let startUhr = null;
   const startRuhig = () => { try { return localStorage.getItem('fue-baer-aus') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
   const startTeil = (s) => start.querySelector(s);
-  const startWartet = () => {
-    if (!startDa || startRuhig()) return;
-    if (startT) { startT = 0; start.classList.remove('halt'); start.getAnimations({ subtree: true }).forEach((x) => x.cancel()); }
-    start.classList.add('wartet');
-  };
+  const startWartet = () => { if (startDa && !startRuhig()) start.classList.add('wartet'); };
   const startWeg = () => { clearTimeout(startUhr); startDa = false; startT = 0; start.style.display = 'none'; start.style.zIndex = ''; start.classList.remove('wartet', 'halt'); start.getAnimations({ subtree: true }).forEach((a) => a.cancel()); };
   // Lädt die sichtbare Seite sich selbst neu: erst nach 250 ms zeigen, kurzes Laden soll nicht aufblitzen
   const startZeigen = () => {
-    startWeg();
+    startWeg(); document.documentElement.classList.remove('ohne-start');
     startUhr = setTimeout(() => { startDa = true; start.style.display = ''; start.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 }); startWartet(); }, 250);
   };
   const startDucken = () => {
@@ -399,7 +397,7 @@
     el.style.zIndex = '1'; start.style.zIndex = '0';
     el.animate([{ clipPath: zu }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { ...o, duration: 250, easing: 'cubic-bezier(.6,0,.2,1)' });
     el.animate([{ opacity: 0 }, { opacity: 1 }], { ...o, duration: 130 });
-    startFertig = new Promise((r) => { startUhr = setTimeout(() => { el.style.zIndex = ''; startWeg(); r(); }, warten + 260); });
+    startUhr = setTimeout(() => { el.style.zIndex = ''; startWeg(); }, warten + 260);
   };
   const decke = document.getElementById('decke'); let deckeUhr = null;
   const aufdecken = () => { clearInterval(deckeUhr); deckeUhr = null; decke.style.display = 'none'; };
@@ -482,7 +480,6 @@
       window.__fueHuelle = true; window.__fueFenster = true;
       await import(KARTEN);
     } catch (e) { return false; }
-    startDucken(); await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 100); });
     if (!customElements.get('todo-app-listen')) return false;
     const box = document.getElementById('karten');
     karte = document.createElement('todo-app-listen'); karte.setConfig({}); karte.hass = offlineHass(abb);
@@ -604,10 +601,8 @@
   const mitStandStarten = async () => {
     modus = 'karten';
     if (!(await zeigeKarten())) { modus = 'live'; karte = null; return false; }
-    // Erst malen lassen und den Übergang vom Startbild zu Ende zeigen (HA lädt im selben Prozess, der Übergang ruckelt
-    // sonst), dann die HA-Seite laden
+    // Erst malen lassen, dann die HA-Seite laden
     await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 300); });
-    await Promise.race([startFertig, new Promise((r) => { setTimeout(r, 700); })]);
     const f = zeigeLive(true); setInterval(pruefen, 3000); window.addEventListener('online', pruefen);
     // In den ersten Sekunden öfter nachsehen, ob die Live-Seite so weit ist
     const t0 = Date.now(); const iv = setInterval(() => { if (modus !== 'karten' || Date.now() - t0 > 15000) clearInterval(iv); else pruefen(); }, 200);
@@ -639,7 +634,8 @@
     // und übernimmt. Android beendet die App im Hintergrund oft; ohne das bliebe der Bildschirm beim Zurückholen 1 bis
     // 2 s leer, bis die ganze HA-Oberfläche geladen ist.
     if (lies('hassTokens', null) && await mitStandStarten()) return;
-    startWartet(); zudecken(zeigeLive(false));
+    if (startDa) startWartet(); else startZeigen();
+    zudecken(zeigeLive(false));
     if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
   // Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
