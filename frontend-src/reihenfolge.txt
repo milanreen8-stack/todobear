@@ -32,6 +32,7 @@ kern/speicher.js
 design/farben.js
 design/schrift.js
 design/basis.js
+bausteine/eingabefeld.js
 aufgaben/gestaltung.js
 einkauf/gestaltung.js
 einkauf/helfer.js
@@ -47,6 +48,7 @@ statistik/baeren.js
 statistik/diagramm.js
 statistik/gestaltung.js
 aufgaben/daten.js
+aufgaben/eingabe.js
 aufgaben/ordner.js
 aufgaben/leiste.js
 aufgaben/balken.js

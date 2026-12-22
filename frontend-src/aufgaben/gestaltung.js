@@ -82,15 +82,10 @@ const FUE_M3_LISTEN = `
   .vor{background:var(--m-sfc);border-radius:24px;padding:14px 16px 10px;margin:0 0 16px}
   .vz{border-bottom-color:var(--m-olv)}
   .vplus{border:none;background:var(--m-sfh);width:40px;height:40px}
-  .add{background:var(--m-sfh) !important;border:none !important;border-radius:24px !important;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 22px !important;box-shadow:none !important;margin-bottom:18px}
-  .add:focus-within{outline:2px solid var(--m-p)}
-  .add input{font-size:16px !important}
-  .add > button,.add button:last-of-type{background:var(--m-tc);color:var(--m-ontc);border-radius:16px;height:48px;min-width:48px;font-weight:500}
   .add .opt{padding:6px 0 4px;gap:4px}
   .add .och{height:32px;box-sizing:border-box;border-radius:8px;border-color:var(--m-olv);font-size:14px;color:var(--m-onv)}
   .add .och.an{background:var(--m-sc);border-color:transparent;color:var(--m-onsc)}
   .add .omen{background:var(--m-sfc);border:none;border-radius:16px;padding:8px 0}
-  .add.unten{box-shadow:var(--m-schatten) !important}
   .wr{margin:1px 0;border-radius:6px}
   .wr:not(.wr + .wr):not(.det + .wr){border-top-left-radius:24px;border-top-right-radius:24px}
   .wr:not(:has(+ .wr)):not(:has(+ .det + .wr)){border-bottom-left-radius:24px;border-bottom-right-radius:24px}
@@ -139,8 +134,6 @@ const FUE_M3_LISTEN = `
     .fort b{font-size:16px;line-height:24px}
     .fort .fz span{font-size:12px}
     .vor{border-radius:20px;padding:10px 14px 8px;margin:0 0 12px}
-    .add{min-height:50px;padding:5px 5px 5px 18px !important;border-radius:18px !important;margin-bottom:12px}
-    .add > button,.add button:last-of-type{height:40px;min-width:40px;border-radius:13px;--mdc-icon-size:22px}
     .add .och{height:28px;font-size:12px}
     .wr:not(.wr + .wr):not(.det + .wr){border-top-left-radius:18px;border-top-right-radius:18px}
     .wr:not(:has(+ .wr)):not(:has(+ .det + .wr)){border-bottom-left-radius:18px;border-bottom-right-radius:18px}
@@ -278,9 +271,6 @@ const FUE_M3_LISTEN = `
     ha-card.nv .leiste{display:flex;justify-content:center;position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));z-index:6;gap:12px;align-items:center}
     ha-card.nv .leiste{transition:transform .38s cubic-bezier(.2,0,0,1) .1s,opacity .28s .1s}
     ha-card.nv.eingeben .leiste,ha-card.nv.menu .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:transform .24s cubic-bezier(.3,0,.8,.15),opacity .18s}
-    ha-card.nv .add.unten{transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
-    ha-card.nv:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
-    ha-card.nv .add.unten.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
     .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
@@ -305,14 +295,13 @@ const FUE_M3_LISTEN = `
     .haupt > .det .dkopf{display:flex !important;margin:0 56px 12px 0}
     .haupt > .det .dzu{display:flex !important;position:absolute;top:56px;right:16px;z-index:3}
     .haupt:has(> .det)::after{content:'';position:fixed;inset:0;background:var(--m-scrim);opacity:calc(1 - var(--zug, 0));z-index:20;animation:fue-m3-schleier .25s ease-out;transition:opacity var(--zugms, 0ms) var(--zugkurve, linear)}
-    ha-card:has(.haupt > .det:not(.zu)) .add.unten{display:none}
+    ha-card:has(.haupt > .det:not(.zu)) .add.fe-unten{display:none}
     ha-card.nv .leiste{transition:transform .4s cubic-bezier(.2,0,0,1),opacity .3s}
     ha-card.nv:has(.haupt > .det) .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none;transition:none}
     ha-card.nv:has(.haupt > .det.zu) .leiste{transform:none;opacity:1;transition:transform .4s cubic-bezier(.2,0,0,1) .06s,opacity .25s .06s}
     @keyframes fue-m3-blatt{from{transform:translateY(100%)}to{transform:none}}
     @keyframes fue-m3-schleier{from{opacity:0}}
     @media (prefers-reduced-motion: reduce){.haupt > .det,.haupt:has(> .det)::after{animation:none}}
-    .add.unten{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
     /* Platz unter dem letzten Eintrag: Leiste unten (84 px) plus 24 px Luft, nicht mehr, sonst rollt eine Liste, die
        ganz zu sehen ist (Milan 21.12.2026). Einkauf genauso (:host([leiste]) ha-card) */
     .haupt.voll{padding-bottom:104px}
@@ -326,7 +315,6 @@ const FUE_M3_LISTEN = `
   }
   .rk{display:none}
   .appbar .abk .knopf.an{background:var(--m-sc);color:var(--m-onsc)}
-  .add > button,.add button:last-of-type{display:flex;align-items:center;justify-content:center;--mdc-icon-size:26px}
   .mt > span:not(.sync){display:inline-flex;align-items:center;gap:3px;--mdc-icon-size:14px}
   .mt > span.nt{--mdc-icon-size:15px}
   .tt[tabindex]{border-radius:8px}

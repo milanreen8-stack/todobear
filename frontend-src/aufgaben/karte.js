@@ -88,31 +88,7 @@ class FueListen extends HTMLElement {
       .vtx{flex:1;min-width:0;display:flex;flex-direction:column}.vtx span{font-size:14px}.vtx small{font-size:12px;color:var(--secondary-text-color)}
       .vplus{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--divider-color);background:none;color:var(--primary-color);cursor:pointer;display:flex;align-items:center;justify-content:center;--mdc-icon-size:20px}
       .vleer{font-size:14px;color:var(--secondary-text-color);padding:4px 0 8px}
-      .add{display:flex;gap:6px;background:var(--secondary-background-color);border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:8px;align-items:center}
-      .add input{flex:1;min-width:0;background:transparent;border:none;color:var(--primary-text-color);font:inherit;font-size:15px;outline:none;height:32px}
-      .add{padding:8px 8px 8px 14px} .add input{font-size:16px;height:38px}
-      .add{background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);box-shadow:0 2px 10px rgba(0,0,0,.25);transition:border-color .15s,box-shadow .15s}
-      .add:focus-within{border-color:rgba(var(--rgb-primary-text-color,255,255,255),.38)}
-      .add input::placeholder{color:var(--secondary-text-color);opacity:1}
-      .add button{background:var(--primary-color);color:var(--text-primary-color,#fff);border:none;border-radius:10px;height:34px;width:40px;font-size:20px;cursor:pointer}
-      .add{flex-wrap:wrap}
-      .add{position:relative}
-      .add .opt{flex-basis:100%;display:flex;gap:6px;padding:4px 0 0;overflow-x:auto;scrollbar-width:none}
-      .add .och{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:5px;border:1px solid var(--divider-color);font-size:12px;color:var(--secondary-text-color);white-space:nowrap;cursor:pointer;flex:none;user-select:none;-webkit-tap-highlight-color:transparent}
-      .add .och.an{color:var(--primary-color);border-color:var(--primary-color)}
-      .add .och ha-icon{--mdc-icon-size:15px}
-      .add .och .ox{margin-left:2px;padding:0 2px;font-size:11px}
-      .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
-      .add .omen::-webkit-scrollbar{display:none}.add .omen{scrollbar-width:none;position:absolute;bottom:calc(100% + 6px);z-index:8;min-width:190px;max-width:min(300px,calc(100% - 8px));max-height:50vh;overflow-y:auto;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;box-shadow:var(--m-sch2);padding:4px 0}
-      .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
-      .add .oit ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
-      .add .oit.an{color:var(--primary-color)}.add .oit.an ha-icon{color:var(--primary-color)}
-      .add .oit:active{background:rgba(var(--rgb-primary-color),.12)}
-      .add .otr{height:1px;background:var(--divider-color);margin:4px 0}
-      .add:not(.unten) .omen{bottom:auto;top:calc(100% + 6px)}
       .haupt.voll{padding-bottom:128px}
-      .add.unten{transition:transform .12s ease-out;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:6;margin:0;background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);box-shadow:0 -4px 18px rgba(0,0,0,.35);padding:10px 10px 10px 16px}
-      .add.unten input{font-size:16px;height:42px}
       .wr{position:relative;margin:4px 0;border-radius:11px;overflow:hidden}
       .wr.wartet{opacity:0}
       .griff{color:var(--secondary-text-color);display:flex;align-items:center;justify-content:center;padding:4px 2px 4px 6px;cursor:grab;touch-action:none;user-select:none;align-self:center;--mdc-icon-size:22px}
@@ -325,7 +301,7 @@ class FueListen extends HTMLElement {
       .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
-      ${FUE_M3_BASIS}${FUE_M3_LISTEN}${FUE_STAT_CSS}${FUE_AW_CSS}
+      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_M3_LISTEN}${FUE_STAT_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div><nav class="leiste" aria-label="Bereiche"><div class="lp"></div><button class="fab" aria-label="Neue Aufgabe"><ha-icon icon="mdi:plus"></ha-icon></button></nav></ha-card>`;
     const r = this.shadowRoot;
     this._el = { leiste: r.querySelector('.leiste'), chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -374,11 +350,8 @@ class FueListen extends HTMLElement {
       this._el.nav.addEventListener('touchend', (e) => { if (x0 !== null && e.changedTouches[0].clientX - x0 < -60) zu(); x0 = null; }, { passive: true });
       // FAB: Eingabefeld der aktuellen Ansicht öffnen (Aufgaben oder Einkauf)
       r.querySelector('.fab').addEventListener('click', () => {
-        const ek = this._sicht === 'Einkauf' && this._ek;
-        fueFeldMitTastatur(ek ? this._ek._el && this._ek._el.eingabe : this._addBox, r.querySelector('.leiste'));
-        card.classList.add('eingeben');
-        if (ek) { this._ek.setAttribute('eingeben', ''); const i = this._ek._el && this._ek._el.inp; if (i) i.focus(); return; }
-        if (this._addInp) this._addInp.focus();
+        const f = this._sicht === 'Einkauf' ? this._ek && this._ek._feld : this._feld;
+        if (f) f.auf(r.querySelector('.leiste'));
       });
     }
   }
@@ -706,12 +679,13 @@ class FueListen extends HTMLElement {
     this._el.w.classList.remove('mitdet');
     if (this._el.abk) this._el.abk.replaceChildren();
     this._el.card.classList.toggle('nv', eig);
-    if (this._ek) { this._ek.toggleAttribute('leiste', eig); if (this._sicht !== 'Einkauf') this._ek.removeAttribute('eingeben'); }
+    if (this._feld) { this._feld.hinterFab(eig); if (this._sicht === 'Einkauf') this._feld.zu(); }
+    if (this._ek) { this._ek.hinterLeiste(eig); if (this._sicht !== 'Einkauf') this._ek._feld.zu(); }
     this._leiste();
     if (this._sicht === 'Einkauf') {
       if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.toggleAttribute('seite', this.hasAttribute('seite')); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
       // gleich beim Anlegen, sonst steht das Eingabefeld bis zum nächsten Zeichnen hinter der Leiste
-      this._ek.toggleAttribute('leiste', eig);
+      this._ek.hinterLeiste(eig);
       // Solange die Ansicht einblendet, blenden ihre Zeilen nicht noch einmal einzeln ein
       if (this._blenden) this._ek._ruheBis = Date.now() + 500;
       if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
@@ -862,110 +836,10 @@ class FueListen extends HTMLElement {
     if (sicht === 'Mein Tag' && teil.length) out.push(this._fortschritt(teil.filter((x) => x.it.status === 'completed').length, teil.length));
     else if (sicht !== 'Mein Tag') { const ab = document.createElement('div'); ab.style.height = '14px'; out.push(ab); }
     if (vorschlaege && this._vorOffen && !this._aw) out.push(this._vorschlagBox(vorschlaege, h));
-    if (!this._addBox) {
-      const add = document.createElement('div'); add.className = 'add';
-      const inp = fueGross(document.createElement('input')); inp.enterKeyHint = 'send';
-      const ab = document.createElement('button'); ab.appendChild(fueSym('mdi:plus')); ab.setAttribute('aria-label', 'Hinzufügen');
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this._hinzu(inp); } });
-      ab.addEventListener('mousedown', (e) => e.preventDefault());
-      ab.addEventListener('click', () => { this._hinzu(inp); inp.focus(); });
-      const opt = document.createElement('div'); opt.className = 'opt';
-      const tippen = (el, fn) => {
-        el.addEventListener('mousedown', (e) => e.preventDefault());
-        el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-        el.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); fn(e); }, { passive: false });
-        el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
-      };
-      const chip = (icon) => {
-        const c = document.createElement('span'); c.className = 'och';
-        const i = document.createElement('ha-icon'); i.setAttribute('icon', icon);
-        const t = document.createElement('span');
-        c.append(i, t); return { c, t };
-      };
-      const menue = document.createElement('div'); menue.className = 'omen';
-      const zu = () => { menue.replaceChildren(); menue.style.display = 'none'; };
-      zu();
-      const zeigen = (unter, eintraege) => {
-        menue.replaceChildren(...eintraege.map((e) => {
-          if (e === '-') { const h = document.createElement('div'); h.className = 'otr'; return h; }
-          const z = document.createElement('div'); z.className = 'oit' + (e.an ? ' an' : '');
-          const i = document.createElement('ha-icon'); i.setAttribute('icon', e.icon);
-          const t = document.createElement('span'); t.textContent = e.text;
-          z.append(i, t);
-          tippen(z, () => { zu(); e.fn(); });
-          return z;
-        }));
-        menue.style.display = 'block';
-        menue.style.left = `${Math.max(0, unter.offsetLeft)}px`;
-      };
-      document.addEventListener('click', (e) => { if (!e.composedPath().includes(add)) zu(); });
-      document.addEventListener('touchstart', (e) => { if (!e.composedPath().includes(add)) zu(); }, { passive: true });
-      const cl = chip('mdi:format-list-bulleted');
-      const cd = chip('mdi:calendar-blank-outline');
-      const dat = document.createElement('input'); dat.type = 'date'; dat.className = 'odat'; dat.tabIndex = -1;
-      dat.addEventListener('change', () => { this._addFaellig = dat.value; this._addOptZeichnen(); });
-      const weg = document.createElement('span'); weg.className = 'ox'; weg.appendChild(fueSym('mdi:close')); weg.setAttribute('aria-label', 'Entfernen');
-      tippen(weg, () => { this._addFaellig = ''; zu(); this._addOptZeichnen(); });
-      cd.c.append(weg, dat);
-      const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const wt = (d) => d.toLocaleDateString(fueLoc(), { weekday: 'long' });
-      tippen(cl.c, () => {
-        if (menue.style.display === 'block' && menue._art === 'l') { zu(); return; }
-        const ziel = this._addZiel();
-        const eig = this._listen().map((l) => ({ icon: 'mdi:format-list-bulleted', text: l, an: l === ziel, fn: () => { this._addListe = { sicht: this._sicht, k: l }; this._addOptZeichnen(); } }));
-        const gl = this._geteilt().map((l) => ({ icon: 'mdi:account-multiple-outline', text: l.n, an: 'g:' + l.n === ziel, fn: () => { this._addListe = { sicht: this._sicht, k: 'g:' + l.n }; this._addOptZeichnen(); } }));
-        const ek = { icon: 'mdi:cart-outline', text: this._ekName(), an: ziel === 'Einkauf', fn: () => { this._addListe = { sicht: this._sicht, k: 'Einkauf' }; this._addOptZeichnen(); } };
-        zeigen(cl.c, [...eig, ...(gl.length ? ['-', ...gl] : []), '-', ek]); menue._art = 'l';
-      });
-      tippen(cd.c, () => {
-        if (menue.style.display === 'block' && menue._art === 'd') { zu(); return; }
-        const h = new Date(); const m = new Date(h); m.setDate(h.getDate() + 1);
-        const mo = new Date(h); mo.setDate(h.getDate() + (((8 - h.getDay()) % 7) || 7));
-        const sa = new Date(h); sa.setDate(h.getDate() + (((6 - h.getDay()) + 7) % 7 || 7));
-        const setz = (d) => () => { this._addFaellig = iso(d); this._addOptZeichnen(); };
-        zeigen(cd.c, [
-          { icon: 'mdi:calendar-today-outline', text: `Heute (${wt(h)})`, fn: setz(h) },
-          { icon: 'mdi:calendar-arrow-right', text: `Morgen (${wt(m)})`, fn: setz(m) },
-          { icon: 'mdi:calendar-weekend-outline', text: `Am Wochenende (${wt(sa)})`, fn: setz(sa) },
-          { icon: 'mdi:calendar-week', text: `Nächste Woche (${wt(mo)})`, fn: setz(mo) },
-          { icon: 'mdi:calendar-month-outline', text: 'Datum auswählen', fn: () => { try { dat.showPicker(); } catch (x) { dat.focus(); dat.click(); } } }
-        ]); menue._art = 'd';
-      });
-      opt.append(cl.c, cd.c);
-      this._addOptZeichnen = () => {
-        const ziel = this._addZiel();
-        cl.t.replaceChildren(fueTitelEl(this._titel(ziel), 14));
-        dat.value = this._addFaellig || '';
-        cd.t.textContent = this._addFaellig ? `Fällig ${this._datum(this._addFaellig)}` : 'Fällig';
-        cd.c.style.display = ziel === 'Einkauf' ? 'none' : '';
-        cd.c.classList.toggle('an', !!this._addFaellig); weg.style.display = this._addFaellig ? '' : 'none';
-      };
-      add.appendChild(menue);
-      add.append(inp, ab, opt); this._addBox = add; this._addInp = inp;
-      // Feld hinter Leiste und FAB (nv): schließen bzw. nur prüfen, ob es so eines ist
-      const addZu = (schliessen) => { const c = this._el.card; if (!c.classList.contains('nv')) return false; if (schliessen) c.classList.remove('eingeben'); return true; };
-      inp.addEventListener('focus', () => {
-        // Fokus auf dem versteckten Feld (z. B. Tastatur nach dem Zurückkehren in die App): Feld zeigen
-        const c = this._el.card; if (c.classList.contains('nv') && add.classList.contains('unten')) c.classList.add('eingeben');
-      });
-      add.addEventListener('focusout', (e) => { if (!add.contains(e.relatedTarget)) setTimeout(() => {
-        if (add.contains(this.shadowRoot.activeElement)) return;
-        const card = this._el.card;
-        if (card.classList.contains('nv') && !inp.value) card.classList.remove('eingeben');
-      }, 120); });
-      fueTastaturLeiste(add, inp, () => add.classList.contains('unten'), addZu);
-      inp.addEventListener('input', () => {
-        if (!inp.value) { if (this._tippBaer) { this._tippBaer.ende(); this._tippBaer = null; } return; }
-        if (this._tippBaer) { this._tippBaer.update(); return; }
-        if (this._tippGeprueft || fueRuhig()) return;
-        this._tippGeprueft = true;
-        if (fueZaehl('fue-baer-tippen')) { const arten = ['computer', 'mitlesen', 'notiz', 'lupe', 'gaense', 'pick', 'musik', 'marsch', 'turm']; const a = arten[Math.floor(Math.random() * arten.length)]; this._tippBaer = (a === 'computer' || a === 'mitlesen' ? fueTippBaer : fueTippNeu)(this.shadowRoot, add, inp, a); }
-      });
-      inp.addEventListener('blur', () => setTimeout(() => { if (this._tippBaer && this.shadowRoot.activeElement !== inp) { this._tippBaer.ende(); this._tippBaer = null; } this._tippGeprueft = false; }, 300));
-    }
+    if (!this._addBox) this._addBauen();
     const handy = this.clientWidth <= 720;
     const add = this._addBox;
-    add.classList.toggle('unten', handy);
+    this._feld.unten(handy); this._feld.hinterFab(this._el.card.classList.contains('nv'));
     this._addOptZeichnen();
     this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + this._titel(sicht)}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
     if (!handy) out.push(add);
@@ -1068,5 +942,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_BALKEN, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_BALKEN, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

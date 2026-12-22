@@ -20,13 +20,6 @@ class FueEinkauf extends HTMLElement {
       .tab{flex:none;padding:7px 12px;border-radius:6px;background:var(--secondary-background-color);font-size:14px;cursor:pointer;border:1px solid transparent;color:var(--secondary-text-color)}
       .tab.an{border-color:var(--primary-color);color:var(--primary-text-color)}
       .tab i{font-style:normal;font-size:11px;margin-left:5px;opacity:.7}
-      .add{display:flex;gap:6px;background:var(--secondary-background-color);border-radius:14px;padding:6px 6px 6px 12px;margin:0 0 4px;align-items:center}
-      .add input{flex:1;min-width:0;background:transparent;border:none;color:var(--primary-text-color);font:inherit;font-size:15px;outline:none;height:32px}
-      .add{padding:8px 8px 8px 14px} .add input{font-size:16px;height:38px}
-      .add{background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);box-shadow:0 2px 10px rgba(0,0,0,.25);transition:border-color .15s,box-shadow .15s}
-      .add:focus-within{border-color:rgba(var(--rgb-primary-text-color,255,255,255),.38)}
-      .add input::placeholder{color:var(--secondary-text-color);opacity:1}
-      .add button{background:var(--primary-color);color:var(--text-primary-color,#fff);border:none;border-radius:10px;height:34px;width:40px;font-size:20px;cursor:pointer}
       .hint{font-size:11px;color:var(--secondary-text-color);padding:2px 8px 8px}
       .fil{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--secondary-text-color);padding:0 6px 6px}
       .fil .av{cursor:pointer;opacity:.35}.fil .av.an{opacity:1}
@@ -112,9 +105,6 @@ class FueEinkauf extends HTMLElement {
       .st{container-type:inline-size}
       @media (max-width:720px){
         :host([eingebettet]) ha-card{padding-bottom:86px;background:transparent;border:none;box-shadow:none}
-        :host([eingebettet]) .eingabe{transition:transform .12s ease-out;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:6}
-        :host([eingebettet]) .eingabe .add{background:color-mix(in srgb,var(--card-background-color) 88%,var(--primary-text-color) 12%);border:1px solid rgba(var(--rgb-primary-text-color,255,255,255),.16);padding:8px 8px 8px 14px;margin:0}
-        .eingabe .add input{height:42px}
         :host([eingebettet]) .eingabe .hint{display:none}
       }
       .stk{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;padding:9px 12px;border-radius:12px;font-size:13px;color:var(--secondary-text-color);cursor:pointer;border:1px dashed var(--divider-color)}
@@ -147,7 +137,10 @@ class FueEinkauf extends HTMLElement {
       .st .sp > div{min-width:0}
       .st .nix{color:var(--secondary-text-color);font-size:14px;padding:6px 0}
       @container (min-width:640px){.st .sp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-      ${FUE_M3_BASIS}${FUE_M3_EINKAUF}${FUE_AW_CSS}
+      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}
+  .add{margin-bottom:4px}
+  @media (max-width:720px){.add input{height:42px}}
+${FUE_M3_EINKAUF}${FUE_AW_CSS}
     </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten"><ha-icon icon="mdi:store-edit-outline"></ha-icon></button><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
       <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="vk" hidden></div></div>
@@ -167,10 +160,10 @@ class FueEinkauf extends HTMLElement {
     this._el.inp.addEventListener('blur', () => setTimeout(() => { if (this.shadowRoot.activeElement !== this._el.inp) { this._vkOffen = false; this._vorschlaege(); } }, 150));
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this._vkOffen = false; this._vorschlaege(); } });
     ['pointerdown', 'mousedown'].forEach((t) => this._el.vk.addEventListener(t, (e) => e.preventDefault()));
-    fueTastaturLeiste(this._el.eingabe, this._el.inp, () => this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches,
-      (schliessen) => { if (!this.hasAttribute('leiste')) return false; if (schliessen) this.dispatchEvent(new CustomEvent('fue-ek-zu')); return true; });
-    // Hat das versteckte Feld den Fokus (z. B. Tastatur nach dem Zurückkehren in die App), Feld zeigen statt ins Leere zu tippen
-    this._el.inp.addEventListener('focus', () => { if (this.hasAttribute('leiste') && !this.hasAttribute('eingeben')) this.dispatchEvent(new CustomEvent('fue-ek-auf')); });
+    // Eingebettet in der Aufgabenkarte steht das Feld am Handy unten, sonst an seinem Platz über der Liste
+    this._feld = fueEingabefeld(this._el.eingabe, this._el.inp, () => this.dispatchEvent(new CustomEvent('fue-ek-feld')));
+    const schmal = window.matchMedia('(max-width:720px)'); const platz = () => this._feld.unten(this.hasAttribute('eingebettet') && schmal.matches);
+    platz(); schmal.addEventListener('change', platz);
     fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
     r.querySelector('#ledit').addEventListener('click', () => this._laedenUmschalten());
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
@@ -205,6 +198,8 @@ class FueEinkauf extends HTMLElement {
     const key = k ? JSON.stringify(k.attributes) : '';
     if (key !== this._kkey) { this._kkey = key; this._zeichnen(); }
   }
+  /** Die Aufgabenkarte zeigt ihre untere Leiste mit FAB: Das Eingabefeld steht dahinter */
+  hinterLeiste(v) { this.toggleAttribute('leiste', v); this._feld.hinterFab(v); }
   /** Integration eingerichtet: Listen und Konfiguration von ihr (ausdrücklich gesetzte Kartenoptionen haben Vorrang) */
   _appAnwenden(hass) {
     if (this._appId) return;

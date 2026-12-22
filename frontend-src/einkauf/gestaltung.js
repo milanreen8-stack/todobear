@@ -13,10 +13,6 @@ const FUE_M3_EINKAUF = `
   .tab{height:36px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border:none;border-radius:8px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);font-weight:500;transition:border-radius .3s var(--m-feder)}
   .tab.an{background:var(--m-p);color:var(--m-onp);border-radius:18px;font-weight:700}
   .tab i{opacity:.8;font-size:var(--m-lm)}
-  .add{background:var(--m-sfh) !important;border:none !important;border-radius:24px !important;min-height:64px;box-sizing:border-box;padding:8px 8px 8px 22px !important;box-shadow:none !important}
-  .add:focus-within{outline:2px solid var(--m-p)}
-  .add input{font-size:var(--m-bl) !important}
-  .add button{background:var(--m-tc);color:var(--m-ontc);border-radius:16px;height:48px;min-width:48px;display:flex;align-items:center;justify-content:center;--mdc-icon-size:26px}
   .hint{font-size:var(--m-bs);padding:4px 8px 10px}
   .fil{gap:8px;padding:0 6px 10px;font-size:var(--m-lm);color:var(--m-onv)}
   .fil .av{width:32px;height:32px;font-size:var(--m-ll);opacity:1}
@@ -97,9 +93,6 @@ const FUE_M3_EINKAUF = `
     .hd .knopf.sym{width:34px}
     .tab{height:32px;padding:0 12px}
     .tabs{padding-bottom:10px}
-    .add{min-height:50px;padding:5px 5px 5px 18px !important;border-radius:18px !important}
-    .add input{height:38px}
-    .add button{height:40px;min-width:40px;border-radius:13px;--mdc-icon-size:22px}
     .grp{font-size:var(--m-tm);line-height:24px;margin:16px 6px 6px}
     .wr:not(.wr + .wr){border-top-left-radius:18px;border-top-right-radius:18px}
     .wr:not(:has(+ .wr)){border-bottom-left-radius:18px;border-bottom-right-radius:18px}
@@ -115,16 +108,10 @@ const FUE_M3_EINKAUF = `
     .gross .cb{width:28px;height:28px}
   }
   @media (max-width:720px){
-    :host([eingebettet]) .eingabe{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
-    .eingabe .add{box-shadow:var(--m-schatten) !important}
-    :host(:not([eingebettet])) .eingabe .add{box-shadow:none !important}
     .hd{flex-wrap:nowrap}
     .hd .knopf .kt{display:none}
     .hd .knopf{width:40px;padding:0}
     :host([appleiste]) .hd .knopf{display:none}
-    :host([leiste]) .eingabe{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
-    :host([leiste][eingeben]) .eingabe{opacity:1;transform:none;pointer-events:auto;transition:opacity .24s,transform .28s cubic-bezier(.2,0,0,1)}
-    :host([leiste]) .eingabe.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     :host([leiste][gross]) .eingabe{display:none}
     :host([leiste]) ha-card{padding-bottom:70px}
   }
@@ -132,7 +119,6 @@ const FUE_M3_EINKAUF = `
 // Vorschläge im Einkauf (nur Einkaufsliste): „Oft gekauft“ bei leerem Feld, passende Artikel beim Tippen.
 // Grundlage ist die Historie-Liste; höchstens zwei Zeilen, deutlich vom Hintergrund abgehoben.
 const FUE_VK_CSS = `
-  .add{position:relative}
   .add.vkoffen{z-index:8}
   .vk{position:absolute;left:-2px;right:-2px;top:calc(100% + 8px);z-index:8;box-sizing:border-box;padding:12px 12px 10px;border-radius:24px;
     background:var(--m-sfhh,var(--card-background-color));border:1px solid var(--m-olv,var(--divider-color));box-shadow:var(--m-sch3,0 10px 32px rgba(0,0,0,.42));

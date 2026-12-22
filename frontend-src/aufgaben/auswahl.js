@@ -15,7 +15,7 @@ const FUE_AG_AUSWAHL = {
   },
   // Mehrfachauswahl (FUE_AUSWAHL)
   _awOffen() { return this._aw ? this : this._ek && this._ek._aw ? this._ek : null; },
-  _awVor() { this._sel = null; this._offenWisch = null; this._kontextZu(); this._el.card.classList.remove('eingeben'); if (this._addInp) this._addInp.blur(); },
+  _awVor() { this._sel = null; this._offenWisch = null; this._kontextZu(); if (this._feld) this._feld.zu(); if (this._addInp) this._addInp.blur(); },
   _awMitte() { return this._el.haupt; },
   _awWahl() { const ids = this._aw.ids; const l = this._aufgaben().filter((x) => ids.has(x.it.uid)); return this._awDa.map((u) => l.find((x) => x.it.uid === u)).filter(Boolean); },
   _awTaten() {

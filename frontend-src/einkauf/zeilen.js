@@ -149,7 +149,7 @@ const FUE_EK_ZEILEN = {
     return [wr, ed];
   },
   // Mehrfachauswahl (FUE_AUSWAHL)
-  _awVor() { this._offen = null; this._offenWisch = null; this._vkOffen = false; if (this.hasAttribute('eingeben')) { this._el.inp.blur(); this.dispatchEvent(new CustomEvent('fue-ek-zu')); } },
+  _awVor() { this._offen = null; this._offenWisch = null; this._vkOffen = false; if (this._feld.offen) { this._el.inp.blur(); this._feld.zu(); } },
   _awMitte() { return this; },
   _awSteht() { return !this.hasAttribute('eingebettet'); },
   _awWahl() { const ids = this._aw.ids; const l = this._items.filter((i) => ids.has(i.uid)); return this._awDa.map((u) => l.find((i) => i.uid === u)).filter(Boolean); },

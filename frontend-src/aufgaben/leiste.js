@@ -7,14 +7,7 @@ const FUE_AG_LEISTE = {
     const ek = this._ek;
     ek.addEventListener('fue-ek', () => { if (this._sicht === 'Einkauf') this._ekKnoepfe(); });
     ek.addEventListener('fue-aw', () => { this._el.card.classList.toggle('ekauswahl', !!ek._aw); this._ekKnoepfe(); setTimeout(() => this._wache(), 0); });
-    ek.addEventListener('fue-ek-zu', () => { ek.removeAttribute('eingeben'); this._el.card.classList.remove('eingeben'); });
-    ek.addEventListener('fue-ek-auf', () => { if (this._sicht !== 'Einkauf' || !this._el.card.classList.contains('nv')) return; ek.setAttribute('eingeben', ''); this._el.card.classList.add('eingeben'); });
-    ek.addEventListener('focusout', () => setTimeout(() => {
-      if (!ek.hasAttribute('eingeben')) return;
-      const a = ek.shadowRoot && ek.shadowRoot.activeElement; const box = ek._el && ek._el.eingabe;
-      if ((box && a && box.contains(a)) || (ek._el && ek._el.inp && ek._el.inp.value)) return;
-      ek.removeAttribute('eingeben'); this._el.card.classList.remove('eingeben');
-    }, 120));
+    ek.addEventListener('fue-ek-feld', () => this._feldLage());
   },
   /** Am Handy in der App: „Läden bearbeiten“ und „Einkaufsmodus“ als Symbole in der App-Leiste (wie Suche bei Aufgaben) */
   _ekKnoepfe() {
@@ -62,7 +55,9 @@ const FUE_AG_LEISTE = {
         const b = document.createElement('button'); b.className = 'lb'; b.append(document.createElement('ha-icon'), document.createElement('span'));
         b.addEventListener('click', () => {
           if (z === 'listen') { card.classList.add('menu'); if (this._wache) this._wache(); return; }
-          card.classList.remove('eingeben'); if (this._sicht === z) return;
+          if (this._feld) this._feld.zu();
+          if (this._ek) this._ek._feld.zu();
+          if (this._sicht === z) return;
           this._sicht = z; this._sel = null; this._neuOffen = false; this._zeichnen();
         });
         return b;
@@ -92,11 +87,6 @@ const FUE_AG_LEISTE = {
           else { b.classList.add('geht'); b.lastChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' }); }
         });
       });
-    }
-    const add = this._addBox;
-    if (add && !add._leiste) {
-      add._leiste = true;
-      add.addEventListener('focusout', () => setTimeout(() => { if (!add.contains(this.shadowRoot.activeElement) && !(this._addInp && this._addInp.value)) card.classList.remove('eingeben'); }, 300));
     }
   },
 };
