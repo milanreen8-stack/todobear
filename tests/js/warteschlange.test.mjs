@@ -14,7 +14,7 @@ const fehler = (code2) => Object.assign(new Error(code2), { code: code2 });
 const aufbau = ({ max = Infinity, daten = {} } = {}) => {
   const uhren = []; const hinweise = []; const rufe = []; let n = 0;
   const ls = { getItem: (k) => daten[k] ?? null, removeItem: (k) => { delete daten[k]; }, setItem: (k, v) => { const rest = Object.entries(daten).reduce((s, [a, b]) => s + (a === k ? 0 : b.length), 0); if (rest + v.length > ls.max) throw new Error('voll'); daten[k] = v; }, max };
-  const window = { addEventListener() {}, dispatchEvent() {}, __fueNetzZiel: (x) => { if (x) hinweise.push(x.text); } }; window.parent = window;
+  const window = { addEventListener() {}, dispatchEvent: () => true, __fueNetzZiel: (x) => { if (x) hinweise.push(x.text); } }; window.parent = window;
   const ha = { state: 'RUNNING', listen: { [EK]: [], [HI]: [] }, kaputt: {} };
   const hoerer = {}; const conn = { connected: true, addEventListener(t2, f) { hoerer[t2] = f; } };
   const hass = {

@@ -101,7 +101,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v28';
+  const STAND = 'v29';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
@@ -406,13 +406,18 @@
     };
     await leerGrund();
   };
-  // Gerade beschäftigt (Tippen, Detail oder Menü offen, eben berührt)? Dann noch nicht auf die Live-Seite wechseln.
+  // Für die Karten hier: die Verbindung der Live-Seite, die schon dahinter bereitsteht (Dateien öffnen und hochladen,
+  // Hinweis „Offline“). Ohne das stünden sie bis zum Wechsel ohne Verbindung da, obwohl Home Assistant erreichbar ist.
+  window.__fueLive = () => { if (modus !== 'karten' || !live) return null; const h = haHass(live); return h && h.connected ? h : null; };
+  // Gerade beschäftigt (Tippen, Menü offen, Datei lädt hoch, eben berührt)? Dann noch nicht auf die Live-Seite wechseln.
+  // Eine offene Aufgabe hält den Wechsel nicht auf, sie geht mit (uebernehmen). Ein Knopf mit Fokus auch nicht: den
+  // Fokus behält er nach jedem Antippen.
   const beschaeftigt = () => {
     if (Date.now() - beruehrt < 4000) return true;
     if (!karte) return false;
-    if (document.activeElement && document.activeElement !== document.body && document.getElementById('karten').contains(document.activeElement)) return true;
+    if (tippt(document) || (karte._hoch || []).some((h) => !h.fehler) || String(karte._sel || '').startsWith('off-')) return true;
     const r = karte.shadowRoot; if (!r) return false;
-    if (r.querySelector('.haupt > .det, ha-card.menu, .wahl-s')) return true;
+    if (r.querySelector('ha-card.menu, .wahl-s, .km-s, .nw.voll')) return true;
     const ek = r.querySelector('todo-app-einkauf');
     return !!(ek && ek.shadowRoot && ek.shadowRoot.querySelector('.ed, .wahl-s'));
   };
@@ -423,6 +428,7 @@
     try { if (/^\/(auth|onboarding)/.test(live.contentWindow.location.pathname)) return true; } catch (e) {}
     return Date.now() - liveSeit > 45000;
   };
+  let mitgabe = null;
   const uebernehmen = (trotzdem, sofort) => {
     if (modus !== 'karten' || !live || !(liveBereit || trotzdem)) return;
     if (!trotzdem && lies(QK, []).length) return;
@@ -430,13 +436,17 @@
     if (!trotzdem && !seiteFertig(live)) return;
     if (!sofort && beschaeftigt()) return;
     // Inzwischen eine andere Ansicht gewählt: die Live-Seite zeigt dieselbe
+    const auf = !trotzdem && karte ? karte._sel || null : null;
     if (!trotzdem && karte) try { tief(haDoc(live), 'todo-app-listen').uebernimm(karte); } catch (e) {}
+    // Offene Aufgabe: die Live-Seite öffnet sie erst verdeckt (das Blatt fährt am Handy von unten herein), dann wechseln
+    if (auf && mitgabe !== auf) { mitgabe = auf; setTimeout(() => uebernehmen(), 450); setTimeout(() => { mitgabe = null; }, 3000); return; }
     modus = 'live'; aufdecken();
     live.removeAttribute('aria-hidden');
     const box = document.getElementById('karten');
     // Gerollte Liste: die Live-Seite an derselben Stelle zeigen
     const inhalt = !trotzdem && ((tief(haDoc(live), 'todo-app-panel') || {}).shadowRoot || document).querySelector('.inhalt');
     if (inhalt) inhalt.scrollTop = box.scrollTop;
+    try { const det = (w) => w.shadowRoot.querySelector('.det'); const l = tief(haDoc(live), 'todo-app-listen'); if (auf && det(karte) && det(l)) det(l).scrollTop = det(karte).scrollTop; } catch (e) {}
     box.style.display = 'none'; box.replaceChildren(); karte = null;
     // Die abgelösten Karten haben keine Verbindung und dürfen nichts mehr dazu melden; ab hier meldet es die Live-Seite.
     // Der leere Empfänger gilt auch für ältere Karten, die noch im Speicher der App liegen.
@@ -457,12 +467,16 @@
     // Neue Seite, die unsichtbar hinter der sichtbaren lädt (auffrischen): seit wann sie live ist
     if (neu && e.source === neu.contentWindow) { if (!e.data.fueLive) neuBereit = 0; else if (!neuBereit) neuBereit = Date.now(); return; }
     if (!live || e.source !== live.contentWindow) return;
-    liveBereit = !!e.data.fueLive;
+    liveBereit = !!e.data.fueLive; if (modus === 'karten') window.dispatchEvent(new CustomEvent('fue-netz'));
     if (liveBereit) uebernehmen();
   });
   // Karten der Hülle, die schon abgelöst sind, sollen auf „Zurück“ und neue Daten nicht mehr reagieren (hier vor ihnen
-  // angemeldet)
-  ['popstate', 'fue-offline'].forEach((t) => window.addEventListener(t, (e) => { if (modus === 'live') e.stopImmediatePropagation(); }, true));
+  // angemeldet). „Zurück“ zu einem Schritt, den sie noch angelegt haben (z. B. offene Aufgabe), bekommt die Live-Seite.
+  ['popstate', 'fue-offline'].forEach((t) => window.addEventListener(t, (e) => {
+    if (modus !== 'live') return;
+    e.stopImmediatePropagation();
+    if (t === 'popstate' && live) try { const w = live.contentWindow; w.dispatchEvent(new w.PopStateEvent('popstate', { state: e.state })); } catch (x) {}
+  }, true));
   let prueft = false;
   const pruefen = async () => {
     if (prueft || modus !== 'karten') return; prueft = true;

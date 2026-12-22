@@ -2094,11 +2094,15 @@ const fueOffline = (() => {
   const FELD = { name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q' };
   const metaLesen = (s) => { if (typeof s !== 'string' || !s.startsWith('⚙')) return null; try { const v = JSON.parse(s.slice(1).trim()); return v && typeof v === 'object' && !Array.isArray(v) ? v : null; } catch (e) { return null; } };
   let hass = null; let leert = false; let nochmal = null; let versuche = 0; let pille = null; let aktiv = false;
-  let hinweisText = ''; let hinweisBis = 0;
+  let hinweisText = ''; let hinweisBis = 0; let hinweisZiel = false;
   const queue = () => lies(QK, []);
   const opEnt = (op) => op.e || op.d.entity_id;
   const gleichOp = (o, op) => (op.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item));
   const verbunden = () => !!(hass && hass.connection && hass.connection.connected) && navigator.onLine !== false;
+  // hass, das Home Assistant erreicht. In der App-Hülle kann das schon die Live-Seite dahinter sein (index.html, __fueLive)
+  const netz = () => { if (verbunden()) return hass; try { return (huelle() && navigator.onLine !== false && window.__fueLive && window.__fueLive()) || null; } catch (e) { return null; } };
+  // Verbindung erst seit unter 5 s weg (Start der App, Zurückholen): noch nichts von „offline“ zeigen, das bringt nur Unruhe
+  const kurz = () => !netz() && navigator.onLine !== false && (!offenSeit || Date.now() - offenSeit < 5000);
   const melden = () => { window.dispatchEvent(new CustomEvent('fue-offline')); zeigen(); };
   let offenSeit = 0; let zeigUhr = null; let grundUhr = null; let grund = null; let grundZeit = 0; let grundLaeuft = false;
   // Hintergrund: seit wann die Seite wieder vorn ist (0 = seit dem Start nie im Hintergrund gewesen)
@@ -2115,8 +2119,8 @@ const fueOffline = (() => {
     if (!aktiv) return;
     // In der Hülle, nachdem die Live-Seite übernommen hat: nur sie prüft und meldet die Verbindung
     if (huelle() && window.__fueAbgeloest) { clearTimeout(zeigUhr); clearTimeout(zeigen._t); if (pille) pille.style.display = 'none'; return; }
-    const n = queue().length; const on = verbunden();
-    huelleMelden(on && !n && !leert);
+    const n = queue().length; const on = !!netz();
+    huelleMelden(verbunden() && !n && !leert);
     // Im Hintergrund nichts prüfen und nichts zeigen: HA schließt dort die Verbindung selbst (nach 5 min, auf Android
     // auch, wenn das System die Seite einfriert). Gezählt wird erst ab dem Zurückholen, sonst stünde der Hinweis dann
     // sofort da, obwohl HA gleich wieder verbunden ist. Der Grund von vorher gilt dann auch nicht mehr.
@@ -2136,11 +2140,11 @@ const fueOffline = (() => {
     const warte = navigator.onLine === false && !frisch ? 0 : 5000;
     const offlineLange = !on && !hinten && Date.now() - offenSeit > warte;
     const was = grund ? grund.kurz : 'Offline';
-    const hinweis = Date.now() < hinweisBis ? hinweisText : '';
+    const hinweis = !hinweisZiel && Date.now() < hinweisBis ? hinweisText : '';
     const text = hinten ? '' : hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (n ? `Sync · ${n}` : ''));
     clearTimeout(zeigUhr);
     if (!on && !hinten && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
-    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
+    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '', knapp: !on ? `Offline${n ? ` · ${n}` : ''}` : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
     if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
       pille = document.createElement('div');
@@ -2302,7 +2306,6 @@ const fueOffline = (() => {
     if (c && !verb.has(c)) {
       verb.add(c);
       c.addEventListener('ready', () => setTimeout(leeren, 500));
-      c.addEventListener('disconnected', () => zeigen());
       ['ready', 'disconnected'].forEach((t) => c.addEventListener(t, () => window.dispatchEvent(new CustomEvent('fue-netz'))));
       // HA lehnt die Anmeldung ab (Sitzung von einem anderen Gerät beendet): gemerkten Stand löschen. Wartende
       // Änderungen bleiben, bis sich derselbe Nutzer wieder anmeldet.
@@ -2337,6 +2340,7 @@ const fueOffline = (() => {
   }
   window.addEventListener('online', () => setTimeout(leeren, 1500));
   window.addEventListener('offline', () => zeigen());
+  window.addEventListener('fue-netz', () => zeigen());
   // In den Hintergrund und zurück: Hinweis ausblenden bzw. die Frist neu starten (siehe zeigen)
   document.addEventListener('visibilitychange', () => zeigen());
   // In der App ohne HA: was die eingebettete HA-Seite im Hintergrund abgleicht, sofort hier anzeigen
@@ -2345,7 +2349,7 @@ const fueOffline = (() => {
   // eingegeben, während diese Seite schon verbunden war), gleich abgleichen; leeren meldet den Stand in jedem Fall.
   window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) leeren(); });
   const api = {
-    anmelden, sicht, leeren, verbunden, abbild,
+    anmelden, sicht, leeren, verbunden, netz, kurz, abbild,
     speichern(ent, items) {
       if (huelle()) return;
       roh[ent] = items;
@@ -2354,7 +2358,11 @@ const fueOffline = (() => {
     // Wann der Wagen zuletzt offline ausgeblendet wurde (ms), bis der Abgleich es an HA weitergibt
     alt(ent, ms) { const e = lies(IK, {})[ent]; return !e || !e.t || Date.now() - e.t > ms; },
     wagen() { return Math.max(0, ...queue().filter((o) => o.dom === 'todo_app' && o.s === 'hide_cart').map((o) => o.t)); },
-    hinweis(text, ms = 3500) { hinweisText = text; hinweisBis = Date.now() + ms; zeigen(); setTimeout(zeigen, ms + 100); },
+    // Kurze Meldung: unten in der Seite (FueListen, Ereignis fue-hinweis), ohne sie in der Pille des Netz-Hinweises
+    hinweis(text, ms = 3500) {
+      hinweisZiel = !window.dispatchEvent(new CustomEvent('fue-hinweis', { detail: { text, ms }, cancelable: true }));
+      hinweisText = text; hinweisBis = Date.now() + ms; zeigen(); setTimeout(zeigen, ms + 100);
+    },
     konfig(teil) { schreib(CK, { ...lies(CK, {}), ...teil }); },
     svc(h, d, s, data, x = {}) {
       if (h) anmelden(h);
@@ -2811,6 +2819,10 @@ const FUE_M3_LISTEN = `
   .az.plus .ab{background:none;color:var(--m-p)}
   .az.plus .at b{color:var(--m-p)}
   .az.plus.aus{opacity:.6}
+  .meld{position:fixed;z-index:30;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:14px 20px;border-radius:16px;background:var(--m-on);color:var(--m-sf);font-size:14px;line-height:20px;font-weight:500;box-shadow:var(--m-schatten);pointer-events:none;animation:fue-meld .25s cubic-bezier(.2,0,0,1);transition:opacity .2s}
+  .meld.zu{opacity:0}
+  @keyframes fue-meld{from{opacity:0;transform:translate(-50%,16px)}}
+  @media (max-width:720px){ha-card.nv:not(:has(.haupt > .det))~.meld{bottom:calc(100px + env(safe-area-inset-bottom,0px))}}
   .abl{position:fixed;z-index:9;display:flex;background:color-mix(in srgb,var(--m-sfc) 95%,transparent);pointer-events:none}
   .abl > div{flex:1;margin:14px;border:2.5px dashed var(--m-p);border-radius:22px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;color:var(--m-p)}
   .abl b{font-size:18px;color:var(--m-on)}
@@ -4940,6 +4952,8 @@ class FueListen extends HTMLElement {
     if (this._hass && this._gEnt && !this._gUnsub) this._gAbo();
     fueZiehen(this, () => this._aktualisieren());
     this._netzZiel = (z) => { this._netz = z; this._netzMalen(); }; window.__fueNetzZiel = this._netzZiel;
+    if (!this._hinwH) this._hinwH = (e) => { if (this._hinweis(e.detail.text, e.detail.ms)) e.preventDefault(); };
+    window.addEventListener('fue-hinweis', this._hinwH);
     // Ohne Home Assistant bekommt die Karte hass, bevor sie im Dokument hängt: Fläche erst jetzt messbar
     this._flaecheGemeldet = undefined; if (this._hass) fueFlaecheMelden(this, this._hass);
     if (!this._rbWeg) this._rbWeg = fueRollbalken(this, this._el.card);
@@ -4952,6 +4966,8 @@ class FueListen extends HTMLElement {
     if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
     if (k._board !== this._board) { this._board = k._board; neu = true; }
     if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
+    // Offene Aufgabe mitnehmen
+    if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
     if (neu) this._zeichnen();
   }
   _aktualisieren() {
@@ -4964,6 +4980,7 @@ class FueListen extends HTMLElement {
   disconnectedCallback() {
     if (this._rbWeg) { this._rbWeg(); this._rbWeg = null; }
     if (window.__fueNetzZiel === this._netzZiel) window.__fueNetzZiel = null;
+    window.removeEventListener('fue-hinweis', this._hinwH);
     if (this._groesse) { window.removeEventListener('resize', this._groesse);  }
     if (this._sichtbar) document.removeEventListener('visibilitychange', this._sichtbar);
     clearTimeout(this._modusUhr); fueWach(false);
@@ -6355,13 +6372,23 @@ class FueListen extends HTMLElement {
     w.classList.toggle('ueber', ueber);
     if (ueber) this.style.setProperty('--detl', `${Math.max(0, Math.round(r.left))}px`);
   }
+  // Kurze Meldung unten in der Mitte, am Handy über der Leiste. false: diese Karte ist gerade nicht zu sehen.
+  _hinweis(text, ms) {
+    if (!this.isConnected || !this.offsetParent && !this.getClientRects().length) return false;
+    let s = this.shadowRoot.querySelector('.meld');
+    if (!s) { s = document.createElement('div'); s.className = 'meld'; s.setAttribute('role', 'status'); this.shadowRoot.appendChild(s); }
+    s.textContent = text; s.classList.remove('zu'); s.style.animation = 'none'; void s.offsetWidth; s.style.animation = '';
+    clearTimeout(this._meldUhr); this._meldUhr = setTimeout(() => { s.classList.add('zu'); this._meldUhr = setTimeout(() => s.remove(), 250); }, ms);
+    return true;
+  }
   _netzMalen(neu) {
     const z = this._netz;
     // neu: gerade gebauter Teil, der noch nicht im Shadow-DOM hängt (Kopf der Navigation)
     [...this.shadowRoot.querySelectorAll('.netz'), ...(neu ? neu.querySelectorAll('.netz') : [])].forEach((n) => {
       n.hidden = !z; if (!z) return;
       n.classList.toggle('off', !z.on); n.title = z.lang || '';
-      n.innerHTML = `<ha-icon icon="${z.on ? 'mdi:sync' : 'mdi:cloud-off-outline'}"></ha-icon><span></span>`; n.lastChild.textContent = z.text;
+      n.innerHTML = `<ha-icon icon="${z.on ? 'mdi:sync' : 'mdi:cloud-off-outline'}"></ha-icon><span></span>`; n.lastChild.textContent = (n.closest('.me') && z.knapp) || z.text;
+      n.onclick = z.lang ? () => fueOffline.hinweis(z.lang, 5000) : null; n.style.cursor = z.lang ? 'pointer' : '';
     });
     const me = (neu && neu.querySelector('.met')) || this.shadowRoot.querySelector('.me .met'); if (me) me.hidden = !!z;
   }
@@ -7182,20 +7209,29 @@ class FueListen extends HTMLElement {
       t.append(b, s); z.append(ab, t); return z;
     };
     const knopf = (bild, titel, f) => { const b = document.createElement('button'); b.className = 'ak'; b.title = titel; b.setAttribute('aria-label', titel); b.appendChild(fueSym(bild, 20)); b.addEventListener('click', (ev) => { ev.stopPropagation(); f(); }); return b; };
+    const gesagt = new Map();
     const datei = (f) => {
       const z = zeile(fueDateiSymbol(f.t), f.n, fueGroesse(f.s)); z.tabIndex = 0; z.setAttribute('role', 'button');
-      const auf = () => this._dateiOeffnen(f);
-      z.addEventListener('click', auf); z.addEventListener('keydown', (ev) => { if (ev.target === z && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); auf(); } });
+      // Meldung in der Zeile selbst, unter dem Dateinamen; bleibt, wenn die Zeilen dabei neu gebaut werden
+      const zeigen = (zz) => { const g = gesagt.get(f.i); const s = zz.querySelector('.at span'); s.textContent = g ? g.text : fueGroesse(f.s); s.classList.toggle('f', !!(g && g.fehler)); };
+      const sagen = (text, fehler) => {
+        const g = text ? { text, fehler } : null; if (g) gesagt.set(f.i, g); else gesagt.delete(f.i);
+        const jetzt = () => [...l.children].forEach((zz) => { if (zz._datei === f.i) zeigen(zz); }); jetzt();
+        if (fehler) { fueHaptik('warning'); setTimeout(() => { if (gesagt.get(f.i) === g) { gesagt.delete(f.i); jetzt(); } }, 5000); }
+      };
+      z._datei = f.i; zeigen(z);
+      const auf = (laden) => this._dateiOeffnen(f, laden === true, sagen);
+      z.addEventListener('click', () => auf()); z.addEventListener('keydown', (ev) => { if (ev.target === z && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); auf(); } });
       const menue = () => {
         const { zu, knopf: k, mn, zeigen } = this._kmRahmen(z, false);
         mn.appendChild(k('mdi:open-in-new', 'Öffnen', () => { zu(); auf(); }));
-        mn.appendChild(k('mdi:download', 'Herunterladen', () => { zu(); this._dateiOeffnen(f, true); }));
+        mn.appendChild(k('mdi:download', 'Herunterladen', () => { zu(); auf(true); }));
         const tr = document.createElement('div'); tr.className = 'kmt'; mn.appendChild(tr);
         mn.appendChild(k('mdi:trash-can-outline', 'Löschen', (b) => {
           const s = b.querySelector('span');
           if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; s.textContent = 'Sicher?'; fueHaptik('warning'); setTimeout(() => { b.dataset.sicher = ''; s.textContent = 'Löschen'; }, 3000); return; }
           zu(); z.classList.add('weg');
-          this._dateiRuf(`/${f.i}`, { method: 'DELETE' }).catch(() => { z.classList.remove('weg'); fueOffline.hinweis('Datei nicht gelöscht'); });
+          this._dateiRuf(`/${f.i}`, { method: 'DELETE' }).catch(() => { z.classList.remove('weg'); sagen(fueOffline.netz() ? 'Nicht gelöscht' : 'Keine Verbindung zu Home Assistant', true); });
         }, 'rot'));
         zeigen();
       };
@@ -7209,7 +7245,8 @@ class FueListen extends HTMLElement {
     box._malen = () => {
       const g = grenze(); const fl = m.f || []; const x = akt();
       const lauf = this._hoch.filter((h) => h.uid === uid && !fl.some((f) => f.i === h.id));
-      const geht = !!g && fueOffline.verbunden() && !uid.startsWith('off-') && !x.it.wartet;
+      const gleich = fueOffline.kurz(); clearTimeout(box._uhr); if (gleich) box._uhr = setTimeout(() => { if (box.isConnected) box._malen(); }, 1000);
+      const geht = !!g && (gleich || !!fueOffline.netz()) && !uid.startsWith('off-') && !x.it.wartet;
       box.style.display = g || fl.length ? '' : 'none';
       const neu = JSON.stringify([fl, geht, lauf.map((h) => [h.nr, h.fehler, h.fertig])]);
       lauf.forEach((h) => { if (h.z && h.z.isConnected && !h.fehler) { h.z.querySelector('.at span').textContent = h.text(); h.z._bal.style.width = `${h.p}%`; } });
@@ -7223,9 +7260,9 @@ class FueListen extends HTMLElement {
       });
       if (g) {
         const summe = fl.reduce((s, f) => s + (f.s || 0), 0);
-        const z = zeile('mdi:paperclip', 'Datei hinzufügen', !geht ? 'Nur mit Verbindung' : summe ? `${fueGroesse(summe)} von ${fueGroesse(g.task)}` : `je bis ${fueGroesse(g.file)}, zusammen bis ${fueGroesse(g.task)}`);
+        const z = zeile('mdi:paperclip', 'Datei hinzufügen', !geht ? 'Wartet auf Verbindung zu Home Assistant' : summe ? `${fueGroesse(summe)} von ${fueGroesse(g.task)}` : `je bis ${fueGroesse(g.file)}, zusammen bis ${fueGroesse(g.task)}`);
         z.classList.add('plus'); z.setAttribute('role', 'button'); z.tabIndex = 0; z.classList.toggle('aus', !geht); z.setAttribute('aria-disabled', geht ? 'false' : 'true');
-        const los = () => { if (geht) inp.click(); else fueOffline.hinweis('Offline nicht möglich'); };
+        const los = () => { if (geht) inp.click(); };
         z.addEventListener('click', los); z.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); los(); } });
         zn.push(z);
       }
@@ -7238,7 +7275,7 @@ class FueListen extends HTMLElement {
     const aus = () => { clearTimeout(uhr); if (ueber) { ueber.remove(); ueber = null; } };
     d.addEventListener('dragover', (ev) => {
       if (!fueHatDateien(ev) || !grenze()) return;
-      ev.preventDefault(); const geht = fueOffline.verbunden() && !uid.startsWith('off-'); ev.dataTransfer.dropEffect = geht ? 'copy' : 'none';
+      ev.preventDefault(); const geht = (fueOffline.kurz() || !!fueOffline.netz()) && !uid.startsWith('off-'); ev.dataTransfer.dropEffect = geht ? 'copy' : 'none';
       if (!ueber && geht) {
         ueber = document.createElement('div'); ueber.className = 'abl'; const r = d.getBoundingClientRect();
         Object.assign(ueber.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(d).borderRadius });
@@ -7247,28 +7284,33 @@ class FueListen extends HTMLElement {
       }
       clearTimeout(uhr); uhr = setTimeout(aus, 400);
     });
-    d.addEventListener('drop', (ev) => { if (!fueHatDateien(ev)) return; ev.preventDefault(); aus(); if (grenze() && fueOffline.verbunden() && !uid.startsWith('off-')) nehmen(ev.dataTransfer.files); });
+    d.addEventListener('drop', (ev) => { if (!fueHatDateien(ev)) return; ev.preventDefault(); aus(); if (grenze() && (fueOffline.kurz() || fueOffline.netz()) && !uid.startsWith('off-')) nehmen(ev.dataTransfer.files); });
     return box;
   }
   _dateienMalen() { const d = this.shadowRoot.querySelector('.det'); if (d && d._anhang) d._anhang._malen(); }
   // Aufruf an die Integration mit der Anmeldung von HA; ein Fehler trägt den Code der Integration (e.code)
   async _dateiRuf(pfad, init) {
-    const r = await this._hass.fetchWithAuth('/api/todo_app/files' + pfad, init);
+    const h = fueOffline.netz(); if (!h) throw new Error('offline');
+    const r = await h.fetchWithAuth('/api/todo_app/files' + pfad, init);
     if (!r.ok) throw Object.assign(new Error('datei'), { code: ((await r.json().catch(() => null)) || {}).error });
     return r;
   }
   // Öffnen über einen kurz gültigen signierten Link, damit der Browser selbst anzeigen oder speichern kann
-  _dateiOeffnen(f, laden) {
-    if (!fueOffline.verbunden()) { fueOffline.hinweis('Offline nicht möglich'); return; }
-    this._hass.callWS({ type: 'auth/sign_path', path: `/api/todo_app/files/${f.i}${laden ? '?download=1' : ''}`, expires: 3600 }).then((r) => {
+  // Startet die App gerade, kurz auf die Verbindung warten; länger als 4 s ließe der Browser den neuen Tab nicht mehr zu
+  async _dateiOeffnen(f, laden, sagen) {
+    let h = fueOffline.netz();
+    if (!h && navigator.onLine !== false) for (let i = 0; !h && i < 20; i++) { if (i === 3) sagen('Verbindet …'); await fuePause(200); h = fueOffline.netz(); }
+    if (!h) { sagen('Keine Verbindung zu Home Assistant', true); return; }
+    sagen('');
+    h.callWS({ type: 'auth/sign_path', path: `/api/todo_app/files/${f.i}${laden ? '?download=1' : ''}`, expires: 3600 }).then((r) => {
       const a = document.createElement('a'); a.href = r.path; if (laden) a.download = f.n; else { a.target = '_blank'; a.rel = 'noopener'; }
       document.body.appendChild(a); a.click(); a.remove();
-    }).catch(() => fueOffline.hinweis('Datei lässt sich nicht öffnen'));
+    }).catch(() => sagen('Lässt sich nicht öffnen', true));
   }
   _dateiBild(f) {
     this._dBilder = this._dBilder || new Map();
     if (!this._dBilder.has(f.i)) {
-      if (!fueOffline.verbunden() || !this._hass.fetchWithAuth) return Promise.resolve(null);
+      if (!fueOffline.netz()) return Promise.resolve(null);
       this._dBilder.set(f.i, this._dateiRuf(`/${f.i}/thumb`).then((r) => r.blob()).then((b) => URL.createObjectURL(b)).catch(() => { setTimeout(() => this._dBilder.delete(f.i), 5000); return null; }));
     }
     return this._dBilder.get(f.i);
@@ -7292,7 +7334,10 @@ class FueListen extends HTMLElement {
     const h = this._hoch.find((o) => !o.fehler && !o.fertig && !o.xhr); if (!h) return;
     this._hochLaeuft = true;
     try {
-      const auth = this._hass.auth; if (auth.expired) await auth.refreshAccessToken();
+      for (let i = 0; !fueOffline.netz() && navigator.onLine !== false && i < 50; i++) await fuePause(200);
+      const auth = (fueOffline.netz() || {}).auth; if (!auth) throw new Error('offline');
+      if (auth.expired) await auth.refreshAccessToken();
+      if (!this._hoch.includes(h)) throw Object.assign(new Error('ab'), { code: 'ab' }); // inzwischen abgebrochen
       const e = await new Promise((ok, nein) => {
         const r = new XMLHttpRequest(); h.xhr = r;
         r.open('POST', `/api/todo_app/files?list=${encodeURIComponent(h.ent)}&task=${encodeURIComponent(h.uid)}`);
