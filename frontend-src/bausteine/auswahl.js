@@ -52,7 +52,7 @@ const FUE_AW_CSS = `
     ha-card.auswahl .haupt,:host([eingebettet]) ha-card.auswahl{padding-bottom:100px}
   }
   @media (max-width:720px){
-    ha-card.app:is(.auswahl,.ekauswahl) .appbar .abt{opacity:1}
+    ha-card.app:is(.auswahl,.ekauswahl) .appbar .abt{opacity:1;visibility:visible}
     .kopf.awk{position:sticky;top:0;z-index:4;background:var(--m-sf)}
     ha-card.app .kopf.awk{top:var(--abh,60px)}
     .awl{left:16px !important;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));gap:0}

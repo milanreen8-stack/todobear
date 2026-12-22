@@ -155,7 +155,6 @@ const FUE_EN = {
   'Liste bearbeiten': 'Edit list',
   'Listen': 'Lists',
   'Läden': 'Stores',
-  'Läden bearbeiten': 'Edit stores',
   'Öffnet einen neuen Tab, dort installiert der Browser „To Do“ mit eigenem Fenster und Eintrag im Startmenü': 'Opens a new tab where the browser installs "To Do" with its own window and Start menu entry',
   'Löschen': 'Delete',
   'Mein Tag': 'My Day',

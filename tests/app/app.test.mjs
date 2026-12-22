@@ -280,3 +280,42 @@ mit('Rollen in der breiten Ansicht: der Titel wird klein und bleibt mit den Knö
   await h.wert(`(() => { const k = __k(); k._sicht = 'Aufgaben'; k._zeichnen(); })()`); await rolle(200);
   assert.deepEqual(await h.wert(`(() => { const t = ${R}.querySelector('.haupt > .kopf b'); return [getComputedStyle(t).transform, +getComputedStyle(t).opacity, +getComputedStyle(__k()._el.abt).opacity]; })()`), ['none', 0, 1], 'schmal gilt die Leiste oben');
 });
+
+mit('Tipp auf den Namen: großer und kleiner Titel öffnen das Bearbeiten, Mein Tag und Statistik nicht, der Einkauf wird umbenannt', async (h) => {
+  const gemalt = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null))))';
+  const rolle = async (y) => { await h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}; })()`); await h.wert(gemalt); };
+  const zeig = async (s) => { await h.wert(`(() => { const k = __k(); k._listMenue = null; k._leEl = null; if (k._ek) { k._ek._lEdit = false; k._ek._zeichnen(); } k._sicht = '${s}'; k._zeichnen(); k._el.haupt.style.minHeight = '1500px'; })()`); await h.p.waitForTimeout(500); };
+  const offen = () => h.wert(`[!!${R}.querySelector('.le'), !!(__k()._ek && __ek().querySelector('.led'))]`);
+  const GROSS = `${R}.querySelector('.haupt > .kopf b')`; const EK = `__ek().querySelector('#titel')`; const KLEIN = '__k()._el.abt';
+  for (const s of ['Mein Tag', 'Statistik']) {
+    await zeig(s); assert.equal(await h.wert(`${GROSS}.getAttribute('role')`), null, s); await h.tipp(GROSS); await h.p.waitForTimeout(300);
+    assert.deepEqual(await offen(), [false, false], `${s}: nichts zu bearbeiten`);
+  }
+  for (const [s, gross, soll] of [['Aufgaben', GROSS, [true, false]], ['Einkauf', EK, [false, true]]]) {
+    await zeig(s); assert.equal(await h.wert(`${gross}.getAttribute('aria-label')`), `${s}, Liste bearbeiten`);
+    await h.tipp(gross); await h.p.waitForTimeout(400); assert.deepEqual(await offen(), soll, `${s}: großer Titel`);
+    await zeig(s); await rolle(200); await h.tipp(KLEIN); await h.p.waitForTimeout(500); assert.deepEqual(await offen(), soll, `${s}: kleiner Titel`);
+    assert.equal(await h.wert(`${KLEIN}.getAttribute('role')`), null, `${s}: beim Bearbeiten kein Pfeil`);
+  }
+  // Läden: aufgeklappt stehen die Felder unter dem Namen, „Fertig“ ist auch am Handy da
+  await h.tipp(`__ek().querySelector('.led .zz')`); await h.p.waitForTimeout(300);
+  assert.ok(await h.wert(`(() => { const z = __ek().querySelector('.led .zz').getBoundingClientRect(); const d = __ek().querySelector('.led .ld').getBoundingClientRect(); return d.top >= z.bottom - 1 && d.height > 200 && z.width > 300; })()`), 'Laden klappt nach unten auf');
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-laden.png` });
+  await h.tipp(`__ek().querySelector('.led .hd .knopf')`); await h.p.waitForTimeout(300); assert.deepEqual(await offen(), [false, false], 'Fertig');
+  await h.tipp(EK); await h.p.waitForTimeout(400);
+  const FELD = `__ek().querySelector('.led input')`; const rufe = async () => (await h.wert("JSON.parse(localStorage.getItem('test-rufe') || '[]')")).filter((r) => r[0] === 'todo_app.set_stores').map((r) => r[1]);
+  assert.equal(await h.wert(`${FELD}.readOnly`), false);
+  await h.wert(`(() => { ${FELD}.focus(); ${FELD}.select(); })()`); await h.p.keyboard.type('🐻 Bären');
+  await h.wert('__k()._ek._zeichnen()'); await h.wert(gemalt); await h.p.keyboard.type('futter');
+  assert.equal(await h.wert(`${FELD}.value`), '🐻 Bärenfutter', 'Neuzeichnen beim Tippen stört nicht');
+  await h.p.keyboard.press('Enter'); await h.p.waitForTimeout(400);
+  let r = await rufe(); assert.equal(r.length, 1); assert.equal(r[0].name, 'Bärenfutter'); assert.equal(r[0].emoji, '🐻'); assert.equal(r[0].stores[0].n, 'Markt');
+  assert.ok((await h.wert(`${EK}.textContent`)).includes('Bärenfutter')); assert.ok((await h.wert(`${KLEIN}.textContent`)).includes('Bärenfutter'), 'Leiste oben');
+  // leer: der alte Name bleibt
+  await h.wert(`(() => { ${FELD}.focus(); ${FELD}.select(); })()`); await h.p.keyboard.press('Delete'); await h.p.keyboard.press('Enter'); await h.p.waitForTimeout(300);
+  r = await rufe(); assert.ok(r.slice(1).every((x) => !x.name)); assert.ok((await h.wert(`${FELD}.value`)).endsWith('Bärenfutter'));
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-ek.png` });
+  // Integration vor dem Neustart: Namen zeigen, aber nicht änderbar und nie mitschicken
+  await h.wert(`(() => { const k = __k()._ek; const s = k._hass.states['sensor.t']; k._hass = { ...k._hass, states: { ...k._hass.states, 'sensor.t': { ...s, attributes: { ...s.attributes, rename: undefined } } } }; k._lEdit = false; k._laedenUmschalten(); })()`);
+  assert.equal(await h.wert(`${FELD}.readOnly`), true);
+});

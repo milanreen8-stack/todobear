@@ -6,8 +6,8 @@
 // Kennt der Browser keine ViewTimeline, blendet der kleine Titel ein, sobald der große ganz verschwunden ist.
 const FUE_TITELLEISTE_CSS = `
   @media (max-width:720px){
-    ha-card.app .appbar .abt{opacity:0;transition:opacity .2s}
-    ha-card.app.gerollt .appbar .abt{opacity:1}
+    ha-card.app .appbar .abt{opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+    ha-card.app.gerollt .appbar .abt{opacity:1;visibility:visible}
     ha-card.app .appbar::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;background:linear-gradient(var(--m-sf),transparent);opacity:0}
     ha-card.app.gerollt .appbar::after{opacity:1}
   }
@@ -15,6 +15,26 @@ const FUE_TITELLEISTE_CSS = `
     :host([seite]) .haupt > .kopf::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;background:linear-gradient(var(--m-sf),transparent);opacity:0}
   }
 `;
+const FUE_TITELTIPP_CSS = `
+  .tipp{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .2s}
+  .tipp .tpf{flex:none;color:var(--m-onv);opacity:.55;margin-left:-8px;transition:transform .2s,opacity .2s}
+  .tipp:active .tpf{transform:translateX(3px)}
+  .tpt{display:flex;align-items:center;gap:12px;min-width:0}
+  :is(.kopf,.hd) b.tipp{flex:0 1 auto;margin-right:auto}
+  .appbar .abt.tipp{display:flex;align-items:center;border-radius:0}
+  .appbar .abt.tipp .tpt{display:block;overflow:hidden;text-overflow:ellipsis}
+  .appbar .abt.tipp .tpf{margin-left:2px}
+  @media (hover:hover){.tipp:hover .tpf{opacity:1}}
+`;
+/** Name der Liste als Taste: Tippen öffnet das Bearbeiten, der kleine Pfeil dahinter zeigt es an. tun null: nur Text */
+const fueTitelTipp = (el, inhalt, name, was, tun) => {
+  el.classList.toggle('tipp', !!tun); el.onclick = tun || null;
+  if (!tun) { ['tabindex', 'role', 'aria-label', 'title'].forEach((a) => el.removeAttribute(a)); el.replaceChildren(inhalt); return; }
+  if (!el._taste) { el._taste = true; fueTaste(el); }
+  el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = fueT(was); el.setAttribute('aria-label', `${name}, ${fueT(was)}`);
+  const t = document.createElement('span'); t.className = 'tpt'; t.append(inhalt);
+  const pf = fueSym('mdi:chevron-right', 18); pf.classList.add('tpf'); el.replaceChildren(t, pf);
+};
 /** leiste: die Leiste oben, klein: ihr Titel. ziel(titel, zeile) nennt nach jedem Zeichnen den großen Titel der Ansicht
  *  (oder null) und die kleine Zeile darüber (Datum, „13 offen“). */
 const fueTitelleiste = (karte, leiste, klein) => {
@@ -51,7 +71,7 @@ const fueTitelleiste = (karte, leiste, klein) => {
     an(titel, aus, t, 'exit 0%', 'exit 65%');
     if (zeile) an(zeile, aus, lage(zeile), 'exit -40%', 'exit 40%');
     const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    an(klein, ruhig ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], t, 'exit 50%', 'exit 100%');
+    an(klein, ruhig ? [{ opacity: 0, visibility: 'hidden' }, { opacity: 1, visibility: 'visible' }] : [{ opacity: 0, visibility: 'hidden', transform: 'translateY(10px)' }, { opacity: 1, visibility: 'visible', transform: 'none' }], t, 'exit 50%', 'exit 100%');
     if (t.source) an(leiste, [{ opacity: 0 }, { opacity: 1 }], new ScrollTimeline({ source: t.source }), '0px', '24px', { pseudoElement: '::after' });
   };
   let stand = '';

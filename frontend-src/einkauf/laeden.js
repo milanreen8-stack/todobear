@@ -71,9 +71,10 @@ const FUE_EK_LAEDEN = {
     const lz = this._lr && this._lr.lz; if (!lz || !lz.isConnected) return;
     lz.classList.toggle('links', lz.scrollLeft > 2); lz.classList.toggle('rechts', lz.scrollLeft < lz.scrollWidth - lz.clientWidth - 2);
   },
-  /** Läden bearbeiten an/aus (Knopf im Kopf oder in der App-Leiste der Listen-Karte) */
+  /** Liste bearbeiten (Name, Emoji, Läden) an/aus: Tipp auf den Namen der Liste */
   _laedenUmschalten() {
     if (!this._hass) return;
+    if (this._lEdit && this._lCfg.name) this._lCfg.name.speichern();
     this._lEdit = !this._lEdit;
     if (this._lEdit) {
       const ka = fueKA(this._hass.states[this._config.konfig]);
@@ -81,6 +82,27 @@ const FUE_EK_LAEDEN = {
       this._lOffen = null;
     }
     this._zeichnen();
+  },
+  /** Name und Emoji der Einkaufsliste, gespeichert beim Verlassen des Feldes. Den Namen setzt die Integration ab 0.20.27 */
+  _listenName(cfg) {
+    const name = () => { const ent = this._hass.states[this._config.entity]; return (ent && ent.attributes.friendly_name) || 'Einkauf'; };
+    const kann = fueKA(this._hass.states[this._config.konfig]).umbenennen;
+    const feld = document.createElement('input'); feld.readOnly = !kann; feld.placeholder = 'Name der Liste'; feld.setAttribute('aria-label', 'Name der Liste');
+    let war = name(); feld.value = `${cfg.emoji ? cfg.emoji + ' ' : ''}${war}`;
+    const speichern = () => {
+      const f = fueEmoji(feld.value); const neu = f.rest.trim();
+      const daten = { stores: cfg.liste, default: cfg.standard || '', emoji: f.e };
+      if (!neu) feld.value = `${f.e ? f.e + ' ' : ''}${war}`; else if (kann && neu !== war) { daten.name = neu; war = neu; }
+      if (!daten.name && f.e === cfg.emoji) return;
+      cfg.emoji = f.e; this._svc('todo_app', 'set_stores', daten);
+    };
+    const wahl = fueEmojiWahl(feld, speichern);
+    // Beim Umhängen meldet der Browser auch „verlassen“, dann ist der Name noch nicht fertig
+    feld.addEventListener('blur', () => { if (!r.umbau) speichern(); });
+    feld.addEventListener('keydown', (e) => { if (e.key === 'Enter') feld.blur(); });
+    const zeile = document.createElement('div'); zeile.className = 'add'; zeile.style.marginBottom = '10px'; zeile.append(wahl.knopf, feld);
+    const r = { feld, speichern, umbau: false, teile: [fueText('div', 'lbl', kann ? 'Name der Liste' : 'Emoji der Liste'), zeile, wahl.raster] };
+    return r;
   },
   _laedenEditor() {
     const cfg = this._lCfg; const L = cfg.liste;
@@ -92,16 +114,15 @@ const FUE_EK_LAEDEN = {
       this._zeichnen();
     };
     const ed = div('led');
-    const kopf = div('hd'); kopf.style.padding = '2px 4px 4px';
-    const b = document.createElement('b'); b.textContent = 'Läden bearbeiten'; kopf.appendChild(b);
-    kopf.appendChild(knopf('Fertig', () => { this._lEdit = false; this._zeichnen(); }, 'an'));
+    const kopf = div('hd'); kopf.classList.add('ledk');
+    const b = document.createElement('b'); b.textContent = 'Liste bearbeiten'; kopf.appendChild(b);
+    kopf.appendChild(knopf('Fertig', () => this._laedenUmschalten(), 'an'));
     ed.appendChild(kopf);
-    ed.appendChild(div('hint', 'Ziehen = Reihenfolge · Stern = Standard-Laden · Antippen zum Bearbeiten'));
-    const ent = this._hass.states[this._config.entity];
-    const er = div('add'); er.style.marginBottom = '10px';
-    const ei = document.createElement('input'); ei.value = `${cfg.emoji ? cfg.emoji + ' ' : ''}${(ent && ent.attributes.friendly_name) || 'Einkauf'}`; ei.readOnly = true;
-    const ew = fueEmojiWahl(ei, () => { cfg.emoji = fueEmoji(ei.value).e; this._svc('todo_app', 'set_stores', { stores: L, default: cfg.standard || '', emoji: cfg.emoji }); });
-    er.append(ew.knopf, ei); ed.append(div('hint', 'Emoji der Liste'), er, ew.raster);
+    // Nur einmal gebaut: Zeichnet die Karte neu, während jemand tippt, bleibt der Text stehen
+    const na = cfg.name = cfg.name || this._listenName(cfg);
+    const tippt = this.shadowRoot.activeElement === na.feld;
+    na.umbau = true; ed.append(...na.teile); na.umbau = false; if (tippt) queueMicrotask(() => na.feld.focus());
+    ed.append(div('lbl', 'Läden'), div('hint', 'Ziehen = Reihenfolge · Stern = Standard-Laden · Antippen zum Bearbeiten'));
     const box = div('lliste');
     L.forEach((l, i) => {
       const z = div('lz sort' + (this._lOffen === l.n ? ' offen' : '')); z.dataset.key = l.n;

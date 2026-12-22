@@ -191,6 +191,21 @@ async def test_stores_and_cart(hass: HomeAssistant, setup) -> None:
     assert hass.states.get("sensor.todobear_einkauf").attributes["default"] == "Rewe/Edeka"
 
 
+async def test_rename_shopping_list(hass: HomeAssistant, setup) -> None:
+    """The card renames the to-do list itself; the list stays the shopping list, also after going back to the defaults."""
+    assert hass.states.get("sensor.todobear_einkauf").attributes["rename"] is True
+    await hass.services.async_call(DOMAIN, "set_stores", {"stores": [], "name": " Bärenfutter "}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.einkauf").attributes["friendly_name"] == "Bärenfutter"
+    for name in ("", None):
+        await hass.services.async_call(DOMAIN, "set_stores", {"stores": [], "name": name}, blocking=True)
+    await hass.services.async_call(DOMAIN, "set_stores", {"stores": []}, blocking=True)
+    await hass.async_block_till_done()
+    assert hass.states.get("todo.einkauf").attributes["friendly_name"] == "Bärenfutter"
+    assert hass.states.get("sensor.todobear_einkauf").attributes["lists"]["shopping"] == "todo.einkauf"
+    assert sorted(e for e in hass.states.async_entity_ids("todo") if "einkauf" in e) == ["todo.einkauf", "todo.einkauf_historie"]
+
+
 async def test_tasks_from_automations(hass: HomeAssistant, setup) -> None:
     for _ in range(2):
         res = await hass.services.async_call(DOMAIN, "create_task", {"title": "Batterie tauschen", "key": "bat_flur", "list": "Wartung"}, blocking=True, return_response=True)

@@ -10,8 +10,8 @@ class FueEinkauf extends HTMLElement {
       :host{display:block}
       ${FUE_EMO_CSS}
       ${FUE_VK_CSS}
-      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_M3_EINKAUF}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}
-    </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten"><ha-icon icon="mdi:store-edit-outline"></ha-icon></button><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
+      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_M3_EINKAUF}${FUE_TITELTIPP_CSS}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}
+    </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
       <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="opt"></div><div class="vk" hidden></div></div>
       <div class="hint">Laden, Menge und Person werden aus dem Text erkannt, auch per Alexa</div></div>
@@ -36,7 +36,6 @@ class FueEinkauf extends HTMLElement {
     const schmal = window.matchMedia('(max-width:720px)'); const platz = () => this._feld.unten(this.hasAttribute('eingebettet') && schmal.matches);
     platz(); schmal.addEventListener('change', platz);
     fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 144}px` : ''; });
-    r.querySelector('#ledit').addEventListener('click', () => this._laedenUmschalten());
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
     this._el.wahl.addEventListener('click', () => this._awStart());
     this._el.card.addEventListener('pointerdown', () => { if (this._gross) this._beruehrt(); }, { passive: true });
@@ -66,7 +65,8 @@ class FueEinkauf extends HTMLElement {
     }
     this._platzhalter();
     const k = hass.states[this._config.konfig];
-    const key = k ? JSON.stringify(k.attributes) : '';
+    const ent = hass.states[this._config.entity];
+    const key = k ? JSON.stringify([k.attributes, ent && ent.attributes.friendly_name]) : '';
     if (key !== this._kkey) { this._kkey = key; this._zeichnen(); }
   }
   /** Die Aufgabenkarte zeigt ihre untere Leiste mit FAB: Das Eingabefeld steht dahinter */
@@ -221,7 +221,8 @@ class FueEinkauf extends HTMLElement {
     const ent = this._hass.states[this._config.entity];
     const k = this._hass.states[this._config.konfig];
     const ka = fueKA(k); const emo = ka.emoji;
-    this.shadowRoot.querySelector('#titel').replaceChildren(fueTitelEl(`${emo ? emo + ' ' : ''}${(ent && ent.attributes.friendly_name) || 'Einkauf'}`, 22));
+    const name = (ent && ent.attributes.friendly_name) || 'Einkauf';
+    fueTitelTipp(this.shadowRoot.querySelector('#titel'), fueTitelEl(`${emo ? emo + ' ' : ''}${name}`, 22), name, 'Liste bearbeiten', this._lEdit ? null : () => this._laedenUmschalten());
     const laeden = ka.laeden;
     const std = ka.standard || Object.keys(laeden)[0];
     const pers = this._personen();
@@ -236,6 +237,7 @@ class FueEinkauf extends HTMLElement {
     if (this._lEdit && !this._gross) {
       [this._el.tabs, this._el.eingabe, this._el.fil, this._el.wagen, this._el.stk, this._el.st].forEach((x) => { x.style.display = 'none'; });
       this._el.liste.replaceChildren(this._laedenEditor()); this._gleitAnsicht = null;
+      this.dispatchEvent(new CustomEvent('fue-ek'));
       return;
     }
     [this._el.tabs, this._el.fil].forEach((x) => { x.style.display = ''; });

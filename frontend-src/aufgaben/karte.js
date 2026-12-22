@@ -7,7 +7,7 @@ class FueListen extends HTMLElement {
     try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_AW_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -68,6 +68,9 @@ class FueListen extends HTMLElement {
       if (g && this.isConnected) this._gAbo();
       this._zeichnen();
     }
+    // Einkaufsliste umbenannt: Navigation und Leiste oben zeigen den neuen Namen
+    const ekn = this._ekName();
+    if (ekn !== this._ekn) { const erst = this._ekn === undefined; this._ekn = ekn; if (!erst) this._bald(); }
   }
   connectedCallback() {
     // Datei neben die geöffnete Aufgabe fallen gelassen: nichts tun, sonst öffnet der Browser sie statt der App
@@ -171,6 +174,18 @@ class FueListen extends HTMLElement {
     return box;
   }
   _minis(ps) { const m = document.createElement('span'); m.className = 'mini'; ps.forEach((p) => m.appendChild(this._avatar(p))); return m; }
+  /** Was ein Tipp auf den Namen der Ansicht öffnet: Liste bearbeiten; null, wo es nichts zu bearbeiten gibt */
+  _bearbeitbar(sicht) {
+    if (this._listMenue === sicht || this._grpDlg || ['Mein Tag', 'Statistik'].includes(sicht) || sicht.startsWith('grp:') || (sicht === 'Einkauf' && this._ek && this._ek._lEdit)) return null;
+    return () => {
+      if (this._awOffen()) return;
+      // auch aus einer gerollten Liste heraus beginnt das Bearbeiten oben
+      requestAnimationFrame(() => fueAnfangZeigen(this, fueRoller(this)));
+      if (sicht === 'Einkauf') { this._ek._laedenUmschalten(); return; }
+      this._listMenue = sicht; this._leEl = null; this._sel = null; this._zeichnen();
+    };
+  }
+  _abtZeichnen() { const s = this._sicht || 'Mein Tag'; const n = this._titel(s); fueTitelTipp(this._el.abt, fueTitelEl(n, 22), n, 'Liste bearbeiten', this._bearbeitbar(s)); }
   _rollZiel() {
     if (!this._titelleiste) return;
     if (this._sicht === 'Einkauf') this._titelleiste.ziel((this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) || null, null);
@@ -234,7 +249,8 @@ class FueListen extends HTMLElement {
     if (!this._keep && this._addBox && fok && this._addBox.contains(fok) && this._sicht !== 'Einkauf') this._keep = this._addBox;
     if (!this._keep && this._keepDet && this._keepDet.parentNode === this._el.haupt) this._keep = this._keepDet;
     this._detDa = false;
-    if (this._el.abt) this._el.abt.replaceChildren(this._neuOffen ? 'Neue Liste' : fueTitelEl(this._titel(this._sicht || 'Mein Tag'), 22));
+    if (this._neuOffen) fueTitelTipp(this._el.abt, 'Neue Liste', '', '', null);
+    else this._abtZeichnen();
     this._menueZeichnen(eig, listen, gl);
     if (this._sicht && this._sicht.startsWith('g:') && !gk.includes(this._sicht) && this._gEnt && this._gItems.length && !(this._gNeuBis > Date.now())) { this._sicht = 'Mein Tag'; this._sel = null; }
     if (!eig) this._el.w.style.gridTemplateColumns = 'minmax(0,1fr)';
@@ -365,7 +381,7 @@ class FueListen extends HTMLElement {
     const teil = alle.filter((x) => this._inSicht(x, sicht, h));
     const out = [];
     let kopf = document.createElement('div'); kopf.className = 'kopf';
-    const b = document.createElement('b'); b.appendChild(fueTitelEl(this._titel(sicht), 22)); kopf.appendChild(b);
+    const b = document.createElement('b'); fueTitelTipp(b, fueTitelEl(this._titel(sicht), 22), this._titel(sicht), 'Liste bearbeiten', this._bearbeitbar(sicht)); kopf.appendChild(b);
     if (gL) kopf.appendChild(this._minis(gL.p || []));
     const vorschlaege = sicht === 'Mein Tag' ? this._vorschlaege(alle) : null;
     if (vorschlaege) {
@@ -392,10 +408,6 @@ class FueListen extends HTMLElement {
         bo.addEventListener('click', () => { this._board = !this._board; try { localStorage.setItem('fue-listen-board', this._board ? '1' : '0'); } catch (e) { /* egal */ } this._zeichnen(); });
         kopf.appendChild(bo);
       }
-      const lo = document.createElement('button'); lo.className = 'knopf'; lo.appendChild(fueSym('mdi:pencil-outline'));
-      lo.title = 'Liste bearbeiten'; lo.setAttribute('aria-label', 'Liste bearbeiten');
-      lo.addEventListener('click', () => { this._listMenue = this._listMenue === sicht ? null : sicht; this._leEl = null; this._sel = null; this._zeichnen(); });
-      kopf.appendChild(lo);
     }
     if (this._aw) kopf = this._aw.kopf;
     out.push(kopf);

@@ -4,12 +4,12 @@ const FUE_AG_LEISTE = {
   /** Einkauf in der Listen-Karte: Knöpfe in der App-Leiste aktuell halten, FAB-Eingabe wieder schließen */
   _ekAnbinden() {
     const ek = this._ek;
-    ek.addEventListener('fue-ek', () => { if (this._sicht === 'Einkauf') this._ekKnoepfe(); });
+    ek.addEventListener('fue-ek', () => { if (this._sicht === 'Einkauf') { this._ekKnoepfe(); this._abtZeichnen(); } });
     ek.addEventListener('fue-aw', () => { this._el.card.classList.toggle('ekauswahl', !!ek._aw); this._leiste.weg('ekauswahl', !!ek._aw); this._ekKnoepfe(); setTimeout(() => this._wache(), 0); });
     ek.addEventListener('fue-ek-feld', () => this._feldLage());
     ek.addEventListener('fue-ek-zug', () => this._leiste.weg('ekzug', !!ek._zug, 'flott'));
   },
-  /** Am Handy in der App: „Läden bearbeiten“ und „Einkaufsmodus“ als Symbole in der App-Leiste (wie Suche bei Aufgaben) */
+  /** Am Handy in der App: „Auswählen“ und „Einkaufsmodus“ als Symbole in der App-Leiste (wie Suche bei Aufgaben) */
   _ekKnoepfe() {
     const ek = this._ek; const abk = this._el.abk; if (!ek || !abk) return;
     const app = this._el.card.classList.contains('app');
@@ -20,7 +20,7 @@ const FUE_AG_LEISTE = {
       b.appendChild(fueSym(icon)); b.addEventListener('click', fn); return b;
     };
     if (ek._aw) { abk.replaceChildren(); return; }
-    abk.replaceChildren(k('mdi:store-edit-outline', 'Läden bearbeiten', !!ek._lEdit, () => ek._laedenUmschalten()), ...(ek._gross || ek._lEdit || !ek._items.length ? [] : [k('mdi:checkbox-multiple-marked-outline', 'Auswählen', false, () => ek._awStart())]), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
+    abk.replaceChildren(...(ek._gross || ek._lEdit || !ek._items.length ? [] : [k('mdi:checkbox-multiple-marked-outline', 'Auswählen', false, () => ek._awStart())]), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
   },
   _ekName() {
     const e = this._hass.states[this._config.einkauf]; const k = this._hass.states[this._config.konfig];

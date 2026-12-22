@@ -302,8 +302,8 @@ Versionshinweisen.
 
 **Kann ich meine vorhandenen Listen weiter nutzen?**
 Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen. Artikel
-bekommen Laden und Abteilung, ihre Notizen bleiben; abgehakte wandern nachts in die Historie. Umbenennen in Home
-Assistant ist später jederzeit möglich. Haben zwei Personen denselben Vornamen, trägt die Liste der zweiten den vollen
+bekommen Laden und Abteilung, ihre Notizen bleiben; abgehakte wandern nachts in die Historie. Die
+Einkaufsliste benennst du mit einem Tipp auf ihren Namen um, die anderen in Home Assistant. Haben zwei Personen denselben Vornamen, trägt die Liste der zweiten den vollen
 Namen.
 
 ## Entwicklung

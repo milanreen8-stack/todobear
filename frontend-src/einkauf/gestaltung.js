@@ -61,6 +61,8 @@ const FUE_EK_GRUND_CSS = `
   .led .ab .x,.led .chip .x{cursor:pointer;color:var(--secondary-text-color)}
   .led .zieht{opacity:.6;outline:2px dashed var(--primary-color);outline-offset:-2px}
   .led .hint{padding:2px 4px 8px}
+  .led .ledk{position:static;padding:2px 4px 4px}
+  .led .lbl{margin:8px 4px 6px;font-size:var(--m-bs);line-height:16px;font-weight:600;color:var(--m-onv)}
   .led .unten{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   @media (max-width:720px){
     :host([eingebettet]) ha-card{padding-bottom:86px;background:transparent;border:none;box-shadow:none}
@@ -112,10 +114,10 @@ const FUE_M3_EINKAUF = `
   .hd .knopf.sym{width:40px;padding:0}
   .tabs{display:flex;align-items:center;gap:5px;padding:0 0 14px}
   .tabs.gleitet{overflow:hidden}
-  .lz{flex:1;min-width:0;height:48px;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--rl,0px),#000 calc(100% - var(--rr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--rl,0px),#000 calc(100% - var(--rr,0px)),transparent)}
-  .lz::-webkit-scrollbar{display:none}
-  .lz.links{--rl:22px}
-  .lz.rechts{--rr:22px}
+  .tabs .lz{flex:1;min-width:0;height:48px;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--rl,0px),#000 calc(100% - var(--rr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--rl,0px),#000 calc(100% - var(--rr,0px)),transparent)}
+  .tabs .lz::-webkit-scrollbar{display:none}
+  .tabs .lz.links{--rl:22px}
+  .tabs .lz.rechts{--rr:22px}
   .gleitet .lz{overflow:visible;-webkit-mask:none;mask:none}
   .tab{flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;height:40px;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:0 12px;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);line-height:24px;font-weight:500;white-space:nowrap;user-select:none;-webkit-user-select:none}
   .tab.ohne{background:none;box-shadow:inset 0 0 0 1px var(--m-olv);color:var(--m-onv);font-weight:400}
@@ -217,6 +219,7 @@ const FUE_M3_EINKAUF = `
     .hd .knopf .kt{display:none}
     .hd .knopf{width:40px;padding:0}
     :host([appleiste]) .hd .knopf{display:none}
+    .led .ledk .knopf,:host([appleiste]) .led .ledk .knopf{display:inline-flex;width:auto;padding:0 16px}
     :host([leiste][gross]) .eingabe{display:none}
     :host([leiste]) ha-card{padding-bottom:70px}
   }

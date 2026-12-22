@@ -33,7 +33,7 @@ const testdaten = () => {
     entities: { 'sensor.t': { entity_id: 'sensor.t', platform: 'todo_app', translation_key: 'shopping' } },
     states: Object.fromEntries([
       st('person.anna', 'home', { friendly_name: 'Anna', user_id: 'u1' }),
-      st('sensor.t', '0', { stores: [{ n: 'Markt', w: ['markt'], a: abteilungen }], shops: { Markt: abteilungen }, default: 'Markt', emoji: '', persons: ['person.anna'], no_push: [], lists: { shopping: 'todo.ek', history: 'todo.hist', shared: 'todo.geteilt', persons: { 'person.anna': 'todo.anna' } }, cart_hidden_until: null, other: 'Sonstiges', inbox: false, panel: '/todo-app', files: { file: 52428800, task: 209715200 } }),
+      st('sensor.t', '0', { stores: [{ n: 'Markt', w: ['markt'], a: abteilungen }], shops: { Markt: abteilungen }, default: 'Markt', emoji: '', persons: ['person.anna'], no_push: [], lists: { shopping: 'todo.ek', history: 'todo.hist', shared: 'todo.geteilt', persons: { 'person.anna': 'todo.anna' } }, cart_hidden_until: null, other: 'Sonstiges', inbox: false, panel: '/todo-app', files: { file: 52428800, task: 209715200 }, rename: true }),
       st('todo.ek', '0', { friendly_name: 'Einkauf' }), st('todo.hist', '0', { friendly_name: 'Historie' }),
       st('todo.geteilt', '0', { friendly_name: 'Geteilt' }), st('todo.anna', '0', { friendly_name: 'Aufgaben Anna' }),
     ]),

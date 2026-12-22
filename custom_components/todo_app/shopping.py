@@ -7,6 +7,7 @@ import logging
 from typing import Any
 
 from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -198,8 +199,8 @@ class Shopping(Push):
             self._sharing = False
 
     @callback
-    def set_stores(self, stores: list[dict[str, Any]], default: str | None, emoji: str | None) -> None:
-        """Save the stores edited in the card; an empty list goes back to the defaults."""
+    def set_stores(self, stores: list[dict[str, Any]], default: str | None, emoji: str | None, name: str | None = None) -> None:
+        """Save the shopping list edited in the card. No stores: back to the defaults. The name is the one of the to-do list."""
         clean = []
         for s in stores or []:
             if isinstance(s, dict) and s.get("n"):
@@ -208,8 +209,15 @@ class Shopping(Push):
         self.data["default"] = default or ""
         if emoji is not None:
             self.data["emoji"] = emoji
+        if (name := (name or "").strip()) and self.can_rename():
+            er.async_get(self.hass).async_update_entity(self.list_id("shopping"), name=name)
         self._save()
         self._changed()
+
+    def can_rename(self) -> bool:
+        """Only lists in the entity registry can get another name."""
+        eid = self.list_id("shopping")
+        return bool(eid and er.async_get(self.hass).async_get(eid))
 
     @callback
     def hide_cart(self) -> None:
