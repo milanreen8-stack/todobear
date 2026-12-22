@@ -531,6 +531,21 @@ async def test_shopping_trip(hass: HomeAssistant, setup) -> None:
     assert await entry.runtime_data.async_trip("person.ben") is False and len(pushes) == 1
 
 
+async def test_no_trip_for_multi_select(hass: HomeAssistant, setup) -> None:
+    """Items checked off together in the app (xs) are no shopping trip."""
+    for text in ("Milch", "Brot", "Eier", "Käse", "Bananen"):
+        await add(hass, "todo.einkauf", text)
+    await hass.async_block_till_done()
+    now = dt_util.utcnow().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    for i in await items(hass, "todo.einkauf"):
+        m = meta(i) | {"x": "person.ben", "xt": now, "xs": 1}
+        await hass.services.async_call("todo", "update_item", {"entity_id": "todo.einkauf", "item": i["uid"], "status": "completed",
+                                                             "description": "⚙ " + json.dumps(m)}, blocking=True)
+        await hass.async_block_till_done()
+    assert len(await items(hass, "todo.einkauf", ["completed"])) == 5
+    assert setup["pushes"] == []
+
+
 async def test_due_date_in_step(hass: HomeAssistant, setup) -> None:
     """The app's due date is also the to-do item's own, so other views and automations see it; both ways."""
     app = setup["entry"].runtime_data

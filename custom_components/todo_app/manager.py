@@ -540,7 +540,8 @@ class ToDoApp:
         for i in await self._items(eid, ["completed"]):
             m = read_meta(i.get("description")) or {}
             t = dt_util.parse_datetime(str(m.get("xt") or "").replace("Z", "+00:00"))
-            if m.get("x") and t and t >= since:
+            # xs: checked off together in the app (multi-select), that is tidying up the list, not shopping
+            if m.get("x") and not m.get("xs") and t and t >= since:
                 recent.setdefault(str(m["x"]), []).append(str(m.get("l") or ""))
         for pid, stores in recent.items():
             if len(stores) > TRIP_ITEMS:

@@ -65,6 +65,7 @@ it came from.
 | `u` | Urgent: 1 or 0 |
 | `s` | Source: `app`, `alexa`, `google` |
 | `x`, `xt` | Checked off by and at, as for tasks |
+| `xs` | 1: checked off together with others (multi-select); does not count for the push "… is out shopping" |
 
 ### Shopping history
 
@@ -133,3 +134,4 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 | 0.14.0 | ⚙ format 2: the unused task field `st` is removed. Storage 1.2: `format` |
 | 0.15.5 | Storage 1.3: `app_color` |
 | 0.16.0 | Tasks: `f`, folder `todobear_files` |
+| 0.17.0 | Shopping items: `xs` |

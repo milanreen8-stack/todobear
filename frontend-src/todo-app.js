@@ -610,6 +610,211 @@ const fueSicherKnopf = (k, los) => {
     clearTimeout(k._t); los();
   });
 };
+// Mehrfachauswahl (Aufgaben und Einkauf): Knopf „Auswählen“, Menü bzw. langer Druck oder Strg-/Umschalt-Klick. Die Zeilen
+// bekommen eckige Kästchen (rund heißt erledigt), der Kopf zeigt die Zahl, unten steht statt der Navigation eine Leiste
+// mit drei Aktionen. FUE_AUSWAHL gehört zu beiden Karten; jede liefert _awVor (aufräumen vor dem Start), _awMitte
+// (Element, unter dem die Leiste am PC mittig steht), _awWahl (gewählte Einträge) und _awTaten (Beschriftung und Aktionen).
+// Zustand _aw: { ids, anker, kopf, leiste }; ausgewählt ist immer nur, was gerade zu sehen ist.
+const FUE_AW_CSS = `
+  .wr.aw > div{cursor:pointer}
+  .wr.aw > div > .cb{border-radius:8px;border-color:var(--m-ol);background:none;color:var(--m-onp);--mdc-icon-size:18px;pointer-events:none}
+  .wr.aw > .war :is(.tt,.nm){text-decoration:line-through;color:var(--m-onv)}
+  .wr.aw > .war .mt{display:inline-flex;width:100%;text-decoration:none}
+  .wr.aw > .an{background:var(--m-sc)}
+  .wr.aw > .an > .cb{background:var(--m-p);border-color:var(--m-p)}
+  .wr.aw > .an :is(.tt,.nm){color:var(--m-onsc)}
+  @media (min-width:721px){.wr.aw > div > .cb{border-radius:7px;--mdc-icon-size:16px}}
+  .wr.aw > div:focus-visible{outline:2px solid var(--m-p);outline-offset:-2px}
+  .awk{display:flex !important;align-items:center;gap:4px;min-height:48px;margin:0 0 8px;color:var(--m-on)}
+  .awk b,.kopf.awk b{flex:1;min-width:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:0;font-variation-settings:'wdth' 106}
+  .awk button,.awl button{position:relative;box-sizing:border-box;height:48px;border:none;border-radius:24px;background:none;color:inherit;font:inherit;font-size:14px;line-height:20px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .awk button{min-width:48px;--mdc-icon-size:24px}
+  .awk .alle{padding:0 14px;color:var(--m-p)}
+  .awl{position:fixed;z-index:7;box-sizing:border-box;display:flex;align-items:center;gap:4px;height:64px;padding:0 8px;border-radius:32px;background:var(--m-sfh);color:var(--m-on);box-shadow:var(--m-schatten);animation:fue-aw .25s cubic-bezier(.2,0,0,1)}
+  .awl button{padding:0 16px 0 12px;--mdc-icon-size:22px;transition:background-color .2s,color .2s}
+  :is(.awl,.awk) button::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
+  @media (hover:hover){:is(.awl,.awk) button:not(:disabled):hover::before{opacity:.08}}
+  :is(.awl,.awk) button:not(:disabled):is(:focus-visible,:active)::before{opacity:.1}
+  .awl button:disabled{opacity:.38;cursor:default}
+  .awl .weg{color:var(--m-err)}
+  .awl .weg .sk{display:none}
+  .awl .weg.sicher{background:#dc2626;color:#fff}
+  .awl .weg.sicher .tx{display:none}
+  .awl .weg.sicher .sk{display:inline}
+  .awl .ziel[aria-expanded="true"]{background:var(--m-sc);color:var(--m-onsc)}
+  .awm{position:absolute;bottom:calc(100% + 8px);z-index:2;box-sizing:border-box;min-width:220px;max-width:320px;max-height:min(60vh,480px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:24px;background:var(--m-sfc);box-shadow:var(--m-sch2)}
+  .awl .awm button{width:100%;justify-content:flex-start;gap:14px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:500}
+  .awm button ha-icon{color:var(--m-onv);flex:none}
+  .awm button span{overflow:hidden;text-overflow:ellipsis}
+  .awm .tr{height:1px;margin:4px 14px;background:var(--m-olv)}
+  .awm .aut{display:none}
+  .aws{display:none}
+  ha-card.auswahl .add{opacity:.45;pointer-events:none}
+  ha-card.auswahl .hd{display:none}
+  @keyframes fue-aw{from{opacity:0}}
+  @media (min-width:721px){
+    :host([seite]) .awk{position:sticky;top:var(--wrand,12px);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand,12px)) 0 var(--m-sf)}
+    .awl{height:56px;bottom:20px;transform:translateX(-50%)}
+    .awl button{height:44px}
+    .awl.steht{position:sticky;left:auto;transform:none;width:max-content;margin:16px auto 0}
+    ha-card.auswahl .haupt,:host([eingebettet]) ha-card.auswahl{padding-bottom:100px}
+  }
+  @media (max-width:720px){
+    ha-card.app:is(.auswahl,.ekauswahl) .appbar .abt{opacity:1}
+    .kopf.awk{position:sticky;top:0;z-index:4;background:var(--m-sf)}
+    ha-card.app .kopf.awk{top:var(--abh,60px)}
+    .awl{left:16px !important;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px));gap:0}
+    .awl > button{flex:1 1 auto;min-width:0;padding:0 8px;gap:6px}
+    .awl:has(.awm){z-index:22}
+    .aws{display:block;position:fixed;inset:0;background:var(--m-scrim);animation:fue-aw .25s ease-out}
+    .awm{position:fixed;left:0 !important;right:0;bottom:0;max-width:none;max-height:75vh;padding:12px 12px calc(20px + env(safe-area-inset-bottom, 0px));border-radius:28px 28px 0 0;animation:fue-aw-blatt .35s cubic-bezier(.2,.9,.25,1)}
+    .awm .aut{display:block;padding:12px 14px 8px;font-size:18px;line-height:24px;font-weight:700}
+    .awl .awm button{height:52px;font-size:16px}
+    :host(:not([eingebettet])) ha-card.auswahl{padding-bottom:100px}
+    ha-card.nv:is(.auswahl,.ekauswahl) .leiste{transform:translate3d(0,calc(100% + 48px),0);opacity:0;pointer-events:none}
+  }
+  @media (max-width:359px){.awl > button{font-size:13px;padding:0 5px;gap:4px;--mdc-icon-size:20px}}
+  @keyframes fue-aw-blatt{from{transform:translateY(100%)}}
+  @media (prefers-reduced-motion: reduce){.awl,.awm,.aws{animation:none}}
+`;
+// <fueAuswahlRechnen>
+/** Umschalt-Klick: alle Einträge zwischen Anker und Ziel (in Reihenfolge der Ansicht), ohne Anker nur das Ziel */
+const fueAwBereich = (sicht, anker, ziel) => {
+  const a = sicht.indexOf(anker); const b = sicht.indexOf(ziel);
+  return a < 0 || b < 0 ? [ziel] : sicht.slice(Math.min(a, b), Math.max(a, b) + 1);
+};
+/** Welche Aufgaben sich zusammen erledigen lassen: sperre(x) nennt, worauf x noch wartet ({ offen: [uid], unbekannt }).
+ *  Ein Vorgänger stört nicht, wenn er selbst mit erledigt wird. */
+const fueAwFrei = (xs, uid, sperre) => {
+  let los = xs;
+  for (;;) {
+    const ids = new Set(los.map(uid));
+    const frei = los.filter((x) => { const s = sperre(x); return !s.unbekannt && s.offen.every((u) => ids.has(u)); });
+    if (frei.length === los.length) return los;
+    los = frei;
+  }
+};
+// </fueAuswahlRechnen>
+const FUE_AUSWAHL = {
+  _awStart(ids = []) {
+    if (this._aw || !this._hass) return;
+    this._awVor();
+    const kopf = document.createElement('div'); kopf.className = 'kopf awk';
+    const zu = document.createElement('button'); zu.setAttribute('aria-label', 'Auswahl beenden'); zu.title = 'Auswahl beenden'; zu.appendChild(fueSym('mdi:close'));
+    zu.addEventListener('click', () => this._awEnde());
+    const b = document.createElement('b'); b.setAttribute('role', 'status');
+    const alle = document.createElement('button'); alle.className = 'alle';
+    alle.addEventListener('click', () => {
+      const a = this._aw; if (!a) return; fueHaptik('light');
+      a.ids = new Set(a.ids.size === this._awDa.length ? [] : this._awDa); this._awSicherZu(); this._zeichnen();
+    });
+    kopf.append(zu, b, alle);
+    this._aw = { ids: new Set(ids), anker: [...ids].pop() || null, kopf, sicht: this._sicht };
+    this._aw.taste = (e) => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (!this._awMenueZu()) this._awEnde(); };
+    document.addEventListener('keydown', this._aw.taste);
+    this._aw.aussen = (e) => { const l = this._aw && this._aw.leiste; if (l && !e.composedPath().includes(l)) this._awMenueZu(); };
+    document.addEventListener('pointerdown', this._aw.aussen, true);
+    this._aw.lage = new ResizeObserver(() => this._awLage()); this._aw.lage.observe(this._awMitte());
+    fueHaptik('medium'); this._zeichnen();
+    this.dispatchEvent(new CustomEvent('fue-aw'));
+  },
+  _awWeg() {
+    const a = this._aw; if (!a) return; this._aw = null;
+    document.removeEventListener('keydown', a.taste); document.removeEventListener('pointerdown', a.aussen, true); a.lage.disconnect();
+    a.kopf.remove(); if (a.leiste) a.leiste.remove(); this._el.card.classList.remove('auswahl');
+    this.dispatchEvent(new CustomEvent('fue-aw'));
+  },
+  _awEnde() { if (!this._aw) return; this._awWeg(); this._zeichnen(); },
+  /** Nach einer Aktion: fertig, oder nur noch die Einträge ausgewählt, bei denen sie nicht ging */
+  _awNach(rest) { if (rest.length) { this._aw.ids = new Set(rest); this._awMenueZu(); this._zeichnen(); } else this._awEnde(); },
+  _awSicherZu() { const k = this._aw && this._aw.leiste && this._aw.leiste.querySelector('.weg.sicher'); if (k) { clearTimeout(k._t); k.classList.remove('sicher'); k.setAttribute('aria-label', 'Löschen'); } },
+  _awTippen(id, ev) {
+    const a = this._aw; if (!a) return; fueHaptik('light'); this._awSicherZu();
+    if (ev && ev.shiftKey && a.anker) fueAwBereich(this._awDa, a.anker, id).forEach((i) => a.ids.add(i));
+    else { if (a.ids.has(id)) a.ids.delete(id); else a.ids.add(id); a.anker = id; }
+    this._zeichnen();
+  },
+  /** Zeile im Auswahlmodus: ganze Fläche schaltet um; kein Wischen, Ziehen oder Menü */
+  _awReihe(id, cls, name, ...inhalt) {
+    const an = this._aw.ids.has(id); this._awDa.push(id);
+    const e = document.createElement('div'); e.className = cls.replace(/ ok\b/, ' war') + (an ? ' an' : '');
+    const cb = document.createElement('div'); cb.className = 'cb'; if (an) cb.appendChild(fueSym('mdi:check'));
+    e.append(cb, ...inhalt); fueTaste(e, 'checkbox', an); e.setAttribute('aria-label', name);
+    e.addEventListener('click', (ev) => this._awTippen(id, ev));
+    e.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    const wr = document.createElement('div'); wr.className = 'wr aw'; wr.dataset.uid = id; wr.appendChild(e);
+    return wr;
+  },
+  /** Am Ende jedes Zeichnens: Kopf und Leiste an die Auswahl anpassen. Die Leiste bleibt stehen („Sicher?“, offenes Menü). */
+  _awMalen() {
+    const a = this._aw; if (!a) return;
+    const da = new Set(this._awDa); a.ids = new Set([...a.ids].filter((i) => da.has(i)));
+    const n = a.ids.size;
+    const setz = (el, t) => { if (el._t0 !== t) { el._t0 = t; el.textContent = t; } };
+    setz(a.kopf.children[1], `${n} ausgewählt`);
+    a.kopf.children[2].hidden = !da.size; setz(a.kopf.children[2], n && n === da.size ? 'Keine' : 'Alle');
+    if (!a.leiste) {
+      const l = a.leiste = document.createElement('div'); l.className = 'awl'; l.setAttribute('role', 'toolbar'); l.setAttribute('aria-label', 'Auswahl');
+      if (this._awSteht) l.classList.toggle('steht', this._awSteht());
+      const k = (cls) => { const b = document.createElement('button'); b.className = cls; const t = document.createElement('span'); t.className = 'tx'; b.append(fueSym('mdi:check'), t); l.appendChild(b); return b; };
+      k('fertig').addEventListener('click', () => { if (this._aw.ids.size) this._awTaten().fertig[2](); });
+      const z = k('ziel'); z.setAttribute('aria-haspopup', 'menu'); z.setAttribute('aria-expanded', 'false');
+      z.addEventListener('click', () => { if (!this._awMenueZu()) this._awMenue(z); });
+      const w = k('weg'); w.firstChild.setAttribute('icon', 'mdi:trash-can-outline'); w.lastChild.textContent = 'Löschen'; w.setAttribute('aria-label', 'Löschen');
+      fueSicherKnopf(w, () => { if (this._aw && this._aw.ids.size) this._awTaten().weg(); });
+      this._el.card.appendChild(l); this._el.card.classList.add('auswahl');
+    }
+    const [bf, bz] = a.leiste.children; const t = this._awTaten();
+    [[bf, t.fertig], [bz, t.ziel]].forEach(([b, [ic, tx]]) => { if (b.firstChild.getAttribute('icon') !== ic) b.firstChild.setAttribute('icon', ic); setz(b.children[1], tx); });
+    [...a.leiste.children].slice(0, 3).forEach((b) => { b.disabled = !n; });
+    if (!n) { this._awSicherZu(); this._awMenueZu(); }
+    this._awLage();
+  },
+  _awLage() {
+    const l = this._aw && this._aw.leiste; if (!l || l.classList.contains('steht')) return;
+    const r = this._awMitte().getBoundingClientRect(); l.style.left = `${Math.round(r.left + r.width / 2)}px`;
+  },
+  _awMenue(knopf) {
+    const t = this._awTaten(); const l = this._aw.leiste; this._awSicherZu();
+    const s = document.createElement('div'); s.className = 'aws'; s.addEventListener('click', () => this._awMenueZu());
+    const m = document.createElement('div'); m.className = 'awm'; m.setAttribute('role', 'menu');
+    const h = document.createElement('div'); h.className = 'aut'; h.textContent = t.titel; m.appendChild(h);
+    t.ziele.forEach((z) => {
+      if (!z) { const tr = document.createElement('div'); tr.className = 'tr'; m.appendChild(tr); return; }
+      const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); const tx = document.createElement('span'); tx.textContent = z[1];
+      b.append(fueSym(z[0]), tx); b.addEventListener('click', () => { this._awMenueZu(); this._awTaten().ziehen(z[2]); }); m.appendChild(b);
+    });
+    m.style.left = `${knopf.offsetLeft}px`; l.append(s, m); knopf.setAttribute('aria-expanded', 'true'); fueHaptik('light');
+  },
+  _awMenueZu() {
+    const l = this._aw && this._aw.leiste; const m = l && l.querySelector('.awm'); if (!m) return false;
+    m.remove(); l.querySelector('.aws').remove(); l.querySelector('.ziel').setAttribute('aria-expanded', 'false'); return true;
+  },
+  /** Änderungen einzeln nacheinander; scheitert eine, laufen die übrigen weiter */
+  async _awNacheinander(xs, tu) {
+    let fehler = 0;
+    for (const x of xs) { try { await tu(x); } catch (e) { fehler++; } }
+    if (fehler) fueOffline.hinweis('Nicht alles gespeichert', 5000);
+  },
+  /** Alle auf einmal löschen (ein Aufruf je Liste). Ist einer davon schon weg, lehnt HA alles ab: dann einzeln. */
+  _awLoeschen(ent, uids) {
+    return this._svc('todo', 'remove_item', { entity_id: ent, item: uids })
+      .catch(() => this._awNacheinander(uids, (u) => (fueOffline.sicht(ent).some((i) => i.uid === u) ? this._svc('todo', 'remove_item', { entity_id: ent, item: u }) : null)));
+  },
+  /** Abhaken wie bei einer einzelnen Zeile (Haken, hinaus, zuklappen), nur für alle zugleich; gespeichert wird danach */
+  _awAbhaken(uids, zeile, speichern, beimZuklappen) {
+    this._abhaken = this._abhaken || new Set(); this._abZ = this._abZ || new Map(); this._abW = this._abW || new Map();
+    const wr = (u) => { const w = this._abW.get(u); return w && w.isConnected ? w : null; };
+    setTimeout(() => uids.forEach((u) => { this._abZ.set(u, 'raus'); const w = wr(u); const e = w && w.querySelector(`:scope > ${zeile}`); if (e) e.classList.add('raus'); }), 200);
+    setTimeout(() => {
+      const ws = uids.map((u) => { this._abZ.set(u, 'zu'); return wr(u); });
+      const zu = ws.map((w) => fueZuklappen(w)); if (beimZuklappen) ws.forEach((w) => w && beimZuklappen(w));
+      Promise.all(zu).then(() => this._awNacheinander(uids, async (u) => {
+        try { await speichern(u); } finally { this._abhaken.delete(u); this._abZ.delete(u); this._abW.delete(u); this._bald(); }
+      }));
+    }, 260);
+  },
+};
 const FUE_BAER_NEU = [
   async ({ fueAn, fuePause, fueHaptik, fueZeit, fueRaf, fueLauf, fueWegZeit, fueKruemel, fuePicken, fueHupe, l, e, W, H, RT, tick }) => {
     const g = 58; const b = fueBaerEl(l, W / 2 - 24, RT - g + 14, g);
@@ -3343,14 +3548,14 @@ class FueEinkauf extends HTMLElement {
       .st .sp > div{min-width:0}
       .st .nix{color:var(--secondary-text-color);font-size:14px;padding:6px 0}
       @container (min-width:640px){.st .sp{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-      ${FUE_M3_BASIS}${FUE_M3_EINKAUF}
-    </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten"><ha-icon icon="mdi:store-edit-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
+      ${FUE_M3_BASIS}${FUE_M3_EINKAUF}${FUE_AW_CSS}
+    </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="ledit" title="Läden bearbeiten" aria-label="Läden bearbeiten"><ha-icon icon="mdi:store-edit-outline"></ha-icon></button><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
       <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="vk" hidden></div></div>
       <div class="hint">Laden, Menge und Person werden aus dem Text erkannt, auch per Alexa</div></div>
       <div class="fil"></div><div class="liste"></div><div class="wagen"></div><div class="stk"></div><div class="st"></div></ha-card>`;
     const r = this.shadowRoot;
-    this._el = { tabs: r.querySelector('.tabs'), eingabe: r.querySelector('.eingabe'), inp: r.querySelector('input'), fil: r.querySelector('.fil'), liste: r.querySelector('.liste'), wagen: r.querySelector('.wagen'), stk: r.querySelector('.stk'), st: r.querySelector('.st'), card: r.querySelector('ha-card'), modus: r.querySelector('#modus') };
+    this._el = { tabs: r.querySelector('.tabs'), eingabe: r.querySelector('.eingabe'), inp: r.querySelector('input'), fil: r.querySelector('.fil'), liste: r.querySelector('.liste'), wagen: r.querySelector('.wagen'), stk: r.querySelector('.stk'), st: r.querySelector('.st'), card: r.querySelector('ha-card'), modus: r.querySelector('#modus'), wahl: r.querySelector('#wahl') };
     r.querySelector('.add button').addEventListener('mousedown', (e) => e.preventDefault());
     r.querySelector('.add button').addEventListener('click', () => { this._hinzu(); this._el.inp.focus(); });
     this._el.inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._hinzu(); });
@@ -3370,6 +3575,7 @@ class FueEinkauf extends HTMLElement {
     fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 96}px` : ''; });
     r.querySelector('#ledit').addEventListener('click', () => this._laedenUmschalten());
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
+    this._el.wahl.addEventListener('click', () => this._awStart());
     this._el.card.addEventListener('pointerdown', () => { if (this._gross) this._beruehrt(); }, { passive: true });
     this._pf = null;
   }
@@ -3848,6 +4054,8 @@ class FueEinkauf extends HTMLElement {
   _zeichnen() {
     if (this._baldR) { cancelAnimationFrame(this._baldR); this._baldR = 0; }
     if (!this._hass || !this._el) return;
+    if (this._aw && (this._gross || this._lEdit)) this._awWeg();
+    this._awDa = [];
     const gleitVor = fueGleitMessen(this._el.liste, ':scope > *', (el) => el.dataset.uid || (el.dataset.ed ? 'ed:' + el.dataset.ed : el.classList.contains('grp') ? 'grp:' + el.textContent : el.classList.contains('wkopf') ? 'wkopf' : el.classList.contains('leer') ? 'leer' : null));
     if (this._vkOffen) this._vorschlaege();
     fueZiehen(this, () => this._aktualisieren());
@@ -3864,6 +4072,8 @@ class FueEinkauf extends HTMLElement {
       const m = this._meta(it); const v = it.vorl || {};
       return { it, m: m ? { ...m, l: this._laden(m.l) } : { n: v.n || it.summary, q: '', l: (v.l && this._laden(v.l)) || std, p: '', a: v.a || fueSonst(this._hass), u: 0, roh: true } };
     });
+    this._el.wahl.style.display = this._gross || this._lEdit || !alle.length ? 'none' : '';
+    if (this._aw && this._aw.kopf.parentNode !== this._el.card) this._el.tabs.before(this._aw.kopf);
     if (this._lEdit && !this._gross) {
       [this._el.tabs, this._el.eingabe, this._el.fil, this._el.wagen, this._el.stk, this._el.st].forEach((x) => { x.style.display = 'none'; });
       this._el.liste.replaceChildren(this._laedenEditor()); this._gleitAnsicht = null;
@@ -3950,7 +4160,7 @@ class FueEinkauf extends HTMLElement {
     this._el.liste.replaceChildren(...out);
     fueFlugPruefen(this.shadowRoot, this._el.liste, this._flug, () => { this._flug = null; });
     this._el.wagen.style.display = 'none';
-    this._statZeichnen();
+    this._statZeichnen(); this._awMalen();
     this.dispatchEvent(new CustomEvent('fue-ek'));
     this._fuellen();
     if (gleiten) fueGleitAnwenden(gleitVor);
@@ -3969,6 +4179,7 @@ class FueEinkauf extends HTMLElement {
     if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
     const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
     if (sub || it.wartet) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.wartet) s.appendChild(fueWartet()); nm.appendChild(s); }
+    if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
     e.append(cb, nm);
     if (m.p) e.appendChild(this._av(m.p));
     const mehr = document.createElement('button'); mehr.className = 'mehr'; mehr.appendChild(fueSym('mdi:chevron-down')); mehr.setAttribute('aria-label', 'Bearbeiten'); mehr.setAttribute('aria-expanded', this._offen === it.uid ? 'true' : 'false');
@@ -3976,7 +4187,7 @@ class FueEinkauf extends HTMLElement {
     const umschalten = () => {
       if (this._abhaken.has(it.uid)) return;
       const roh = this._meta(it);
-      const mitWer = (x, xt) => (roh ? { description: '⚙ ' + JSON.stringify({ ...roh, x, xt }) } : {});
+      const mitWer = (x, xt) => (roh ? { description: '⚙ ' + JSON.stringify({ ...roh, x, xt, xs: undefined }) } : {});
       if (it.status === 'completed') { fueHaptik('light'); this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'needs_action', ...mitWer('', '') }); return; }
       fueHaptik('success');
       const rest = (this._offenSicht || []).filter((u) => u !== it.uid && !this._abhaken.has(u));
@@ -4033,9 +4244,21 @@ class FueEinkauf extends HTMLElement {
       if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
       umschalten();
     });
-    e.addEventListener('click', () => {
-      if (e._wischte) return;
+    // langer Druck (Handy): Auswahl starten. Android schickt dazu selbst ein contextmenu, das Loslassen ergibt keinen Klick.
+    let lp = null, lx = 0, ly = 0;
+    const lpStop = () => { clearTimeout(lp); lp = null; };
+    const lang = () => { lpStop(); if (e._lang || this._gross) return; e._lang = true; this._awStart([it.uid]); };
+    e.addEventListener('touchstart', (ev) => {
+      lpStop(); e._lang = false; if (this._gross || ev.touches.length !== 1 || (ev.target.closest && ev.target.closest('.cb, .mehr'))) return;
+      lx = ev.touches[0].clientX; ly = ev.touches[0].clientY; e._finger = true; lp = setTimeout(lang, 480);
+    }, { passive: true });
+    e.addEventListener('touchmove', (ev) => { if (lp && (Math.abs(ev.touches[0].clientX - lx) > 8 || Math.abs(ev.touches[0].clientY - ly) > 8)) lpStop(); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => { lpStop(); e._finger = false; if (e._lang && ev.cancelable) ev.preventDefault(); }));
+    e.addEventListener('contextmenu', (ev) => { if (!e._finger || this._gross) return; ev.preventDefault(); lang(); });
+    e.addEventListener('click', (ev) => {
+      if (e._wischte || e._lang) return;
       if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      if (!this._gross && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) { this._awStart([it.uid]); return; }
       if (this._gross || m.roh) { umschalten(); return; }
       this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen();
     });
@@ -4082,9 +4305,50 @@ class FueEinkauf extends HTMLElement {
     ed.append(nr, g2, fuer);
     return [wr, ed];
   }
+  // Mehrfachauswahl (FUE_AUSWAHL)
+  _awVor() { this._offen = null; this._offenWisch = null; this._vkOffen = false; if (this.hasAttribute('eingeben')) { this._el.inp.blur(); this.dispatchEvent(new CustomEvent('fue-ek-zu')); } }
+  _awMitte() { return this; }
+  _awSteht() { return !this.hasAttribute('eingebettet'); }
+  _awWahl() { const ids = this._aw.ids; const l = this._items.filter((i) => ids.has(i.uid)); return this._awDa.map((u) => l.find((i) => i.uid === u)).filter(Boolean); }
+  _awTaten() {
+    const xs = this._awWahl(); const zu = xs.length > 0 && xs.every((i) => i.status === 'completed');
+    const uids = xs.map((i) => i.uid); const da = (u) => this._items.find((i) => i.uid === u);
+    const haken = (u, an) => {
+      const i = da(u); if (!i) return null; const m = this._meta(i);
+      // xs: gesammelt abgehakt, zählt in der Integration nicht als „kauft gerade ein“
+      const wer = m ? { description: '⚙ ' + JSON.stringify({ ...m, x: an ? fueIch(this._hass) : '', xt: an ? new Date().toISOString() : '', xs: an ? 1 : undefined }) } : {};
+      return this._svc('todo', 'update_item', { entity_id: this._config.entity, item: u, status: an ? 'completed' : 'needs_action', ...wer });
+    };
+    const laeden = Object.keys(fueKA(this._hass.states[this._config.konfig]).laeden);
+    return {
+      fertig: zu ? ['mdi:undo', 'Zurück', () => { fueHaptik('light'); this._awEnde(); this._awNacheinander(uids, (u) => haken(u, false)); }]
+        : ['mdi:cart-check', 'Im Wagen', () => {
+          const los = xs.filter((i) => i.status === 'needs_action').map((i) => i.uid);
+          fueHaptik('success'); los.forEach((u) => this._abhaken.add(u));
+          if (!(this._offenSicht || []).some((u) => !this._abhaken.has(u))) setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450);
+          this._awEnde(); this._awAbhaken(los, '.it', (u) => haken(u, true), (w) => fueKopfZu(w, 'grp'));
+        }],
+      ziel: ['mdi:store-outline', 'Laden'],
+      titel: xs.length === 1 ? '1 Artikel in anderen Laden' : `${xs.length} Artikel in anderen Laden`,
+      ziele: laeden.map((l) => ['mdi:store-outline', l, l]),
+      ziehen: (l) => {
+        const los = xs.filter((i) => { const m = this._meta(i); return m && this._laden(m.l) !== l; });
+        fueHaptik('light'); this._awEnde();
+        if (this._tab !== 'Alle' && this._tab !== l) { const ws = los.map((i) => this._wrVon(i.uid)); ws.forEach((w) => fueZuklappen(w)); ws.forEach((w) => fueKopfZu(w, 'grp')); }
+        this._awNacheinander(los, (i) => this._svc('todo_app', 'update_shopping_item', { item: i.uid, field: FUE_FELD.l, value: l }));
+      },
+      weg: () => {
+        this._awEnde(); const ws = uids.map((u) => this._wrVon(u)); const offen = xs.map((i) => i.status === 'needs_action');
+        ws.forEach((w) => fueZuklappen(w)); ws.forEach((w, i) => { if (offen[i]) fueKopfZu(w, 'grp'); });
+        this._awLoeschen(this._config.entity, uids);
+      },
+    };
+  }
+  _wrVon(uid) { return this._el.liste.querySelector(`:scope > .wr[data-uid="${CSS.escape(uid)}"]`); }
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 'full' }; }
 }
+Object.assign(FueEinkauf.prototype, FUE_AUSWAHL);
 if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', FueEinkauf);
 window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 
@@ -4845,7 +5109,7 @@ class FueListen extends HTMLElement {
       .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
-      ${FUE_M3_BASIS}${FUE_M3_LISTEN}${FUE_STAT_CSS}
+      ${FUE_M3_BASIS}${FUE_M3_LISTEN}${FUE_STAT_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div><nav class="leiste" aria-label="Bereiche"><div class="lp"></div><button class="fab" aria-label="Neue Aufgabe"><ha-icon icon="mdi:plus"></ha-icon></button></nav></ha-card>`;
     const r = this.shadowRoot;
     this._el = { leiste: r.querySelector('.leiste'), chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -4872,6 +5136,7 @@ class FueListen extends HTMLElement {
         this._guard = false;
         if (card.classList.contains('menu')) zu();
         else if (this._notizVoll) { this._notizVoll(); }
+        else if (this._awOffen()) { const w = this._awOffen(); if (!w._awMenueZu()) w._awEnde(); }
         else if (this._sel) { this._zurueck = true; this._blattZu(this._el.haupt.querySelector(':scope > .det')); }
         else if (this._neuOffen) { this._neuOffen = false; this._zurueck = true; this._zeichnen(); }
         else if (this._listMenue) { this._listMenue = null; this._leEl = null; this._zurueck = true; this._zeichnen(); }
@@ -4906,6 +5171,7 @@ class FueListen extends HTMLElement {
   _ekAnbinden() {
     const ek = this._ek;
     ek.addEventListener('fue-ek', () => { if (this._sicht === 'Einkauf') this._ekKnoepfe(); });
+    ek.addEventListener('fue-aw', () => { this._el.card.classList.toggle('ekauswahl', !!ek._aw); this._ekKnoepfe(); setTimeout(() => this._wache(), 0); });
     ek.addEventListener('fue-ek-zu', () => { ek.removeAttribute('eingeben'); this._el.card.classList.remove('eingeben'); });
     ek.addEventListener('fue-ek-auf', () => { if (this._sicht !== 'Einkauf' || !this._el.card.classList.contains('nv')) return; ek.setAttribute('eingeben', ''); this._el.card.classList.add('eingeben'); });
     ek.addEventListener('focusout', () => setTimeout(() => {
@@ -4925,7 +5191,8 @@ class FueListen extends HTMLElement {
       const b = document.createElement('button'); b.className = 'knopf' + (an ? ' an' : ''); b.title = titel; b.setAttribute('aria-label', titel); b.setAttribute('aria-pressed', an ? 'true' : 'false');
       b.appendChild(fueSym(icon)); b.addEventListener('click', fn); return b;
     };
-    abk.replaceChildren(k('mdi:store-edit-outline', 'Läden bearbeiten', !!ek._lEdit, () => ek._laedenUmschalten()), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
+    if (ek._aw) { abk.replaceChildren(); return; }
+    abk.replaceChildren(k('mdi:store-edit-outline', 'Läden bearbeiten', !!ek._lEdit, () => ek._laedenUmschalten()), ...(ek._gross || ek._lEdit || !ek._items.length ? [] : [k('mdi:checkbox-multiple-marked-outline', 'Auswählen', false, () => ek._awStart())]), k('mdi:cart-check', 'Einkaufsmodus', !!ek._gross, () => ek._modus(!ek._gross, true)));
   }
   set hass(hass) {
     fueSprache(hass); fueI18n(this.shadowRoot); fueNeueVersion.hass(hass);
@@ -4982,6 +5249,8 @@ class FueListen extends HTMLElement {
     // Offene Aufgabe mitnehmen
     if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
     if (neu) this._zeichnen();
+    // Laufende Mehrfachauswahl mitnehmen
+    [[k, this], [a, b]].forEach(([von, zu]) => { if (von && zu && von._aw && !zu._aw) zu._awStart(von._aw.ids); });
   }
   _aktualisieren() {
     if (!fueOffline.verbunden()) { try { this._hass.connection.reconnect(true); } catch (e) { /* egal */ } return fuePause(1500).then(() => fueOffline.leeren()); }
@@ -5538,6 +5807,10 @@ class FueListen extends HTMLElement {
     if (!this._hass || !this._el) return;
     fueZiehen(this, () => this._aktualisieren());
     if (this._zieht) { this._nachZiehen = true; return; }
+    // Auswahl endet mit der Ansicht, in der sie begonnen hat
+    if (this._aw && (this._aw.sicht !== this._sicht || this._sel || this._neuOffen || this._suchAn || this._grpDlg || this._brett())) this._awWeg();
+    if (this._ek && this._ek._aw && (this._sicht !== 'Einkauf' || this._neuOffen)) this._ek._awWeg();
+    this._awDa = [];
     this._gleitVor = fueGleitMessen(this._el.haupt, ':scope > .wr, :scope > .zw, :scope > .leer',
       (el) => el.dataset.uid || (el.classList.contains('zw') ? 'zw' : el.classList.contains('leer') ? 'leer' : null));
     const eig = !!this._ent;
@@ -5719,7 +5992,7 @@ class FueListen extends HTMLElement {
   // (navigator.userActivation), nach einem Zurück per history.forward() auf den vorhandenen Wächter vorspringen.
   _wache(nachZurueck) {
     if (!this._el.card.classList.contains('app')) return;
-    const offen = this._el.card.classList.contains('menu') || this._sel || this._neuOffen || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
+    const offen = this._el.card.classList.contains('menu') || this._sel || this._awOffen() || this._neuOffen || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
     if (!offen || this._guard) return;
     if (nachZurueck) {
       this._guard = true; history.forward();
@@ -6140,6 +6413,57 @@ class FueListen extends HTMLElement {
   _wrVon(uid) { return this._el.haupt.querySelector(`:scope > .wr[data-uid="${CSS.escape(uid)}"]`); }
   // Zeile verlässt nach dem Speichern die Ansicht (aus „Mein Tag“ entfernt, Fälligkeit geändert, andere Liste):
   // gleich zuklappen, statt erst nach der Antwort von Home Assistant zu verschwinden
+  /** Board statt Liste zu sehen (nur ab 721 px Kartenbreite, nicht in Mein Tag und Gruppen) */
+  _brett() { return !!this._board && this._sicht !== 'Mein Tag' && !String(this._sicht).startsWith('grp:') && this.clientWidth > 720; }
+  // Mehrfachauswahl (FUE_AUSWAHL)
+  _awOffen() { return this._aw ? this : this._ek && this._ek._aw ? this._ek : null; }
+  _awVor() { this._sel = null; this._offenWisch = null; this._kontextZu(); this._el.card.classList.remove('eingeben'); if (this._addInp) this._addInp.blur(); }
+  _awMitte() { return this._el.haupt; }
+  _awWahl() { const ids = this._aw.ids; const l = this._aufgaben().filter((x) => ids.has(x.it.uid)); return this._awDa.map((u) => l.find((x) => x.it.uid === u)).filter(Boolean); }
+  _awTaten() {
+    const xs = this._awWahl(); const uid = (x) => x.it.uid; const istOffen = (x) => x.it.status === 'needs_action';
+    const zu = xs.length > 0 && !xs.some(istOffen);
+    const da = (u) => this._aufgaben().find((y) => y.it.uid === u);
+    const status = (u, an) => { const y = da(u); return y ? this._speichern(y.it, { ...y.m, s: an ? 'Erledigt' : 'Offen', x: an ? fueIch(this._hass) : '', xt: an ? new Date().toISOString() : '' }, { status: an ? 'completed' : 'needs_action' }) : null; };
+    const n = xs.length;
+    return {
+      fertig: zu ? ['mdi:restore', 'Wieder öffnen', () => { fueHaptik('light'); this._awEnde(); this._awNacheinander(xs.map(uid), (u) => status(u, false)); }]
+        : ['mdi:check-circle-outline', 'Erledigt', () => {
+          const offen = xs.filter(istOffen);
+          const los = fueAwFrei(offen, uid, (x) => { const s = this._sperre(x); return { offen: s.offen.map((f) => f.it.uid), unbekannt: s.unbekannt }; }).map(uid);
+          const rest = offen.map(uid).filter((u) => !los.includes(u));
+          if (rest.length) fueOffline.hinweis(rest.length === 1 ? '1 Aufgabe wartet noch auf eine andere' : `${rest.length} Aufgaben warten noch auf andere`, 5000);
+          fueHaptik(los.length ? 'success' : 'warning');
+          this._abhaken = this._abhaken || new Set(); los.forEach((u) => this._abhaken.add(u));
+          this._awNach(rest); if (!los.length) return;
+          // Höchstens eine Bärenszene je Aktion, und nur am Balken von „Mein Tag“
+          const fo = this._fo; const fr = this._sicht === 'Mein Tag' && fo && fo.el.isConnected ? fo.el.getBoundingClientRect() : null;
+          if (fr && fr.width && fr.top >= 0 && fr.bottom <= window.innerHeight && !fueRuhig() && fueZaehl('fue-baer-ab')) {
+            fueBaerBalken(this.shadowRoot, this, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + los.length) / fo.gesamt) : 1);
+          }
+          this._awAbhaken(los, '.t', (u) => status(u, true));
+        }],
+      ziel: ['mdi:folder-move-outline', 'Verschieben'],
+      titel: n === 1 ? '1 Aufgabe verschieben nach' : `${n} Aufgaben verschieben nach`,
+      ziele: [...this._listen().map((l) => ['mdi:format-list-bulleted', l, l]),
+        ...(this._geteilt().length ? [null, ...this._geteilt().map((l) => ['mdi:account-multiple-outline', l.n, 'g:' + l.n])] : []),
+        ...(this._config.einkauf && !zu ? [null, ['mdi:cart-outline', 'Einkaufsliste', '@einkauf']] : [])],
+      ziehen: (ziel) => {
+        // Eine andere HA-Liste legt den Eintrag neu an, und zwar immer offen: Erledigte bleiben deshalb, wo sie sind
+        const ent = ziel === '@einkauf' ? null : ziel.startsWith('g:') ? this._gEnt : this._ent;
+        const wahl = xs.filter((x) => x.k !== ziel); const los = wahl.filter((x) => istOffen(x) || x.e === ent);
+        const rest = wahl.filter((x) => !los.includes(x)).map(uid);
+        if (rest.length) fueOffline.hinweis(rest.length === 1 ? '1 erledigte Aufgabe bleibt in ihrer Liste' : `${rest.length} erledigte Aufgaben bleiben in ihrer Liste`, 5000);
+        fueHaptik('light'); this._awNach(rest);
+        los.forEach((x) => (ziel === '@einkauf' ? fueZuklappen(this._wrVon(uid(x))) : this._rausKlappen(x, x.m, ziel)));
+        this._awNacheinander(los.map(uid), (u) => { const y = da(u); return y ? this._umziehen(y, this._kopie(y.m), ziel) : null; });
+      },
+      weg: () => {
+        this._awEnde(); xs.forEach((x) => fueZuklappen(this._wrVon(uid(x))));
+        [...new Set(xs.map((x) => x.e))].forEach((ent) => this._awLoeschen(ent, xs.filter((x) => x.e === ent).map(uid)));
+      },
+    };
+  }
   _rausKlappen(x, nm, k) {
     if (!this._sicht || this._inSicht({ ...x, m: nm, k: k === undefined ? x.k : k }, this._sicht, this._heute())) return;
     fueZuklappen(this._wrVon(x.it.uid));
@@ -6174,7 +6498,7 @@ class FueListen extends HTMLElement {
     const grpIst = sicht.startsWith('grp:');
     const teil = alle.filter((x) => this._inSicht(x, sicht, h));
     const out = [];
-    const kopf = document.createElement('div'); kopf.className = 'kopf';
+    let kopf = document.createElement('div'); kopf.className = 'kopf';
     const b = document.createElement('b'); b.appendChild(fueTitelEl(this._titel(sicht), 22)); kopf.appendChild(b);
     if (gL) kopf.appendChild(this._minis(gL.p || []));
     const vorschlaege = sicht === 'Mein Tag' ? this._vorschlaege(alle) : null;
@@ -6190,6 +6514,11 @@ class FueListen extends HTMLElement {
     const su = document.createElement('button'); su.className = 'knopf'; su.title = 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
+    if (teil.length && !this._brett()) {
+      const wa = document.createElement('button'); wa.className = 'knopf'; wa.title = 'Auswählen'; wa.setAttribute('aria-label', 'Auswählen'); wa.appendChild(fueSym('mdi:checkbox-multiple-marked-outline'));
+      wa.addEventListener('click', () => this._awStart());
+      kopf.appendChild(wa);
+    }
     if (sicht !== 'Mein Tag' && !grpIst) {
       // Board gibt es nur ab 721 px Kartenbreite (siehe unten), schmaler wäre der Knopf ohne Wirkung
       if (this.clientWidth > 720) {
@@ -6202,15 +6531,16 @@ class FueListen extends HTMLElement {
       lo.addEventListener('click', () => { this._listMenue = this._listMenue === sicht ? null : sicht; this._leEl = null; this._sel = null; this._zeichnen(); });
       kopf.appendChild(lo);
     }
+    if (this._aw) kopf = this._aw.kopf;
     out.push(kopf);
-    if (this._el.abk) this._el.abk.replaceChildren(...(this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [...kopf.children].filter((c) => c.tagName !== 'B') : []));
+    if (this._el.abk) this._el.abk.replaceChildren(...(!this._aw && this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [...kopf.children].filter((c) => c.tagName !== 'B') : []));
     const ab = this._appBanner(); if (ab) out.push(ab);
     const dt = document.createElement('div'); dt.className = 'datum';
     dt.textContent = sicht === 'Mein Tag' ? new Date().toLocaleDateString(fueLoc(), { weekday: 'long', day: 'numeric', month: 'long' }) : `${teil.filter((x) => x.it.status === 'needs_action').length} offen`;
     dt.classList.add('vor-kopf'); out.splice(out.indexOf(kopf), 0, dt);
     if (sicht === 'Mein Tag' && teil.length) out.push(this._fortschritt(teil.filter((x) => x.it.status === 'completed').length, teil.length));
     else if (sicht !== 'Mein Tag') { const ab = document.createElement('div'); ab.style.height = '14px'; out.push(ab); }
-    if (vorschlaege && this._vorOffen) out.push(this._vorschlagBox(vorschlaege, h));
+    if (vorschlaege && this._vorOffen && !this._aw) out.push(this._vorschlagBox(vorschlaege, h));
     if (!this._addBox) {
       const add = document.createElement('div'); add.className = 'add';
       const inp = fueGross(document.createElement('input')); inp.enterKeyHint = 'send';
@@ -6319,7 +6649,7 @@ class FueListen extends HTMLElement {
     this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + this._titel(sicht)}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
     if (!handy) out.push(add);
     const sort = (a, b2) => ((a.m.d || '9') < (b2.m.d || '9') ? -1 : (a.m.d || '9') > (b2.m.d || '9') ? 1 : 0);
-    if (this._board && sicht !== 'Mein Tag' && !grpIst && this.clientWidth > 720) {
+    if (this._brett()) {
       const kb = document.createElement('div'); kb.className = 'kb';
       ['Offen', 'In Arbeit', 'Warten', 'Erledigt'].forEach((c) => {
         const col = document.createElement('div'); col.className = 'col';
@@ -6390,7 +6720,7 @@ class FueListen extends HTMLElement {
       if (det.parentNode !== this._el.w) this._el.w.appendChild(det);
       this._detDa = true;
     }
-    this._detLage();
+    this._detLage(); this._awMalen();
     if (gleiten) fueGleitAnwenden(this._gleitVor);
     this._gleitVor = null;
   }
@@ -6649,7 +6979,9 @@ class FueListen extends HTMLElement {
       setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
       setTimeout(fertigMachen, 260);
     });
-    const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = x.it.summary; tt.appendChild(this._metaZeile(x, mitListe)); fueTaste(tt);
+    const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = x.it.summary; tt.appendChild(this._metaZeile(x, mitListe));
+    if (this._aw && !laeuft) return [this._awReihe(x.it.uid, e.className, x.it.summary, tt)];
+    fueTaste(tt);
     fueTaste(cb, 'checkbox', x.it.status === 'completed'); cb.setAttribute('aria-label', x.it.summary);
     const heuteAn = x.m.day === this._heute();
     const so = document.createElement('span'); so.className = 'sonne' + (heuteAn ? ' an' : '');
@@ -6738,9 +7070,10 @@ class FueListen extends HTMLElement {
       if (e._finger) { if (!(ev.target.closest && ev.target.closest('.griff, .cb'))) lang(); return; }
       this._kontext(x, e, false);
     });
-    e.addEventListener('click', () => {
+    e.addEventListener('click', (ev) => {
       if (e._wischte || e._lang || this._gezogenBis > Date.now()) return;
       if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      if ((ev.ctrlKey || ev.metaKey || ev.shiftKey) && !this._suchAn) { this._awStart([x.it.uid]); return; }
       this._sel = this._sel === x.it.uid ? null : x.it.uid; this._zeichnen();
     });
     if (this._sel === x.it.uid && this.clientWidth <= 720) { this._detDa = true; return [wr, this._detail(x, this._listen())]; }
@@ -6814,6 +7147,7 @@ class FueListen extends HTMLElement {
     const vb = knopf('mdi:folder-move-outline', 'Verschieben nach …', (b) => { uw.hidden = !uw.hidden; b.classList.toggle('offen', !uw.hidden); this._kontextLage(rect, mn, kl); });
     const pf = document.createElement('ha-icon'); pf.className = 'pf'; pf.setAttribute('icon', 'mdi:chevron-right'); vb.appendChild(pf);
     mn.append(vb, uw);
+    if (!this._suchAn) mn.appendChild(knopf('mdi:checkbox-multiple-marked-outline', 'Auswählen', () => { zu(); this._awStart([x.it.uid]); }));
     mn.appendChild(knopf('mdi:pencil-outline', 'Bearbeiten', () => { zu(); this._sel = x.it.uid; this._zeichnen(); }));
     mn.appendChild(knopf('mdi:content-copy', 'Text kopieren', () => { zu(); try { navigator.clipboard.writeText(x.it.summary); fueHaptik('light'); } catch (e2) { /* egal */ } }));
     const tr2 = document.createElement('div'); tr2.className = 'kmt'; mn.appendChild(tr2);
@@ -8033,6 +8367,7 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
+Object.assign(FueListen.prototype, FUE_AUSWAHL);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);
 // Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.

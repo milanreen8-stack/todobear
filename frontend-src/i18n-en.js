@@ -217,6 +217,15 @@ const FUE_EN = {
   'Verlauf · Jahre': 'History · years',
   'Verschieben': 'Move',
   'Verschieben nach …': 'Move to …',
+  // Mehrfachauswahl
+  'Auswählen': 'Select',
+  'Auswahl': 'Selection',
+  'Auswahl beenden': 'End selection',
+  'Zurück': 'Put back',
+  'Einkaufsliste': 'Shopping list',
+  'Nicht alles gespeichert': 'Not everything was saved',
+  '1 Aufgabe wartet noch auf eine andere': '1 task is still waiting for another one',
+  '1 erledigte Aufgabe bleibt in ihrer Liste': '1 completed task stays in its list',
   'Vorschläge für heute': 'Suggestions for today',
   'Vorschläge schließen': 'Close suggestions',
   'Wagen ausblenden': 'Hide cart',
@@ -336,6 +345,13 @@ const FUE_EN = {
 
 // [pattern, replacement]; a function replacement gets fueT for nested parts (t) after the match groups.
 const FUE_EN_RX = [
+  [/^(\d+) ausgewählt$/, '$1 selected'],
+  [/^1 Aufgabe verschieben nach$/, 'Move 1 task to'],
+  [/^(\d+) Aufgaben verschieben nach$/, 'Move $1 tasks to'],
+  [/^1 Artikel in anderen Laden$/, 'Move 1 item to another store'],
+  [/^(\d+) Artikel in anderen Laden$/, 'Move $1 items to another store'],
+  [/^(\d+) Aufgaben warten noch auf andere$/, '$1 tasks are still waiting for others'],
+  [/^(\d+) erledigte Aufgaben bleiben in ihrer Liste$/, '$1 completed tasks stay in their list'],
   [/^(\d+)× gekauft$/, '$1× bought'],
   [/^vor (\d+) Tagen$/, '$1 days ago'],
   [/^vor (\d+) Wochen$/, '$1 weeks ago'],
