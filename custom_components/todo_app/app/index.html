@@ -3,6 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<script>
+  // Chrome auf Android vergrößert Seiten auf einem externen Monitor unsichtbar auf 120 % und nimmt das auf dem Handy
+  // nicht zurück, bis Chrome beendet wird (issues.chromium.org/issues/592297837). Dann ist das Fenster in
+  // CSS-Pixeln um den Faktor 1,2 schmaler als outerWidth, und der Maßstab der Seite gleicht es hier aus. Nur auf
+  // kleinen Bildschirmen: auf dem Monitor sind die 120 % gewollt.
+  (() => {
+    const HAENGT = 1.2; const meta = document.querySelector('meta[name="viewport"]'); const normal = meta.content;
+    let skala = 1; let uhr = 0;
+    const pruefen = () => {
+      const handy = navigator.maxTouchPoints > 0 && !/iPhone|iPad|Macintosh/.test(navigator.userAgent) && Math.min(screen.width, screen.height) < 600;
+      const zoom = window.outerWidth / (window.innerWidth * skala);
+      // Beim Drehen und beim Wechsel des Bildschirms passen die Werte kurz nicht zusammen: dann nichts ändern
+      const neu = !handy || Math.abs(zoom - 1) < 0.03 ? 1 : Math.abs(zoom - HAENGT) < 0.03 ? 1 / HAENGT : skala;
+      if (neu === skala) return;
+      skala = neu;
+      meta.content = neu === 1 ? normal : normal.replace('initial-scale=1', `initial-scale=${neu}, minimum-scale=${neu}`);
+    };
+    const bald = () => { pruefen(); clearTimeout(uhr); uhr = setTimeout(pruefen, 300); };
+    window.addEventListener('resize', bald);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) bald(); });
+    bald();
+  })();
+</script>
 <title>To Do</title>
 <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f9f9ff" media="(prefers-color-scheme: light)">
@@ -101,7 +124,7 @@
 <div class="klein" id="leerver"></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
-  const STAND = 'v29';
+  const STAND = 'v30';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)

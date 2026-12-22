@@ -205,8 +205,10 @@ const fueTastatur = (() => {
     const ih = window.innerHeight; const vv = window.visualViewport;
     const vvUnten = vv ? vv.height + vv.offsetTop : ih;
     const hu = huelle > 0 && huelle < ih ? huelle : ih;
-    const sicht = Math.round(Math.min(ih, vvUnten, hu));
-    return { ih, vvh: vv ? Math.round(vv.height) : null, vvo: vv ? Math.round(vv.offsetTop) : null, huelle, sicht, unten: Math.max(0, ih - sicht) };
+    const kleinste = Math.round(Math.min(ih, vvUnten, hu));
+    // Bis 2 px sind Rundung (Maßstab der App-Hülle ungleich 1), keine Tastatur
+    const sicht = ih - kleinste > 2 ? kleinste : ih;
+    return { ih, vvh: vv ? Math.round(vv.height) : null, vvo: vv ? Math.round(vv.offsetTop) : null, huelle, sicht, unten: ih - sicht };
   };
   const diagAn = () => { try { return /[?&]diag(=1)?(&|$)/.test(location.search) || localStorage.getItem('fue-diag') === '1'; } catch (e) { return false; } };
   const diagZeigen = (m) => {
