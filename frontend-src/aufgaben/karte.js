@@ -7,7 +7,7 @@ class FueListen extends HTMLElement {
     try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_AW_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -21,17 +21,7 @@ class FueListen extends HTMLElement {
     if (fueAppSeite()) {
       const card = this._el.card; card.classList.add('app');
       fueFenster();
-      const leiste = r.querySelector('.appbar');
-      new ResizeObserver(() => {
-        const h = leiste.offsetHeight;
-        card.style.setProperty('--abh', h + 'px');
-        if (this._io) this._io.disconnect();
-        this._ioZiel = null;
-        const meldung = (es) => { const e = es[es.length - 1]; if (e.target === this._ioZiel) card.classList.toggle('gerollt', !e.isIntersecting); };
-        const rand = `-${h}px 0px 0px 0px`;
-        try { this._io = new IntersectionObserver(meldung, { root: document, rootMargin: rand }); } catch (e) { this._io = new IntersectionObserver(meldung, { rootMargin: rand }); }
-        this._rollZiel();
-      }).observe(leiste);
+      this._titelleiste = fueTitelleiste(card, r.querySelector('.appbar'), this._el.abt);
       r.querySelector('.menuk').addEventListener('click', () => this._menue.auf());
       this._verlauf = []; this._guard = false;
       window.addEventListener('popstate', (ev) => {
@@ -182,12 +172,9 @@ class FueListen extends HTMLElement {
   }
   _minis(ps) { const m = document.createElement('span'); m.className = 'mini'; ps.forEach((p) => m.appendChild(this._avatar(p))); return m; }
   _rollZiel() {
-    if (!this._io) return;
-    const z = this._sicht === 'Einkauf' ? (this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) : this._el.haupt.querySelector(':scope > .kopf b');
-    if (z === this._ioZiel) return;
-    if (this._ioZiel) this._io.unobserve(this._ioZiel);
-    this._ioZiel = z || null;
-    if (z) this._io.observe(z); else this._el.card.classList.remove('gerollt');
+    if (!this._titelleiste) return;
+    if (this._sicht === 'Einkauf') this._titelleiste.ziel((this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) || null, null);
+    else this._titelleiste.ziel(this._el.haupt.querySelector(':scope > .kopf:not(.awk) b'), this._el.haupt.querySelector(':scope > .datum'));
   }
   // Neuzeichnen aus Abo, Speichern und Netz im nächsten Bild bündeln: kommen Antwort und Abo-Update kurz nacheinander,
   // wird die Liste einmal statt zwei- bis dreimal neu gebaut (jeder Neubau kostet auf dem Handy spürbar Zeit)

@@ -43,6 +43,7 @@ const sichtbar = (s) => {
   if (s.length < 2 || !/\p{L}/u.test(s) || AUSNAHMEN.has(s)) return false;
   if (/^(mdi|fue|todo|sensor|person|input_|script|automation|http|\/|#|\.|--)/.test(s)) return false;
   if (/[{};<>=]|var\(|\dpx\b|\\u|^[\w$.-]+$/.test(s) && !/[äöüßÄÖÜ]/.test(s)) return false;
+  if (/[^\s|]\|[^\s|]/.test(s)) return false; // Alternativen eines Suchmusters (g|kg|stück)
   if (/^[a-z][\w-]*( [a-z][\w-]*)*$/.test(s) && s.split(' ').every((w) => w.length <= 8)) return false; // Klassenlisten
   return /^[\p{Lu}„✓☀⏰↺▾▸⋮★+🛒]|[äöüß]|^\p{Ll}+ \p{Ll}+/u.test(s);
 };
