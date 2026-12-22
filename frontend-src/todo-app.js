@@ -1241,9 +1241,10 @@ const fueFortFliessen = (fo, ms) => {
   if (j >= fo.fliessBis) { const f = Math.max(0, Math.min(1, fo.vIst / 22)); fo.fliessAb = j - 500 * (0.5 - Math.sin(Math.asin(1 - 2 * f) / 3)); }
   fo.fliessBis = Math.max(fo.fliessBis, j + ms);
 };
-// Öffnen von Mein Tag: Der Balken steht sofort, die Welle wabbelt kurz und wird weich still (Milan 22.12.2026).
-// Weg und Tempo hängen nur an der Uhrzeit seit dem Start. Der Start liegt in localStorage, so laufen der gemerkte
-// Stand der App und die Live-Seite, die ihn kurz danach ablöst, Bild für Bild gleich weiter, statt neu anzufangen.
+// Mein Tag erscheint: Die Welle wabbelt kurz und wird weich still. Nur beim ersten Mal nach dem Öffnen der App fährt
+// der Balken dabei von links ein, beim Zurückwechseln von einer anderen Liste steht er gleich da (Milan 22.12.2026).
+// Beim Start der App zeichnet erst der gemerkte Stand, kurz danach löst ihn die Live-Seite mit einer neuen Karte ab.
+// Beide teilen sich darum eine Uhr (fueFortUhr, im obersten Fenster): Die neue Karte macht mitten in der Bewegung weiter.
 const FUE_WAB = { V: 14, an: 0.9, aus: 1.6, D: 2.8 };
 const fueWabS = (x) => x * x * x - (x * x * x * x) / 2; // Fläche unter der smoothstep-Kurve von 0 bis x
 const fueWabWeg = (t) => {
@@ -1254,18 +1255,39 @@ const fueWabWeg = (t) => {
   return V * (an / 2 + m - an + aus * (0.5 - fueWabS(Math.max(0, D - t) / aus)));
 };
 const fueWabTempo = (t) => { const g = (u) => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v); }; return FUE_WAB.V * g(t / FUE_WAB.an) * g((FUE_WAB.D - t) / FUE_WAB.aus); };
-const fueFortWabbeln = (fo, anteil) => {
-  const j = Date.now(); let r = null;
-  try { r = JSON.parse(localStorage.getItem('fue-fort-wabbel') || 'null'); } catch (e) { /* egal */ }
-  if (r && typeof r.t === 'number' && j - r.t >= 0 && j - r.t < FUE_WAB.D * 1000) {
-    fo.wab = { t: r.t, p0: +r.p0 || 0 };
-    // zeigte die andere Seite einen anderen Stand, gleitet der Balken von dort weiter
-    if (typeof r.a === 'number' && Math.abs(r.a - anteil) > 1e-6 && anteil < 0.999) { fo.zeige = r.a; fo.zj = r.a; }
-  } else {
-    fo.wab = { t: j, p0: fo.phase % 18 };
-    try { localStorage.setItem('fue-fort-wabbel', JSON.stringify({ t: j, p0: fo.wab.p0, a: anteil })); } catch (e) { /* egal */ }
+// Weiche Feder (k 160, Dämpfung 0,45), schwingt am Ende leicht über (etwa 7 %); x = Stand, v = Tempo
+const fueFortFeder = (x, v, ziel, dt) => {
+  const k = 160; const c = 2 * 0.45 * Math.sqrt(k); let r = dt;
+  while (r > 0) { const h = Math.min(0.004, r); r -= h; v += (-k * (x - ziel) - c * v) * h; x += v * h; }
+  return [x, v];
+};
+const fueFortGleiten = (p) => (p < 0.5 ? 4 * p ** 3 : 1 - ((-2 * p + 2) ** 3) / 2);
+const fueFortDa = (g) => { try { return !!(g.el && g.el.isConnected && g.el.ownerDocument.defaultView); } catch (e) { return false; } };
+// tau: Sekunden seit dem Erscheinen, z/v: Stand und Tempo des Balkens, a: sein Ziel, el: Balken der Karte, die zuletzt erschien
+const fueFortUhr = () => {
+  let w = window; try { if (window.top.document) w = window.top; } catch (e) { /* fremdes Fenster außen herum */ }
+  if (w.__fueFortUhr) return w.__fueFortUhr;
+  const g = { lief: false, ein: false, tau: 99, jetzt: 0, p0: 0, z: 0, v: 0, zj: 0, a: 0, el: null }; w.__fueFortUhr = g;
+  // Zurückgeholt und die Karte ist weg (Home Assistant baut sie neu): zählt wieder als Öffnen. Steht der Balken noch da, bleibt er.
+  w.document.addEventListener('visibilitychange', () => { if (!w.document.hidden && !fueFortDa(g)) g.lief = false; });
+  return g;
+};
+const fueFortTick = (g) => {
+  // stockt die Seite beim Laden, wartet die Bewegung, statt zu springen
+  const j = Date.now(); const dt = Math.min(0.064, Math.max(0, (j - g.jetzt) / 1000)); g.jetzt = j; g.tau += dt;
+  if (g.ein) { g.zj = g.a * fueFortGleiten(Math.min(1, g.tau / (0.6 + 0.6 * g.a))); [g.z, g.v] = fueFortFeder(g.z, g.v, g.zj, dt); }
+};
+const fueFortErscheinen = (fo, anteil) => {
+  const g = fueFortUhr();
+  if (g.el === fo.el || !fueFortDa(g)) {
+    // bei 100 % steht der Balken gleich voll da; dieselbe Karte fährt nie ein zweites Mal ein
+    g.ein = !g.lief && !fo.uhr && anteil < 0.999; g.tau = 0; g.jetzt = Date.now(); g.p0 = fo.phase % 18; g.a = anteil; g.z = g.ein ? 0 : anteil; g.v = 0; g.zj = g.z;
   }
-  const t = (j - fo.wab.t) / 1000; fo.fliessBis = 0; fo.vIst = fueWabTempo(t); fo.phase = fo.wab.p0 + fueWabWeg(t);
+  g.lief = true; g.el = fo.el; fo.uhr = g; fo.fliessBis = 0;
+  const gleich = Math.abs(g.a - anteil) < 1e-6; const t = Math.min(g.tau, FUE_WAB.D);
+  fo.wab = g.tau < FUE_WAB.D ? g : null; fo.vIst = fueWabTempo(t); fo.phase = g.p0 + fueWabWeg(t);
+  // zeigt die abgelöste Karte einen anderen Stand, gleitet der Balken von dort weiter
+  if (anteil < 0.999) { fo.zeige = g.z; fo.tempo = g.v; fo.zj = gleich ? anteil : g.z; if (!gleich) fueFortFliessen(fo, 3200); }
 };
 const fueBaerBalken = (wurzel, karte, art, erwartet) => {
   const fo = karte._fo; const S = fueSzene(wurzel); const b = S.b; const { fueAn, fuePause, fueHaptik, fueRaf, fueLauf } = S.fx;
@@ -7022,12 +7044,12 @@ class FueListen extends HTMLElement {
     const anteil = gesamt ? Math.max(0, Math.min(1, fertig / gesamt)) : 0;
     const geaendert = fo.fertig !== fertig || fo.gesamt !== gesamt;
     if (!war) {
-      // Beim Öffnen steht der Balken gleich auf seinem Wert, bei 100 % mit Flut ohne Animation; nur die Welle wabbelt
+      // Bei 100 % gleich voll, die Flut ohne Animation; sonst siehe fueFortErscheinen
       fo.zeige = anteil; fo.tempo = 0; fo.knall = 0; fo.knallT = 0; fo.funkeBei = null; fo.leise = true; fo.tw = null; fo.zj = anteil; fo.amp = anteil >= 0.999 ? 0 : 2.2;
       if (fo.fin) this._fortFinale(fo, false, true);
-      if (ruhig) fo.wab = null; else fueFortWabbeln(fo, anteil);
+      if (ruhig) fo.wab = null; else fueFortErscheinen(fo, anteil);
     }
-    const vorher = fo.tw ? fo.tw.nach : war ? fo.ziel : fo.zeige;
+    const vorher = fo.tw ? fo.tw.nach : war ? fo.ziel : fo.zj;
     const altF = fo.fertig || 0; fo.fertig = fertig; fo.gesamt = gesamt; fo.ziel = anteil;
     if (war && fertig > altF) fo.funkeBei = anteil;
     // Neuer Stand: das Ziel gleitet weich (langsam an, langsam aus) dorthin, die Feder folgt
@@ -7046,7 +7068,7 @@ class FueListen extends HTMLElement {
     el.innerHTML = '<div class="flut"></div><div class="fz"><b><span></span></b><span class="rest"><ha-icon class="ziel-ic" icon="mdi:party-popper"></ha-icon><span></span></span></div><div class="wl"><svg aria-hidden="true"><path class="tr" fill="none" stroke-linecap="round"/><path class="ak" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="pp" fill="none" stroke-linecap="round"/></svg><div class="funken"></div></div>';
     el.setAttribute('role', 'progressbar'); el.setAttribute('aria-valuemin', '0');
     const fo = { el, svg: el.querySelector('svg'), ak: el.querySelector('.ak'), tr: el.querySelector('.tr'), pp: el.querySelector('.pp'), b: el.querySelector('b'), rest: el.querySelector('.rest > span'), ic: el.querySelector('.ziel-ic'), flut: el.querySelector('.flut'), funken: el.querySelector('.funken'),
-      zeige: 0, ziel: 0, tempo: 0, amp: 0, ampZ: 0, phase: 0, fliessBis: 0, knall: 0, fin: false, halt: false, delle: null, raf: 0, W: 0, funkeBei: null, textNach: null, leise: false, fliessAb: 0, vIst: 0, wab: null, knallT: 0, tw: null, zj: undefined };
+      zeige: 0, ziel: 0, tempo: 0, amp: 0, ampZ: 0, phase: 0, fliessBis: 0, knall: 0, fin: false, halt: false, delle: null, raf: 0, W: 0, funkeBei: null, textNach: null, leise: false, fliessAb: 0, vIst: 0, wab: null, uhr: null, knallT: 0, tw: null, zj: undefined };
     if (window.ResizeObserver) new ResizeObserver((e) => { const w = e[0].contentRect.width; if (w && w !== fo.W) { fo.W = w; this._fortMalen(fo); } }).observe(fo.svg);
     return fo;
   }
@@ -7072,23 +7094,23 @@ class FueListen extends HTMLElement {
       if (!fo.el.isConnected) return;
       const dt = Math.min(0.064, Math.max(0, (jetzt - last) / 1000)); last = jetzt;
       const ruhig = fueRuhig();
+      if (fo.wab) fueFortTick(fo.wab);
       if (!fo.halt) {
-        if (ruhig) { fo.zeige = fo.ziel; fo.tempo = 0; fo.tw = null; fo.zj = fo.ziel; } else {
-          // Das Ziel gleitet mit ease-in-out (fo.tw), eine weiche Feder (k 160, Dämpfung 0,45) folgt ihm:
-          // läuft sanft an, schwingt am Ende leicht über (etwa 7 %) und pendelt sich in gut einer Sekunde ein
+        if (ruhig) { fo.zeige = fo.ziel; fo.tempo = 0; fo.tw = null; fo.zj = fo.ziel; } else if (fo.wab && fo.wab.ein) {
+          fo.zeige = fo.wab.z; fo.tempo = fo.wab.v; fo.zj = fo.wab.zj;
+        } else {
+          // Das Ziel gleitet mit ease-in-out (fo.tw), die Feder folgt ihm: läuft sanft an und pendelt sich in gut 1 s ein
           let zj = fo.ziel;
-          if (fo.tw) { const p = Math.min(1, (jetzt - fo.tw.t0) / fo.tw.d); const e = p < 0.5 ? 4 * p ** 3 : 1 - ((-2 * p + 2) ** 3) / 2; zj = fo.tw.von + (fo.tw.nach - fo.tw.von) * e; if (p >= 1) fo.tw = null; }
-          fo.zj = zj;
-          const k = 160; const c = 2 * 0.45 * Math.sqrt(k); let r = dt;
-          while (r > 0) { const h = Math.min(0.004, r); r -= h; fo.tempo += (-k * (fo.zeige - zj) - c * fo.tempo) * h; fo.zeige += fo.tempo * h; }
+          if (fo.tw) { const p = Math.min(1, (jetzt - fo.tw.t0) / fo.tw.d); zj = fo.tw.von + (fo.tw.nach - fo.tw.von) * fueFortGleiten(p); if (p >= 1) fo.tw = null; }
+          fo.zj = zj; [fo.zeige, fo.tempo] = fueFortFeder(fo.zeige, fo.tempo, zj, dt);
         }
       } else { fo.tw = null; fo.zj = fo.zeige; }
       const z = Math.max(0, Math.min(1, fo.zeige));
       fo.ampZ = z >= 0.999 ? 0 : 2.2;
       fo.amp = ruhig ? fo.ampZ : fo.amp + (fo.ampZ - fo.amp) * (1 - Math.exp(-dt / 0.16));
       if (fo.wab) {
-        // nach dem Öffnen: Weg der Welle aus der Uhrzeit (fueFortWabbeln)
-        const t = (Date.now() - fo.wab.t) / 1000;
+        // nach dem Erscheinen: Weg der Welle aus der gemeinsamen Uhr (fueFortErscheinen)
+        const t = fo.wab.tau;
         fo.phase = fo.wab.p0 + fueWabWeg(t); fo.vIst = ruhig ? 0 : fueWabTempo(t);
         if (ruhig || t >= FUE_WAB.D) { fo.wab = null; fo.vIst = 0; }
       } else {
@@ -7111,6 +7133,8 @@ class FueListen extends HTMLElement {
       if (fin && !fo.fin) this._fortFinale(fo, true, fo.leise);
       else if (!fin && fo.fin && fo.ziel < 0.999) this._fortFinale(fo, false);
       this._fortMalen(fo);
+      // Stand merken, falls gleich eine neue Karte übernimmt
+      if (fo.uhr && fo.uhr.el === fo.el && !(fo.wab && fo.wab.ein)) { fo.uhr.z = fo.zeige; fo.uhr.v = fo.tempo; fo.uhr.a = fo.ziel; fo.uhr.ein = false; if (!fo.wab) { fo.uhr.tau = 99; fo.uhr.p0 = (fo.phase - fueWabWeg(FUE_WAB.D)) % 18; } }
       const ruht = !fo.halt && Math.abs(fo.zeige - fo.ziel) < 0.0005 && Math.abs(fo.tempo) < 0.003 && jetzt > fo.fliessBis && fo.knall < 0.01 && !fo.knallT && !fo.tw && !fo.wab && fo.vIst < 0.05 && Math.abs(fo.amp - fo.ampZ) < 0.02;
       if (ruht) { fo.zeige = fo.ziel; fo.tempo = 0; fo.knall = 0; fo.amp = fo.ampZ; fo.vIst = 0; fo.leise = false; this._fortMalen(fo); return; }
       fo.raf = requestAnimationFrame(bild);
