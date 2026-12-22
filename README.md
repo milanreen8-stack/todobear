@@ -108,7 +108,7 @@ https, through Nabu Casa or your own domain. Over `http://homeassistant.local:81
 ## Options
 
 Settings → Devices & services → TodoBear → Configure opens a menu: **People and push**, **Voice assistants**,
-**Install the apps**. The device "TodoBear" there has a button that opens the app.
+**Set up Alexa and Google Tasks** (step-by-step instructions, what was found, links), **Install the apps**. The device "TodoBear" there has a button that opens the app.
 
 | Option | What it does |
 |---|---|

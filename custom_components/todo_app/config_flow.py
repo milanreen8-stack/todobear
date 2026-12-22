@@ -197,10 +197,10 @@ class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class ToDoOptionsFlow(OptionsFlow):
-    """Configure: people and push, voice assistants, apps."""
+    """Configure: people and push, voice assistants, how to set up Alexa and Google Tasks, apps."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["people", "voice", "apps"])
+        return self.async_show_menu(step_id="init", menu_options=["people", "voice", "assistants", "apps"])
 
     def _save(self, keys: tuple[str, ...], data: dict[str, Any]) -> ConfigFlowResult:
         kept = {k: v for k, v in self.config_entry.options.items() if k not in keys}
@@ -227,6 +227,10 @@ class ToDoOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(_fields(VOICE, current) | _labels_section(current)),
             description_placeholders=_voice_status(self.hass),
         )
+
+    async def async_step_assistants(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Instructions for Alexa and Google Tasks, with what was found and links to set them up."""
+        return self.async_abort(reason="assistants", description_placeholders=_voice_status(self.hass))
 
     async def async_step_apps(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return self.async_abort(reason="apps", description_placeholders={"app": _app_url(self.hass)})

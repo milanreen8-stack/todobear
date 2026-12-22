@@ -108,7 +108,8 @@ Seite in der Seitenleiste, aber „Als App installieren“ erscheint nicht.
 ## Einstellungen
 
 Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein Menü: **Personen und Push**,
-**Sprachassistenten**, **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, der die App öffnet.
+**Sprachassistenten**, **Alexa und Google Tasks einrichten** (Anleitung Schritt für Schritt, was gefunden wurde,
+Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, der die App öffnet.
 
 | Einstellung | Wirkung |
 |---|---|

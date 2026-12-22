@@ -240,7 +240,7 @@ async def test_inbox_lists(hass: HomeAssistant, setup) -> None:
     er.async_get(hass).async_update_entity("todo.alexa_aufgaben", labels={"eingang_aufgaben"})
     entry = setup["entry"]
     result = await hass.config_entries.options.async_init(entry.entry_id)
-    assert result["type"] == "menu" and result["menu_options"] == ["people", "voice", "apps"]
+    assert result["type"] == "menu" and result["menu_options"] == ["people", "voice", "assistants", "apps"]
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "voice"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"inbox_person": "person.ben", "labels": {"inbox_tasks_label": "eingang_aufgaben"}})
     assert entry.options["person_label"] == "bewohner" and entry.options["inbox_tasks_label"] == "eingang_aufgaben"
@@ -453,6 +453,10 @@ async def test_voice_assistants_found_and_chosen(hass: HomeAssistant, tmp_path) 
     options = await hass.config_entries.options.async_init(entry.entry_id)
     options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "apps"})
     assert (options["type"], options["reason"]) == ("abort", "apps")
+    options = await hass.config_entries.options.async_init(entry.entry_id)
+    options = await hass.config_entries.options.async_configure(options["flow_id"], {"next_step_id": "assistants"})
+    assert (options["type"], options["reason"]) == ("abort", "assistants")
+    assert options["description_placeholders"]["alexa"].startswith("✓ Alexa Devices: 2") and "console" in options["description_placeholders"]
 
 
 async def test_assist_adds_to_shopping(hass: HomeAssistant, setup) -> None:
