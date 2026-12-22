@@ -3196,8 +3196,10 @@ const FUE_M3_LISTEN = `
     ha-card.nv:not(.eingeben) .add.unten{opacity:0;transform:translate3d(0,18px,0) scale(.97);pointer-events:none;transition:opacity .18s,transform .22s}
     ha-card.nv .add.unten.tw{opacity:0 !important;transform:translate3d(0,18px,0) scale(.97) !important;transition:none !important}
     .lp{flex:0 1 auto;min-width:0;height:64px;box-sizing:border-box;border-radius:32px;background:var(--m-sfh);display:flex;align-items:center;gap:4px;padding:0 8px;box-shadow:var(--m-schatten)}
-    .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;--mdc-icon-size:24px;transition:background-color .3s var(--m-feder);-webkit-tap-highlight-color:transparent}
+    .lb{height:48px;min-width:48px;flex:none;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;--mdc-icon-size:24px;transition:background-color .25s,color .25s;-webkit-tap-highlight-color:transparent}
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
+    .lb ha-icon,.lb span{flex:none}
+    .lb:not(.an,.geht) span{display:none}
     .lb span{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .fab{flex:none;width:64px;height:64px;border:none;border-radius:20px;background:var(--m-tc);color:var(--m-ontc);display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:28px;box-shadow:var(--m-schatten);transition:border-radius .3s var(--m-feder)}
     .fab:active{border-radius:32px}
@@ -5481,7 +5483,8 @@ class FueListen extends HTMLElement {
     if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
     // Offene Aufgabe mitnehmen
     if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
-    if (neu) this._zeichnen();
+    // Ohne Übergang, zu sehen ist die Ansicht ja schon
+    if (neu) { this._ohneBlende = true; try { this._zeichnen(); } finally { this._ohneBlende = false; } }
     // Laufende Mehrfachauswahl mitnehmen
     [[k, this], [a, b]].forEach(([von, zu]) => { if (von && zu && von._aw && !zu._aw) zu._awStart(von._aw.ids); });
   }
@@ -6075,6 +6078,7 @@ class FueListen extends HTMLElement {
     // ersten Besuch oben. Hier steht noch die alte Liste; gerollt wird nach dem Neuzeichnen.
     { const blatt = this._neuOffen ? '+' : this._sicht;
       if (this._blattAlt !== undefined && blatt !== this._blattAlt) {
+        this._blendeEin();
         const roller = fueRoller(this); if (!this._rollPos) this._rollPos = new Map();
         this._rollPos.set(this._blattAlt, roller.map((n) => [n, n.scrollTop]));
         const pos = blatt === '+' ? null : this._rollPos.get(blatt);
@@ -7005,6 +7009,25 @@ class FueListen extends HTMLElement {
     });
     const me = (neu && neu.querySelector('.met')) || this.shadowRoot.querySelector('.me .met'); if (me) me.hidden = !!z;
   }
+  // Wechsel der Ansicht am Handy weich: Die alte Ansicht blendet schon beim Aufsetzen des Fingers aus, die neue nach dem
+  // Zeichnen ein. So kostet der Übergang keine Wartezeit. Nur Deckkraft: Eine Verschiebung auf .haupt würde die fest
+  // stehenden Teile darin (Eingabefeld, Detailblatt) versetzen, und der Mein-Tag-Balken soll stehen bleiben.
+  _blendeTeile() { return [this._el.haupt, this._el.abk].filter(Boolean); }
+  _blendeWeg() { (this._blenden || []).forEach((a) => a.cancel()); this._blenden = null; }
+  _blendeAus() {
+    if (fueRuhig()) return;
+    this._blendeWeg();
+    const an = this._blenden = this._blendeTeile().map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, easing: 'ease-out', fill: 'forwards' }));
+    // Finger weggezogen oder kein Klick: alte Ansicht wieder zeigen
+    const zurueck = () => { ['pointerup', 'pointercancel'].forEach((t) => window.removeEventListener(t, zurueck, true)); setTimeout(() => { if (this._blenden === an) this._blendeEin(); }, 80); };
+    ['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, zurueck, true));
+  }
+  _blendeEin() {
+    this._blendeWeg();
+    if (this._ohneBlende || fueRuhig() || !this._el.card.classList.contains('nv') || this.clientWidth > 720) return;
+    const an = this._blenden = this._blendeTeile().map((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: FUE_GLEIT }));
+    an[0].finished.then(() => { if (this._blenden === an) this._blenden = null; }, () => {});
+  }
   _leiste() {
     if (this._sicht === 'Einkauf' || !this._sel) { document.documentElement.style.overscrollBehaviorY = ''; if (document.body) document.body.style.overscrollBehaviorY = ''; }
     const card = this._el.card; const l = this._el.leiste; if (!l || !card.classList.contains('nv')) return;
@@ -7015,17 +7038,46 @@ class FueListen extends HTMLElement {
     const an = s === 'Mein Tag' ? 'Mein Tag' : s === 'Einkauf' ? 'Einkauf' : 'listen';
     let name = 'Listen'; try { if (an === 'listen') name = fueEmoji(this._titel(s)).rest || 'Listen'; } catch (e) { /* egal */ }
     const knoepfe = [['Mein Tag', 'mdi:white-balance-sunny', 'Mein Tag'], ['listen', s === 'Statistik' ? 'mdi:chart-box-outline' : 'mdi:format-list-bulleted', name], ['Einkauf', 'mdi:cart-outline', 'Einkauf']];
-    l.firstChild.replaceChildren(...knoepfe.map(([z, ic, t]) => {
-      const b = document.createElement('button'); b.className = 'lb' + (z === an ? ' an' : ''); b.setAttribute('aria-label', z === 'listen' ? 'Listen' : t);
-      const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); b.appendChild(i);
-      if (z === an) { const sp = document.createElement('span'); sp.textContent = t; b.appendChild(sp); }
-      b.addEventListener('click', () => {
-        if (z === 'listen') { card.classList.add('menu'); if (this._wache) this._wache(); return; }
-        card.classList.remove('eingeben'); if (this._sicht === z) return;
-        this._sicht = z; this._sel = null; this._neuOffen = false; this._zeichnen();
+    // Die drei Knöpfe bleiben über alle Neuzeichnungen stehen; beim Wechsel wächst die Markierung am neuen Knopf auf,
+    // am alten schrumpft sie. Die neue Breite wird erst nach dem ganzen Neubau gemessen, sonst rechnet der Browser das
+    // Layout doppelt; die alte ist gemerkt, nur mitten in einer Bewegung wird sie gelesen
+    if (!this._lbs) {
+      this._lbs = knoepfe.map(([z]) => {
+        const b = document.createElement('button'); b.className = 'lb'; b.append(document.createElement('ha-icon'), document.createElement('span'));
+        if (z !== 'listen') b.addEventListener('pointerdown', () => { if (this._sicht !== z) this._blendeAus(); });
+        b.addEventListener('click', () => {
+          if (z === 'listen') { card.classList.add('menu'); if (this._wache) this._wache(); return; }
+          card.classList.remove('eingeben'); if (this._sicht === z) return;
+          this._sicht = z; this._sel = null; this._neuOffen = false; this._zeichnen();
+        });
+        return b;
       });
-      return b;
-    }));
+      l.firstChild.replaceChildren(...this._lbs);
+    }
+    const stand = `${an}|${name}`;
+    if (this._lbStand !== stand) {
+      const vor = this._ohneBlende ? [] : this._lbs.map((b, i) => (b._an ? b.getBoundingClientRect().width : (this._lbBreit || [])[i]));
+      this._lbStand = stand;
+      this._lbs.forEach((b, i) => {
+        const [z, ic, t] = knoepfe[i];
+        if (b._an) { b._an.cancel(); b._an = null; }
+        b.lastChild.getAnimations().forEach((a) => a.cancel());
+        b.classList.remove('geht'); b.classList.toggle('an', z === an); b.setAttribute('aria-label', z === 'listen' ? 'Listen' : t);
+        if (b.firstChild.getAttribute('icon') !== ic) b.firstChild.setAttribute('icon', ic);
+        b.lastChild.textContent = t;
+      });
+      queueMicrotask(() => {
+        const breit = this._lbBreit = this._lbs.map((b) => b.getBoundingClientRect().width);
+        if (fueRuhig()) return;
+        this._lbs.forEach((b, i) => {
+          if (!vor[i] || !breit[i] || Math.abs(vor[i] - breit[i]) < 1) return;
+          const a = b._an = b.animate([{ width: `${vor[i]}px`, overflow: 'hidden' }, { width: `${breit[i]}px`, overflow: 'hidden' }], { duration: 300, easing: FUE_GLEIT });
+          a.finished.then(() => { if (b._an === a) { b._an = null; b.classList.remove('geht'); } }, () => {});
+          if (b.classList.contains('an')) b.lastChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 60, easing: 'ease-out', fill: 'backwards' });
+          else { b.classList.add('geht'); b.lastChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' }); }
+        });
+      });
+    }
     const add = this._addBox;
     if (add && !add._leiste) {
       add._leiste = true;
