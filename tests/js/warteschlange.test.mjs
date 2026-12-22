@@ -1,12 +1,11 @@
-// Warteschlange der Offline-Änderungen (fueOffline in frontend-src/todo-app.js): Nichts geht verloren, wenn Home
+// Warteschlange der Offline-Änderungen (fueOffline in frontend-src/daten/offline.js): Nichts geht verloren, wenn Home
 // Assistant noch startet, ein Aufruf scheitert oder der Speicher des Browsers voll ist.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../frontend-src/todo-app.js', import.meta.url), 'utf8');
-const von = src.indexOf('// <fueMetaMischen>');
-const code = src.slice(von, src.indexOf('// </fueMetaMischen>')) + src.slice(src.indexOf('const fueOffline = (() => {'), src.indexOf('// Text in die Zwischenablage', von));
+const lies = (f) => readFileSync(new URL(`../../frontend-src/${f}`, import.meta.url), 'utf8');
+const code = lies('daten/abgleich.js') + lies('daten/offline.js');
 const EK = 'todo.einkauf'; const HI = 'todo.historie';
 const fehler = (code2) => Object.assign(new Error(code2), { code: code2 });
 

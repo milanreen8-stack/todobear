@@ -1,10 +1,10 @@
-// Abgleich nach Offline-Änderungen (fueMetaMischen in frontend-src/todo-app.js): nur selbst Geändertes überschreibt
+// Abgleich nach Offline-Änderungen (fueMetaMischen in frontend-src/daten/abgleich.js): nur selbst Geändertes überschreibt
 // den aktuellen Serverstand, Änderungen anderer bleiben erhalten.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../frontend-src/todo-app.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../../frontend-src/daten/abgleich.js', import.meta.url), 'utf8');
 const teil = src.slice(src.indexOf('// <fueMetaMischen>'), src.indexOf('// </fueMetaMischen>'));
 const fueMetaMischen = new Function(`${teil}; return fueMetaMischen;`)();
 const m = (o) => '⚙ ' + JSON.stringify(o);

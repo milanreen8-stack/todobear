@@ -1,0 +1,47 @@
+# Quellen der Karten in der Reihenfolge, in der scripts/build.py sie zu einer Datei zusammensetzt.
+# Alle Teile teilen sich einen Namensraum (kein import/export). Was beim Laden sofort gebraucht wird, muss davor stehen.
+# Wer wen benutzen darf, prüft scripts/check_grenzen.mjs (Schicht = Ordner).
+i18n-en.js
+kern/sprache.js
+bausteine/neue-version.js
+kern/integration.js
+bausteine/elemente.js
+bausteine/sortieren.js
+bausteine/tastatur.js
+bausteine/emoji.js
+baeren/feiern.js
+baeren/buehne.js
+bausteine/bewegung.js
+bausteine/sicher.js
+bausteine/auswahl.js
+baeren/abhaken.js
+baeren/balken.js
+baeren/einfliegen.js
+baeren/requisiten.js
+baeren/tippen.js
+baeren/wagen.js
+kern/wachhalten.js
+kern/app.js
+bausteine/rollen.js
+bausteine/ziehen.js
+kern/fenster.js
+daten/abgleich.js
+daten/dateien.js
+daten/offline.js
+kern/speicher.js
+design/farben.js
+design/schrift.js
+design/basis.js
+aufgaben/gestaltung.js
+einkauf/gestaltung.js
+einkauf/helfer.js
+einkauf/karte.js
+aufgaben/notiz-text.js
+aufgaben/suche.js
+aufgaben/notiz-editor.js
+statistik/rechnen.js
+statistik/baeren.js
+statistik/diagramm.js
+statistik/gestaltung.js
+aufgaben/karte.js
+seite/panel.js

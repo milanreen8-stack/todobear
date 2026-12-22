@@ -246,8 +246,9 @@ lists in Home Assistant later. If two people have the same first name, the secon
 ## Development
 
 - Integration: `custom_components/todo_app/`. Tests: `pytest` (uses a real Home Assistant with Local To-do).
-- Cards: `frontend-src/todo-app.js` and the English dictionary `frontend-src/i18n-en.js`, built with
-  `python3 scripts/build.py` into `custom_components/todo_app/frontend/todo-app.js` (plus the icons the app needs
+- Cards: `frontend-src/`, one folder per layer (`kern`, `daten`, `design`, `bausteine`, `baeren`, `statistik`, `einkauf`,
+  `aufgaben`, `seite`), listed in `reihenfolge.txt`, plus the English dictionary `i18n-en.js`. Built with
+  `python3 scripts/build.py` into one file, `custom_components/todo_app/frontend/todo-app.js` (plus the icons the app needs
   offline, `app/mdi.json`). Commit both.
 - App shell of the phone and Windows app: `custom_components/todo_app/app/` (live page in a frame; without Home
   Assistant it runs the cards itself from its cache). Windows installer template: `custom_components/todo_app/windows/`.

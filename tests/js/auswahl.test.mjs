@@ -1,9 +1,9 @@
-// Mehrfachauswahl (frontend-src/todo-app.js): Bereich beim Umschalt-Klick und gesperrte Aufgaben beim gemeinsamen Erledigen.
+// Mehrfachauswahl (frontend-src/bausteine/auswahl.js): Bereich beim Umschalt-Klick und gesperrte Aufgaben beim gemeinsamen Erledigen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../frontend-src/todo-app.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../../frontend-src/bausteine/auswahl.js', import.meta.url), 'utf8');
 const teil = src.slice(src.indexOf('// <fueAuswahlRechnen>'), src.indexOf('// </fueAuswahlRechnen>'));
 const { fueAwBereich, fueAwFrei } = new Function(`${teil}; return { fueAwBereich, fueAwFrei };`)();
 

@@ -252,8 +252,9 @@ Namen.
 ## Entwicklung
 
 - Integration: `custom_components/todo_app/`. Tests: `pytest` (mit echtem Home Assistant und Local To-do).
-- Karten: `frontend-src/todo-app.js` und das englische Wörterbuch `frontend-src/i18n-en.js`, gebaut mit
-  `python3 scripts/build.py` nach `custom_components/todo_app/frontend/todo-app.js` (dazu die Symbole, die die App
+- Karten: `frontend-src/`, ein Ordner je Schicht (`kern`, `daten`, `design`, `bausteine`, `baeren`, `statistik`,
+  `einkauf`, `aufgaben`, `seite`), aufgeführt in `reihenfolge.txt`, dazu das englische Wörterbuch `i18n-en.js`. Gebaut mit
+  `python3 scripts/build.py` in eine Datei, `custom_components/todo_app/frontend/todo-app.js` (dazu die Symbole, die die App
   offline braucht, `app/mdi.json`). Beides committen.
 - App-Hülle der Handy- und Windows-App: `custom_components/todo_app/app/` (Live-Seite in einem Rahmen; ohne Home
   Assistant startet sie die Karten selbst aus ihrem Speicher). Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.

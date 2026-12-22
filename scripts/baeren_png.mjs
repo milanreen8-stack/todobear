@@ -1,4 +1,4 @@
-// Draws the bears of the statistics page (FUE_TB in frontend-src/todo-app.js) as PNG pictures for the push
+// Draws the bears of the statistics page (FUE_TB in frontend-src/statistik/baeren.js) as PNG pictures for the push
 // "Bears of the month": custom_components/todo_app/baeren/{fleiss,einkauf,tempo}-{0,1,2}.png, transparent, still
 // (first moment of the animation). views.BearsImageView puts them together. Run again after changing a bear:
 //   node scripts/baeren_png.mjs
@@ -9,10 +9,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const src = readFileSync(join(root, 'frontend-src/todo-app.js'), 'utf8');
+const src = readFileSync(join(root, 'frontend-src/statistik/baeren.js'), 'utf8');
 const start = src.indexOf('const FUE_TB = (() => {');
 const end = src.indexOf('\n})();', start);
-if (start < 0 || end < 0) throw new Error('FUE_TB not found in frontend-src/todo-app.js');
+if (start < 0 || end < 0) throw new Error('FUE_TB not found in frontend-src/statistik/baeren.js');
 const block = src.slice(start, end + 6);
 
 const { chromium } = createRequire(import.meta.url)('playwright');

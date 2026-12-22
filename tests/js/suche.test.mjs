@@ -1,9 +1,9 @@
-// Fundstelle der Aufgabensuche (fueFundstelle in frontend-src/todo-app.js): Notiz, Schritt oder Dateiname unter dem Titel.
+// Fundstelle der Aufgabensuche (fueFundstelle in frontend-src/aufgaben/suche.js): Notiz, Schritt oder Dateiname unter dem Titel.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../../frontend-src/todo-app.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../../frontend-src/aufgaben/suche.js', import.meta.url), 'utf8');
 const teil = src.slice(src.indexOf('// <fueFundstelle>'), src.indexOf('// </fueFundstelle>'));
 const fueFundstelle = new Function(`${teil}; return fueFundstelle;`)();
 
