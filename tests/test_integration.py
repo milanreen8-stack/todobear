@@ -266,20 +266,9 @@ async def test_unload(hass: HomeAssistant, setup) -> None:
     await hass.async_block_till_done()
 
 
-async def test_windows_installer_and_manifest(hass: HomeAssistant, setup, hass_client, hass_ws_client) -> None:
-    """Installer: own address and texts, Windows line endings, only with login. Manifest in the HA language, its
-    color (gesture bar on Android) is the surface the app reported in dark mode."""
-    hass.config.location_name = "Häuschen"
+async def test_manifest(hass: HomeAssistant, setup, hass_client, hass_ws_client) -> None:
+    """Manifest in the HA language, its color (gesture bar on Android) is the surface the app reported in dark mode."""
     client = await hass_client()
-    resp = await client.get("/api/todo_app/windows?origin=https%3A%2F%2Fha.example.org")
-    assert resp.status == 200
-    body = (await resp.read()).decode()
-    assert "{{" not in body and "\r\n" in body and body.count("\r\n") == body.count("\n")
-    assert "$Url     = 'https://ha.example.org/todo_app/app/index.html?win'" in body
-    assert "$Titel   = 'To Do - Haeuschen'" in body
-    assert "To Do ist auf diesem Rechner schon eingerichtet." in body
-    resp = await client.get("/api/todo_app/windows?origin=javascript:alert(1)")
-    assert "javascript" not in (await resp.read()).decode()
     resp = await client.get("/todo_app/manifest.webmanifest")
     m = await resp.json(content_type=None)
     assert m["lang"] == "de" and m["shortcuts"][0]["name"] == "Einkauf hinzufügen"

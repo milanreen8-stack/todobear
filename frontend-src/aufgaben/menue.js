@@ -173,20 +173,10 @@ const FUE_AG_MENUE = {
         gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), (l.p || []).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
       }
       nav.push(this._neuListe(listen));
-      if (/Windows/.test(navigator.userAgent) && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent) && !fueAppSeite()) {
-        const app = document.createElement('a'); app.className = 'appdl';
-        // Installer: von der Integration für diese Instanz erzeugt. Beim Klick einen kurz gültigen signierten Link
-        // holen und laden.
-        app.href = '#';
-        app.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          const pfad = `/api/todo_app/windows?origin=${encodeURIComponent(location.origin)}`;
-          this._hass.callWS({ type: 'auth/sign_path', path: pfad, expires: 120 }).then((r) => {
-            const a = document.createElement('a'); a.href = r.path; a.download = fueDe() ? 'ToDo-installieren.cmd' : 'ToDo-install.cmd';
-            document.body.appendChild(a); a.click(); a.remove();
-          }).catch(() => {});
-        });
-        app.title = 'Lädt den Installer herunter: Doppelklick richtet „To Do“ im Startmenü, auf dem Desktop und in der Taskleiste ein';
+      const wz = this._windowsZiel();
+      if (wz && /Windows/.test(navigator.userAgent) && !fueAppSeite()) {
+        const app = document.createElement('a'); app.className = 'appdl'; app.href = wz; app.target = '_blank'; app.rel = 'noopener';
+        app.title = 'Öffnet einen neuen Tab, dort installiert der Browser „To Do“ mit eigenem Fenster und Eintrag im Startmenü';
         app.innerHTML = '<ha-icon icon="mdi:microsoft-windows"></ha-icon><span>Als Windows-App installieren</span>';
         nav.push(app);
       }

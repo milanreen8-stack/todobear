@@ -43,7 +43,7 @@ entirely in your Home Assistant, the lists are ordinary to-do entities.
   <tr><td width="28%">⏰ <b>Reminders</b></td><td>Push to the phone of the person who set them, with "Done", "1 hr" and "Tomorrow".</td></tr>
   <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
   <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon. Works fully offline: the whole app with steps and details, changes are synced later, field by field.</td></tr>
-  <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; the installer is made for your Home Assistant address.</td></tr>
+  <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; installed by Chrome or Edge itself, no download.</td></tr>
   <tr><td width="28%">📊 <b>Statistics</b></td><td>A page of its own for tasks and lists: how much of My Day you get done, new versus done, how long tasks wait, what you keep putting off, at which times you get things done. Week, month or year. "Household" compares everyone by numbers only, without showing anyone's tasks, and names three bears of the week, month or year: the busy bear (most tasks done), the shopping bear (most items checked off) and the speedy bear (shortest typical time to done). On the 1st at 6 pm everyone gets the bears of the past month as a push with a picture. Shopping statistics show what was bought, how often, where and by whom.</td></tr>
   <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant in light and dark mode. The colors are derived from its primary color as a Material 3 palette.</td></tr>
   <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, moves the My Day progress bar along, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
@@ -81,9 +81,21 @@ The page "To Do" then appears in the sidebar. The integration creates the to-do 
 history, shared tasks and one task list per person. Existing lists with the same names are taken over. TodoBear does not
 create a dashboard and does not change yours.
 
-**The apps need https.** The phone app can only be installed and used offline if Home Assistant has an address with
+**The apps need https.** They can only be installed and used offline if Home Assistant has an address with
 https, through Nabu Casa or your own domain. Over `http://homeassistant.local:8123` the page in the sidebar works, but
 "Install as app" does not appear.
+
+**Windows:** open TodoBear in Chrome or Edge, click "Install as Windows app" on the left and "Install" in the new tab.
+To pin it, right-click the icon in the taskbar. Remove it like any app in the Windows settings.
+
+<details><summary>Remove the Windows app from the old installer (up to 0.20.19, <code>ToDo-install.cmd</code>)</summary>
+
+It keeps working next to the new one. To remove it, start the old file again and choose **No** (= remove); this also
+undoes the taskbar setting. Without the file: delete the "To Do" shortcuts on the desktop and in the Start menu and the folder
+`%LOCALAPPDATA%\FueToDo`. If it was pinned automatically, also delete, as administrator, the folder `%ProgramData%\FueToDo` and the
+values `StartLayoutFile` and `LockedStartLayout` under `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` (only if
+`StartLayoutFile` points to that folder).
+</details>
 
 ## Screenshots
 
@@ -253,7 +265,7 @@ lists in Home Assistant later. If two people have the same first name, the secon
   offline, `app/mdi.json`). Commit both.
 - App shell of the phone and Windows app: `huelle-src/`, one file per topic, built by `build.py` into the single page
   `custom_components/todo_app/app/index.html` (live page in a frame; without Home
-  Assistant it runs the cards itself from its cache). Windows installer template: `custom_components/todo_app/windows/`.
+  Assistant it runs the cards itself from its cache).
 - The frontend loads `/todo_app/cards.js` (`views.CardsView`), which imports the cards under a hash of the built file.
   A new card version therefore arrives with a reload, without restarting Home Assistant; pages compare the hash and
   offer a reload. Changes to Python still need a restart: say so in the release notes.

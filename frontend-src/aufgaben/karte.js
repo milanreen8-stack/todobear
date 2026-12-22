@@ -322,6 +322,13 @@ class FueListen extends HTMLElement {
     if (!url) return '';
     try { const z = new URL(url); if (z.host === location.host) z.hostname = `${z.hostname}.`; return z.href; } catch (e) { return ''; }
   }
+  _windowsZiel() {
+    // Installieren geht nur über https: eigene Adresse, sonst die externe aus den Einstellungen von Home Assistant
+    const extern = this._hass?.config?.external_url || '';
+    const url = this._config.app_url || `${location.protocol === 'https:' ? location.origin : extern.replace(/\/$/, '')}/todo_app/app/index.html`;
+    if (!url.startsWith('https:')) return '';
+    try { const z = new URL(url); z.searchParams.set('installieren', ''); return z.href; } catch (e) { return ''; }
+  }
   _appBanner() {
     if (!/Android/.test(navigator.userAgent) || window.top !== window || matchMedia('(display-mode: standalone)').matches) return null;
     const merk = fueMerk('fue-todo-app-hinweis') || '';

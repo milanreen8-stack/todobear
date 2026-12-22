@@ -1,6 +1,6 @@
 // Hinweis „To Do installieren“ im Browser
 (() => {
-  const app = WIN || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const app = WIN || new URLSearchParams(location.search).has('installieren') || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (app) return;
   const box = document.getElementById('inst'), ja = document.getElementById('ja'), txt = document.getElementById('txt');
   let angebot = null;

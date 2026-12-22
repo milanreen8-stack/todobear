@@ -89,6 +89,13 @@
   #leer .klein{text-align:center;color:var(--text3);font-size:12px;line-height:16px}
   /* Startbild: übernimmt das Icon, das Android beim Öffnen zeigt (Standbild aus dem Manifest), an derselben Stelle.
      Maße in Hundertsteln des Icons (icon.svg, 104 Einheiten): Zettel bei 20/44, 64 x 44 groß. */
+  #einbau{position:fixed;inset:0;z-index:3;display:none;align-items:center;justify-content:center;overflow:auto;box-sizing:border-box;padding:24px;background:var(--bg);color:var(--text);font:16px/24px 'Roboto Flex',Roboto,system-ui,sans-serif}
+  #einbau .ek{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;box-sizing:border-box;width:100%;max-width:480px;margin:auto;padding:32px;border-radius:32px;background:var(--karte)}
+  #einbau img{width:88px;height:88px;border-radius:24px}
+  #einbau h1{margin:4px 0 0;font-size:24px;line-height:32px;font-weight:800;font-variation-settings:'wdth' 106;color:var(--hell)}
+  #einbau p{margin:0;color:var(--text2)}
+  #einbau button{height:56px;margin-top:8px;padding:0 32px;border:none;border-radius:28px;background:var(--p);color:var(--onp);font:inherit;font-weight:600;cursor:pointer}
+  #einbau button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
   /* Startbild mit dem Bären */
   #start{--ig:192px;position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
   .ohne-start #start{display:none}
@@ -167,15 +174,16 @@
 <div id="leer"><div class="kopf"><b>To Do</b><span class="pill"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.8 22.6L17.15 20H6.5Q4.2 20 2.6 18.4T1 14.5Q1 12.58 2.19 11.08 3.38 9.57 5.25 9.15 5.33 8.95 5.4 8.76 5.5 8.57 5.55 8.35L1.4 4.2L2.8 2.8L21.2 21.2M6.5 18H15.15L7.1 9.95Q7.05 10.23 7.03 10.5 7 10.73 7 11H6.5Q5.05 11 4.03 12.03 3 13.05 3 14.5 3 15.95 4.03 17 5.05 18 6.5 18M11.13 14M21.6 18.75L20.15 17.35Q20.58 17 20.79 16.54 21 16.08 21 15.5 21 14.45 20.27 13.73 19.55 13 18.5 13H17V11Q17 8.93 15.54 7.46 14.08 6 12 6 11.33 6 10.7 6.16 10.07 6.33 9.5 6.68L8.05 5.23Q8.93 4.63 9.91 4.31 10.9 4 12 4 14.93 4 16.96 6.04 19 8.07 19 11 20.73 11.2 21.86 12.5 23 13.78 23 15.5 23 16.5 22.63 17.31 22.25 18.15 21.6 18.75M14.83 12.03Z"/></svg><span id="leerpill" role="status">Offline</span></span></div>
 <div class="mitte"><img src="icon-192-baer.png" alt=""><h1>Noch nichts gespeichert</h1><p><span id="leergrund"></span> <span>Öffne To Do einmal mit Verbindung, dann klappt es auch offline.</span></p><button id="leerneu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg><span id="leerneut">Erneut versuchen</span></button></div>
 <div class="klein" id="leerver"></div></div>
+<div id="einbau"><div class="ek"><img src="icon-192-baer.png" alt=""><h1 id="einh">To Do installieren</h1><p id="eint">Eigenes Fenster und Eintrag im Startmenü. Läuft auch ohne Netz.</p><button id="einja">Installieren</button></div></div>
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>To Do installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
   // Adressen und Fassung der Hülle
-  const STAND = 'v36';
+  const STAND = 'v37';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
   const KARTEN = '/todo_app/frontend/todo-app.js';
-  // Windows-App (Chrome/Edge mit --app, siehe windows/install.cmd)
+  // Windows-App aus dem früheren Installer (bis 0.20.19: Chrome/Edge mit --app und eigenem Profil)
   const WIN = new URLSearchParams(location.search).has('win');
   // Sprache der Hülle
   // Sprache wie Home Assistant (dort gewählt) oder wie das Gerät; alles außer Deutsch wird Englisch. Übersetzt wird
@@ -198,6 +206,11 @@
     'Internet geht, aber Home Assistant antwortet nicht.': 'Internet works, but Home Assistant does not respond.',
     'Teilen-Symbol antippen, dann Zum Home-Bildschirm.': 'Tap the share icon, then Add to Home Screen.',
     'Menü (drei Punkte oben rechts), dann Zum Startbildschirm hinzufügen, dann Installieren.': 'Menu (three dots top right), then Add to Home screen, then Install.',
+    'Eigenes Fenster und Eintrag im Startmenü. Läuft auch ohne Netz.': 'Its own window and Start menu entry. Works without a network too.',
+    'To Do ist installiert': 'To Do is installed', 'Los geht’s': 'Let’s go',
+    'Rechtsklick auf das Symbol in der Taskleiste, dann „An Taskleiste anheften“. Entfernen geht wie bei jeder App über die Windows-Einstellungen.': 'Right-click the icon in the taskbar, then "Pin to taskbar". Remove it like any app in the Windows settings.',
+    'In Firefox geht es über das App-Symbol rechts in der Adresszeile (ab Version 143). Oder diese Seite in Chrome oder Edge öffnen.': 'In Firefox, use the app icon on the right of the address bar (version 143 or later). Or open this page in Chrome or Edge.',
+    'Der Browser bietet es gerade nicht an. Ist To Do schon installiert, steht es im Startmenü. Sonst im Menü des Browsers nach „installieren“ suchen.': 'The browser does not offer it right now. If To Do is already installed, it is in the Start menu. Otherwise look for "install" in the browser menu.',
     'Noch nichts gespeichert': 'Nothing saved yet', 'Öffne To Do einmal mit Verbindung, dann klappt es auch offline.': 'Open To Do once with a connection, then it works offline too.',
     'Erneut versuchen': 'Try again', 'Prüft …': 'Checking …', 'Offline': 'Offline',
   }));
@@ -730,8 +743,7 @@
     zudecken(zeigeLive(false));
     if (await erreichbarMitGeduld()) kartenMerken(); else offlineStarten();
   })();
-  // Windows-App
-  // Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
+  // Windows-App aus dem früheren Installer: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
   if (WIN && window.top === window) {
     const K = 'fue-fenster'; const ruhe = Date.now() + 2500;
     const jetzt = () => ({ w: window.outerWidth, h: window.outerHeight, x: window.screenX, y: window.screenY });
@@ -752,7 +764,7 @@
   }
   // Hinweis „To Do installieren“ im Browser
   (() => {
-    const app = WIN || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const app = WIN || new URLSearchParams(location.search).has('installieren') || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (app) return;
     const box = document.getElementById('inst'), ja = document.getElementById('ja'), txt = document.getElementById('txt');
     let angebot = null;
@@ -765,6 +777,43 @@
       ja.style.display = 'none';
     };
     setTimeout(() => { if (!angebot && /Android|iPhone|iPad/.test(navigator.userAgent)) box.style.display = 'flex'; }, 4000);
+  })();
+  // Seite „To Do installieren“ für Windows
+  // Der Menüeintrag „Als Windows-App installieren“ öffnet index.html?installieren. Installiert wird vom Browser selbst;
+  // danach einmal der Hinweis zur Taskleiste. Chrome macht aus dem Tab das App-Fenster, Edge kann ein neues öffnen:
+  // darum merkt sich die App den offenen Hinweis und zeigt ihn auch beim nächsten Start im eigenen Fenster.
+  (() => {
+    const K = 'fue-einbau'; const el = (id) => document.getElementById(id);
+    const gewuenscht = new URLSearchParams(location.search).has('installieren');
+    const eigenes = matchMedia('(display-mode: standalone)').matches;
+    const zeigen = () => { el('einbau').style.display = 'flex'; };
+    const fertig = () => {
+      el('einh').textContent = 'To Do ist installiert';
+      el('eint').textContent = 'Rechtsklick auf das Symbol in der Taskleiste, dann „An Taskleiste anheften“. Entfernen geht wie bei jeder App über die Windows-Einstellungen.';
+      const b = el('einja'); b.textContent = 'Los geht’s'; b.style.display = '';
+      b.onclick = () => { schreib(K, null); el('einbau').style.display = 'none'; history.replaceState(history.state, '', 'index.html'); };
+      zeigen();
+    };
+    if (eigenes) { if (gewuenscht || lies(K, null)) fertig(); return; }
+    if (!gewuenscht) return;
+    let angebot = null;
+    const vonHand = () => {
+      el('eint').textContent = /Firefox/.test(navigator.userAgent)
+        ? 'In Firefox geht es über das App-Symbol rechts in der Adresszeile (ab Version 143). Oder diese Seite in Chrome oder Edge öffnen.'
+        : 'Der Browser bietet es gerade nicht an. Ist To Do schon installiert, steht es im Startmenü. Sonst im Menü des Browsers nach „installieren“ suchen.';
+      el('einja').style.display = 'none';
+    };
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault(); angebot = e;
+      el('eint').textContent = 'Eigenes Fenster und Eintrag im Startmenü. Läuft auch ohne Netz.'; el('einja').style.display = '';
+    });
+    window.addEventListener('appinstalled', () => { schreib(K, 1); fertig(); });
+    el('einja').onclick = async () => {
+      if (!angebot) { vonHand(); return; }
+      const a = angebot; angebot = null; a.prompt(); await a.userChoice;
+    };
+    if (/Firefox/.test(navigator.userAgent)) vonHand();
+    zeigen();
   })();
   // Nach dem Zurückholen und bei neuer Version: unsichtbar neu laden und tauschen
   // Nach dem Zurückholen verbindet HA die Seite selbst wieder (die Karten holen dann den neuen Stand). Neu geladen

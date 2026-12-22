@@ -1,5 +1,4 @@
-// Windows-App
-// Windows-App: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
+// Windows-App aus dem früheren Installer: Fenstergröße und -position merken (Chrome tut das für --app-Fenster nicht zuverlässig)
 if (WIN && window.top === window) {
   const K = 'fue-fenster'; const ruhe = Date.now() + 2500;
   const jetzt = () => ({ w: window.outerWidth, h: window.outerHeight, x: window.screenX, y: window.screenY });

@@ -43,7 +43,7 @@ und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz norma
   <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit „Erledigt“, „1 Std.“ und „Morgen“.</td></tr>
   <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa und Google Tasks (auch über Gemini befüllt) wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna. <a href="#spracheingabe-alexa-google">Einrichten</a></td></tr>
   <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol. Funktioniert ganz offline: die volle App mit Schritten und Details, Änderungen werden später feldgenau abgeglichen.</td></tr>
-  <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste, funktioniert offline wie die Handy-App; der Installer ist auf deine Home-Assistant-Adresse zugeschnitten.</td></tr>
+  <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste, funktioniert offline wie die Handy-App; Chrome oder Edge installiert sie selbst, ohne Download.</td></tr>
   <tr><td width="28%">📊 <b>Statistik</b></td><td>Eigene Seite für Aufgaben und Listen: wie viel von Mein Tag du schaffst, neu gegen erledigt, wie lange Aufgaben liegen, was du vor dir herschiebst, zu welchen Zeiten du Dinge erledigst. Woche, Monat oder Jahr. „Haushalt“ vergleicht alle nur in Zahlen, ohne Aufgaben zu zeigen, und kürt drei Bären der Woche, des Monats oder des Jahres: den Fleißbären (meiste erledigte Aufgaben), den Einkaufsbären (meiste abgehakte Einkäufe) und den Speed-Bären (kürzeste typische Liegezeit). Am 1. um 18 Uhr bekommen alle die Bären des Vormonats als Push mit Bild. Die Einkaufsstatistik zeigt, was gekauft wurde, wie oft, wo und von wem.</td></tr>
   <tr><td width="28%">🌙 <b>Hell und dunkel</b></td><td>Folgt dem Design von Home Assistant im hellen und im dunklen Modus. Die Farben werden als Material-3-Palette aus seiner Hauptfarbe abgeleitet.</td></tr>
   <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, bringt den Balken in „Mein Tag“ voran, schiebt den Einkaufswagen, tippt mit und winkt. Sobald du weitermachst, macht er Platz. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
@@ -81,9 +81,22 @@ Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die
 Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhandene Listen mit gleichem Namen werden
 übernommen. Ein Dashboard legt TodoBear nicht an, vorhandene bleiben unverändert.
 
-**Die Apps brauchen https.** Die Handy-App lässt sich nur installieren und offline nutzen, wenn Home Assistant eine
+**Die Apps brauchen https.** Sie lassen sich nur installieren und offline nutzen, wenn Home Assistant eine
 Adresse mit https hat, über Nabu Casa oder eine eigene Domain. Über `http://homeassistant.local:8123` funktioniert die
 Seite in der Seitenleiste, aber „Als App installieren“ erscheint nicht.
+
+**Windows:** TodoBear in Chrome oder Edge öffnen, links „Als Windows-App installieren“ klicken und im neuen Tab
+„Installieren“. Zum Anheften: Rechtsklick auf das Symbol in der Taskleiste. Entfernen geht wie bei jeder App über die
+Windows-Einstellungen.
+
+<details><summary>Windows-App aus dem alten Installer entfernen (bis 0.20.19, <code>ToDo-installieren.cmd</code>)</summary>
+
+Sie läuft neben der neuen weiter. Zum Entfernen die alte Datei nochmal starten und **Nein** (= entfernen) wählen; das
+nimmt auch die Einstellung der Taskleiste zurück. Ohne die Datei: die Verknüpfungen „To Do“ auf dem Desktop und im Startmenü
+löschen, dazu den Ordner `%LOCALAPPDATA%\FueToDo`. Wurde sie automatisch angeheftet, als Administrator auch den Ordner
+`%ProgramData%\FueToDo` und die Werte `StartLayoutFile` und `LockedStartLayout` unter
+`HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` löschen (nur wenn `StartLayoutFile` auf diesen Ordner zeigt).
+</details>
 
 ## Bilder
 
@@ -259,7 +272,7 @@ Namen.
   offline braucht, `app/mdi.json`). Beides committen.
 - App-Hülle der Handy- und Windows-App: `huelle-src/`, je Thema eine Datei, von `build.py` zu einer Seite gebaut,
   `custom_components/todo_app/app/index.html` (Live-Seite in einem Rahmen; ohne Home
-  Assistant startet sie die Karten selbst aus ihrem Speicher). Vorlage des Windows-Installers: `custom_components/todo_app/windows/`.
+  Assistant startet sie die Karten selbst aus ihrem Speicher).
 - Das Frontend lädt `/todo_app/cards.js` (`views.CardsView`), das die Karten unter einem Hash der gebauten Datei
   importiert. Neue Karten kommen so mit Neuladen an, ohne Neustart von Home Assistant; Seiten vergleichen den Hash und
   bieten Neuladen an. Änderungen an Python brauchen weiter einen Neustart: in den Versionshinweisen angeben.

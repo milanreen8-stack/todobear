@@ -158,7 +158,7 @@ const FUE_EN = {
   'Listen': 'Lists',
   'Läden': 'Stores',
   'Läden bearbeiten': 'Edit stores',
-  'Lädt den Installer herunter: Doppelklick richtet „To Do“ im Startmenü, auf dem Desktop und in der Taskleiste ein': 'Downloads the installer: a double-click sets up "To Do" in the Start menu, on the desktop and in the taskbar',
+  'Öffnet einen neuen Tab, dort installiert der Browser „To Do“ mit eigenem Fenster und Eintrag im Startmenü': 'Opens a new tab where the browser installs "To Do" with its own window and Start menu entry',
   'Löschen': 'Delete',
   'Mein Tag': 'My Day',
   'aus Mein Tag': 'from My Day',

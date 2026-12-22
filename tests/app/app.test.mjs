@@ -164,3 +164,22 @@ mit('Schnell-Hinzufügen: „morgen“ wird zum Datum und steht nicht im Titel',
   const m = JSON.parse(d.description.replace('⚙ ', '')); const morgen = await h.wert("(() => { const j = new Date(); j.setDate(j.getDate() + 1); return j.toLocaleDateString('sv'); })()");
   assert.equal(m.d, morgen); assert.equal(m.r, ''); assert.ok(m.day);
 });
+
+mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser installiert, danach einmal der Hinweis', async (h) => {
+  assert.equal(await h.wert('__k()._windowsZiel()'), '', 'ohne https kein Eintrag');
+  assert.equal(await h.wert("(() => { const k = __k(); return k._windowsZiel.call({ _config: {}, _hass: { config: { external_url: 'https://ha.example.org/' } } }); })()"), 'https://ha.example.org/todo_app/app/index.html?installieren=');
+  await h.p.setViewportSize({ width: 1000, height: 760 });
+  const seite = () => h.wert("[getComputedStyle(document.getElementById('einbau')).display, document.getElementById('einh').textContent, getComputedStyle(document.getElementById('einja')).display, getComputedStyle(document.getElementById('inst')).display]");
+  assert.equal((await seite())[0], 'none', 'im normalen Start nicht da');
+  await h.p.goto(new URL('/todo_app/app/index.html?installieren=', h.p.url()).href); await h.live();
+  await h.wert("(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__gefragt = 1; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); })()");
+  assert.deepEqual(await seite(), ['flex', 'To Do installieren', 'block', 'none']);
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-1.png` });
+  await h.p.click('#einja'); assert.equal(await h.wert('window.__gefragt'), 1);
+  await h.wert("window.dispatchEvent(new Event('appinstalled'))"); assert.equal((await seite())[1], 'To Do ist installiert');
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-2.png` });
+  await h.p.click('#einja'); assert.equal((await seite())[0], 'none'); assert.equal(await h.wert('location.search'), ''); assert.equal(await h.wert("JSON.parse(localStorage.getItem('fue-einbau'))"), null);
+  // Zweiter Besuch, der Browser bietet nichts an: Erklärung statt totem Knopf
+  await h.p.goto(new URL('/todo_app/app/index.html?installieren=', h.p.url()).href); await h.p.click('#einja'); assert.equal((await seite())[2], 'none');
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-3.png` });
+});
