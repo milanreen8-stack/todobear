@@ -8402,6 +8402,14 @@ if (!customElements.get('todo-app-listen')) customElements.define('todo-app-list
 // Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
 const fueKiosk = () => fueAppSeite() || window.self !== window.top;
+// In der App den Hinweis „Verbindung getrennt. Wird erneut verbunden …“ von Home Assistant weglassen: Nach 5 min im
+// Hintergrund trennt HA selbst, beim Zurückholen blitzte er darum jedes Mal kurz auf. Bleibt die Verbindung weg, meldet
+// das der eigene Hinweis (fueOffline, nach 5 s). Andere Hinweise von HA und das Schließen (duration 0) bleiben.
+// Die Karten laden auf jeder HA-Seite, darum nur auf der Seite „To Do“ selbst.
+window.addEventListener('hass-notification', (e) => {
+  if (!location.pathname.startsWith('/todo-app') || !fueKiosk()) return;
+  if (e.detail && e.detail.id === 'connection-lost' && e.detail.duration !== 0) e.stopImmediatePropagation();
+}, true);
 const fueKioskHuelle = (versuch = 0) => {
   const ha = document.querySelector('home-assistant');
   const main = ha && ha.shadowRoot && ha.shadowRoot.querySelector('home-assistant-main');
