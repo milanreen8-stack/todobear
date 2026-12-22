@@ -37,6 +37,10 @@ jobs:
         run: python scripts/build.py --check
       - name: Every card text has an English translation
         run: node scripts/check_i18n.mjs
+      - name: Card parts only use the layers below them
+        run: |
+          npm install --silent --no-save --prefix "$RUNNER_TEMP/bau" acorn@8
+          TERSER_DIR="$RUNNER_TEMP/bau" node scripts/check_grenzen.mjs
       - name: Card logic (offline sync)
         run: node --test "tests/js/*.test.mjs"
 

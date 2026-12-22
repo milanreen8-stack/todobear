@@ -1,0 +1,205 @@
+// Läden: Umschalten, Editor und die Statistik der Einkäufe
+// Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
+const FUE_EK_LAEDEN = {
+  /** Läden bearbeiten an/aus (Knopf im Kopf oder in der App-Leiste der Listen-Karte) */
+  _laedenUmschalten() {
+    if (!this._hass) return;
+    this._lEdit = !this._lEdit;
+    if (this._lEdit) {
+      const ka = fueKA(this._hass.states[this._config.konfig]);
+      this._lCfg = { liste: JSON.parse(JSON.stringify(this._lListe())), standard: ka.standard, emoji: ka.emoji };
+      this._lOffen = null;
+    }
+    this._zeichnen();
+  },
+  _laedenEditor() {
+    const cfg = this._lCfg; const L = cfg.liste;
+    const div = (c, t) => { const d = document.createElement('div'); if (c) d.className = c; if (t !== undefined) d.textContent = t; return d; };
+    const knopf = (t, fn, cls) => { const b = document.createElement('button'); b.className = 'knopf' + (cls ? ' ' + cls : ''); b.textContent = t; b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); return b; };
+    const speichern = () => {
+      if (!L.some((l) => l.n === cfg.standard)) cfg.standard = L.length ? L[0].n : '';
+      this._svc('todo_app', 'set_stores', { stores: L, default: cfg.standard || '', emoji: cfg.emoji || '' });
+      this._zeichnen();
+    };
+    const ed = div('led');
+    const kopf = div('hd'); kopf.style.padding = '2px 4px 4px';
+    const b = document.createElement('b'); b.textContent = 'Läden bearbeiten'; kopf.appendChild(b);
+    kopf.appendChild(knopf('Fertig', () => { this._lEdit = false; this._zeichnen(); }, 'an'));
+    ed.appendChild(kopf);
+    ed.appendChild(div('hint', 'Ziehen = Reihenfolge · Stern = Standard-Laden · Antippen zum Bearbeiten'));
+    const ent = this._hass.states[this._config.entity];
+    const er = div('add'); er.style.marginBottom = '10px';
+    const ei = document.createElement('input'); ei.value = `${cfg.emoji ? cfg.emoji + ' ' : ''}${(ent && ent.attributes.friendly_name) || 'Einkauf'}`; ei.readOnly = true;
+    const ew = fueEmojiWahl(ei, () => { cfg.emoji = fueEmoji(ei.value).e; this._svc('todo_app', 'set_stores', { stores: L, default: cfg.standard || '', emoji: cfg.emoji }); });
+    er.append(ew.knopf, ei); ed.append(div('hint', 'Emoji der Liste'), er, ew.raster);
+    const box = div('lliste');
+    L.forEach((l, i) => {
+      const z = div('lz sort' + (this._lOffen === l.n ? ' offen' : '')); z.dataset.key = l.n;
+      const zz = div('zz'); fueTaste(zz); zz.setAttribute('aria-expanded', this._lOffen === l.n ? 'true' : 'false');
+      const g = document.createElement('span'); g.className = 'griff'; g.appendChild(fueSym('mdi:drag')); g.setAttribute('aria-label', 'Verschieben');
+      const n = document.createElement('b'); n.textContent = l.n;
+      const std = cfg.standard === l.n;
+      const st = document.createElement('button'); st.className = 'stern' + (std ? ' an' : ''); st.appendChild(fueSym(std ? 'mdi:star' : 'mdi:star-outline')); st.title = 'Standard-Laden'; st.setAttribute('aria-label', 'Standard-Laden'); st.setAttribute('aria-pressed', std ? 'true' : 'false');
+      st.addEventListener('click', (e) => { e.stopPropagation(); cfg.standard = l.n; speichern(); });
+      const pf = document.createElement('span'); pf.className = 'pf'; pf.appendChild(fueSym('mdi:chevron-down'));
+      zz.append(g, n, st, pf);
+      zz.addEventListener('click', () => { this._lOffen = this._lOffen === l.n ? null : l.n; this._zeichnen(); });
+      z.appendChild(zz);
+      if (this._lOffen === l.n) {
+        const d = div('ld');
+        const lb = (t) => { const x = document.createElement('label'); x.textContent = t; return x; };
+        const ni = document.createElement('input'); ni.value = l.n;
+        ni.addEventListener('change', () => {
+          const neu = ni.value.trim(); if (!neu || neu === l.n || L.some((y) => y.n === neu) || neu === 'Alle') { ni.value = l.n; return; }
+          const alt = l.n.toLowerCase(); l.w = [...new Set([...(l.w || []), alt])];
+          if (cfg.standard === l.n) cfg.standard = neu;
+          l.n = neu; this._lOffen = neu; speichern();
+        });
+        d.append(lb('Name'), ni);
+        const ch = div('chips');
+        (l.w || []).forEach((w, j) => { const c = document.createElement('span'); c.className = 'chip'; c.textContent = w; const x = document.createElement('span'); x.className = 'x'; x.appendChild(fueSym('mdi:close')); fueTaste(x); x.setAttribute('aria-label', 'Entfernen'); x.addEventListener('click', () => { l.w.splice(j, 1); speichern(); }); c.appendChild(x); ch.appendChild(c); });
+        const wi = document.createElement('input'); wi.placeholder = '+ Stichwort';
+        wi.addEventListener('keydown', (e) => { if (e.key === 'Enter' && wi.value.trim()) { l.w = [...new Set([...(l.w || []), wi.value.trim().toLowerCase()])]; this._lFokus = 'w'; speichern(); } });
+        ch.appendChild(wi);
+        d.append(lb('Stichwörter (Text oder Alexa: „… bei edeka“)'), ch);
+        d.appendChild(lb('Abteilungen in Laufreihenfolge'));
+        const ab = div('abt');
+        (l.a || []).forEach((a, j) => {
+          const r2 = div('ab sort'); r2.dataset.key = a;
+          const g2 = document.createElement('span'); g2.className = 'griff'; g2.appendChild(fueSym('mdi:drag'));
+          const t2 = document.createElement('span'); t2.className = 't'; t2.textContent = a;
+          const x2 = document.createElement('span'); x2.className = 'x'; x2.appendChild(fueSym('mdi:close')); fueTaste(x2); x2.setAttribute('aria-label', 'Entfernen');
+          x2.addEventListener('click', () => { l.a.splice(j, 1); speichern(); });
+          r2.append(g2, t2, x2); ab.appendChild(r2);
+        });
+        d.appendChild(ab);
+        fueZiehbar(ab, (keys) => { l.a = keys; speichern(); });
+        const ai = document.createElement('input'); ai.placeholder = '+ Abteilung';
+        ai.addEventListener('keydown', (e) => { if (e.key === 'Enter' && ai.value.trim() && !(l.a || []).includes(ai.value.trim())) { const v = ai.value.trim(); const s2 = (l.a || []).indexOf(fueSonst(this._hass)); l.a = s2 >= 0 ? [...l.a.slice(0, s2), v, ...l.a.slice(s2)] : [...(l.a || []), v]; this._lFokus = 'a'; speichern(); } });
+        d.appendChild(ai);
+        const un = div('unten');
+        un.appendChild(knopf('Laden löschen', (bt) => {
+          if (L.length < 2) { bt.textContent = 'letzter Laden'; return; }
+          if (bt.dataset.sicher !== '1') { bt.dataset.sicher = '1'; bt.textContent = 'Wirklich löschen? Offene Artikel → Standard'; return; }
+          L.splice(i, 1); this._lOffen = null; speichern();
+        }, 'weg'));
+        d.appendChild(un);
+        z.appendChild(d);
+        if (this._lFokus) { const f = this._lFokus === 'w' ? wi : ai; this._lFokus = null; setTimeout(() => f.focus(), 0); }
+      }
+      box.appendChild(z);
+    });
+    ed.appendChild(box);
+    fueZiehbar(box, (keys) => { cfg.liste = keys.map((k) => L.find((l) => l.n === k)).filter(Boolean); L.splice(0, L.length, ...cfg.liste); speichern(); });
+    const neu = div('add'); neu.style.marginTop = '8px';
+    const nin = document.createElement('input'); nin.placeholder = 'Neuer Laden, z. B. Kaufland';
+    const nb = document.createElement('button'); nb.appendChild(fueSym('mdi:plus')); nb.setAttribute('aria-label', 'Hinzufügen');
+    const anlegen = () => {
+      const v = nin.value.trim(); if (!v || v === 'Alle' || L.some((l) => l.n === v)) return;
+      L.push({ n: v, w: [v.toLowerCase()], a: ['Obst & Gemüse', 'Kühlregal', 'Trockenware', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'].map(fueT) });
+      this._lOffen = v; speichern();
+    };
+    nb.addEventListener('click', anlegen); nin.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); });
+    neu.append(nin, nb); ed.appendChild(neu);
+    const un = div('unten');
+    un.appendChild(knopf('Auf Vorgaben zurücksetzen', (bt) => {
+      if (bt.dataset.sicher !== '1') { bt.dataset.sicher = '1'; bt.textContent = 'Sicher? Eigene Änderungen gehen verloren'; return; }
+      this._svc('todo_app', 'set_stores', { stores: [], default: '' });
+      this._lEdit = false; this._zeichnen();
+    }));
+    ed.appendChild(un);
+    return ed;
+  },
+  _statDaten() {
+    const heute = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const h = (this._hItems || []).map((it) => this._meta(it)).filter((m) => m && m.n && m.d).map((m) => ({ ...m, l: m.l ? this._laden(m.l) : '' }));
+    const jetzt = this._items.filter((it) => it.status === 'completed').map((it) => {
+      const m = this._meta(it); if (!m) return null;
+      const t = m.xt ? new Date(m.xt) : heute;
+      return { ...m, l: this._laden(m.l), a: m.a || fueSonst(this._hass), d: iso(isNaN(t) ? heute : t) };
+    }).filter(Boolean);
+    return [...h, ...jetzt];
+  },
+  _statZeichnen() {
+    const el = this._el; if (!el || !this._hass) return;
+    el.stk.innerHTML = '';
+    const ic = document.createElement('ha-icon'); ic.setAttribute('icon', 'mdi:chart-bar'); ic.style.setProperty('--mdc-icon-size', '18px');
+    el.stk.append(ic, document.createTextNode(this._stat ? 'Statistik ausblenden' : 'Statistik'));
+    el.stk.style.display = this._gross ? 'none' : '';
+    el.stk.onclick = () => { this._stat = !this._stat; if (this._stat) this._hAbo(); this._statZeichnen(); };
+    if (!this._stat || this._gross) { el.st.replaceChildren(); return; }
+    if (!this._hass.states[this._config.historie]) { el.st.innerHTML = '<div class="nix">Historie-Liste fehlt.</div>'; return; }
+    const daten = this._statDaten();
+    const jahr = this._statArt === 'jahr';
+    const ref = new Date(); ref.setDate(1);
+    if (jahr) ref.setFullYear(ref.getFullYear() + this._statVers); else ref.setMonth(ref.getMonth() + this._statVers);
+    const key = (d) => (jahr ? String(d.getFullYear()) : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    const k = key(ref);
+    const vor = new Date(ref); if (jahr) vor.setFullYear(vor.getFullYear() - 1); else vor.setMonth(vor.getMonth() - 1);
+    const im = daten.filter((m) => m.d.startsWith(k));
+    const imVor = daten.filter((m) => m.d.startsWith(key(vor)));
+    const zaehl = (arr, f) => { const z = {}; arr.forEach((m) => { const v = f(m); if (v) z[v] = (z[v] || 0) + 1; }); return Object.entries(z).sort((a, b) => b[1] - a[1]); };
+    const div = (c, t) => { const d = document.createElement('div'); if (c) d.className = c; if (t !== undefined) d.textContent = t; return d; };
+    const out = [];
+    const kopf = div('k'); kopf.appendChild(Object.assign(document.createElement('b'), { textContent: 'Statistik' }));
+    const nav = div('nav');
+    const pfeil = (t, d) => { const b = document.createElement('button'); b.appendChild(fueSym(t)); b.setAttribute('aria-label', d < 0 ? 'zurück' : 'weiter'); if (d > 0 && this._statVers >= 0) b.disabled = true; b.addEventListener('click', () => { this._statVers = Math.min(0, this._statVers + d); this._statZeichnen(); }); return b; };
+    nav.append(pfeil('mdi:chevron-left', -1), Object.assign(document.createElement('span'), { textContent: jahr ? k : ref.toLocaleDateString(fueLoc(), { month: 'long', year: 'numeric' }) }), pfeil('mdi:chevron-right', 1));
+    ['monat', 'jahr'].forEach((a) => {
+      const b = document.createElement('button'); b.className = 'knopf' + (this._statArt === a ? ' an' : ''); b.textContent = a === 'monat' ? 'Monat' : 'Jahr';
+      if (this._statArt === a) b.style.background = 'var(--primary-color)';
+      b.addEventListener('click', () => { this._statArt = a; this._statVers = 0; this._statZeichnen(); });
+      kopf.appendChild(b);
+    });
+    out.push(kopf, nav);
+    const tage = new Set(im.map((m) => m.d)).size;
+    const delta = imVor.length ? Math.round((im.length - imVor.length) / imVor.length * 100) : null;
+    const laden1 = zaehl(im, (m) => m.l)[0];
+    const mm = div('m');
+    [[im.length, 'Artikel'], [tage, 'Einkäufe'], [laden1 ? laden1[0] : '–', 'häufigster Laden'], [delta === null ? '–' : `${delta > 0 ? '+' : ''}${delta} %`, jahr ? 'zum Vorjahr' : 'zum Vormonat']]
+      .forEach(([w, t]) => { const c = div(); const bw = Object.assign(document.createElement('b'), { textContent: w, title: String(w) }); if (String(w).length > 8) bw.className = 'lang'; c.append(bw, Object.assign(document.createElement('span'), { textContent: t })); mm.appendChild(c); });
+    out.push(mm);
+    const sp = div('sp'); const links = div(); const rechts = div(); sp.append(links, rechts);
+    const verlauf = [];
+    if (jahr) {
+      const jahre = [...new Set(daten.map((m) => m.d.slice(0, 4)))].map(Number);
+      const bis = ref.getFullYear(); const von = Math.min(bis - 4, ...(jahre.length ? jahre : [bis]));
+      for (let j = Math.max(von, bis - 9); j <= bis; j++) verlauf.push([String(j), String(j).slice(2), j - new Date().getFullYear()]);
+    } else {
+      for (let i = 11; i >= 0; i--) { const d = new Date(ref); d.setMonth(d.getMonth() - i); verlauf.push([key(d), d.toLocaleDateString(fueLoc(), { month: 'narrow' }), this._statVers - i]); }
+    }
+    const werte = verlauf.map(([vk]) => daten.filter((m) => m.d.startsWith(vk)).length);
+    const max = Math.max(1, ...werte);
+    links.appendChild(div('h', jahr ? 'Verlauf · Jahre' : 'Verlauf · 12 Monate'));
+    const bars = div('bars'); const lbl = div('lbl');
+    verlauf.forEach(([vk, kurz, vers], i) => {
+      const b = div(vk === k ? 'an' : ''); b.style.height = `${Math.round(werte[i] / max * 100)}%`; b.title = `${vk}: ${werte[i]}`;
+      if (werte[i]) { const z = document.createElement('i'); z.textContent = werte[i]; b.appendChild(z); }
+      b.addEventListener('click', () => { if (vers <= 0) { this._statVers = vers; this._statZeichnen(); } });
+      bars.appendChild(b); lbl.appendChild(Object.assign(document.createElement('span'), { textContent: kurz }));
+    });
+    links.append(bars, lbl);
+    const farben = ['#4caf50', '#29b6f6', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#9575cd', '#aed581', '#ff8a65', '#4fc3f7'];
+    const farbe = (t, i) => (t === fueSonst(this._hass) ? '#90a4ae' : farben[i % farben.length]);
+    const balken = (ziel, titel, liste, f, suffix, n) => {
+      ziel.appendChild(div('h', titel));
+      if (!liste.length) { ziel.appendChild(div('nix', 'Noch keine Daten')); return; }
+      const top = liste.slice(0, n || 8); const mx = top[0][1];
+      top.forEach(([t, z], i) => {
+        const r = div('hb'); const sp1 = document.createElement('span'); sp1.textContent = t; sp1.title = t;
+        const bar = document.createElement('i'); bar.style.width = `${Math.round(z / mx * 100)}%`; bar.style.background = f(t, i);
+        const em = document.createElement('em'); em.textContent = `${z}${suffix || ''}`;
+        r.append(sp1, bar, em); ziel.appendChild(r);
+      });
+    };
+    const personName = (id) => { const st = this._hass.states[id]; return (st && st.attributes.friendly_name) || id.split('.')[1] || id; };
+    balken(rechts, 'Kategorien', zaehl(im, (m) => m.a || fueSonst(this._hass)), farbe);
+    balken(rechts, 'Top 10 Artikel', zaehl(im, (m) => (m.n || '').trim().replace(/^./, (c) => c.toUpperCase())), () => 'var(--primary-color)', '×', 10);
+    balken(links, 'Läden', zaehl(im, (m) => m.l || 'ohne Laden'), (t, i) => farben[(i + 5) % farben.length]);
+    const wer = zaehl(im, (m) => m.x).map(([id, z]) => [personName(id), z, id]);
+    balken(links, 'Abgehakt von', wer, (t) => { const e = wer.find((w) => w[0] === t); return e ? this._farbe(e[2]) : '#90a4ae'; });
+    out.push(sp);
+    if (!daten.length) out.push(div('nix', 'Die Statistik sammelt ab jetzt: Abgehakte Artikel landen beim Leeren des Wagens bzw. nachts in der Historie.'));
+    el.st.replaceChildren(...out);
+  },
+};

@@ -34,3 +34,53 @@ const fueWer = (hass, m) => {
   const z = t && !isNaN(t) ? (t >= h ? t.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' }) : t.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'numeric' })) : '';
   return `✓ ${n}${z ? ' · ' + z : ''}`;
 };
+const fueRuhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const fueWahl = (sel, root) => {
+  if (sel._wahl) return sel._wahl;
+  sel.classList.add('versteckt');
+  const k = document.createElement('button'); k.type = 'button'; k.className = 'wahlk';
+  const sync = () => {
+    const o = sel.options[sel.selectedIndex]; const t = o ? o.textContent : '';
+    const em = fueEmoji(t.split(' / ').pop()); k.replaceChildren();
+    if (em.e) k.appendChild(fueEmoEl(em.e, 18));
+    const sp = document.createElement('span'); sp.className = 'wt'; sp.textContent = em.e ? em.rest : t; k.appendChild(sp);
+    const pf = document.createElement('ha-icon'); pf.setAttribute('icon', 'mdi:menu-down'); pf.className = 'wp'; k.appendChild(pf);
+  };
+  k._sync = sync;
+  new MutationObserver(sync).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
+  sel.addEventListener('change', sync);
+  k.addEventListener('click', () => {
+    sync();
+    const handy = window.innerWidth <= 720;
+    const sch = document.createElement('div'); sch.className = 'wahl-s';
+    const box = document.createElement('div'); box.className = 'wahl' + (handy ? ' unten' : ''); box.setAttribute('role', 'listbox');
+    const zu = () => { sch.remove(); box.remove(); };
+    sch.addEventListener('click', zu);
+    if (handy) { const g = document.createElement('div'); g.className = 'wgriff'; box.appendChild(g); }
+    let gruppe = null;
+    [...sel.options].forEach((o) => {
+      const teile = o.textContent.split(' / ');
+      if (teile.length > 1 && teile[0] !== gruppe) {
+        gruppe = teile[0]; const h = document.createElement('div'); h.className = 'wg';
+        const em = fueEmoji(gruppe); if (em.e) h.appendChild(fueEmoEl(em.e, 16)); h.appendChild(document.createTextNode(em.e ? em.rest : gruppe)); box.appendChild(h);
+      } else if (teile.length === 1) gruppe = null;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wo' + (teile.length > 1 ? ' kind' : '') + (o.value === sel.value ? ' an' : '');
+      b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(o.value === sel.value));
+      const em = fueEmoji(teile[teile.length - 1]); if (em.e) b.appendChild(fueEmoEl(em.e, 20));
+      const sp = document.createElement('span'); sp.textContent = em.e ? em.rest : teile[teile.length - 1]; b.appendChild(sp);
+      if (o.value === sel.value) { const h = document.createElement('ha-icon'); h.setAttribute('icon', 'mdi:check'); h.className = 'wh'; b.appendChild(h); }
+      b.addEventListener('click', () => { zu(); if (o.value !== sel.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } sync(); });
+      box.appendChild(b);
+    });
+    root.append(sch, box);
+    if (!handy) {
+      const r = k.getBoundingClientRect(); const w = Math.max(r.width, 260);
+      box.style.width = w + 'px'; box.style.left = Math.min(r.left, window.innerWidth - w - 12) + 'px';
+      const platzUnten = window.innerHeight - r.bottom - 12;
+      if (platzUnten > 240 || platzUnten > r.top) { box.style.top = (r.bottom + 6) + 'px'; box.style.maxHeight = Math.max(160, platzUnten) + 'px'; }
+      else { box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; box.style.maxHeight = (r.top - 18) + 'px'; }
+    }
+    const an = box.querySelector('.wo.an'); if (an) an.scrollIntoView({ block: 'center' });
+  });
+  sel.after(k); sync(); sel._wahl = k; return k;
+};

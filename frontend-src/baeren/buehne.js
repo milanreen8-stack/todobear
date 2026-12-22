@@ -1,4 +1,3 @@
-const fueRuhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 // Bären-Animationen pro Gerät aus (Schalter hinter dem Avatar in der To-Do-App, localStorage fue-baer-aus).
 const fueBaerAus = () => fueMerk('fue-baer-aus') === '1';
 const fueZaehl = (k) => {

@@ -1,0 +1,324 @@
+// Listen und Gruppen im Menü: anlegen, bearbeiten, sortieren
+// Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
+const FUE_AG_ORDNER = {
+  _ordner(g, kinder, offen, eintrag) {
+    const w = document.createElement('div'); w.className = 'ogr sort' + (offen ? '' : ' zu'); w.dataset.key = 'grp:' + g; w.dataset.g = g;
+    const k = document.createElement('div'); k.className = 'li ordner';
+    const ic = document.createElement('ha-icon'); ic.setAttribute('icon', offen ? 'mdi:folder-open-outline' : 'mdi:folder-outline');
+    const s = document.createElement('span'); s.textContent = fueEmoji(g).rest || g;
+    const z = document.createElement('i'); const n = kinder.reduce((a, x) => a + this._zaehl(x), 0); z.textContent = n || '';
+    const mk = document.createElement('button'); mk.className = 'omk' + (this._oMenue === g ? ' an' : ''); mk.title = 'Gruppe bearbeiten'; mk.setAttribute('aria-label', 'Gruppe bearbeiten'); mk.innerHTML = '<ha-icon icon="mdi:dots-horizontal"></ha-icon>';
+    const pf = document.createElement('ha-icon'); pf.className = 'pf'; pf.setAttribute('icon', 'mdi:chevron-down');
+    k.append(ic, s, z, mk, pf);
+    const kids = document.createElement('div'); kids.className = 'okids';
+    kinder.forEach((x) => {
+      const e = eintrag(x, 'mdi:format-list-bulleted', this._zaehl(x)); e.classList.add('sort'); e.dataset.key = x;
+      const em = fueEmoji(this._kurz(x)); let i2;
+      if (em.e) i2 = fueEmoEl(em.e); else { i2 = document.createElement('ha-icon'); i2.setAttribute('icon', 'mdi:format-list-bulleted'); }
+      e.replaceChild(i2, e.firstChild); e.children[1].textContent = em.e ? em.rest : this._kurz(x);
+      kids.appendChild(e);
+    });
+    if (offen) kids.style.maxHeight = 'none';
+    const menue = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this._zieht) return; this._oMenue = this._oMenue === g ? null : g; this._zeichnen(); };
+    mk.addEventListener('click', menue);
+    k.addEventListener('contextmenu', menue);
+    k.addEventListener('click', () => {
+      if (this._gezogenBis > Date.now()) return;
+      let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
+      const jetztZu = !w.classList.contains('zu');
+      fueMerk('fue-listen-zu', JSON.stringify(jetztZu ? [...zu.filter((x) => x !== g), g] : zu.filter((x) => x !== g)));
+      ic.setAttribute('icon', jetztZu ? 'mdi:folder-outline' : 'mdi:folder-open-outline');
+      const hoch = kids.scrollHeight;
+      if (jetztZu) { kids.style.maxHeight = hoch + 'px'; void kids.offsetHeight; w.classList.add('zu'); kids.style.maxHeight = '0px'; }
+      else { kids.style.maxHeight = '0px'; void kids.offsetHeight; w.classList.remove('zu'); kids.style.maxHeight = hoch + 'px'; setTimeout(() => { if (!w.classList.contains('zu')) kids.style.maxHeight = 'none'; }, 260); }
+      fueHaptik('light');
+    });
+    w.append(k);
+    if (this._oMenue === g) w.appendChild(this._ordnerMenue(g, kinder));
+    w.append(kids);
+    return w;
+  },
+  _ordnerMenue(g, kinder) {
+    const m = document.createElement('div'); m.className = 'omen';
+    const knopf = (icon, text, f, rot) => { const b = document.createElement('button'); if (rot) b.className = 'rot'; b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span></span>`; b.querySelector('span').textContent = text; b.addEventListener('click', (ev) => { ev.stopPropagation(); f(b); }); return b; };
+    const listen = this._listen();
+    const zu = () => { this._oMenue = null; this._zeichnen(); };
+    const um = knopf('mdi:pencil-outline', 'Umbenennen', () => { this._oMenue = null; this._grpDialog({ art: 'um', g }); });
+    const auf = knopf('mdi:folder-remove-outline', 'Gruppe auflösen', () => {
+      const map = {}; const belegt = new Set(listen.filter((l) => !kinder.includes(l)));
+      kinder.forEach((x) => { let v = this._kurz(x); if (belegt.has(v)) v = `${v} (${g})`; belegt.add(v); map[x] = v; });
+      this._oMenue = null; this._listenAendern(listen.map((l) => map[l] || l), map);
+    });
+    const weg = knopf('mdi:trash-can-outline', 'Gruppe löschen', (b) => {
+      const alle = this._aufgaben().filter((x) => kinder.includes(x.k));
+      const offen = alle.filter((x) => x.it.status === 'needs_action').length;
+      const sp = b.querySelector('span');
+      if (offen) { sp.textContent = `Noch ${offen} offen, erst erledigen oder verschieben`; return; }
+      if (b.dataset.sicher !== '1') {
+        // wie überall: rote Rückfrage, nach 3 s wieder zu
+        b.dataset.sicher = '1'; b.classList.add('sicher'); fueHaptik('warning');
+        clearTimeout(b._t); b._t = setTimeout(() => { b.dataset.sicher = ''; b.classList.remove('sicher'); sp.textContent = 'Gruppe löschen'; }, 3000);
+        sp.textContent = `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
+      clearTimeout(b._t); this._oMenue = null;
+      if (kinder.includes(this._sicht)) this._sicht = 'Mein Tag';
+      this._listenSpeichern(listen.filter((l) => !kinder.includes(l)));
+      alle.forEach((x) => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
+      this._zeichnen();
+    }, true);
+    m.append(um, auf, weg);
+    setTimeout(() => {
+      const raus = (ev) => { if (ev.composedPath().includes(m) || ev.composedPath().some((el) => el.classList && el.classList.contains('omk'))) return; document.removeEventListener('pointerdown', raus, true); if (this._oMenue === g) zu(); };
+      document.addEventListener('pointerdown', raus, true);
+    }, 0);
+    return m;
+  },
+  _ordnerUnter(pt, el) {
+    const os = [...this._el.nav.querySelectorAll(':scope > .ogr')].filter((o) => o !== el && !o.contains(el));
+    const eig = el.closest('.ogr');
+    return [...os, ...(eig && eig !== el ? [eig] : [])].find((o) => { const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const ty = parseFloat((/translateY\((-?[\d.]+)px/.exec(o.style.transform || '') || [])[1] || 0); return pt.clientY >= r.top - ty && pt.clientY <= r.bottom - ty && pt.clientX >= r.left - 20 && pt.clientX <= r.right + 20; }) || null;
+  },
+  _listenAendern(liste, map) {
+    this._listenSpeichern([...new Set(liste)]);
+    this._aufgaben().filter((x) => !x.k.startsWith('g:') && map[x.k]).forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }));
+    if (map[this._sicht]) this._sichtHalten(map[this._sicht]);
+    this._zeichnen();
+  },
+  // Eine eben angelegte oder umbenannte Liste ist erst nach der Antwort von HA in der Listenliste; bis dahin (höchstens
+  // 8 s) bleibt die Ansicht trotzdem auf ihr, statt auf „Mein Tag“ zurückzufallen.
+  _sichtHalten(s) { this._sicht = s; this._halten = { s, bis: Date.now() + 8000 }; setTimeout(() => this._zeichnen(), 8100); },
+  _listeVerschieben(l, g, kurz) {
+    const listen = this._listen(); if (!listen.includes(l)) return;
+    const k = kurz || this._kurz(l);
+    let neu = g ? `${g} / ${k}` : k;
+    if (neu === l) return;
+    if (listen.includes(neu)) neu = g ? `${neu} (${this._gruppe(l) || 'neu'})` : `${neu} (${this._gruppe(l)})`;
+    const alt = listen.indexOf(l); const rest = listen.filter((x) => x !== l);
+    const letzte = rest.map((x) => this._gruppe(x)).lastIndexOf(g || this._gruppe(l));
+    const pos = g ? (letzte < 0 ? alt : letzte + 1) : Math.max(alt, letzte + 1);
+    rest.splice(pos, 0, neu);
+    if (g) { let zl = []; try { zl = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zl = []; } if (zl.includes(g)) fueMerk('fue-listen-zu', JSON.stringify(zl.filter((x) => x !== g))); }
+    this._listenAendern(rest, { [l]: neu });
+  },
+  _gruppeSort(g, keys) {
+    const ls = this._listen(); let drin = false;
+    const neu = ls.flatMap((x) => { if (this._gruppe(x) !== g) return [x]; if (drin) return []; drin = true; return keys; });
+    this._listenSpeichern(neu);
+  },
+  _neueGruppe() { this._grpDialog({ art: 'neu' }); },
+  _grpDialog(d) {
+    this._grpDlg = d; this._grpEl = null; this._sel = null; if (this._sicht === 'Einkauf') this._sicht = 'Mein Tag'; this._neuOffen = false; this._listMenue = false;
+    if (this._el.card) this._el.card.classList.remove('menu');
+    this._zeichnen();
+  },
+  _grpDialogEl(listen) {
+    const d = this._grpDlg;
+    if (this._grpEl && this._grpEl._d === d) return this._grpEl;
+    const zu = () => { this._grpDlg = null; this._grpEl = null; this._zeichnen(); };
+    const sauber = (v) => v.trim().replace(/ \/ /g, ' ');
+    const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
+    const box = document.createElement('div'); box.className = 'nl'; box._d = d;
+    const kopf = document.createElement('div'); kopf.className = 'kopf';
+    const b = document.createElement('b'); b.textContent = d.art === 'um' ? 'Gruppe umbenennen' : 'Neue Gruppe';
+    const x = document.createElement('button'); x.className = 'knopf nlzu'; x.setAttribute('aria-label', 'Abbrechen'); x.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>'; x.addEventListener('click', zu);
+    kopf.append(b, x); box.appendChild(kopf);
+    const feld = (ph, wert) => {
+      const r = document.createElement('div'); r.className = 'add nlf';
+      const i = fueGross(document.createElement('input')); i.placeholder = ph; i.value = wert || '';
+      const ew = fueEmojiWahl(i, () => pruef());
+      r.append(ew.knopf, i); box.append(r, ew.raster);
+      i.addEventListener('input', () => pruef()); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') zu(); });
+      return i;
+    };
+    const ig = feld('Name der Gruppe', d.art === 'um' ? d.g : '');
+    const il = d.art === 'neu' ? feld('Name der ersten Liste', '') : null;
+    const hin = document.createElement('div'); hin.className = 'nlh';
+    const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
+    const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = d.art === 'um' ? 'Speichern' : 'Anlegen';
+    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${this._kurz(d.l)}“ kommt in die neue Gruppe.` : 'Eine Gruppe braucht mindestens eine Liste, die legst du gleich mit an.';
+    const pruef = () => {
+      const g = sauber(ig.value); const l = il ? sauber(il.value) : 'x';
+      let f = '';
+      if (g && g !== d.g && gruppen.includes(g)) f = `Die Gruppe „${g}“ gibt es schon.`;
+      else if (g && (g === 'Mein Tag' || g === 'Einkauf' || g === 'Statistik')) f = 'Dieser Name ist reserviert.';
+      hin.textContent = f || grundText; hin.style.color = f ? 'var(--error-color,#db4437)' : '';
+      ok.disabled = !!f || !g || !l || (d.art === 'um' && g === d.g);
+    };
+    ok.addEventListener('click', () => {
+      if (ok.disabled) return;
+      const g = sauber(ig.value);
+      this._grpDlg = null; this._grpEl = null;
+      let zl = []; try { zl = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zl = []; }
+      fueMerk('fue-listen-zu', JSON.stringify(zl.filter((y) => y !== g && y !== d.g)));
+      if (d.art === 'um') {
+        const map = {}; listen.filter((l) => this._gruppe(l) === d.g).forEach((l) => { map[l] = `${g} / ${this._kurz(l)}`; });
+        this._listenAendern(listen.map((l) => map[l] || l), map); return;
+      }
+      if (d.art === 'liste') { this._listeVerschieben(d.l, g); return; }
+      const n = `${g} / ${sauber(il.value)}`;
+      this._listenSpeichern([...listen, n]); this._sichtHalten(n); this._zeichnen();
+    });
+    const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
+    box.append(hin, knoepfe);
+    pruef(); setTimeout(() => { ig.focus(); if (d.art === 'um') ig.select(); }, 0);
+    this._grpEl = box;
+    return box;
+  },
+  _gruppe(l) { const i = (l || '').indexOf(' / '); return i > 0 ? l.slice(0, i) : null; },
+  _neuListe(listen, offen) {
+    if (!offen) {
+      const n = document.createElement('div'); n.className = 'li neu' + (this._neuOffen ? ' an' : '');
+      const ic = document.createElement('ha-icon'); ic.setAttribute('icon', 'mdi:plus');
+      const t = document.createElement('span'); t.textContent = 'Neue Liste';
+      const ng = document.createElement('button'); ng.className = 'ng'; ng.title = 'Neue Gruppe'; ng.setAttribute('aria-label', 'Neue Gruppe');
+      ng.innerHTML = '<ha-icon icon="mdi:folder-plus-outline"></ha-icon>';
+      ng.addEventListener('click', (ev) => { ev.stopPropagation(); this._neueGruppe(); });
+      n.append(ic, t, ng);
+      n.addEventListener('click', () => { this._grpDlg = null; if (this._neuOffen) return; this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._sicht === 'Einkauf') this._sicht = 'Mein Tag'; this._zeichnen(); });
+      return n;
+    }
+    const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
+    const box = document.createElement('div'); box.className = 'nl';
+    const kopf = document.createElement('div'); kopf.className = 'kopf';
+    const b = document.createElement('b'); b.textContent = 'Neue Liste';
+    const x = document.createElement('button'); x.className = 'knopf nlzu'; x.title = 'Abbrechen'; x.setAttribute('aria-label', 'Abbrechen');
+    x.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>'; x.addEventListener('click', zu);
+    kopf.append(b, x);
+    const r = document.createElement('div'); r.className = 'add nlf';
+    const ni = fueGross(document.createElement('input')); ni.placeholder = 'Name der Liste'; ni.value = this._neuName || '';
+    const nEw = fueEmojiWahl(ni, () => { this._neuName = ni.value; pruef(); });
+    const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
+    const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Anlegen';
+    const pruef = () => { const v = ni.value.trim(); ok.disabled = !v || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
+    ni.addEventListener('input', () => { this._neuName = ni.value; pruef(); });
+    const anlegen = () => {
+      const n = ni.value.trim(); const mit = [...this._neuMit]; const ich = this._person();
+      if (!n || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
+      this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._sel = null;
+      const gAlle = this._gAlle();
+      if (mit.length && this._gEnt) {
+        if (!gAlle.some((l) => l.n === n)) { this._gNeuBis = Date.now() + 4000; this._gListenSpeichern([...gAlle, { n, p: [ich, ...mit] }]); }
+        this._sicht = 'g:' + n;
+      } else {
+        if (!listen.includes(n)) this._listenSpeichern([...listen, n]);
+        this._sichtHalten(n);
+      }
+      this._zeichnen();
+    };
+    ok.addEventListener('click', anlegen);
+    ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); if (e.key === 'Escape') zu(); });
+    setTimeout(() => ni.focus(), 0);
+    r.append(nEw.knopf, ni); box.append(kopf, r, nEw.raster);
+    const andere = this._bewohner().filter((y) => y !== this._person());
+    if (this._gEnt && andere.length) box.appendChild(this._mitWahl(andere, this._neuMit, () => { this._neuName = ni.value; this._zeichnen(); }, this._neuMit.size ? 'Geteilt mit' : 'Teilen mit'));
+    const hin = document.createElement('div'); hin.className = 'nlh';
+    hin.textContent = this._neuMit.size ? 'Die Liste sehen alle, mit denen du sie teilst.' : 'Die Liste siehst nur du. Zum Teilen oben Personen antippen.';
+    const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
+    box.append(hin, knoepfe);
+    pruef();
+    return box;
+  },
+  // Liste bearbeiten: eigene Seite wie „Neue Liste“ – Name mit Emoji, Gruppe als Chips (eigene Listen), Teilen (geteilte
+  // Listen), Löschen mit Rückfrage. Löschen nimmt alle Aufgaben der Liste mit (sonst taucht sie über erledigte wieder auf).
+  _listeBearbeiten(listen, gl) {
+    const sicht = this._sicht;
+    if (this._leEl && this._leEl._s === sicht) return this._leEl;
+    const gIst = sicht.startsWith('g:');
+    const gAlle = this._gAlle();
+    const gL = gIst ? gl.find((l) => 'g:' + l.n === sicht) : null;
+    const titel = gIst ? this._titel(sicht) : this._kurz(sicht);
+    const sauber = (v) => v.trim().replace(/ \/ /g, ' ');
+    const zu = () => { this._listMenue = null; this._leEl = null; this._zeichnen(); };
+    const box = document.createElement('div'); box.className = 'nl le'; box._s = sicht;
+    const kopf = document.createElement('div'); kopf.className = 'kopf';
+    const b = document.createElement('b'); b.textContent = 'Liste bearbeiten';
+    const x = document.createElement('button'); x.className = 'knopf nlzu'; x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen');
+    x.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>'; x.addEventListener('click', zu);
+    kopf.append(b, x);
+    const r = document.createElement('div'); r.className = 'add nlf';
+    const ni = fueGross(document.createElement('input')); ni.placeholder = 'Name der Liste'; ni.value = titel;
+    const ew = fueEmojiWahl(ni, () => pruef());
+    r.append(ew.knopf, ni); box.append(kopf, r, ew.raster);
+    let gruppe = gIst ? null : this._gruppe(sicht);
+    if (!gIst) {
+      const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
+      const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Gruppe'));
+      const chip = (wert, text) => {
+        const c = document.createElement('span'); c.className = 'pp' + (wert === gruppe ? ' an' : ''); fueTaste(c, 'button');
+        const ja = fueSym('mdi:check'); ja.classList.add('ja'); c.appendChild(ja);
+        if (wert) { const nein = fueSym('mdi:folder-outline'); nein.classList.add('nein'); c.appendChild(nein); }
+        c.appendChild(document.createTextNode(text));
+        c.addEventListener('mousedown', (e) => e.preventDefault());
+        c.addEventListener('click', () => { gruppe = wert; w.querySelectorAll('.pp').forEach((y) => y.classList.toggle('an', y === c)); pruef(); });
+        return c;
+      };
+      w.append(chip(null, 'Keine'), ...gruppen.map((g) => chip(g, g)));
+      const ng = document.createElement('span'); ng.className = 'pp gneu'; fueTaste(ng, 'button'); ng.append(fueSym('mdi:plus'), document.createTextNode('Neue Gruppe'));
+      ng.addEventListener('click', () => { this._listMenue = null; this._leEl = null; this._grpDialog({ art: 'liste', l: sicht }); });
+      w.appendChild(ng); box.appendChild(w);
+    }
+    if (gL) {
+      const ich = this._person(); const andere = this._bewohner().filter((y) => y !== ich);
+      const gew = new Set((gL.p || []).filter((y) => y !== ich));
+      const mw = this._mitWahl(andere, gew, () => {
+        mw.querySelectorAll('.pp').forEach((c, i) => c.classList.toggle('an', gew.has(andere[i])));
+        this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, p: [ich, ...andere.filter((y) => gew.has(y))] } : l)));
+      }, 'Geteilt mit');
+      box.appendChild(mw);
+    }
+    const teil = this._aufgaben().filter((y) => y.k === sicht);
+    const offen = teil.filter((y) => y.it.status === 'needs_action').length; const fertig = teil.length - offen;
+    const anzahl = [offen ? `${offen} offenen` : '', fertig ? `${fertig} erledigten` : ''].filter(Boolean).join(' und ') + (teil.length === 1 ? ' Aufgabe' : ' Aufgaben');
+    const hin = document.createElement('div'); hin.className = 'nlh';
+    const los = document.createElement('button'); los.className = 'nlb rot';
+    const losT = document.createElement('span'); losT.textContent = 'Löschen'; los.append(fueSym('mdi:trash-can-outline'), losT);
+    const sp = document.createElement('span'); sp.className = 'sp';
+    const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
+    const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Speichern';
+    const fehler = 'var(--m-err)';
+    const pruef = () => {
+      const kurz = sauber(ni.value);
+      const neu = gIst ? ni.value.trim() : (gruppe ? `${gruppe} / ${kurz}` : kurz);
+      const alt = gIst ? this._titel(sicht) : sicht;
+      let f = '';
+      if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik')) f = 'Dieser Name ist reserviert.';
+      else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${kurz}“ gibt es ${gruppe ? `in „${gruppe}“ ` : ''}schon.`;
+      if (!los.classList.contains('an')) { hin.textContent = f; hin.style.color = f ? fehler : ''; }
+      ok.disabled = !!f || !kurz || neu === alt;
+      box._neu = neu; box._kurz = kurz;
+    };
+    ni.addEventListener('input', pruef);
+    ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') zu(); });
+    los.addEventListener('click', () => {
+      if (!los.classList.contains('an')) {
+        los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
+        hin.textContent = teil.length ? `Löscht „${titel}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${titel}“.`;
+        hin.style.color = fehler;
+        clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, 3000);
+        return;
+      }
+      clearTimeout(los._t); fueHaptik('success');
+      this._listMenue = null; this._leEl = null;
+      if (gIst) this._gListenSpeichern(gAlle.filter((l) => l.n !== gL.n));
+      else this._listenSpeichern(listen.filter((l) => l !== sicht));
+      teil.forEach((y) => this._svc('todo', 'remove_item', { entity_id: y.e, item: y.it.uid }));
+      this._sicht = 'Mein Tag'; this._sel = null;
+      this._zeichnen();
+    });
+    ok.addEventListener('click', () => {
+      if (ok.disabled) return;
+      const neu = box._neu;
+      this._listMenue = null; this._leEl = null;
+      if (gIst) {
+        this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, n: neu } : l)));
+        teil.forEach((y) => this._speichern(y.it, { ...y.m, l: neu }));
+        this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + neu; this._zeichnen();
+      } else if ((gruppe || null) !== (this._gruppe(sicht) || null)) this._listeVerschieben(sicht, gruppe, box._kurz);
+      else this._listenAendern(listen.map((l) => (l === sicht ? neu : l)), { [sicht]: neu });
+    });
+    const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(los, sp, ab, ok);
+    box.append(hin, knoepfe);
+    pruef();
+    this._leEl = box;
+    return box;
+  },
+};

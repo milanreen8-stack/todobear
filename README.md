@@ -260,7 +260,8 @@ lists in Home Assistant later. If two people have the same first name, the secon
   with `node scripts/baeren_png.mjs` (needs Playwright) after changing a bear.
 - Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
-  `node scripts/check_i18n.mjs` (every text of the cards has an English entry).
+  `node scripts/check_i18n.mjs` (every text of the cards has an English entry) and `node scripts/check_grenzen.mjs`
+  (each layer of the cards only uses the layers below it; needs one run of `build.py` before).
 
 ## License
 

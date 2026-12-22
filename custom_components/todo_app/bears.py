@@ -1,6 +1,6 @@
 """Bears of the month: the three titles of the household statistics and the push that announces them on the 1st.
 
-The cards show the same titles on the statistics page (_stBaeren in frontend-src/aufgaben/karte.js); both follow
+The cards show the same titles on the statistics page (_stBaeren in frontend-src/statistik/seite.js); both follow
 the same rules:
 - Busy bear: most tasks done. Shopping bear: most shopping items checked off. Both need at least one.
 - Speedy bear: shortest typical time from creating a task to done (median), among people with at least MIN_SPEED tasks

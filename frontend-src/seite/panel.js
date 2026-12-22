@@ -1,6 +1,5 @@
 // Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
-const fueKiosk = () => fueAppSeite() || window.self !== window.top;
 // In der App den Hinweis „Verbindung getrennt. Wird erneut verbunden …“ von Home Assistant weglassen: Nach 5 min im
 // Hintergrund trennt HA selbst, beim Zurückholen blitzte er darum jedes Mal kurz auf. Bleibt die Verbindung weg, meldet
 // das der eigene Hinweis (fueOffline, nach 5 s). Andere Hinweise von HA und das Schließen (duration 0) bleiben.

@@ -1,0 +1,191 @@
+// Zeilen der Einkaufsliste und ihre Mehrfachauswahl
+// Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
+const FUE_EK_ZEILEN = {
+  _zeile(x, laeden, reihe) {
+    const { it, m } = x;
+    const e = document.createElement('div');
+    const haken = '<svg width="16" height="16" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const laeuft = this._abhaken.has(it.uid);
+    e.className = 'it' + (m.u ? ' dr' : '') + (it.status === 'completed' || laeuft ? ' ok' : '') + (laeuft ? ' tick' : '');
+    const cb = document.createElement('div'); cb.className = 'cb';
+    if (it.status === 'completed' || laeuft) cb.innerHTML = haken;
+    fueTaste(cb, 'checkbox', it.status === 'completed' || laeuft); cb.setAttribute('aria-label', m.n);
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.n;
+    if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); nm.prepend(f); }
+    if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
+    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
+    if (sub || it.haengt) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.haengt) s.appendChild(fueWartet()); nm.appendChild(s); }
+    if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
+    e.append(cb, nm);
+    if (m.p) e.appendChild(this._av(m.p));
+    const mehr = document.createElement('button'); mehr.className = 'mehr'; mehr.appendChild(fueSym('mdi:chevron-down')); mehr.setAttribute('aria-label', 'Bearbeiten'); mehr.setAttribute('aria-expanded', this._offen === it.uid ? 'true' : 'false');
+    if (!this._gross && !m.roh) e.appendChild(mehr);
+    const umschalten = () => {
+      if (this._abhaken.has(it.uid)) return;
+      const roh = this._meta(it);
+      const mitWer = (x, xt) => (roh ? { description: '⚙ ' + JSON.stringify({ ...roh, x, xt, xs: undefined }) } : {});
+      if (it.status === 'completed') { fueHaptik('light'); this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'needs_action', ...mitWer('', '') }); return; }
+      fueHaptik('success');
+      const rest = (this._offenSicht || []).filter((u) => u !== it.uid && !this._abhaken.has(u));
+      if (it.status === 'needs_action' && rest.length === 0) { setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450); if (this._gross) setTimeout(() => { if (this._gross) this._modus(false); }, 4000); }
+      this._abhaken.add(it.uid);
+      e.classList.add('ok', 'tick'); cb.innerHTML = haken;
+      const zst = (z) => { (this._abZ = this._abZ || new Map()).set(it.uid, z); };
+      const akt = () => { const w = this._abW && this._abW.get(it.uid); return w && w.isConnected ? w : wr; };
+      setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .it') || e).classList.add('raus'); }, 200);
+      setTimeout(() => {
+        zst('zu'); fueKopfZu(akt(), 'grp');
+        fueZuklappen(akt()).then(() => this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'completed', ...mitWer(fueIch(this._hass), new Date().toISOString()) })
+          .finally(() => { this._abhaken.delete(it.uid); this._abZ.delete(it.uid); if (this._abW) this._abW.delete(it.uid); this._bald(); }));
+      }, 260);
+    };
+    const wr = document.createElement('div'); wr.className = 'wr'; wr.dataset.uid = it.uid;
+    if (laeuft) { (this._abW = this._abW || new Map()).set(it.uid, wr); const z = this._abZ && this._abZ.get(it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
+    if (this._flug && this._flug.phase !== 'fertig' && !this._flug.vorher.has(it.uid) && it.status === 'needs_action') { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
+    const bg = document.createElement('div'); bg.className = 'wbg';
+    const wl = document.createElement('span'); wl.className = 'wl'; wl.append(fueSym(it.status === 'completed' ? 'mdi:undo' : 'mdi:cart-check'), document.createTextNode(it.status === 'completed' ? 'zurück' : 'Im Wagen'));
+    const wd = document.createElement('button'); wd.className = 'wd'; wd.textContent = 'Löschen';
+    wd.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; fueHaptik('light'); if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
+    bg.append(wl, wd); wr.append(bg, e);
+    if (this._offenWisch === it.uid) { e.style.transform = 'translateX(-96px)'; bg.classList.add('rot'); }
+    let x0 = null, y0 = 0, dx = 0, wisch = false;
+    e.addEventListener('touchstart', (ev) => { const t = ev.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; wisch = false; e.style.transition = 'none'; }, { passive: true });
+    e.addEventListener('touchmove', (ev) => {
+      if (x0 === null) return;
+      const t = ev.touches[0]; const ddx = t.clientX - x0; const ddy = t.clientY - y0;
+      if (!wisch && Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.5) wisch = true;
+      if (!wisch) return;
+      dx = ddx + (this._offenWisch === it.uid ? -96 : 0);
+      bg.classList.toggle('rot', dx < 0); bg.classList.toggle('gruen', dx > 0);
+      e.style.transform = `translateX(${Math.max(-140, Math.min(140, dx))}px)`;
+    }, { passive: true });
+    e.addEventListener('touchend', () => {
+      if (x0 === null) return; x0 = null;
+      e.style.transition = '';
+      if (!wisch) return;
+      e._wischte = true; setTimeout(() => { e._wischte = false; }, 350);
+      if (dx > 80) { e.style.transform = ''; this._offenWisch = null; bg.classList.remove('gruen'); umschalten(); }
+      else if (dx < -60) { e.style.transform = 'translateX(-96px)'; this._offenWisch = it.uid; fueHaptik('light'); }
+      else { e.style.transform = ''; bg.classList.remove('rot', 'gruen'); if (this._offenWisch === it.uid) this._offenWisch = null; }
+    });
+    e.addEventListener('touchcancel', () => {
+      if (x0 === null) return; x0 = null;
+      e.style.transition = '';
+      e.style.transform = this._offenWisch === it.uid ? 'translateX(-96px)' : '';
+      if (!e.style.transform) bg.classList.remove('rot', 'gruen');
+    });
+    cb.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (e._wischte) return;
+      if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      umschalten();
+    });
+    // langer Druck (Handy): Auswahl starten. Android schickt dazu selbst ein contextmenu, das Loslassen ergibt keinen Klick.
+    let lp = null, lx = 0, ly = 0;
+    const lpStop = () => { clearTimeout(lp); lp = null; };
+    const lang = () => { lpStop(); if (e._lang || this._gross) return; e._lang = true; this._awStart([it.uid]); };
+    e.addEventListener('touchstart', (ev) => {
+      lpStop(); e._lang = false; if (this._gross || ev.touches.length !== 1 || (ev.target.closest && ev.target.closest('.cb, .mehr'))) return;
+      lx = ev.touches[0].clientX; ly = ev.touches[0].clientY; e._finger = true; lp = setTimeout(lang, 480);
+    }, { passive: true });
+    e.addEventListener('touchmove', (ev) => { if (lp && (Math.abs(ev.touches[0].clientX - lx) > 8 || Math.abs(ev.touches[0].clientY - ly) > 8)) lpStop(); }, { passive: true });
+    ['touchend', 'touchcancel'].forEach((t) => e.addEventListener(t, (ev) => { lpStop(); e._finger = false; if (e._lang && ev.cancelable) ev.preventDefault(); }));
+    e.addEventListener('contextmenu', (ev) => { if (!e._finger || this._gross) return; ev.preventDefault(); lang(); });
+    e.addEventListener('click', (ev) => {
+      if (e._wischte || e._lang) return;
+      if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      if (!this._gross && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) { this._awStart([it.uid]); return; }
+      if (this._gross || m.roh) { umschalten(); return; }
+      this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen();
+    });
+    mehr.addEventListener('click', (ev) => { ev.stopPropagation(); this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen(); });
+    if (this._offen !== it.uid) return [wr];
+    const ed = document.createElement('div'); ed.className = 'ed'; ed.dataset.ed = it.uid;
+    const setz = (feld, wert) => this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: FUE_FELD[feld], value: String(wert) });
+    wr.classList.add('auf');
+    const feld = (titel, inhalt) => { const d = document.createElement('label'); d.className = 'fd'; const b = document.createElement('span'); b.textContent = titel; d.append(b, inhalt); return d; };
+    const auswahl = (werte, akt, fn, text) => {
+      const sel = document.createElement('select');
+      const liste = akt && !werte.includes(akt) ? [akt, ...werte] : werte;
+      liste.forEach((w) => { const o = document.createElement('option'); o.value = w; o.textContent = text ? text(w) : w; if (w === akt) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener('change', () => fn(sel.value));
+      return sel;
+    };
+    const nr = document.createElement('div'); nr.className = 'nrow';
+    const ni = document.createElement('input'); ni.value = m.n || ''; ni.placeholder = 'Artikel'; ni.className = 'nin';
+    const qi = document.createElement('input'); qi.value = m.q || ''; qi.placeholder = 'Menge'; qi.className = 'qin';
+    ni.addEventListener('change', () => { const v = ni.value.trim(); if (v && v !== m.n) setz('n', v); });
+    qi.addEventListener('change', () => { const v = qi.value.trim(); if (v !== (m.q || '')) setz('q', v); });
+    [ni, qi].forEach((x) => x.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') x.blur(); }));
+    nr.append(ni, qi);
+    const g2 = document.createElement('div'); g2.className = 'g2';
+    g2.append(
+      feld('Laden', auswahl(Object.keys(laeden), m.l, (v) => setz('l', v))),
+      feld('Abteilung', auswahl(laeden[m.l] || reihe, m.a, (v) => setz('a', v))),
+    );
+    const fuer = document.createElement('div'); fuer.className = 'fuer';
+    const ft = document.createElement('span'); ft.className = 'ft'; ft.textContent = 'Für'; fuer.appendChild(ft);
+    const alle = document.createElement('button'); alle.className = 'pa alle' + (!m.p ? ' an' : ''); alle.textContent = 'alle';
+    alle.addEventListener('click', () => setz('p', '')); fuer.appendChild(alle);
+    this._personen().forEach((p) => {
+      const a = this._av(p.id); a.classList.add('pa'); if (m.p === p.id) a.classList.add('an');
+      a.addEventListener('click', () => setz('p', m.p === p.id ? '' : p.id)); fuer.appendChild(a);
+    });
+    const sp = document.createElement('span'); sp.className = 'sp'; fuer.appendChild(sp);
+    const fl = document.createElement('button'); fl.className = 'fl' + (m.u ? ' an' : ''); fl.innerHTML = `<ha-icon icon="${m.u ? 'mdi:flag' : 'mdi:flag-outline'}"></ha-icon>Dringend`;
+    fl.addEventListener('click', () => { fueHaptik('light'); setz('u', m.u ? 0 : 1); }); fuer.appendChild(fl);
+    const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Löschen');
+    del.innerHTML = '<ha-icon icon="mdi:trash-can-outline"></ha-icon>';
+    fueSicherKnopf(del, () => { this._offen = null; if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(ed); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
+    fuer.appendChild(del);
+    ed.append(nr, g2);
+    // Notiz aus einer anderen App oder einer übernommenen Liste: zeigen, ändern, leeren
+    if (m.no) {
+      const no = document.createElement('textarea'); no.className = 'notiz'; no.value = m.no; no.rows = Math.min(4, String(m.no).split('\n').length);
+      no.addEventListener('change', () => { const v = no.value.trim(); if (v !== m.no) setz('no', v); });
+      ed.append(feld('Notiz', no));
+    }
+    ed.append(fuer);
+    return [wr, ed];
+  },
+  // Mehrfachauswahl (FUE_AUSWAHL)
+  _awVor() { this._offen = null; this._offenWisch = null; this._vkOffen = false; if (this.hasAttribute('eingeben')) { this._el.inp.blur(); this.dispatchEvent(new CustomEvent('fue-ek-zu')); } },
+  _awMitte() { return this; },
+  _awSteht() { return !this.hasAttribute('eingebettet'); },
+  _awWahl() { const ids = this._aw.ids; const l = this._items.filter((i) => ids.has(i.uid)); return this._awDa.map((u) => l.find((i) => i.uid === u)).filter(Boolean); },
+  _awTaten() {
+    const xs = this._awWahl(); const zu = xs.length > 0 && xs.every((i) => i.status === 'completed');
+    const uids = xs.map((i) => i.uid); const da = (u) => this._items.find((i) => i.uid === u);
+    const haken = (u, an) => {
+      const i = da(u); if (!i) return null; const m = this._meta(i);
+      // xs: gesammelt abgehakt, zählt in der Integration nicht als „kauft gerade ein“
+      const wer = m ? { description: '⚙ ' + JSON.stringify({ ...m, x: an ? fueIch(this._hass) : '', xt: an ? new Date().toISOString() : '', xs: an ? 1 : undefined }) } : {};
+      return this._svc('todo', 'update_item', { entity_id: this._config.entity, item: u, status: an ? 'completed' : 'needs_action', ...wer });
+    };
+    const laeden = Object.keys(fueKA(this._hass.states[this._config.konfig]).laeden);
+    return {
+      fertig: zu ? ['mdi:undo', 'Zurück', () => { fueHaptik('light'); this._awEnde(); this._awNacheinander(uids, (u) => haken(u, false)); }]
+        : ['mdi:cart-check', 'Im Wagen', () => {
+          const los = xs.filter((i) => i.status === 'needs_action').map((i) => i.uid);
+          fueHaptik('success'); los.forEach((u) => this._abhaken.add(u));
+          if (!(this._offenSicht || []).some((u) => !this._abhaken.has(u))) setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450);
+          this._awEnde(); this._awAbhaken(los, '.it', (u) => haken(u, true), (w) => fueKopfZu(w, 'grp'));
+        }],
+      ziel: ['mdi:store-outline', 'Laden'],
+      titel: xs.length === 1 ? '1 Artikel in anderen Laden' : `${xs.length} Artikel in anderen Laden`,
+      ziele: laeden.map((l) => ['mdi:store-outline', l, l]),
+      ziehen: (l) => {
+        const los = xs.filter((i) => { const m = this._meta(i); return m && this._laden(m.l) !== l; });
+        fueHaptik('light'); this._awEnde();
+        if (this._tab !== 'Alle' && this._tab !== l) { const ws = los.map((i) => this._wrVon(i.uid)); ws.forEach((w) => fueZuklappen(w)); ws.forEach((w) => fueKopfZu(w, 'grp')); }
+        this._awNacheinander(los, (i) => this._svc('todo_app', 'update_shopping_item', { item: i.uid, field: FUE_FELD.l, value: l }));
+      },
+      weg: () => {
+        this._awEnde(); const ws = uids.map((u) => this._wrVon(u)); const offen = xs.map((i) => i.status === 'needs_action');
+        ws.forEach((w) => fueZuklappen(w)); ws.forEach((w, i) => { if (offen[i]) fueKopfZu(w, 'grp'); });
+        this._awLoeschen(this._config.entity, uids);
+      },
+    };
+  },
+  _wrVon(uid) { return this._el.liste.querySelector(`:scope > .wr[data-uid="${CSS.escape(uid)}"]`); },
+};

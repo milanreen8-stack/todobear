@@ -11,3 +11,4 @@ const fueNetzGrund = async () => {
   return { k: 'server', kurz: 'Server antwortet nicht', lang: 'Internet geht, aber Home Assistant antwortet nicht.' };
 };
 const fueEingangAbrufen = (hass) => (fueApp(hass) ? hass.callService('todo_app', 'fetch_inbox', {}).catch(() => {}) : Promise.resolve());
+const fueKiosk = () => fueAppSeite() || window.self !== window.top;

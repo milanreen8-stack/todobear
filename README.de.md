@@ -265,8 +265,9 @@ Namen.
 - Bilder der Bären im Push „Bären des Monats“: `custom_components/todo_app/baeren/`, nach einer Änderung an einem Bären
   aus den Karten gezeichnet mit `node scripts/baeren_png.mjs` (braucht Playwright).
 - Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
-  `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle)
-  und `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag).
+  `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle),
+  `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag) und `node scripts/check_grenzen.mjs`
+  (jede Schicht der Karten benutzt nur die Schichten darunter; braucht vorher einen Lauf von `build.py`).
 
 ## Lizenz
 

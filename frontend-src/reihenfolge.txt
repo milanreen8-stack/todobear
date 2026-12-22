@@ -35,6 +35,9 @@ design/basis.js
 aufgaben/gestaltung.js
 einkauf/gestaltung.js
 einkauf/helfer.js
+einkauf/laeden.js
+einkauf/vorschlaege.js
+einkauf/zeilen.js
 einkauf/karte.js
 aufgaben/notiz-text.js
 aufgaben/suche.js
@@ -43,5 +46,16 @@ statistik/rechnen.js
 statistik/baeren.js
 statistik/diagramm.js
 statistik/gestaltung.js
+aufgaben/daten.js
+aufgaben/ordner.js
+aufgaben/leiste.js
+aufgaben/balken.js
+aufgaben/zeilen.js
+aufgaben/ziehen.js
+aufgaben/auswahl.js
+aufgaben/detail.js
+aufgaben/dateien.js
+aufgaben/notiz.js
+statistik/seite.js
 aufgaben/karte.js
 seite/panel.js
