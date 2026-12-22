@@ -1,12 +1,11 @@
 // Neue Aufgabe: Feld mit Liste und Fälligkeit darunter. Feld, Auf und Zu, Tastatur: bausteine/eingabefeld.js
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_EINGABE_CSS = `
-  .add{flex-wrap:wrap;margin-bottom:18px}
+  .add{margin-bottom:18px}
   @media (min-width:721px){
     .add{margin-bottom:12px}
     .add > button{--mdc-icon-size:26px}
   }
-  .add .och ha-icon{--mdc-icon-size:15px}
   .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
   .add .omen::-webkit-scrollbar{display:none}
   .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}

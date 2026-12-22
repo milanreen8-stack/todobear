@@ -5,8 +5,8 @@
 <h1 align="center">TodoBear</h1>
 
 <p align="center">
-  <b>A quirky, simple to-do app for Home Assistant</b><br>
-  Tasks and a shared shopping list, with a phone app, a Windows app and voice input via Alexa or Google
+  <b>The to-do app for everyday life at home, in Home Assistant</b><br>
+  Your own tasks, shared lists, shopping, and an animated bear that helps out
 </p>
 
 <!-- ha-marketplace:exclude-start -->
@@ -27,30 +27,76 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png"><img src="docs/images/hero-en.png" alt="TodoBear: My Day on the desktop and the shopping list on the phone" width="880"></picture>
 </p>
 
-TodoBear turns Home Assistant into the place where a household keeps its tasks and its shopping list. Everyone gets
-their own tasks with "My Day", lists can be shared, and the shopping list sorts itself by store and aisle. It runs
-entirely in your Home Assistant, the lists are ordinary to-do entities.
+TodoBear is a to-do app for everyday life at home. Calling the dentist, putting out the trash, changing the filter, planning
+the vacation, and yes, the milk too. Everyone has their own tasks, you share the rest, and a small bear walks through the
+app while you use it.
 
-## Features
+We used Microsoft To Do for this. Microsoft is [retiring the To Do apps on June 30, 2027](https://support.microsoft.com/en-us/planner/to-do-to-planner),
+and there is no replacement for personal accounts. We needed an alternative, and since Home Assistant is running at our place
+anyway, our tasks now live there.
 
-<table>
-  <tr><td width="28%">☀️ <b>My Day</b></td><td>Personal tasks per user: own lists and groups, steps (drag to reorder, promote to a task), due dates, notes with a real text editor (bold, lists, checklists, links, full screen), attached files (up to 50 MB each, 200 MB per task). In your lists, select several tasks to complete, move or delete them together. Plan the day from suggestions. A springy progress bar counts along and floods the card once everything is done.</td></tr>
-  <tr><td width="28%">🛒 <b>Shopping by store and aisle</b></td><td>"oat milk 2× at Lidl for Ben" becomes item, quantity, store and person. Items are sorted by department in the order you walk through the store. Select several items to check off, move or delete them together.</td></tr>
-  <tr><td width="28%">💡 <b>Suggestions</b></td><td>Tap the field: what you often buy and is due again. While typing: items you bought before, and "+1" for ones already on the list.</td></tr>
-  <tr><td width="28%">🧠 <b>Learns</b></td><td>Move an item to another department once, and it goes there next time. Default stores follow your country (e.g. Tesco/Sainsbury's in the UK, Rewe/Edeka in Germany).</td></tr>
-  <tr><td width="28%">👥 <b>Shared</b></td><td>One shopping list for the household, shared task lists for some or all people, who checked off what. Added twice? The quantity goes up instead.</td></tr>
-  <tr><td width="28%">🛍️ <b>"Anna is out shopping"</b></td><td>When someone starts shopping, the others get a push and can add what is missing right in it.</td></tr>
-  <tr><td width="28%">⏰ <b>Reminders</b></td><td>Push to the phone of the person who set them, with "Done", "1 hr" and "Tomorrow".</td></tr>
-  <tr><td width="28%">🎙️ <b>Voice and car</b></td><td>Lists of Alexa and Google Tasks (also filled by Gemini) are emptied into TodoBear: "buy milk" goes to the shopping list, "Anna: call the dentist tomorrow" to Anna. <a href="#voice-input-alexa-google">Set up</a></td></tr>
-  <tr><td width="28%">📱 <b>Phone app</b></td><td>Installable to the home screen, quick add from the app icon. Works fully offline: the whole app with steps and details, changes are synced later, field by field.</td></tr>
-  <tr><td width="28%">🪟 <b>Windows app</b></td><td>Own window and taskbar icon, works offline like the phone app; installed by Chrome or Edge itself, no download.</td></tr>
-  <tr><td width="28%">📊 <b>Statistics</b></td><td>A page of its own for tasks and lists: how much of My Day you get done, new versus done, how long tasks wait, what you keep putting off, at which times you get things done. Week, month or year. "Household" compares everyone by numbers only, without showing anyone's tasks, and names three bears of the week, month or year: the busy bear (most tasks done), the shopping bear (most items checked off) and the speedy bear (shortest typical time to done). On the 1st at 6 pm everyone gets the bears of the past month as a push with a picture. Shopping statistics show what was bought, how often, where and by whom.</td></tr>
-  <tr><td width="28%">🌙 <b>Light and dark</b></td><td>Follows the theme of Home Assistant in light and dark mode. The colors are derived from its primary color as a Material 3 palette.</td></tr>
-  <tr><td width="28%">🐻 <b>A little quirky</b></td><td>A small bear lives in the app: it checks things off with you, moves the My Day progress bar along, pushes the shopping cart, types along and waves. As soon as you carry on, it steps aside. Turn it off per device if you prefer it calm.</td></tr>
-  <tr><td width="28%">🤖 <b>Automations</b></td><td>Create a task once per key ("replace battery in the hallway sensor") and check it off automatically.</td></tr>
-</table>
+## The bear
 
-English and German, following the language of Home Assistant.
+<p align="center">
+  <img src="docs/images/baer-en.gif" width="330" alt="Adding honey for Ben on the phone: the bear brings it in, TodoBear sorts it into the pantry"><br>
+  <sub>Honey for Ben. The bear carries it in, and it ends up in the right aisle.</sub>
+</p>
+
+He carries in what you add, ticks things off with you, pushes the shopping cart and shoves the progress bar of your day
+along. Sometimes he just waves. All of it is animated, and he gets out of the way as soon as you carry on. If you'd
+rather have it quiet, switch him off on that device.
+
+## What you can do with it
+
+### Tasks
+
+Type "change tires tomorrow 9 am" and the date is set. In the morning you pick what you want to get done today, and it goes to
+My Day. Tasks can have steps, notes with formatting, files, a due date and a reminder. The reminder comes to your phone, and
+you can tick the task off or postpone it right there.
+
+You sort your tasks into lists and groups, and you can share a list with some or all of the others. Your own tasks stay
+yours in the app ([what that means exactly](#questions)).
+
+### The shopping list
+
+"Oat milk 2× at Lidl for Ben" is all you type. TodoBear works out the item, quantity, store and person, and sorts the list by
+aisle in the order you walk through the store. If something is in the wrong aisle, drag it to the right one. Next time it goes
+there by itself. The stores you start with depend on your country, and you can change them.
+
+Tap the field and you see what you buy often and what is probably due again. If two people add milk, it is on the
+list once, with a higher quantity.
+
+When one of you goes shopping, the others get a notification and can reply with whatever is still missing.
+
+### By voice
+
+You can keep telling Alexa or Google what you need. TodoBear collects it from there: "buy milk" goes on the shopping list,
+"Anna: call the dentist tomorrow" goes to Anna. Assist works too. [How to set it up](#voice-input-alexa-google)
+
+### On the phone and the PC
+
+TodoBear is a page in the sidebar of Home Assistant. You can also install it as an app on your phone or on Windows. The app
+works without a connection as well, for example in the basement of a supermarket, and syncs once you are back online.
+
+### Statistics
+
+You can look up how much of your day you got done, what you keep putting off, and what you bought where. The household
+comparison shows only numbers, never anyone's tasks. It also awards three bears: one for the most tasks, one for the most
+shopping and one for the quickest. On the 1st of the month everyone gets the winners as a notification with a picture.
+
+### In automations
+
+An automation can create a task, for example when the battery of a sensor runs low, and tick it off again after the
+battery has been changed. [Example](#automations)
+
+TodoBear speaks English and German and follows the theme of your Home Assistant, light or dark. The lists are normal
+to-do lists in Home Assistant, so you can use them elsewhere too.
+
+## Who makes this
+
+I'm Milan. I decide what TodoBear should do, and we use it at home every day, which is where many bugs turn up. Most of the
+code was written by Claude, the AI from Anthropic, and so was a good part of this text. You can see it in the commits, where
+Claude is listed as co-author. If something doesn't work, [tell me](https://github.com/milanreen8-stack/todobear/issues).
 
 ## Installation
 
@@ -70,20 +116,19 @@ Marketplace asks for it. Before 2026.11: HACS → ⋮ → Custom repositories, t
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-Setup asks two things. First, who uses TodoBear: everyone with a phone is preselected; instead you can give a label,
-then people who get the label later join automatically. Second, the voice assistants: TodoBear finds the lists of
-Alexa and Google Tasks by itself, preselects Alexa's and links to setting them up if they are missing (see
-[Voice input](#voice-input-alexa-google)); you can leave this empty. The shopping list Home Assistant comes with is
-preselected as well, so that "add milk to my shopping list" ends up in TodoBear. At the end it tells you how to install
-the apps.
+First you choose who uses TodoBear. Everyone who has the Home Assistant app on their phone is already selected. You can also
+pick a label instead, then people who get that label later are added automatically.
 
-The page "To Do" then appears in the sidebar. The integration creates the to-do lists it needs (Local To-do): shopping,
-history, shared tasks and one task list per person. Existing lists with the same names are taken over. TodoBear does not
-create a dashboard and does not change yours.
+Then come the voice assistants. TodoBear looks for lists from Alexa and Google Tasks. Alexa's lists are already selected if
+there are any, Google's you pick yourself. If something is missing, there is a link to set it up, and if you use neither, leave it empty
+(see [Voice input](#voice-input-alexa-google)). The shopping list that comes with Home
+Assistant is selected too, so that "add milk to my shopping list" ends up in TodoBear.
 
-**The apps need https.** They can only be installed and used offline if Home Assistant has an address with
-https, through Nabu Casa or your own domain. Over `http://homeassistant.local:8123` the page in the sidebar works, but
-"Install as app" does not appear.
+After that you'll find "To Do" in the sidebar. TodoBear creates the lists it needs with Local To-do: shopping, history,
+shared tasks and one for each person. If you already have lists with those names, it uses them. Your dashboards stay as they are.
+
+**For the apps you need https,** through Nabu Casa or your own domain. Browsers only install apps and let them work offline from
+such an address. Over `http://homeassistant.local:8123` the page in the sidebar works, but "Install as app" doesn't show up.
 
 **Windows:** open TodoBear in Chrome or Edge, click "Install as Windows app" on the left and "Install" in the new tab.
 To pin it, right-click the icon in the taskbar. Remove it like any app in the Windows settings.
@@ -112,11 +157,6 @@ values `StartLayoutFile` and `LockedStartLayout` under `HKLM\SOFTWARE\Policies\M
   </tr>
 </table>
 
-<p align="center">
-  <img src="docs/images/baer-en.gif" width="330" alt="Adding honey for Ben on the phone: the bear brings it in, TodoBear sorts it into the pantry"><br>
-  <sub>Tap the field for suggestions, type, and the bear brings the item. TodoBear sorts it into the right aisle.</sub>
-</p>
-
 ## Options
 
 Settings → Devices & services → TodoBear → Configure opens a menu: **People and push**, **Voice assistants**,
@@ -144,7 +184,7 @@ or names in it).
 ## Voice input (Alexa, Google)
 
 TodoBear takes over the lists of a voice assistant as inbox lists: every 2 minutes it moves their items into the app
-and empties them. In the Alexa or Google app these lists therefore stay empty; that is intended.
+and empties them. So don't be surprised if they are empty in the Alexa or Google app.
 
 1. **Bring the lists into Home Assistant as to-do lists:**
    - **Alexa:** add the integration **Alexa Devices** (Home Assistant 2026.7 or later; the Amazon account needs an
@@ -190,38 +230,36 @@ app. `todo_app.shopping_started` (optional `store`) tells the others that you ar
 
 ## Dashboard cards
 
-The page in the sidebar is all you need. To put the app into a dashboard as well, add the card **TodoBear: Lists**
+The page in the sidebar is all you need. If you want the app in a dashboard as well, add the card **TodoBear: Lists**
 (everything) or **TodoBear: Shopping** (shopping list only) from the card picker, no options needed. In YAML:
 `type: custom:todo-app-listen` or `type: custom:todo-app-einkauf`. For a page of its own, use a view of type
 "Panel (single card)" with the Lists card.
 
 ## Shared learning
 
-When you move a shopping item to another department, TodoBear remembers it for next time, and it also teaches all
-other TodoBear installations. Once a day each installation sends its new corrections to a small service of the
-TodoBear project (Cloudflare Worker, code in [`cloud/`](cloud/)) and fetches the list of all corrections in its
-language and country. Your own corrections always come first.
+If you move an item to another department, all other TodoBear installations learn from it too. Once a day yours sends its new
+corrections to a small service I run for TodoBear (a Cloudflare Worker, the code is in [`cloud/`](cloud/)) and fetches what
+others in your language and country have corrected. Your own corrections always win.
 
 What is sent: the item name (only if it is made of letters, at most 3 words and 30 characters), the department as an
 ID such as `chilled`, the language and country of Home Assistant, and a random installation ID. Never sent: people,
 stores, notes, tasks, quantities, departments you created yourself. The service stores no IP addresses and only a
-salted hash of the installation ID. The word list is public. Shared learning is always on; if the service cannot be
-reached, nothing changes in the app.
+salted hash of the installation ID. The word list is public. You can't switch shared learning off. If the
+service can't be reached, the app works as usual.
 
 ## Questions
 
 **Do I always have to add the repository address?**
-Yes, once per Home Assistant: TodoBear is installed as a custom repository. The button under Installation does it
-with one click. After that the Marketplace shows updates like for any other integration.
+Yes, but only once, because TodoBear isn't in the catalog yet. The button under Installation fills it in for you. After that
+you get updates like for any other integration.
 
 **How do I find it in the Marketplace?**
-Search for `TodoBear`. The Marketplace search needs every word you type to appear and sorts by stars, so a name made
-of common words like "to do" gets lost among dozens of entries; "TodoBear" appears nowhere else. The button under
-Installation opens the page directly.
+Once you have added the repository, search for `TodoBear`, in one word. With "to do" you get dozens of other entries. The button
+under Installation takes you straight to the page.
 
 **Where is my data?**
 In your Home Assistant: the lists are Local To-do lists, store settings and learned words are stored by the
-integration, files attached to tasks are in the folder `todobear_files` of its configuration. All of it is part of the
+integration, files attached to tasks (up to 50 MB each, 200 MB per task) are in the folder `todobear_files` of its configuration. All of it is part of the
 Home Assistant backups, so large files make those larger. Besides push notifications (see below), only two things go out: the department corrections for [shared learning](#shared-learning) (item name
 and department; no people, stores or tasks), and, only when Home Assistant cannot be reached, one request of the app
 to `www.gstatic.com` to find out whether the device is online and show the right message.
@@ -246,9 +284,8 @@ Your data stays: the to-do lists (delete them under Local To-do if you no longer
 and the settings in `.storage/todo_app`. If you set TodoBear up again, it continues with them.
 
 **Do updates need a restart?**
-Usually not. Most updates only change the app, and open pages then show "TodoBear was updated" with **Reload**; the
-Marketplace still asks for a restart, but a reload is enough. Updates that change the integration itself need a
-restart; the release notes say which kind an update is.
+Usually not, even though the Marketplace always asks for one. Most updates only change the app. Open pages then show "TodoBear
+was updated", and tapping **Reload** is enough. If an update does need a restart, the release notes say so.
 
 **Can I use my existing lists?**
 Yes. Lists named like the ones TodoBear would create (for example "Shopping" or "Tasks Anna") are taken over. Shopping

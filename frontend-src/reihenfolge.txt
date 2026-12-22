@@ -51,6 +51,8 @@ einkauf/gestaltung.js
 einkauf/helfer.js
 einkauf/laeden.js
 einkauf/vorschlaege.js
+einkauf/menge.js
+einkauf/ziehen.js
 einkauf/zeilen.js
 einkauf/karte.js
 aufgaben/notiz-text.js

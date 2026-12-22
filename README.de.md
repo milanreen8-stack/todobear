@@ -5,8 +5,8 @@
 <h1 align="center">TodoBear</h1>
 
 <p align="center">
-  <b>Eine verspielte, einfache To-do-App für Home Assistant</b><br>
-  Aufgaben und gemeinsame Einkaufsliste, mit Handy-App, Windows-App und Spracheingabe über Alexa oder Google
+  <b>Die To-do-App für den Alltag zu Hause, in Home Assistant</b><br>
+  Eigene Aufgaben, geteilte Listen, Einkauf, und ein animierter Bär, der mithilft
 </p>
 
 <!-- ha-marketplace:exclude-start -->
@@ -27,30 +27,80 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-de-dark.png"><img src="docs/images/hero-de.png" alt="TodoBear: Mein Tag am Desktop und die Einkaufsliste am Handy" width="880"></picture>
 </p>
 
-Mit TodoBear wird Home Assistant der Ort, an dem ein Haushalt seine Aufgaben und seine Einkaufsliste führt. Jede Person
-hat eigene Aufgaben mit „Mein Tag“, Listen lassen sich teilen, und die Einkaufsliste sortiert sich selbst nach Laden
-und Abteilung. Alles läuft in deinem Home Assistant, die Listen sind ganz normale To-do-Entitäten.
+TodoBear ist eine To-do-App für den Alltag zu Hause. Zahnarzt anrufen, Müll rausbringen, Filter wechseln, Urlaub planen,
+und klar, auch die Milch. Jeder hat seine eigenen Aufgaben, den Rest teilt ihr euch, und durch die App läuft ein kleiner Bär,
+während du sie benutzt.
 
-## Was es kann
+Wir haben dafür Microsoft To Do benutzt. Microsoft [stellt die To-Do-Apps zum 30. Juni 2027 ein](https://support.microsoft.com/en-us/planner/to-do-to-planner),
+und für private Konten gibt es keinen Ersatz. Wir brauchten also eine Alternative, und weil bei uns sowieso Home Assistant
+läuft, sind unsere Aufgaben jetzt dort.
 
-<table>
-  <tr><td width="28%">☀️ <b>Mein Tag</b></td><td>Eigene Aufgaben je Benutzer: Listen und Gruppen, Schritte (per Ziehen sortieren, zur Aufgabe machen), Fälligkeit, Notizen mit echtem Texteditor (fett, Listen, Checklisten, Links, Vollbild), angehängte Dateien (je bis 50 MB, 200 MB pro Aufgabe). In den Listen mehrere Aufgaben auswählen und zusammen erledigen, verschieben oder löschen. Den Tag aus Vorschlägen planen. Ein federnder Fortschrittsbalken zählt mit und flutet die Karte, sobald alles erledigt ist.</td></tr>
-  <tr><td width="28%">🛒 <b>Einkauf nach Laden und Abteilung</b></td><td>„Hafermilch 2× bei dm für Ben“ wird zu Artikel, Menge, Laden und Person. Sortiert nach Abteilungen in der Reihenfolge, in der du durch den Laden gehst. Mehrere Artikel auswählen und zusammen abhaken, verschieben oder löschen.</td></tr>
-  <tr><td width="28%">💡 <b>Vorschläge</b></td><td>Feld antippen: was du oft kaufst und wieder dran wäre. Beim Tippen: früher gekaufte Artikel und „+1“ für die, die schon draufstehen.</td></tr>
-  <tr><td width="28%">🧠 <b>Lernt mit</b></td><td>Einen Artikel einmal in eine andere Abteilung schieben, und er landet beim nächsten Mal dort. Die Startläden richten sich nach dem Land (z. B. Rewe/Edeka in Deutschland, Mercadona in Spanien).</td></tr>
-  <tr><td width="28%">👥 <b>Gemeinsam</b></td><td>Eine Einkaufsliste für den Haushalt, geteilte Aufgabenlisten für einige oder alle, wer was abgehakt hat. Doppelt eingetragen? Dann steigt die Menge.</td></tr>
-  <tr><td width="28%">🛍️ <b>„Anna kauft gerade ein“</b></td><td>Geht jemand einkaufen, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt.</td></tr>
-  <tr><td width="28%">⏰ <b>Erinnerungen</b></td><td>Push aufs Handy der Person, die sie gesetzt hat, mit „Erledigt“, „1 Std.“ und „Morgen“.</td></tr>
-  <tr><td width="28%">🎙️ <b>Sprache und Auto</b></td><td>Listen von Alexa und Google Tasks (auch über Gemini befüllt) wandern in TodoBear: „Milch kaufen“ auf die Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ zu Anna. <a href="#spracheingabe-alexa-google">Einrichten</a></td></tr>
-  <tr><td width="28%">📱 <b>Handy-App</b></td><td>Auf dem Startbildschirm installierbar, Schnell-Hinzufügen über das App-Symbol. Funktioniert ganz offline: die volle App mit Schritten und Details, Änderungen werden später feldgenau abgeglichen.</td></tr>
-  <tr><td width="28%">🪟 <b>Windows-App</b></td><td>Eigenes Fenster und Symbol in der Taskleiste, funktioniert offline wie die Handy-App; Chrome oder Edge installiert sie selbst, ohne Download.</td></tr>
-  <tr><td width="28%">📊 <b>Statistik</b></td><td>Eigene Seite für Aufgaben und Listen: wie viel von Mein Tag du schaffst, neu gegen erledigt, wie lange Aufgaben liegen, was du vor dir herschiebst, zu welchen Zeiten du Dinge erledigst. Woche, Monat oder Jahr. „Haushalt“ vergleicht alle nur in Zahlen, ohne Aufgaben zu zeigen, und kürt drei Bären der Woche, des Monats oder des Jahres: den Fleißbären (meiste erledigte Aufgaben), den Einkaufsbären (meiste abgehakte Einkäufe) und den Speed-Bären (kürzeste typische Liegezeit). Am 1. um 18 Uhr bekommen alle die Bären des Vormonats als Push mit Bild. Die Einkaufsstatistik zeigt, was gekauft wurde, wie oft, wo und von wem.</td></tr>
-  <tr><td width="28%">🌙 <b>Hell und dunkel</b></td><td>Folgt dem Design von Home Assistant im hellen und im dunklen Modus. Die Farben werden als Material-3-Palette aus seiner Hauptfarbe abgeleitet.</td></tr>
-  <tr><td width="28%">🐻 <b>Ein bisschen verspielt</b></td><td>In der App wohnt ein kleiner Bär: Er hakt mit ab, bringt den Balken in „Mein Tag“ voran, schiebt den Einkaufswagen, tippt mit und winkt. Sobald du weitermachst, macht er Platz. Wer es ruhiger mag, schaltet ihn pro Gerät ab.</td></tr>
-  <tr><td width="28%">🤖 <b>Automationen</b></td><td>Eine Aufgabe je Schlüssel nur einmal anlegen („Batterie im Flursensor tauschen“) und automatisch abhaken.</td></tr>
-</table>
+## Der Bär
 
-Deutsch und Englisch, nach der Sprache von Home Assistant.
+<p align="center">
+  <img src="docs/images/baer-de.gif" width="330" alt="Honig für Ben am Handy eintragen: Der Bär bringt ihn, TodoBear sortiert ihn in die Trockenware"><br>
+  <sub>Honig für Ben. Der Bär trägt ihn rein, und er landet in der richtigen Abteilung.</sub>
+</p>
+
+Er bringt, was du einträgst, hakt mit dir ab, schiebt den Einkaufswagen und stemmt sich gegen den Fortschrittsbalken
+deines Tages. Manchmal winkt er auch nur. Das ist alles animiert, und sobald du weitermachst, geht er aus dem Weg. Wer es
+lieber ruhig hat, schaltet ihn auf dem Gerät ab.
+
+## Was du damit machen kannst
+
+### Aufgaben
+
+Du tippst „Reifen wechseln morgen 9 Uhr“, und das Datum sitzt. Morgens suchst du dir aus, was du heute schaffen willst,
+das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum und eine
+Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
+
+Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen. Was dir gehört,
+siehst in der App nur du ([was das genau heißt](#fragen)).
+
+### Die Einkaufsliste
+
+„Hafermilch 2× bei dm für Ben“ reicht. TodoBear erkennt Artikel, Menge, Laden und Person und sortiert die Liste nach
+Abteilungen, in der Reihenfolge, in der du durch den Laden gehst. Steht etwas in der falschen Abteilung, ziehst du es in die
+richtige. Beim nächsten Mal landet es von selbst dort. Welche Läden am Anfang da sind, hängt von deinem Land ab, und du kannst
+sie ändern.
+
+Tippst du das Feld an, siehst du, was ihr oft kauft und was wohl wieder dran ist. Schreiben zwei Leute Milch auf, steht
+sie einmal da, mit höherer Menge.
+
+Geht einer von euch einkaufen, bekommen die anderen eine Nachricht und können direkt antworten, was noch fehlt.
+
+### Per Sprache
+
+Alexa oder Google kannst du weiter sagen, was du brauchst. TodoBear holt es sich dort ab: „Milch kaufen“ kommt auf die
+Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ geht an Anna. Mit Assist klappt es auch.
+[So richtest du es ein](#spracheingabe-alexa-google)
+
+### Am Handy und am PC
+
+TodoBear ist eine Seite in der Seitenleiste von Home Assistant. Du kannst es aber auch als App installieren, am Handy und
+unter Windows. Die App läuft auch ohne Netz, zum Beispiel im Supermarkt im Untergeschoss, und gleicht sich ab, sobald du
+wieder online bist.
+
+### Statistik
+
+Du kannst nachsehen, wie viel du von deinem Tag geschafft hast, was du vor dir herschiebst und was ihr wo gekauft habt. Der
+Vergleich im Haushalt zeigt nur Zahlen, nie die Aufgaben der anderen. Dazu gibt es drei Bären: für die meisten Aufgaben,
+die meisten Einkäufe und den Schnellsten. Am 1. des Monats bekommen alle die Gewinner als Nachricht mit Bild.
+
+### In Automationen
+
+Eine Automation kann eine Aufgabe anlegen, etwa wenn die Batterie eines Sensors schwach wird, und sie nach dem Wechsel
+wieder abhaken. [Beispiel](#automationen)
+
+TodoBear gibt es auf Deutsch und Englisch, hell und dunkel, im Design deines Home Assistant. Die Listen sind normale
+To-do-Listen in Home Assistant, du kannst sie also auch anderswo verwenden.
+
+## Wer das macht
+
+Ich bin Milan. Ich entscheide, was TodoBear können soll, und wir benutzen es zu Hause jeden Tag, dabei fallen viele
+Fehler auf. Den größten Teil des Codes hat Claude geschrieben, die KI von Anthropic, und einen guten Teil dieses Textes auch.
+In den Commits siehst du das, dort steht Claude als Co-Autor. Wenn etwas nicht klappt,
+[sag mir Bescheid](https://github.com/milanreen8-stack/todobear/issues).
 
 ## Installation
 
@@ -70,20 +120,20 @@ Marketplace fragt danach. Vor 2026.11: HACS → ⋮ → Benutzerdefinierte Repos
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-Die Einrichtung fragt zwei Dinge. Zuerst, wer TodoBear nutzt: Vorausgewählt sind alle mit Handy; stattdessen geht
-auch ein Label, dann kommen Personen, die es später bekommen, automatisch dazu. Danach die Sprachassistenten: TodoBear
-findet die Listen von Alexa und Google Tasks selbst, wählt die von Alexa vor und verlinkt die Einrichtung, wenn sie
-fehlen (siehe [Spracheingabe](#spracheingabe-alexa-google)); das kann man auch leer lassen. Die Einkaufsliste, die Home
-Assistant selbst mitbringt, ist ebenfalls vorausgewählt, damit „auf meine Einkaufsliste“ in TodoBear landet. Zum Schluss
-steht da, wie man die Apps installiert.
+Zuerst wählst du aus, wer TodoBear benutzt. Alle, die die Home-Assistant-App auf dem Handy haben, sind schon angehakt. Du kannst
+stattdessen auch ein Label nehmen, dann kommen Personen mit diesem Label später automatisch dazu.
 
-Danach steht die Seite „To Do“ in der Seitenleiste. Die Integration legt die nötigen To-do-Listen an (Local To-do):
-Einkauf, Historie, geteilte Aufgaben und je Person eine Aufgabenliste. Vorhandene Listen mit gleichem Namen werden
-übernommen. Ein Dashboard legt TodoBear nicht an, vorhandene bleiben unverändert.
+Danach geht es um die Sprachassistenten. TodoBear sucht nach Listen von Alexa und Google Tasks. Die von Alexa sind schon
+ausgewählt, falls es welche gibt, die von Google wählst du selbst. Fehlt etwas, gibt es einen Link zum Einrichten, und wenn du beides nicht nutzt, lässt du es
+leer (siehe [Spracheingabe](#spracheingabe-alexa-google)). Die
+Einkaufsliste, die Home Assistant selbst mitbringt, ist auch ausgewählt, damit „auf meine Einkaufsliste“ in TodoBear landet.
 
-**Die Apps brauchen https.** Sie lassen sich nur installieren und offline nutzen, wenn Home Assistant eine
-Adresse mit https hat, über Nabu Casa oder eine eigene Domain. Über `http://homeassistant.local:8123` funktioniert die
-Seite in der Seitenleiste, aber „Als App installieren“ erscheint nicht.
+Danach findest du „To Do“ in der Seitenleiste. Die nötigen Listen legt TodoBear mit Local To-do an: Einkauf, Historie,
+geteilte Aufgaben und eine je Person. Hast du schon Listen mit diesen Namen, nimmt es die. Deine Dashboards bleiben, wie sie sind.
+
+**Für die Apps brauchst du https,** über Nabu Casa oder eine eigene Domain. Nur von so einer Adresse installieren Browser Apps und
+lassen sie offline laufen. Über `http://homeassistant.local:8123` geht die Seite in der Seitenleiste, aber „Als App
+installieren“ taucht nicht auf.
 
 **Windows:** TodoBear in Chrome oder Edge öffnen, links „Als Windows-App installieren“ klicken und im neuen Tab
 „Installieren“. Zum Anheften: Rechtsklick auf das Symbol in der Taskleiste. Entfernen geht wie bei jeder App über die
@@ -113,11 +163,6 @@ löschen, dazu den Ordner `%LOCALAPPDATA%\FueToDo`. Wurde sie automatisch angehe
   </tr>
 </table>
 
-<p align="center">
-  <img src="docs/images/baer-de.gif" width="330" alt="Honig für Ben am Handy eintragen: Der Bär bringt ihn, TodoBear sortiert ihn in die Trockenware"><br>
-  <sub>Feld antippen für Vorschläge, eintippen, und der Bär bringt den Artikel. TodoBear sortiert ihn in die richtige Abteilung.</sub>
-</p>
-
 ## Einstellungen
 
 Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein Menü: **Personen und Push**,
@@ -146,7 +191,7 @@ Aufgabe. Die TodoBear-App selbst kann keine Push-Meldungen empfangen. Für eine 
 ## Spracheingabe (Alexa, Google)
 
 TodoBear übernimmt die Listen eines Sprachassistenten als Eingangslisten: Alle 2 Minuten wandern ihre Einträge in die
-App, danach sind sie dort leer. In der Alexa- oder Google-App bleiben diese Listen deshalb leer, das ist so gewollt.
+App. Wundere dich also nicht, wenn sie in der Alexa- oder Google-App leer sind.
 
 1. **Listen als To-do-Listen in Home Assistant holen:**
    - **Alexa:** Integration **Alexa Devices** hinzufügen (ab Home Assistant 2026.7; das Amazon-Konto braucht eine
@@ -195,38 +240,37 @@ anderen, dass du gerade einkaufst, wie der Einkaufsmodus.
 
 ## Dashboard-Karten
 
-Die Seite in der Seitenleiste reicht. Wer die App zusätzlich im Dashboard haben will, nimmt unter „Karte hinzufügen“
+Eigentlich reicht die Seite in der Seitenleiste. Willst du die App auch im Dashboard haben, nimm unter „Karte hinzufügen“
 die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf), ohne weitere Optionen. In YAML:
 `type: custom:todo-app-listen` bzw. `type: custom:todo-app-einkauf`. Für eine eigene Seite eine Ansicht vom Typ
 „Panel (einzelne Karte)“ mit der Listen-Karte anlegen.
 
 ## Gemeinsam lernen
 
-Wer einen Artikel in eine andere Abteilung schiebt, bringt das TodoBear fürs nächste Mal bei, und zwar auch allen
-anderen TodoBear-Installationen. Einmal am Tag schickt jede Installation ihre neuen Korrekturen an einen kleinen Dienst
-des TodoBear-Projekts (Cloudflare Worker, Code in [`cloud/`](cloud/)) und holt die Liste aller Korrekturen für ihre
-Sprache und ihr Land. Eigene Korrekturen haben immer Vorrang.
+Schiebst du einen Artikel in eine andere Abteilung, lernen auch alle anderen TodoBear-Installationen davon. Einmal am Tag schickt
+deine ihre neuen Korrekturen an einen kleinen Dienst, den ich für TodoBear betreibe (ein Cloudflare Worker, der Code liegt in
+[`cloud/`](cloud/)), und holt sich, was andere in deiner Sprache und deinem Land korrigiert haben. Deine eigenen
+Korrekturen gehen immer vor.
 
 Was gesendet wird: der Artikelname (nur wenn er aus Buchstaben besteht, höchstens 3 Wörter und 30 Zeichen), die
 Abteilung als Kennung wie `chilled`, Sprache und Land von Home Assistant und eine zufällige Installations-ID. Nie
 gesendet werden: Personen, Läden, Notizen, Aufgaben, Mengen, selbst angelegte Abteilungen. Der Dienst speichert keine
-IP-Adressen und von der Installations-ID nur einen Hash mit Salz. Die Wortliste ist öffentlich. Gemeinsames Lernen ist
-immer an; ist der Dienst nicht erreichbar, ändert sich in der App nichts.
+IP-Adressen und von der Installations-ID nur einen Hash mit Salz. Die Wortliste ist öffentlich. Abschalten lässt sich
+das gemeinsame Lernen nicht. Ist der Dienst nicht erreichbar, läuft die App ganz normal weiter.
 
 ## Fragen
 
 **Muss ich die Repository-Adresse immer eintragen?**
-Ja, einmal je Home Assistant: TodoBear wird als benutzerdefiniertes Repository installiert. Der Knopf unter
-Installation erledigt das mit einem Klick. Danach zeigt der Marketplace Updates wie bei jeder anderen Integration.
+Ja, aber nur einmal, weil TodoBear noch nicht im Katalog ist. Der Knopf unter Installation trägt sie für dich ein. Updates bekommst
+du danach wie bei jeder anderen Integration.
 
 **Wie finde ich es im Marketplace?**
-Nach `TodoBear` suchen. Die Marketplace-Suche verlangt, dass jedes getippte Wort vorkommt, und sortiert nach Sternen.
-Ein Name aus Allerweltswörtern wie „to do“ geht zwischen Dutzenden Einträgen unter, „TodoBear“ gibt es sonst nirgends.
-Der Knopf unter Installation öffnet die Seite direkt.
+Wenn du das Repository hinzugefügt hast, such nach `TodoBear`, in einem Wort. Bei „to do“ kommen Dutzende andere Einträge. Der Knopf
+unter Installation bringt dich direkt auf die Seite.
 
 **Wo liegen meine Daten?**
 In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration,
-angehängte Dateien liegen im Ordner `todobear_files` seiner Konfiguration. Alles davon ist in den Backups von Home
+angehängte Dateien (je bis 50 MB, 200 MB pro Aufgabe) liegen im Ordner `todobear_files` seiner Konfiguration. Alles davon ist in den Backups von Home
 Assistant enthalten, große Dateien machen sie also größer.
 Nach außen gehen neben Push-Nachrichten (siehe unten) nur zwei Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
 und Abteilung, keine Personen, Läden oder Aufgaben) und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
@@ -252,9 +296,9 @@ starten. Deine Daten bleiben: die To-do-Listen (bei Bedarf unter Local To-do lö
 die Einstellungen in `.storage/todo_app`. Richtest du TodoBear wieder ein, macht es damit weiter.
 
 **Brauchen Updates einen Neustart?**
-Meist nicht. Die meisten Updates ändern nur die App, offene Seiten zeigen dann „TodoBear wurde aktualisiert“ mit
-**Neu laden**. Der Marketplace verlangt trotzdem einen Neustart, Neuladen reicht aber. Updates, die die Integration
-selbst ändern, brauchen einen Neustart; das steht in den Versionshinweisen.
+Meist nicht, auch wenn der Marketplace immer danach fragt. Die meisten Updates ändern nur die App. Offene Seiten zeigen dann
+„TodoBear wurde aktualisiert“, und ein Tipp auf **Neu laden** reicht. Braucht ein Update doch einen Neustart, steht es in den
+Versionshinweisen.
 
 **Kann ich meine vorhandenen Listen weiter nutzen?**
 Ja. Listen mit den Namen, die TodoBear anlegen würde (z. B. „Einkauf“ oder „Aufgaben Anna“), werden übernommen. Artikel

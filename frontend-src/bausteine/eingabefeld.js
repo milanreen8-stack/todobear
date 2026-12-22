@@ -2,19 +2,25 @@
 // und Folgen der Tastatur. Der Zustand (offen) gehört dem Baustein; die Karten benutzen nur, was fueEingabefeld
 // zurückgibt, und erfahren über melden(offen), wann die untere Leiste Platz machen soll. Klassen am äußeren Element:
 // fe (immer), fe-unten (fest am unteren Rand), fe-fab (steht hinter Leiste und FAB), fe-auf (offen), tw (wartet auf die
-// Tastatur, fueFeldMitTastatur). Das Feld selbst ist .add.
+// Tastatur, fueFeldMitTastatur). Das Feld selbst ist .add, darin .opt die Zeile mit Knöpfen (.och) unter dem Text.
 const FUE_EINGABE_CSS = `
-  .add{position:relative;display:flex;align-items:center;gap:6px;box-sizing:border-box;min-height:64px;padding:8px 8px 8px 22px;border:none;border-radius:24px;background:var(--m-sfh);box-shadow:none;transition:border-color .15s,box-shadow .15s}
+  .add{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:64px;padding:8px 8px 8px 22px;border:none;border-radius:24px;background:var(--m-sfh);box-shadow:none;transition:border-color .15s,box-shadow .15s}
   .add:focus-within{outline:2px solid var(--m-p)}
   .add input{flex:1;min-width:0;height:38px;background:transparent;border:none;outline:none;color:var(--m-on);font:inherit;font-size:16px}
   .add input::placeholder{color:var(--m-onv);opacity:1}
   .add > button{width:40px;min-width:48px;height:48px;border:none;border-radius:16px;background:var(--m-tc);color:var(--m-ontc);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;--mdc-icon-size:26px}
+  .add .opt{flex-basis:100%;display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 0 4px;gap:4px}
+  .add .och{position:relative;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--divider-color);white-space:nowrap;cursor:pointer;flex:none;user-select:none;-webkit-tap-highlight-color:transparent;height:32px;box-sizing:border-box;border-radius:8px;border-color:var(--m-olv);font-size:14px;color:var(--m-onv)}
+  .add .och.an{background:var(--m-sc);border-color:transparent;color:var(--m-onsc)}
+  .add .och ha-icon{--mdc-icon-size:15px}
+  .add .och .ox{font-size:11px;display:inline-flex;align-items:center;margin-left:2px;padding:0;--mdc-icon-size:14px}
   .fe-unten{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:6;margin:0;transition:transform .12s ease-out}
   .fe-unten.add,.fe-unten .add{margin:0;box-shadow:var(--m-schatten)}
   .fe-unten.add input,.fe-unten .add input{height:42px}
   @media (min-width:721px){
     .add{min-height:50px;padding:5px 5px 5px 18px;border-radius:18px}
     .add > button{height:40px;min-width:40px;border-radius:13px;--mdc-icon-size:22px}
+    .add .och{height:28px;font-size:12px}
   }
   @media (max-width:720px){
     .fe-unten{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}

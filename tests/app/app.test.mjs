@@ -158,6 +158,49 @@ mit('Ladenleiste: vorn steht die Auswahl, der getippte Laden gleitet dorthin, no
   assert.deepEqual(await h.wert('__hap'), ['light', 'light'], 'je Wechsel eine leichte Vibration');
 });
 
+mit('Menge: Knopf unter dem Einkaufsfeld, Zahl und Einheit, getippte Mengen werden erkannt', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(400);
+  const lesen = (t) => h.wert(`(() => { const g = __k()._ek._mgLesen(${JSON.stringify(t)}); return g && [g.z, g.e, g.rest]; })()`);
+  for (const [t, soll] of [['Mehl 500 g', ['500', 'g', 'Mehl']], ['2 Packungen Kaffee', ['2', 'Packungen', 'Kaffee']], ['Hafermilch 2× für Anna bei Markt', ['2', '×', 'Hafermilch für Anna bei Markt']], ['zwei Brote', ['2', '×', 'Brote']], ['1,5 l Milch', ['1,5', 'l', 'Milch']], ['Milch', null], ['7up', null]]) assert.deepEqual(await lesen(t), soll, t);
+  await h.tipp(`${R}.querySelector('.fab')`); await h.p.waitForTimeout(60); await h.tastatur(true); await h.p.waitForTimeout(900);
+  const inp = '__k()._ek._el.inp'; const einheit = (n) => `[...__ek().querySelectorAll('.ehs button')].find((b) => b.textContent === '${n}')`;
+  await h.p.keyboard.type('Mehl'); await h.tipp("__ek().querySelector('.och')"); await h.bis("__ek().querySelector('.ehs')");
+  await h.tipp(einheit('g')); await h.p.waitForTimeout(150); await h.tipp("__ek().querySelector('.stp button:last-child')"); await h.p.waitForTimeout(150);
+  assert.ok(await h.wert(`${inp}.getRootNode().activeElement === ${inp}`), 'Tastatur bleibt offen'); assert.equal(await h.wert(`${inp}.value`), 'Mehl');
+  await h.p.keyboard.press('Enter'); await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].some((i) => i.summary === '550 g Mehl bei Markt')", '550 g Mehl kommt an');
+  assert.equal(await h.wert("__ek().querySelector('.och').textContent"), 'Menge', 'danach wieder leer');
+  // Ziffern: die etwas niedrigere Tastatur schließt das Feld nicht
+  await h.tipp("__ek().querySelector('.och')"); await h.bis("__ek().querySelector('.stp input')"); await h.tipp("__ek().querySelector('.stp input')"); await h.p.waitForTimeout(200);
+  await h.p.evaluate((t) => { navigator.virtualKeyboard.boundingRect = { height: t - 60 }; navigator.virtualKeyboard.dispatchEvent(new Event('geometrychange')); }, TASTATUR); await h.p.waitForTimeout(500);
+  await h.p.keyboard.type('3'); assert.ok(await h.wert('__k()._ek._feld.offen')); assert.deepEqual(await h.wert('[__k()._ek._mg.z, __k()._ek._mg.e]'), ['3', '×']);
+  await h.tastatur(false); await h.bis('!__k()._ek._feld.offen', 'Tastatur zu schließt das leere Feld');
+});
+
+mit('Ziehen im Einkauf: in eine Abteilung der Liste, in eine leere, Rückgängig; Tippen, Wischen und langer Druck bleiben', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  const abt = async (uid) => JSON.parse((await h.liste('todo.ek')).find((i) => i.uid === uid).description.slice(2)).a;
+  const griff = (n) => `${zeile('__ek()', '.liste > .wr', n)}.querySelector('.ezg')`; const c = await h.p.context().newCDPSession(h.p);
+  const ziehen = async (von, ziel, loslassen = true) => {
+    const a = await h.wert(`__ort(${von})`); const p = { x: a.x + a.w / 2, y: a.y + a.h / 2 }; const t = (type, punkte) => c.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+    await t('touchStart', [p]); await t('touchMove', [{ x: p.x, y: p.y + 12 }]); await h.p.waitForTimeout(350);
+    const b = await h.wert(`__ort(${ziel})`); const q = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    for (let i = 1; i <= 6; i++) { await t('touchMove', [{ x: p.x + ((q.x - p.x) * i) / 6, y: p.y + ((q.y - p.y) * i) / 6 }]); await h.p.waitForTimeout(30); }
+    await h.p.waitForTimeout(100); if (loslassen) await t('touchEnd', []); else await t('touchCancel', []);
+  };
+  await ziehen(griff('Milch'), "[...__ek().querySelectorAll('.grp')].find((g) => g.dataset.a.startsWith('Obst'))");
+  await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e2').description.slice(2)).a === 'Obst & Gemüse'", 'Milch liegt bei Obst'); await h.p.waitForTimeout(700);
+  assert.deepEqual(await h.wert("['.ezb', '.ezq', '.ezl', '.ezz'].map((s) => __ek().querySelectorAll(s).length)"), [0, 0, 0, 0], 'nichts bleibt liegen');
+  assert.equal(await h.wert("!!__ek().querySelector('.ed')"), false, 'Ziehen klappt nichts auf');
+  await h.tipp("__ek().querySelector('.ezr button')"); await h.p.waitForTimeout(700); assert.equal(await abt('e2'), 'Kühlregal');
+  await ziehen(griff('Joghurt'), "[...__ek().querySelectorAll('.ezl span')].find((s) => s.dataset.a === 'Sonstiges')"); await h.p.waitForTimeout(900);
+  assert.equal(await abt('e3'), 'Sonstiges'); assert.ok(await h.wert("[...__ek().querySelectorAll('.grp')].some((g) => g.dataset.a === 'Sonstiges')"));
+  const rufe = (await h.rufe()).length; await ziehen(griff('Milch'), "__ek().querySelector('.grp')", false); await h.p.waitForTimeout(600);
+  assert.equal((await h.rufe()).length, rufe, 'abgebrochen ändert nichts'); assert.equal(await h.wert("__ek().querySelectorAll('.ezb, .ezq').length"), 0);
+  const l = await h.wert(`__ort(${R}.querySelector('.leiste'))`); assert.ok(l.unten <= 872 && l.y > 730, 'Leiste ist wieder da');
+  await h.tipp(griff('Milch')); await h.bis("__ek().querySelector('.ed')", 'Tipp auf den Griff öffnet den Artikel'); await h.tipp(`${zeile('__ek()', '.liste > .wr', 'Milch')}.querySelector('.mehr')`); await h.bis("!__ek().querySelector('.ed')"); await h.p.waitForTimeout(500);
+  await h.tipp(`${zeile('__ek()', '.liste > .wr', 'Milch')}.querySelector('.nm')`, 700); await h.p.waitForTimeout(300); assert.ok(await h.wert('!!__k()._ek._aw'), 'langer Druck wählt aus');
+});
+
 mit('Mehrfachauswahl: in den Listen und im Einkauf da, in Mein Tag nicht', async (h) => {
   const wahl = `[...${R}.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') === 'Auswählen' && b.isConnected).length`;
   const menue = async () => {
@@ -201,7 +244,9 @@ mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser i
 });
 
 mit('Rollen: die Zeile über dem Titel bleibt unter der Leiste oben, großer und kleiner Titel lösen sich weich ab', async (h) => {
-  const rolle = async (y) => { await h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}; })()`); await h.p.waitForTimeout(60); };
+  // tut etwas zu Beginn eines Bildes und wartet, bis dieses Bild gemalt ist: Erst dann steht die Rollposition in den Titeln
+  const imBild = (tun) => h.wert(`new Promise((r) => { const w = __k().ownerDocument.defaultView; w.requestAnimationFrame(() => { ${tun}; const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); }); }).then(() => null)`);
+  const rolle = async (y) => { await imBild(`let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}`); await imBild(''); };
   for (const sicht of ['Mein Tag', 'Aufgaben', 'Einkauf', 'Statistik']) {
     await h.wert(`(() => { const k = __k(); k._sicht = '${sicht}'; k._zeichnen(); k._el.haupt.style.minHeight = '1500px'; })()`); await h.p.waitForTimeout(600);
     const gross = sicht === 'Einkauf' ? `__ek().querySelector('#titel')` : `${R}.querySelector('.haupt > .kopf b')`;
@@ -214,6 +259,6 @@ mit('Rollen: die Zeile über dem Titel bleibt unter der Leiste oben, großer und
       assert.ok(await h.wert(`(() => { const m = ${R}.querySelector('.menuk'); const b = m.getBoundingClientRect(); return m.contains(${R}.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); })()`), `${sicht}: Menü-Knopf bei ${y} px verdeckt`);
     }
     assert.deepEqual(vor, [0, 1], `${sicht}: am Ende nur der kleine Titel`); assert.ok(zwischen >= 5, `${sicht}: nur ${zwischen} Zwischenstufen`);
-    await h.wert('__k()._zeichnen()'); assert.deepEqual(await stand(), [0, 1], `${sicht}: Neuzeichnen ändert nichts`);
+    await imBild('__k()._zeichnen()'); assert.deepEqual(await stand(), [0, 1], `${sicht}: schon das erste Bild nach dem Neuzeichnen stimmt`);
   }
 });

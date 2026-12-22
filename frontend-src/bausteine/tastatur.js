@@ -74,10 +74,12 @@ const fueTastaturLeiste = (leiste, inp, aktiv, zu) => {
     if (!aktiv()) { weg(); return; }
     const dIh = alt ? m.ih - alt.ih : 0;
     if (schliesst) { if (dIh) lage(null, dIh); return; }
-    const fokus = inp.getRootNode().activeElement === inp;
-    if (zu && alt && m.sicht > alt.sicht + 40 && !(fokus && inp.value) && zu(false)) {
+    const akt = inp.getRootNode().activeElement; const fokus = akt === inp;
+    // Zahlenfeld daneben (Menge): Die Zifferntastatur ist etwas niedriger, das ist noch kein Schließen
+    const daneben = !fokus && !!akt && akt.tagName === 'INPUT' && leiste.contains(akt);
+    if (zu && alt && m.sicht > alt.sicht + (daneben ? 160 : 40) && !((fokus || daneben) && inp.value) && zu(false)) {
       schliesst = true;
-      if (fokus) { zu(true); inp.blur(); }
+      if (fokus || daneben) { zu(true); akt.blur(); }
       lage(null, dIh);
       clearTimeout(halt); halt = setTimeout(() => { schliesst = false; weg(); }, 280);
       return;
