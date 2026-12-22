@@ -1,6 +1,76 @@
 // Läden: Umschalten, Editor und die Statistik der Einkäufe
 // Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_EK_LAEDEN = {
+  /** Ladenleiste: Vorn steht groß, was man gerade sieht („Alle“ oder der gewählte Laden, ein Tipp darauf zeigt wieder alle).
+   *  Daneben zum Wischen die übrigen Läden in ihrer Reihenfolge, die ohne offene Artikel am Ende. zahl(name): offene Artikel */
+  _ladenReihe(namen, zahl) {
+    const tabs = this._el.tabs; const wahl = namen.includes(this._tab) ? this._tab : 'Alle';
+    let r = this._lr;
+    if (!r || r.lz.parentNode !== tabs) {
+      r = this._lr = { lz: document.createElement('div'), knoepfe: new Map(), seit: 0 }; r.lz.className = 'lz';
+      r.lz.addEventListener('scroll', () => this._ladenRand(), { passive: true });
+      // Mausrad ohne waagerechtes Rollen: die Leiste nimmt die Drehung, solange sie in dieser Richtung noch weitergeht
+      r.lz.addEventListener('wheel', (e) => {
+        if (e.deltaX || e.ctrlKey || !e.deltaY) return;
+        const vor = r.lz.scrollLeft; r.lz.scrollLeft += e.deltaY; if (r.lz.scrollLeft !== vor) e.preventDefault();
+      }, { passive: false });
+      tabs.replaceChildren(r.lz);
+    }
+    const gleiten = this._ladenGleit && !fueRuhig(); this._ladenGleit = false;
+    const lage = () => new Map([...r.knoepfe].filter(([, e]) => e.isConnected).map(([t, e]) => {
+      const b = e.getBoundingClientRect(); const c = getComputedStyle(e);
+      return [t, { x: b.left, w: b.width, stil: { height: `${b.height}px`, fontSize: c.fontSize, borderRadius: c.borderRadius, backgroundColor: c.backgroundColor, color: c.color } }];
+    }));
+    const vor = gleiten ? lage() : null;
+    const knopf = (t) => {
+      let e = r.knoepfe.get(t);
+      if (!e) {
+        e = document.createElement('div'); fueTaste(e); const n = document.createElement('span'); n.textContent = t;
+        const x = document.createElement('u'); x.appendChild(fueSym('mdi:close')); e.append(n, document.createElement('i'), x);
+        e.addEventListener('click', () => {
+          const ziel = t === this._tab ? 'Alle' : t;
+          if (ziel === this._tab || (ziel === 'Alle' && Date.now() - r.seit < 450)) return; // Doppeltipp wählt nicht gleich wieder ab
+          r.seit = Date.now();
+          this._tab = ziel; fueMerk('fue-einkauf-tab', ziel); this._offen = null; this._ladenGleit = true; this._zeichnen();
+        });
+        r.knoepfe.set(t, e);
+      }
+      const an = t === wahl; const z = zahl(t);
+      e.className = 'tab' + (an ? ' an' : z ? '' : ' ohne') + (an && t !== 'Alle' ? ' mitx' : ''); e.setAttribute('aria-pressed', an ? 'true' : 'false');
+      const i = e.children[1]; if (i.textContent !== String(z || '')) i.textContent = z || '';
+      return { t, e, z };
+    };
+    [...r.knoepfe.keys()].forEach((t) => { if (!namen.includes(t)) { r.knoepfe.get(t).remove(); r.knoepfe.delete(t); } });
+    const alle = namen.map(knopf); const vorn = alle.find((k) => k.t === wahl);
+    const rest = alle.filter((k) => k !== vorn && k.t !== 'Alle'); const reihe = [...rest.filter((k) => k.z), ...rest.filter((k) => !k.z)].map((k) => k.e);
+    // Nur bei neuer Reihenfolge umhängen, sonst verlöre der Knopf unter dem Finger seinen Tipp
+    const setzen = (box, soll) => { if (soll.length !== box.children.length || soll.some((e, i) => box.children[i] !== e)) box.replaceChildren(...soll); };
+    const fokus = this.shadowRoot.activeElement; const halten = fokus && tabs.contains(fokus);
+    setzen(r.lz, reihe); setzen(tabs, [vorn.e, r.lz]);
+    if (halten && this.shadowRoot.activeElement !== fokus) (fokus.isConnected ? fokus : vorn.e).focus({ preventScroll: true });
+    if (vor) this._ladenGleiten(vor, lage);
+    this._ladenRand();
+  },
+  /** Wechsel: der getippte Laden gleitet nach vorn und wächst, der bisherige rückt an seinen Platz, die Artikel blenden ein */
+  _ladenGleiten(vor, lage) {
+    const r = this._lr; const tabs = this._el.tabs; const zeit = { duration: 420, easing: FUE_GLEIT };
+    r.lz.scrollLeft = 0; tabs.classList.add('gleitet');
+    const nach = lage(); const l0 = tabs.getBoundingClientRect().left;
+    const lauf = [...nach].map(([t, b]) => {
+      const e = r.knoepfe.get(t); const a = vor.get(t) || { ...b, x: l0 - b.w };
+      if (Math.abs(a.x - b.x) < 1 && Math.abs(a.w - b.w) < 1) return null;
+      // Die Breite wächst mit, der Rand gleicht sie aus: die Nachbarn stehen schon an ihrem Platz
+      return e.animate([{ transform: `translateX(${a.x - b.x}px)`, width: `${a.w}px`, marginRight: `${b.w - a.w}px`, ...a.stil }, { transform: 'none', width: `${b.w}px`, marginRight: '0px', ...b.stil }], zeit).finished;
+    });
+    const nr = r.nr = (r.nr || 0) + 1; const fertig = () => { if (r.nr === nr) { tabs.classList.remove('gleitet'); this._ladenRand(); } };
+    Promise.all(lauf).then(fertig, fertig);
+    this._el.liste.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: FUE_GLEIT });
+  },
+  /** Weicher Rand nur dort, wo noch Läden kommen */
+  _ladenRand() {
+    const lz = this._lr && this._lr.lz; if (!lz || !lz.isConnected) return;
+    lz.classList.toggle('links', lz.scrollLeft > 2); lz.classList.toggle('rechts', lz.scrollLeft < lz.scrollWidth - lz.clientWidth - 2);
+  },
   /** Läden bearbeiten an/aus (Knopf im Kopf oder in der App-Leiste der Listen-Karte) */
   _laedenUmschalten() {
     if (!this._hass) return;

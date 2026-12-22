@@ -142,6 +142,20 @@ mit('Detailblatt: kurz gezogen federt es zurück, weit gezogen schließt es; Sch
   const l = await h.wert(`__ort(${R}.querySelector('.leiste'))`); assert.ok(l.unten <= 872 && l.y > 730, 'Leiste ist wieder da');
 });
 
+mit('Ladenleiste: vorn steht die Auswahl, der getippte Laden gleitet dorthin, noch ein Tipp zeigt wieder alle', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  const reihe = `[...__ek().querySelectorAll('.tabs .tab')].map((e) => e.firstChild.textContent)`; const laden = (n) => `[...__ek().querySelectorAll('.tab')].find((e) => e.firstChild.textContent === '${n}')`;
+  const erst = await h.wert('__k()._ek._tab');
+  if (erst !== 'Alle') { await h.tipp(laden(erst)); await h.p.waitForTimeout(700); }
+  assert.equal((await h.wert(reihe))[0], 'Alle');
+  const fertig = await h.mitschreiben(`Math.round(${laden('Markt')}.getBoundingClientRect().x)`);
+  await h.tipp(laden('Markt')); await h.p.waitForTimeout(700); const b = await fertig();
+  assert.equal((await h.wert(reihe))[0], 'Markt'); assert.ok(!(await h.wert(reihe)).includes('Alle'));
+  assert.ok(b.every((x, i) => !i || x <= b[i - 1] + 1), 'gleitet nur nach vorn'); assert.ok(new Set(b).size >= 5, 'gleitet, statt zu springen');
+  assert.equal(await h.wert(`__ek().querySelector('.tabs').classList.contains('gleitet')`), false);
+  await h.tipp(laden('Markt')); await h.p.waitForTimeout(700); assert.equal((await h.wert(reihe))[0], 'Alle');
+});
+
 mit('Mehrfachauswahl: in den Listen und im Einkauf da, in Mein Tag nicht', async (h) => {
   const wahl = `[...${R}.querySelectorAll('button')].filter((b) => b.getAttribute('aria-label') === 'Auswählen' && b.isConnected).length`;
   const menue = async () => {

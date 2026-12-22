@@ -109,10 +109,24 @@ const FUE_M3_EINKAUF = `
   .knopf:active{border-radius:12px}
   .knopf.an{background:var(--m-p);color:var(--m-onp)}
   .hd .knopf.sym{width:40px;padding:0}
-  .tabs{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;padding:0 0 14px}
-  .tab{flex:none;cursor:pointer;height:36px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border:none;border-radius:8px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);font-weight:500;transition:border-radius .3s var(--m-feder)}
-  .tab.an{border-color:var(--primary-color);background:var(--m-p);color:var(--m-onp);border-radius:18px;font-weight:700}
-  .tab i{font-style:normal;margin-left:5px;opacity:.8;font-size:var(--m-lm)}
+  .tabs{display:flex;align-items:center;gap:5px;padding:0 0 14px}
+  .tabs.gleitet{overflow:hidden}
+  .lz{flex:1;min-width:0;height:48px;display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask:linear-gradient(90deg,transparent,#000 var(--rl,0px),#000 calc(100% - var(--rr,0px)),transparent);mask:linear-gradient(90deg,transparent,#000 var(--rl,0px),#000 calc(100% - var(--rr,0px)),transparent)}
+  .lz::-webkit-scrollbar{display:none}
+  .lz.links{--rl:22px}
+  .lz.rechts{--rr:22px}
+  .gleitet .lz{overflow:visible;-webkit-mask:none;mask:none}
+  .tab{flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;height:40px;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:0 12px;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);line-height:24px;font-weight:500;white-space:nowrap;user-select:none;-webkit-user-select:none}
+  .tab.ohne{background:none;box-shadow:inset 0 0 0 1px var(--m-olv);color:var(--m-onv);font-weight:400}
+  .tab.an{z-index:1;max-width:70%;height:48px;gap:7px;padding:0 16px;border-radius:24px;background:var(--m-p);color:var(--m-onp);font-size:17px;font-weight:700}
+  .tab.mitx{padding-right:7px}
+  .tab span{overflow:hidden;text-overflow:ellipsis}
+  .gleitet .tab{overflow:hidden}
+  .gleitet .tab span{overflow:visible}
+  .tab i{font-style:normal;opacity:.8;font-size:var(--m-lm)}
+  .tab.an i{opacity:.9;font-size:var(--m-ll)}
+  .tab i:empty,.tab u{display:none}
+  .tab.mitx u{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:16px;background:color-mix(in srgb,currentColor 18%,transparent);text-decoration:none;--mdc-icon-size:18px}
   .fil{display:flex;align-items:center;gap:8px;padding:0 6px 10px;font-size:var(--m-lm);color:var(--m-onv)}
   .fil .av{cursor:pointer;width:32px;height:32px;font-size:var(--m-ll);opacity:1}
   .fil .av:not(.an),.pa:not(.an):not(.alle){background:none !important;color:var(--m-onv);box-shadow:inset 0 0 0 2px var(--m-ol)}
@@ -182,7 +196,6 @@ const FUE_M3_EINKAUF = `
     .hd{padding:2px 4px 8px}
     .knopf{height:34px;min-width:34px;padding:0 12px;--mdc-icon-size:20px}
     .hd .knopf.sym{width:34px}
-    .tab{height:32px;padding:0 12px}
     .tabs{padding-bottom:10px}
     .grp{font-size:var(--m-tm);line-height:24px;margin:16px 6px 6px}
     .wr:not(.wr + .wr){border-top-left-radius:18px;border-top-right-radius:18px}

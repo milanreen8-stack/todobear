@@ -98,7 +98,7 @@ class FueEinkauf extends HTMLElement {
     }
     document.addEventListener('visibilitychange', this._sichtbar);
   }
-  _fuellen() { /* Leiste ist am Handy position: fixed, keine Höhenrechnung nötig */ }
+  _fuellen() { this._ladenRand(); }
   _modus(an, vonHand) {
     this._gross = an; fueMerk('fue-einkauf-gross', an ? '1' : '0'); this._offen = null;
     if (an && vonHand && this._tab === 'Alle') this._tab = this._meisterLaden() || this._tab;
@@ -248,13 +248,7 @@ class FueEinkauf extends HTMLElement {
       const zahl = document.createElement('span'); zahl.textContent = `${n} offen`;
       kopf.append(sel, zahl);
       this._el.tabs.replaceChildren(kopf);
-    } else this._el.tabs.replaceChildren(...tabs.map((t) => {
-      const e = document.createElement('div'); e.className = 'tab' + (t === this._tab ? ' an' : ''); fueTaste(e); e.setAttribute('aria-pressed', t === this._tab ? 'true' : 'false');
-      const n = alle.filter((x) => x.it.status === 'needs_action' && (t === 'Alle' || x.m.l === t)).length;
-      e.textContent = t; const i = document.createElement('i'); i.textContent = n; e.appendChild(i);
-      e.addEventListener('click', () => { this._tab = t; fueMerk('fue-einkauf-tab', t); this._offen = null; this._zeichnen(); });
-      return e;
-    }));
+    } else this._ladenReihe(tabs, (t) => alle.filter((x) => x.it.status === 'needs_action' && (t === 'Alle' || x.m.l === t)).length);
     if (pers.length > 1) {
       const f = [document.createTextNode('Für:')];
       pers.forEach((p) => {
