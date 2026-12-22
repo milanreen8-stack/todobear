@@ -199,3 +199,21 @@ mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser i
   await h.p.goto(new URL('/todo_app/app/index.html?installieren=', h.p.url()).href); await h.p.click('#einja'); assert.equal((await seite())[2], 'none');
   if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-3.png` });
 });
+
+mit('Rollen: die Zeile über dem Titel bleibt unter der Leiste oben, großer und kleiner Titel lösen sich weich ab', async (h) => {
+  const rolle = async (y) => { await h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}; })()`); await h.p.waitForTimeout(60); };
+  for (const sicht of ['Mein Tag', 'Aufgaben', 'Einkauf', 'Statistik']) {
+    await h.wert(`(() => { const k = __k(); k._sicht = '${sicht}'; k._zeichnen(); k._el.haupt.style.minHeight = '1500px'; })()`); await h.p.waitForTimeout(600);
+    const gross = sicht === 'Einkauf' ? `__ek().querySelector('#titel')` : `${R}.querySelector('.haupt > .kopf b')`;
+    const stand = () => h.wert(`[+getComputedStyle(${gross}).opacity, +getComputedStyle(__k()._el.abt).opacity]`);
+    await rolle(0); assert.deepEqual(await stand(), [1, 0], `${sicht}: oben nur der große Titel`);
+    let vor = [1, 0]; let zwischen = 0;
+    for (let y = 3; y <= 120; y += 3) {
+      await rolle(y); const s = await stand();
+      assert.ok(s[0] <= vor[0] && s[1] >= vor[1], `${sicht}: läuft bei ${y} px zurück`); vor = s; if (s.some((x) => x > 0 && x < 1)) zwischen += 1;
+      assert.ok(await h.wert(`(() => { const m = ${R}.querySelector('.menuk'); const b = m.getBoundingClientRect(); return m.contains(${R}.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); })()`), `${sicht}: Menü-Knopf bei ${y} px verdeckt`);
+    }
+    assert.deepEqual(vor, [0, 1], `${sicht}: am Ende nur der kleine Titel`); assert.ok(zwischen >= 5, `${sicht}: nur ${zwischen} Zwischenstufen`);
+    await h.wert('__k()._zeichnen()'); assert.deepEqual(await stand(), [0, 1], `${sicht}: Neuzeichnen ändert nichts`);
+  }
+});

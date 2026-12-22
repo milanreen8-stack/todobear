@@ -85,6 +85,8 @@ const FUE_M3_LISTEN = `
   @media (min-width:721px){
     ha-card.app{--wrand:20px}
     :host([seite]) .haupt > .kopf{position:sticky;top:var(--wrand);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand)) 0 var(--m-sf)}
+    /* über dem Schatten der stehenden Titelzeile; nur hier, am Handy läge die Zeile sonst über der Leiste oben */
+    .datum.vor-kopf{position:relative;z-index:5}
   }
   .rb{position:fixed;top:0;right:3px;width:4px;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
   .rb.an{opacity:1;transition:opacity .12s}
@@ -99,8 +101,7 @@ const FUE_M3_LISTEN = `
   .kopf b{font-size:45px;line-height:52px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.4px;min-width:0;display:flex;align-items:center;gap:12px;flex:1 1 auto}
   .kopf b .emo{width:auto;--mdc-icon-size:40px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:36px;line-height:1}
   .datum{font-size:14px;line-height:20px;color:var(--m-onv);margin:0 0 14px}
-  /* über dem Schatten der stehenden Titelzeile (:host([seite]) .haupt > .kopf), der sonst die Zeile verdeckt */
-  .datum.vor-kopf{margin:0 0 2px;position:relative;z-index:5}
+  .datum.vor-kopf{margin:0 0 2px}
   .knopf{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;--mdc-icon-size:20px;transition:border-radius .3s var(--m-feder),background-color .2s}
   .knopf:active{border-radius:12px}
   .knopf.vbk.an{outline:none;background:var(--m-p);color:var(--m-onp)}
@@ -168,10 +169,8 @@ const FUE_M3_LISTEN = `
        ganz zu sehen ist (Milan 21.12.2026). Einkauf genauso (:host([leiste]) ha-card) */
     .haupt.voll{padding-bottom:104px}
     ha-card.app .kopf{display:flex}
-    ha-card.app .appbar .abt{opacity:0;transition:opacity .2s}
     ha-card.app{display:block;padding-top:var(--abh, 60px)}
     ha-card.app .appbar{position:fixed;top:0;left:0;right:0;z-index:5;box-sizing:border-box;background:var(--m-sf);transition:background-color .2s}
-    ha-card.app.gerollt .appbar .abt{opacity:1}
   }
   .appbar .abk .knopf.an{background:var(--m-sc);color:var(--m-onsc)}
   .mt > span:not(.sync){display:inline-flex;align-items:center;gap:3px;--mdc-icon-size:14px}

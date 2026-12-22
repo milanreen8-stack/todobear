@@ -24,6 +24,7 @@ baeren/wagen.js
 kern/wachhalten.js
 kern/app.js
 bausteine/rollen.js
+bausteine/titelleiste.js
 bausteine/ziehen.js
 kern/fenster.js
 daten/abgleich.js
