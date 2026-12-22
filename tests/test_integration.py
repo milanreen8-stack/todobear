@@ -361,6 +361,7 @@ async def test_setup_chooses_people(hass: HomeAssistant, tmp_path) -> None:
 async def test_shared_learning(hass: HomeAssistant, setup, aioclient_mock) -> None:
     """Own corrections go out (shareable ones only), shared words come in and lose against own corrections."""
     app = setup["entry"].runtime_data
+    aioclient_mock.clear_requests()
     aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", json={"ok": True, "accepted": 1})
     aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", json={"v": 1, "words": {
         "kombucha": "drinks", "hafermilch": "frozen", "evil<x>": "drinks", "tofu": "nope", "milch 2l": "chilled",
@@ -397,6 +398,7 @@ async def test_shared_learning_offline(hass: HomeAssistant, setup, aioclient_moc
     app = setup["entry"].runtime_data
     app.data["outbox"] = {"kombucha": "drinks"}
     app.data["shared"] = {"tofu": "chilled"}
+    aioclient_mock.clear_requests()
     aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", exc=aiohttp.ClientError())
     aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", exc=TimeoutError())
     await app.async_share()
@@ -658,7 +660,7 @@ async def test_myday_record_and_statistics(hass: HomeAssistant, setup, hass_ws_c
     assert "Steuer" not in json.dumps(stats, ensure_ascii=False)
 
 
-async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_client_no_auth, aioclient_mock) -> None:
+async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_client_no_auth) -> None:
     """On the 1st at 18:00 everyone gets the bears of the past month (busy, shopping, speedy) once, with a picture of
     them and a link to the household statistics of that month; the picture is served without sign-in."""
     import re
@@ -667,9 +669,6 @@ async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_clie
 
     pushes, app = setup["pushes"], setup["entry"].runtime_data
     tz = dt_util.get_default_time_zone()
-    # Jumping ahead runs the other timers too (shared learning): offline here
-    aioclient_mock.post(f"{CLOUD_URL}/v1/contribute", exc=aiohttp.ClientError())
-    aioclient_mock.get(f"{CLOUD_URL}/v1/lexicon", exc=aiohttp.ClientError())
 
     def z(when: str) -> str:
         return dt_util.as_utc(datetime.fromisoformat(when).replace(tzinfo=tz)).isoformat().replace("+00:00", "Z")

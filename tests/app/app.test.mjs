@@ -1,0 +1,108 @@
+// Die App am Handy, wie sie jemand benutzt: Start, Tastatur, Menü, Wechsel, Abhaken, Detailblatt. Jeder Test prüft auch
+// die Bilder dazwischen (Flackern, Sprünge), denn dort steckten die Folgefehler. Echte Eigenheiten von Android finden
+// diese Tests nicht.
+// Aufruf: node --test tests/app/app.test.mjs   (braucht Playwright mit Chromium)
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { starten, TASTATUR } from './umgebung.mjs';
+
+let u;
+before(async () => { u = await starten(); });
+after(async () => { await u.schliessen(); });
+const mit = (name, f, art) => test(name, { timeout: 60000 }, async () => {
+  const h = await u.handy(art);
+  try { await f(h); assert.deepEqual(h.fehler, [], 'Fehler in der Seite'); } finally { await h.zu(); }
+});
+
+const R = '__k().shadowRoot'; const KARTE = `${R}.querySelector('ha-card')`;
+const knopf = (name) => `[...${R}.querySelectorAll('.lb')].find((b) => b.getAttribute('aria-label') === '${name}')`;
+const zeile = (wurzel, art, text) => `[...${wurzel}.querySelectorAll('${art}')].find((z) => z.textContent.includes('${text}'))`;
+
+mit('Start: gemerkter Stand sofort, Übergabe an die Live-Seite ohne Lücke und ohne zweiten Anlauf des Balkens', async (h) => {
+  await h.p.waitForTimeout(3200); // Balken der ersten Öffnung ist fertig
+  await h.p.addInitScript(() => {
+    if (window.top !== window) return;
+    window.__start = []; const lauf = () => { try { const k = __k(); if (k && k.shadowRoot.querySelector('.haupt')) __start.push([__wo(), k.shadowRoot.querySelectorAll('.haupt .t').length, k._fo ? k._fo.zeige : null]); else if (__start.length) __start.push(['leer', 0, null]); } catch (e) { __start.push(['leer', 0, null]); } requestAnimationFrame(lauf); }; requestAnimationFrame(lauf);
+  });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(3200);
+  const b = await h.wert('__start'); const ab = b.findIndex((x) => x[1] > 0); const da = b.slice(ab);
+  assert.equal(b[0][0], 'gemerkt', 'der gemerkte Stand kommt zuerst'); assert.equal(b.at(-1)[0], 'live');
+  assert.ok(ab <= 3, `Liste erst nach ${ab} Bildern da`);
+  assert.deepEqual([...new Set(da.map((x) => x[1]))], [da[0][1]], 'die Aufgaben stehen in jedem Bild da');
+  const balken = da.map((x) => x[2]).filter((x) => x !== null); let hoch = 0; let rueck = 0; // die Feder schwingt am Ende um 0,02 über
+  balken.forEach((x) => { rueck = Math.max(rueck, hoch - x); hoch = Math.max(hoch, x); });
+  assert.ok(rueck < 0.035, `Balken läuft um ${rueck.toFixed(3)} zurück`); assert.ok(Math.abs(balken.at(-1) - 0.25) < 0.01, `Balken steht bei ${balken.at(-1)}`);
+});
+
+for (const [fenster, art] of [['Tastatur liegt über der Seite'], ['Android verkleinert das Fenster'], ['Chrome hängt auf 120 %', { zoom: 1.2 }]]) {
+  mit(`Tastatur: Eingabefeld sitzt in Mein Tag und im Einkauf direkt darüber (${fenster})`, async (h) => {
+    const klein = fenster.startsWith('Android'); const hoehe = await h.wert('innerHeight'); // CSS-Pixel nach dem Ausgleich
+    assert.ok(Math.abs(hoehe - 870) < 6, `Maßstab ausgeglichen (${hoehe})`);
+    const tastatur = async (auf) => { if (klein) await h.p.setViewportSize({ width: 412, height: auf ? hoehe - TASTATUR : hoehe }); else await h.tastatur(auf); };
+    for (const [sicht, feld, inp, text, ent] of [['Mein Tag', '__k()._addBox', '__k()._addInp', 'Fenster putzen', 'todo.anna'], ['Einkauf', '__k()._ek._el.eingabe', '__k()._ek._el.inp', 'Butter', 'todo.ek']]) {
+      if (sicht === 'Einkauf') { await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(400); }
+      await h.tipp(`${R}.querySelector('.fab')`); await h.p.waitForTimeout(60); await tastatur(true); await h.p.waitForTimeout(900);
+      const o = await h.wert(`__ort(${feld})`); const frei = hoehe - TASTATUR - o.unten;
+      assert.ok(frei >= 0 && frei < 30, `${sicht}: Abstand zur Tastatur ${frei}`);
+      assert.ok(await h.wert(`${inp}.getRootNode().activeElement === ${inp}`), `${sicht}: Feld hat den Fokus`);
+      assert.equal(await h.wert(`+getComputedStyle(${feld}).opacity`), 1);
+      await h.p.keyboard.type(text); await h.p.keyboard.press('Enter');
+      await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['${ent}'].some((i) => i.summary.includes('${text}') || i.description.includes('${text}'))`, `${text} kommt in Home Assistant an`);
+      await h.wert(`${inp}.blur()`); await tastatur(false);
+      await h.bis(`!${KARTE}.classList.contains('eingeben')`, `${sicht}: Feld schließt mit der Tastatur`); await h.p.waitForTimeout(600);
+      const l = await h.wert(`__ort(${R}.querySelector('.leiste'))`); assert.ok(l.unten <= hoehe && l.y > hoehe - 140, `${sicht}: Leiste steht wieder unten (${l.y})`);
+      assert.equal(await h.wert(`(() => { const o = __ort(${feld}); const d = __k().ownerDocument; return getComputedStyle(${feld}).visibility === 'hidden' || +getComputedStyle(${feld}).opacity === 0 || getComputedStyle(${feld}).pointerEvents === 'none' || o.y >= ${hoehe}; })()`), true, `${sicht}: Feld ist weg`);
+    }
+  }, art);
+}
+
+mit('Menü: fährt mit seinem Schleier weich herein, Liste wählen schließt es', async (h) => {
+  const fertig = await h.mitschreiben(`[Math.round(__ort(${R}.querySelector('.nav')).x), +getComputedStyle(${R}.querySelector('.schleier')).opacity]`);
+  await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(700);
+  const b = await fertig(); const los = b.findIndex((x) => x[0] > b[0][0] || x[1] > 0);
+  assert.ok(b[0][0] < 0 && b[0][1] === 0, 'zu Beginn geschlossen'); assert.deepEqual(b.at(-1), [0, 1], 'am Ende ganz offen');
+  const weg = b.slice(Math.max(0, los - 1)); assert.ok(weg.every((x, i) => !i || (x[0] >= weg[i - 1][0] && x[1] >= weg[i - 1][1])), 'läuft nur in eine Richtung');
+  assert.ok(weg.filter((x) => x[1] > 0 && x[1] < 1).length >= 3, 'Schleier blendet ein, statt in einem Bild zu erscheinen');
+  await h.tipp(zeile(`${R}.querySelector('.nav')`, '.li', 'Aufgaben')); await h.bis("__k()._sicht === 'Aufgaben'");
+  await h.p.waitForTimeout(600); assert.equal(await h.wert(`${KARTE}.classList.contains('menu')`), false);
+  assert.ok(await h.wert(`${zeile(R, '.haupt .t', 'Eintrag 7')} !== undefined`));
+  await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
+  await h.p.touchscreen.tap(395, 400); await h.p.waitForTimeout(500);
+  assert.equal(await h.wert(`${KARTE}.classList.contains('menu')`), false, 'Tippen daneben schließt'); assert.equal(await h.wert('__k()._sel || null'), null, 'der Tipp öffnet keine Aufgabe dahinter');
+});
+
+mit('Wechsel über die Leiste: nie leer, kein Zurückspringen, auch mit spätem Klick', async (h) => {
+  let erst = true;
+  for (const [ziel, liegt] of [['Einkauf', 60], ['Mein Tag', 300], ['Einkauf', 300], ['Mein Tag', 60]]) {
+    const fertig = await h.mitschreiben(`(() => { const s = __k()._sicht || 'Mein Tag'; const inhalt = s === 'Einkauf' ? __ek().querySelectorAll('.it').length : ${R}.querySelectorAll('.haupt .t').length; return [s, inhalt, +getComputedStyle(${R}.querySelector('.haupt')).opacity]; })()`);
+    await h.tipp(knopf(ziel), liegt); await h.p.waitForTimeout(700); const b = await fertig();
+    assert.equal(b.at(-1)[0], ziel); assert.equal(b.at(-1)[2], 1, 'voll sichtbar');
+    assert.equal(b.filter((x, i) => i && x[0] !== b[i - 1][0]).length, 1, 'genau ein Wechsel');
+    assert.ok(Math.min(...b.map((x) => x[2])) > 0.15, 'nie ausgeblendet'); 
+    // Der Einkauf holt seine Artikel erst beim ersten Öffnen
+    const leer = b.filter((x) => !x[1]).length; assert.ok(leer <= (erst ? 15 : 2), `${ziel}: ${leer} Bilder ohne Inhalt`); erst = false;
+    assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.lb.an')].map((x) => x.getAttribute('aria-label'))`), [ziel]);
+  }
+  for (const ziel of ['Einkauf', 'Mein Tag', 'Einkauf', 'Mein Tag', 'Einkauf']) { await h.tipp(knopf(ziel), 20); await h.p.waitForTimeout(80); }
+  await h.p.waitForTimeout(700); assert.equal(await h.wert('__k()._sicht'), 'Einkauf'); assert.equal(await h.wert(`+getComputedStyle(${R}.querySelector('.haupt')).opacity`), 1);
+});
+
+mit('Abhaken: in Mein Tag und im Einkauf, Balken und Listen in Home Assistant ziehen mit', async (h) => {
+  await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.cb')`);
+  await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.uid === 'a2').status === 'completed'", 'Aufgabe ist in Home Assistant erledigt');
+  await h.bis(`${R}.querySelector('.fort').textContent.includes('2 von 4')`, 'Balken zählt mit'); await h.p.waitForTimeout(1500);
+  assert.ok(Math.abs(await h.wert('__k()._fo.zeige') - 0.5) < 0.02); assert.equal((await h.liste('todo.anna')).filter((i) => i.status === 'completed').length, 2, 'nur diese eine');
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(400);
+  await h.tipp(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.cb')`);
+  await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e2').status === 'completed'", 'Artikel ist in Home Assistant abgehakt');
+  await h.bis("[...__ek().querySelectorAll('.it:not(.ok)')].length === 2", 'Artikel verlässt die offene Liste');
+  assert.equal((await h.liste('todo.ek')).filter((i) => i.status === 'completed').length, 1);
+});
+
+mit('Detailblatt: fährt herein, Schritt und Notiz da, Zurück schließt es', async (h) => {
+  await h.tipp(`${zeile(R, '.haupt .t', 'Reifen')}.querySelector('.tt')`); await h.bis(`${R}.querySelector('.det')`); await h.p.waitForTimeout(700);
+  const t = await h.wert(`${R}.querySelector('.det').textContent + [...${R}.querySelectorAll('.det textarea, .det input')].map((x) => x.value).join('|')`);
+  for (const s of ['Reifen wechseln', 'Hinfahren', 'Bescheid liegt bei.']) assert.ok(t.includes(s), `${s} fehlt`);
+  const o = await h.wert(`__ort(${R}.querySelector('.det'))`); assert.ok(o.x === 0 && o.w === 412 && o.y < 300, `Lage ${JSON.stringify(o)}`);
+  await h.wert('history.back()'); await h.bis(`!${R}.querySelector('.det')`, 'Zurück schließt das Blatt'); assert.ok(await h.wert(`${R}.querySelectorAll('.haupt .t').length > 2`));
+});

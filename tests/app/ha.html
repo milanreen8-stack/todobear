@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#111}#ha-launch-screen{position:fixed;inset:0;background:#fff}</style></head>
+<body><div id="ha-launch-screen"></div><home-assistant></home-assistant>
+<script type="module">
+// Home Assistant im Kleinen für tests/app: nur, was die Karten und die App-Hülle davon benutzen. Die Listen liegen im
+// localStorage (test-ha), damit sie ein Neuladen überstehen; test-rufe schreibt alle Aufrufe mit.
+const lies = (k) => JSON.parse(localStorage.getItem(k) || 'null');
+const abos = new Set(); const hoerer = {};
+const stand = () => lies('test-ha');
+const items = (e) => (stand().listen[e] || []).map((i) => ({ ...i }));
+const sichern = (s) => localStorage.setItem('test-ha', JSON.stringify(s));
+let hass;
+const bauen = () => {
+  const s = stand(); const states = { ...s.states };
+  Object.entries(s.listen).forEach(([e, l]) => { states[e] = { ...states[e], state: String(l.filter((i) => i.status === 'needs_action').length) }; });
+  hass = {
+    states, entities: s.entities, user: s.user, connected: true, language: 'de', locale: { language: 'de' }, config: { state: 'RUNNING' },
+    themes: { darkMode: true }, selectedTheme: null, panels: {},
+    connection: {
+      connected: true, reconnect() {}, addEventListener(t, f) { (hoerer[t] ||= new Set()).add(f); }, removeEventListener(t, f) { (hoerer[t] ||= new Set()).delete(f); },
+      subscribeMessage(cb, m) { if (m.type !== 'todo/item/subscribe') return Promise.resolve(() => {}); const a = { e: m.entity_id, cb }; abos.add(a); setTimeout(() => cb({ items: items(a.e) }), 20); return Promise.resolve(() => abos.delete(a)); },
+    },
+    async callWS(m) {
+      if (m.type === 'todo/item/list') return { items: items(m.entity_id) };
+      if (m.type === 'get_config') return { state: 'RUNNING' };
+      return m.type === 'frontend/get_user_data' ? { value: null } : null;
+    },
+    async callService(bereich, dienst, d = {}) {
+      localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [`${bereich}.${dienst}`, d]]));
+      await new Promise((r) => setTimeout(r, 30));
+      if (bereich !== 'todo') return;
+      const n = stand(); const l = n.listen[d.entity_id]; if (!l) return;
+      const i = l.find((x) => x.uid === d.item || x.summary === d.item);
+      if (dienst === 'add_item') l.push({ uid: `n${Date.now()}${l.length}`, summary: d.item, status: 'needs_action', description: d.description || '' });
+      if (dienst === 'update_item') { if (!i) throw Object.assign(new Error('nicht da'), { code: 'service_validation_error' }); if (d.rename) i.summary = d.rename; if (d.status) i.status = d.status; if ('description' in d) i.description = d.description; }
+      if (dienst === 'remove_item') n.listen[d.entity_id] = l.filter((x) => ![].concat(d.item).some((k) => k === x.uid || k === x.summary));
+      sichern(n); bauen();
+      abos.forEach((a) => { if (a.e === d.entity_id) a.cb({ items: items(a.e) }); });
+    },
+  };
+  const ha = document.querySelector('home-assistant'); ha.hass = hass; if (ha.karte) ha.karte.hass = hass;
+};
+const pfade = await (await fetch('/todo_app/app/mdi.json')).json();
+customElements.define('ha-icon', class extends HTMLElement {
+  static observedAttributes = ['icon'];
+  attributeChangedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }); this.shadowRoot.innerHTML = `<style>:host{display:inline-flex;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor}</style><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="${pfade[(this.getAttribute('icon') || '').slice(4)] || ''}"/></svg>`; }
+});
+customElements.define('ha-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;position:relative}</style><slot></slot>'; } });
+customElements.define('home-assistant', class extends HTMLElement {});
+await import('/todo_app/frontend/todo-app.js');
+bauen();
+const ha = document.querySelector('home-assistant'); const wurzel = ha.attachShadow({ mode: 'open' });
+ha.karte = document.createElement('todo-app-panel'); ha.karte.narrow = true; ha.karte.hass = hass; wurzel.append(ha.karte);
+setTimeout(() => document.getElementById('ha-launch-screen').remove(), 150);
+</script></body></html>

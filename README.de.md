@@ -264,6 +264,8 @@ Namen.
 - Datenformat der Listen und des Speichers samt Regeln für Änderungen (Englisch): [docs/data-format.md](docs/data-format.md).
 - Bilder der Bären im Push „Bären des Monats“: `custom_components/todo_app/baeren/`, nach einer Änderung an einem Bären
   aus den Karten gezeichnet mit `node scripts/baeren_png.mjs` (braucht Playwright).
+- App-Tests: `node --test tests/app/app.test.mjs` startet die gebauten Karten in der App-Hülle auf einem nachgestellten
+  Handy (braucht Playwright; vorher `build.py`). `TODOBEAR_DIR` zeigt auf eine andere Fassung.
 - Prüfungen (GitHub führt sie bei jedem Push aus): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle),
   `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag) und `node scripts/check_grenzen.mjs`

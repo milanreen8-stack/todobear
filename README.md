@@ -258,6 +258,8 @@ lists in Home Assistant later. If two people have the same first name, the secon
 - Data format of the lists and the storage, and the rules for changing it: [docs/data-format.md](docs/data-format.md).
 - Pictures of the bears in the push "Bears of the month": `custom_components/todo_app/baeren/`, drawn from the cards
   with `node scripts/baeren_png.mjs` (needs Playwright) after changing a bear.
+- App tests: `node --test tests/app/app.test.mjs` runs the built cards in the app shell on a simulated phone (needs
+  Playwright; run `build.py` first). `TODOBEAR_DIR` points them to another version.
 - Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
   `node scripts/check_i18n.mjs` (every text of the cards has an English entry) and `node scripts/check_grenzen.mjs`
