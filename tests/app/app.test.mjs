@@ -244,7 +244,9 @@ mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser i
 });
 
 mit('Rollen: die Zeile über dem Titel bleibt unter der Leiste oben, großer und kleiner Titel lösen sich weich ab', async (h) => {
-  const rolle = async (y) => { await h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}; })()`); await h.p.waitForTimeout(60); };
+  // tut etwas zu Beginn eines Bildes und wartet, bis dieses Bild gemalt ist: Erst dann steht die Rollposition in den Titeln
+  const imBild = (tun) => h.wert(`new Promise((r) => { const w = __k().ownerDocument.defaultView; w.requestAnimationFrame(() => { ${tun}; const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); }); }).then(() => null)`);
+  const rolle = async (y) => { await imBild(`let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = ${y}`); await imBild(''); };
   for (const sicht of ['Mein Tag', 'Aufgaben', 'Einkauf', 'Statistik']) {
     await h.wert(`(() => { const k = __k(); k._sicht = '${sicht}'; k._zeichnen(); k._el.haupt.style.minHeight = '1500px'; })()`); await h.p.waitForTimeout(600);
     const gross = sicht === 'Einkauf' ? `__ek().querySelector('#titel')` : `${R}.querySelector('.haupt > .kopf b')`;
@@ -257,6 +259,6 @@ mit('Rollen: die Zeile über dem Titel bleibt unter der Leiste oben, großer und
       assert.ok(await h.wert(`(() => { const m = ${R}.querySelector('.menuk'); const b = m.getBoundingClientRect(); return m.contains(${R}.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); })()`), `${sicht}: Menü-Knopf bei ${y} px verdeckt`);
     }
     assert.deepEqual(vor, [0, 1], `${sicht}: am Ende nur der kleine Titel`); assert.ok(zwischen >= 5, `${sicht}: nur ${zwischen} Zwischenstufen`);
-    await h.wert('__k()._zeichnen()'); assert.deepEqual(await stand(), [0, 1], `${sicht}: Neuzeichnen ändert nichts`);
+    await imBild('__k()._zeichnen()'); assert.deepEqual(await stand(), [0, 1], `${sicht}: schon das erste Bild nach dem Neuzeichnen stimmt`);
   }
 });
