@@ -45,7 +45,7 @@ const FUE_AW_CSS = `
   ha-card.auswahl .hd{display:none}
   @keyframes fue-aw{from{opacity:0}}
   @media (min-width:721px){
-    :host([seite]) .awk{position:sticky;top:var(--wrand,12px);z-index:4;background:var(--m-sf);box-shadow:0 calc(-1 * var(--wrand,12px)) 0 var(--m-sf)}
+    :host([seite]) .awk{position:sticky;top:8px;z-index:4;background:var(--m-sf);box-shadow:0 -8px 0 var(--m-sf)}
     .awl{height:56px;bottom:20px;transform:translateX(-50%)}
     .awl button{height:44px}
     .awl.steht{position:sticky;left:auto;transform:none;width:max-content;margin:16px auto 0}

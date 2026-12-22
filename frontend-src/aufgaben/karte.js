@@ -18,10 +18,10 @@ class FueListen extends HTMLElement {
     });
     this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => this._leiste.weg('menue', offen, 'flott'));
     this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blatt.schliessen(); });
+    this._titelleiste = fueTitelleiste(this._el.card, r.querySelector('.appbar'), this._el.abt);
     if (fueAppSeite()) {
-      const card = this._el.card; card.classList.add('app');
+      this._el.card.classList.add('app');
       fueFenster();
-      this._titelleiste = fueTitelleiste(card, r.querySelector('.appbar'), this._el.abt);
       r.querySelector('.menuk').addEventListener('click', () => this._menue.auf());
       this._verlauf = []; this._guard = false;
       window.addEventListener('popstate', (ev) => {
