@@ -51,7 +51,7 @@ const FUE_AG_LEISTE = {
     this.addEventListener('fue-aw', () => this._leiste.weg('auswahl', !!this._aw));
   },
   _leisteZeigen() {
-    if (this._sicht === 'Einkauf' || !this._sel) { document.documentElement.style.overscrollBehaviorY = ''; if (document.body) document.body.style.overscrollBehaviorY = ''; }
+    if (this._sicht === 'Einkauf' || !this._sel) this._blatt.sperren(false);
     const s = this._sicht || 'Mein Tag'; const an = s === 'Mein Tag' || s === 'Einkauf' ? s : 'listen';
     let name = 'Listen'; try { if (an === 'listen') name = fueEmoji(this._titel(s)).rest || 'Listen'; } catch (e) { /* egal */ }
     this._leiste.zeigen(an, [['mdi:white-balance-sunny', 'Mein Tag', 'Mein Tag'], [s === 'Statistik' ? 'mdi:chart-box-outline' : 'mdi:format-list-bulleted', name, 'Listen'], ['mdi:cart-outline', 'Einkauf', 'Einkauf']],
@@ -60,6 +60,6 @@ const FUE_AG_LEISTE = {
   /** nach jedem Zeichnen: Rollbereich, und das offene Detailblatt am Handy verdrängt die Leiste */
   _nachZeichnen() {
     this._rollZiel();
-    const d = this._el.haupt.querySelector(':scope > .det'); if (!d || !d._zu) this._leiste.weg('detail', !!d, 'gleich');
+    const d = this._blatt.offen(); if (!d || !this._blatt.faehrt(d)) this._leiste.weg('detail', !!d, 'gleich');
   },
 };

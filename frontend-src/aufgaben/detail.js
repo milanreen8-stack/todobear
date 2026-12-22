@@ -1,66 +1,9 @@
 // Detailblatt einer Aufgabe
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_DETAIL = {
-  // Detail rechts neben den Aufgaben – bleiben daneben weniger als 420 px für die Aufgaben (schmales Fenster),
-  // liegt es stattdessen über der ganzen Aufgabenspalte.
-  _detLage() {
-    const w = this._el && this._el.w; if (!w) return;
-    if (!w.classList.contains('mitdet') || this.clientWidth <= 720) { w.classList.remove('ueber'); return; }
-    const detb = this._detB || parseInt(getComputedStyle(this).getPropertyValue('--detb'), 10) || 340;
-    const r = this._el.haupt.getBoundingClientRect();
-    const ueber = r.width - detb - 44 < 420;
-    w.classList.toggle('ueber', ueber);
-    if (ueber) this.style.setProperty('--detl', `${Math.max(0, Math.round(r.left))}px`);
-  },
-  _blattZu(d, v = 0, dy = 0) {
-    const fertig = () => { this._sel = null; this._zeichnen(); };
-    if (!d || !d.isConnected || getComputedStyle(d).position !== 'fixed' || matchMedia('(prefers-reduced-motion: reduce)').matches) { fertig(); return; }
-    if (d._zu) return; d._zu = true;
-    const h = this._el.haupt; const rest = Math.max(1, d.offsetHeight - dy);
-    let ms = 320, kurve = 'cubic-bezier(.3,0,.2,1)';
-    if (v > 0.15) { ms = Math.round(Math.max(220, Math.min(380, (rest / v) * 1.8))); const y1 = Math.min(1, (0.25 * v * ms) / rest); kurve = `cubic-bezier(.25,${y1.toFixed(3)},.4,1)`; }
-    d.style.willChange = 'transform'; d.style.transition = `transform ${ms}ms ${kurve}`; d.classList.add('zu'); this._leiste.weg('detail', false, '', true);
-    if (h) { h.style.setProperty('--zugms', ms + 'ms'); h.style.setProperty('--zugkurve', kurve); }
-    requestAnimationFrame(() => { d.style.transform = 'translate3d(0,100%,0)'; if (h) h.style.setProperty('--zug', '1'); });
-    setTimeout(() => {
-      fertig();
-      d.style.transform = ''; d.style.transition = ''; d.style.willChange = ''; d.classList.remove('zu'); d._zu = false;
-      if (h) { h.style.removeProperty('--zug'); h.style.removeProperty('--zugms'); h.style.removeProperty('--zugkurve'); }
-    }, ms + 20);
-  },
   _detail(x, listen) {
     if (this._keepDet && this._keepDet._uid === x.it.uid) { if (!this._laeuft) this._keepDet._update(x); return this._keepDet; }
-    const d = document.createElement('div'); d.className = 'det'; d._uid = x.it.uid;
-    const zu = document.createElement('button'); zu.className = 'dzu'; zu.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>'; zu.setAttribute('aria-label', 'Schließen');
-    zu.addEventListener('click', () => this._blattZu(d));
-    const dg = document.createElement('div'); dg.className = 'dgriff'; dg.title = 'Breite ziehen';
-    dg.addEventListener('pointerdown', (ev) => {
-      ev.preventDefault(); try { dg.setPointerCapture(ev.pointerId); } catch (e) { /* egal */ }
-      dg.classList.add('zieht');
-      const mv = (m) => { const b = Math.max(260, Math.min(Math.round(window.innerWidth * 0.7), Math.round(window.innerWidth - m.clientX))); this._detB = b; this.style.setProperty('--detb', b + 'px'); this._detLage(); };
-      const up = () => { dg.classList.remove('zieht'); dg.removeEventListener('pointermove', mv); dg.removeEventListener('pointerup', up); dg.removeEventListener('pointercancel', up); if (this._detB) fueMerk('fue-listen-detb', String(this._detB)); };
-      dg.addEventListener('pointermove', mv); dg.addEventListener('pointerup', up); dg.addEventListener('pointercancel', up);
-    });
-    d.append(zu, dg);
-    const griff = document.createElement('div'); griff.className = 'dhandle'; griff.setAttribute('aria-hidden', 'true');
-    let y0 = null, dy = 0, vy = 0, yl = 0, tl = 0, raf = 0;
-    const malen = () => { raf = 0; d.style.transform = dy ? `translate3d(0,${dy}px,0)` : ''; const h = this._el.haupt; if (h) h.style.setProperty('--zug', String(Math.min(1, dy / Math.max(1, d.offsetHeight)))); };
-    griff.addEventListener('pointerdown', (e) => { y0 = e.clientY; yl = e.clientY; tl = performance.now(); dy = 0; vy = 0; d.style.transition = 'none'; d.style.willChange = 'transform'; try { griff.setPointerCapture(e.pointerId); } catch (er) { /* egal */ } });
-    griff.addEventListener('pointermove', (e) => {
-      if (y0 === null) return;
-      const t = performance.now(); if (t > tl) vy = 0.7 * vy + 0.3 * ((e.clientY - yl) / (t - tl)); yl = e.clientY; tl = t;
-      const roh = e.clientY - y0; dy = roh > 0 ? roh : -Math.min(24, Math.sqrt(-roh) * 3);
-      if (!raf) raf = requestAnimationFrame(malen);
-    });
-    const los = () => {
-      if (y0 === null) return; y0 = null; cancelAnimationFrame(raf); raf = 0;
-      const h = this._el.haupt;
-      if (dy > 110 || (vy > 0.45 && dy > 20)) {
-        this._blattZu(d, Math.max(0, vy), dy);
-      } else { d.style.transition = 'transform .32s cubic-bezier(.34,1.56,.64,1)'; d.style.transform = ''; d.style.willChange = ''; dy = 0; if (h) h.style.removeProperty('--zug'); }
-    };
-    griff.addEventListener('pointerup', los); griff.addEventListener('pointercancel', los);
-    d.prepend(griff);
+    const d = this._blatt.neu((feld) => feld === such); d._uid = x.it.uid;
     const m = this._kopie(x.m);
     const sp = (extra) => this._speichern(x.it, m, extra);
     const icon = (i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); return e; };
@@ -89,160 +32,7 @@ const FUE_AG_DETAIL = {
     titel.addEventListener('change', () => { if (titel.value.trim()) sp({ rename: titel.value.trim() }); });
     titel.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); titel.blur(); } });
     kopf.append(dcb, titel); d.append(kopf, dhin);
-    const sbox = document.createElement('div'); sbox.className = 'sbox';
-    const zeilen = document.createElement('div');
-    // Schritte: Text antippen = direkt bearbeiten (Enter/Wegtippen speichert, Esc verwirft, leer = löschen).
-    // Handler suchen ihren Schritt per Objekt, nicht per Index, damit Löschen/Ändern einzelner Zeilen ohne
-    // Neubau der Liste geht (ein Neubau während eines Tipps würde den Tipp auf Häkchen/✕ verschlucken).
-    // Kommt während der Bearbeitung ein Update, wird die Liste erst danach neu aufgebaut.
-    // Der Text wird erst beim Antippen bearbeitbar: so bleibt der lange Druck (Handy) bzw. Rechtsklick frei für das
-    // Menü des Schritts, ohne dass Android vorher ein Wort markiert und die Tastatur öffnet. Ab zwei Schritten
-    // lassen sie sich am Griff rechts in eine andere Reihenfolge ziehen.
-    const bearbeitet = () => zeilen.contains(d.getRootNode().activeElement);
-    // Abhaken mit derselben Haken-Animation wie bei Aufgaben (Klasse tick nur beim Neubau direkt danach)
-    const sAbhaken = (s) => { const j = m.sub.indexOf(s); if (j < 0) return; s[1] = s[1] ? 0 : 1; fueHaptik(s[1] ? 'success' : 'light'); zeilen._tick = s[1] ? s : null; schritte(); sp(); };
-    // Entfernen: Zeile klappt zu, statt dass die Schritte darunter springen
-    const sZu = (r) => { zeilen._halt = (zeilen._halt || 0) + 1; fueZuklappen(r).then(() => { r.remove(); zeilen._halt--; if (!zeilen._halt && zeilen._spaeter && !bearbeitet()) schritte(); }); };
-    const sWeg = (s, r) => { const j = m.sub.indexOf(s); if (j < 0) return; m.sub.splice(j, 1); sZu(r); sp(); };
-    // Schritt wird eigene Aufgabe: gleiche Liste, „Mein Tag“ wie die Aufgabe, sonst leer; steht oben wie jede neue Aufgabe.
-    // Die Zeile zeigt kurz „Als Aufgabe angelegt“ und klappt dann zu.
-    const sBefoerdern = (s, r) => {
-      const j = m.sub.indexOf(s); if (j < 0 || !s[0]) return;
-      const c = new Date().toISOString();
-      const nm = { l: m.l || '', tg: [], day: m.day === this._heute() ? m.day : '', d: '', r: '', rn: 0, s: 'Offen', sub: [], no: '', c, cp: fueIch(this._hass) };
-      // erst die Zeile umstellen und die Aufgabe ohne den Schritt speichern, dann die neue Aufgabe anlegen: ein
-      // Update dazwischen baut die Schritte so nicht mit dem alten Stand neu auf
-      m.sub.splice(j, 1); fueHaptik('success');
-      const ht = document.createElement('span'); ht.className = 'stx'; ht.textContent = 'Als Aufgabe angelegt';
-      r.className = 'sub raufgabe'; r.replaceChildren(icon('mdi:arrow-up-circle-outline'), ht);
-      zeilen._halt = (zeilen._halt || 0) + 1;
-      setTimeout(() => fueZuklappen(r).then(() => { zeilen._halt--; if (zeilen._halt) return; if (bearbeitet()) zeilen._spaeter = true; else schritte(); }), 900);
-      sp();
-      this._nachOben = { ent: x.e, n: s[0], c, t: Date.now() };
-      this._svc('todo', 'add_item', { entity_id: x.e, item: s[0], description: '⚙ ' + JSON.stringify(this._fuerEnt(nm, x.e)) }, { oben: true });
-    };
-    const schritte = () => {
-      zeilen._spaeter = false;
-      const mehr = m.sub.length > 1;
-      const zr = m.sub.map((s, i) => {
-        const r = document.createElement('div'); r.className = 'sub' + (s[1] ? ' ok' : '') + (mehr ? ' sort' : '') + (s === zeilen._tick ? ' tick' : ''); r.dataset.key = String(i); r._s = s;
-        const c = document.createElement('div'); c.className = 'cb';
-        if (s[1]) c.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        c.addEventListener('click', () => sAbhaken(s));
-        const t = document.createElement('span'); t.className = 'stx'; t.textContent = s[0]; t.tabIndex = 0;
-        t.setAttribute('role', 'textbox'); t.setAttribute('aria-label', 'Schritt bearbeiten');
-        const editierbar = () => {
-          if (t.isContentEditable) return;
-          try { t.contentEditable = 'plaintext-only'; } catch (e) { t.contentEditable = 'true'; }
-          if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
-          t.setAttribute('autocapitalize', 'sentences'); t.spellcheck = true; t.setAttribute('enterkeyhint', 'done');
-        };
-        // Schreibmarke an die getippte Stelle (sonst ans Ende), falls der Browser sie nicht schon gesetzt hat
-        const marke = (ev) => {
-          const wz = t.getRootNode(); const sel = wz.getSelection ? wz.getSelection() : document.getSelection();
-          if (sel && sel.rangeCount && t.contains(sel.anchorNode)) return;
-          let p = null;
-          try {
-            if (ev && document.caretPositionFromPoint) { const q = document.caretPositionFromPoint(ev.clientX, ev.clientY, { shadowRoots: [wz] }); if (q && t.contains(q.offsetNode)) p = [q.offsetNode, q.offset]; }
-            if (ev && !p && document.caretRangeFromPoint) { const q = document.caretRangeFromPoint(ev.clientX, ev.clientY); if (q && t.contains(q.startContainer)) p = [q.startContainer, q.startOffset]; }
-            const ds = document.getSelection(); if (p) ds.collapse(p[0], p[1]); else { ds.selectAllChildren(t); ds.collapseToEnd(); }
-          } catch (e) { /* egal */ }
-        };
-        const bearbeiten = (ev) => { editierbar(); if (d.getRootNode().activeElement !== t) t.focus(); marke(ev); };
-        let alt = s[0], abbruch = false;
-        t.addEventListener('focus', () => { editierbar(); alt = s[0]; abbruch = false; });
-        t.addEventListener('click', (ev) => { if (r._lang || this._km) return; bearbeiten(ev); });
-        // Rechtsklick (auch Strg+Klick am Mac) soll das Menü öffnen, nicht vorher den Text zum Bearbeiten fokussieren
-        t.addEventListener('mousedown', (ev) => { if ((ev.button === 2 || ev.ctrlKey) && d.getRootNode().activeElement !== t) ev.preventDefault(); });
-        t.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); t.blur(); } else if (e.key === 'Escape') { e.preventDefault(); abbruch = true; t.blur(); }
-        });
-        t.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertParagraph' || e.inputType === 'insertLineBreak') { e.preventDefault(); t.blur(); } });
-        t.addEventListener('blur', () => {
-          t.removeAttribute('contenteditable');
-          const v = abbruch ? alt : (t.textContent || '').replace(/\s*\n\s*/g, ' ').trim();
-          let j = m.sub.indexOf(s); if (j < 0) j = m.sub.findIndex((z) => z[0] === alt);
-          if (j >= 0 && !v) { m.sub.splice(j, 1); sZu(r); fueHaptik('light'); sp(); } else {
-            t.textContent = v || alt;
-            if (j >= 0 && v !== m.sub[j][0]) { m.sub[j][0] = v; sp(); }
-          }
-          if (zeilen._spaeter) setTimeout(() => { if (!bearbeitet() && !zeilen._halt) schritte(); }, 350);
-        });
-        const xx = document.createElement('button'); xx.className = 'x'; xx.setAttribute('aria-label', 'Schritt entfernen'); xx.appendChild(icon('mdi:close'));
-        xx.addEventListener('click', () => sWeg(s, r));
-        r.append(c, t, xx);
-        if (mehr) {
-          const g = document.createElement('span'); g.className = 'griff'; g.appendChild(icon('mdi:drag')); g.setAttribute('aria-label', 'Schritt verschieben');
-          r.appendChild(g);
-        }
-        // Menü: langer Druck (Handy) bzw. Rechtsklick, wie bei Aufgaben. Beim Bearbeiten bleibt das Menü des
-        // Browsers (Rechtschreibung, Einfügen). Griff, Haken und ✕ behalten ihre eigene Bedienung.
-        const menue = (gesperrt) => {
-          const { zu, knopf, mn, zeigen } = this._kmRahmen(r, gesperrt, 12);
-          if (!s[1]) mn.appendChild(knopf('mdi:arrow-up-circle-outline', 'Zur Aufgabe machen', () => { zu(); sBefoerdern(s, r); }));
-          mn.appendChild(knopf(s[1] ? 'mdi:restore' : 'mdi:check-circle-outline', s[1] ? 'Wieder öffnen' : 'Erledigt', () => { zu(); sAbhaken(s); }));
-          mn.appendChild(knopf('mdi:pencil-outline', 'Bearbeiten', () => { zu(); bearbeiten(null); }));
-          mn.appendChild(knopf('mdi:content-copy', 'Text kopieren', () => { zu(); try { navigator.clipboard.writeText(s[0]); fueHaptik('light'); } catch (e2) { /* egal */ } }));
-          const tr = document.createElement('div'); tr.className = 'kmt'; mn.appendChild(tr);
-          mn.appendChild(knopf('mdi:trash-can-outline', 'Löschen', (b) => {
-            if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.querySelector('span').textContent = 'Sicher?'; fueHaptik('warning'); return; }
-            zu(); sWeg(s, r);
-          }, 'rot'));
-          zeigen();
-        };
-        const frei = (ev) => !(ev.target.closest && ev.target.closest('.griff, .cb, .x'));
-        let lp = null, lx = 0, ly = 0;
-        const lpStop = () => { if (lp) { clearTimeout(lp); lp = null; } };
-        const lang = () => { lpStop(); if (r._lang) return; r._lang = true; menue(true); };
-        r.addEventListener('touchstart', (ev) => {
-          if (ev.touches.length !== 1 || !frei(ev) || d.getRootNode().activeElement === t) return;
-          lx = ev.touches[0].clientX; ly = ev.touches[0].clientY; lpStop(); r._finger = true; r._lang = false;
-          lp = setTimeout(lang, 480);
-        }, { passive: true });
-        r.addEventListener('touchmove', (ev) => { if (lp && (Math.abs(ev.touches[0].clientX - lx) > 8 || Math.abs(ev.touches[0].clientY - ly) > 8)) lpStop(); }, { passive: true });
-        const los = (ev) => {
-          lpStop(); r._finger = false;
-          if (!r._lang) return;
-          if (ev.cancelable) ev.preventDefault();
-          setTimeout(() => { r._lang = false; this._kmSperre = false; }, 80);
-        };
-        r.addEventListener('touchend', los); r.addEventListener('touchcancel', los);
-        r.addEventListener('contextmenu', (ev) => {
-          if (d.getRootNode().activeElement === t) return;
-          ev.preventDefault(); if (this._zieht) return;
-          if (r._finger) { if (frei(ev)) lang(); return; }
-          menue(false);
-        });
-        return r;
-      });
-      // neuer Schritt (auch von anderen): wächst auf, das Feld „Schritt hinzufügen“ und der Rest des Blatts rücken mit
-      const alt = zeilen._gebaut ? new Set([...zeilen.children].map((r) => r._s && r._s[0])) : null;
-      zeilen.replaceChildren(...zr);
-      if (alt) zr.forEach((r) => { if (!alt.has(r._s[0])) fueAufklappen(r); });
-      zeilen._gebaut = true; zeilen._tick = null;
-      if (mehr) {
-        // neue Reihenfolge aus den Zeilen selbst (je Zeile ihr Schritt-Objekt), nicht aus Indizes
-        this._ziehbar(zeilen, 'y', true, () => {
-          const neu = [...zeilen.querySelectorAll(':scope > .sort')].map((o) => o._s).filter((z) => m.sub.includes(z));
-          m.sub.splice(0, m.sub.length, ...neu, ...m.sub.filter((z) => !neu.includes(z)));
-          schritte(); sp();
-        }, null, false);
-      }
-    };
-    schritte();
-    const nsr = document.createElement('div'); nsr.className = 'sub neu';
-    const ns = fueGross(document.createElement('input')); ns.placeholder = 'Schritt hinzufügen'; ns.enterKeyHint = 'next';
-    nsr.append(icon('mdi:plus'), ns);
-    if (this._entwurf && this._entwurf.uid === x.it.uid) ns.value = this._entwurf.t;
-    ns.addEventListener('input', () => { this._entwurf = { uid: x.it.uid, t: ns.value }; });
-    ns.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const v = ns.value.trim(); if (!v) { ns.blur(); return; }
-        m.sub.push([v, 0]); ns.value = ''; this._entwurf = null; schritte(); sp();
-      } else if (e.key === 'Escape') { ns.value = ''; this._entwurf = null; ns.blur(); }
-    });
-    sbox.append(zeilen, nsr); d.appendChild(sbox);
+    const schritte = this._schritte(d, () => x, m, sp); d.appendChild(schritte);
     const tgl = document.createElement('div'); tgl.className = 'tgl';
     const tag = document.createElement('button'); tag.className = 'tk sonnig';
     tag.append(icon('mdi:white-balance-sunny'), document.createTextNode('Mein Tag'));
@@ -325,7 +115,7 @@ const FUE_AG_DETAIL = {
     fueSicherKnopf(del, () => {
       // Handy: Blatt fährt herunter, die Zeile klappt dabei zu; am PC verschwindet das Detail wie bisher
       fueZuklappen(this._wrVon(x.it.uid));
-      if (d.isConnected && getComputedStyle(d).position === 'fixed') this._blattZu(d); else this._sel = null;
+      if (d.isConnected && getComputedStyle(d).position === 'fixed') this._blatt.schliessen(d); else this._sel = null;
       this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid });
     });
     fuss.append(info, del); d.appendChild(fuss);
@@ -359,29 +149,12 @@ const FUE_AG_DETAIL = {
     };
     ui();
     [sel, fsel, rsel].forEach((w) => fueWahl(w, this.shadowRoot));
-    let tAus = null;
-    const tast = (mm) => {
-      if (!d.isConnected) { if (d._warDa && tAus) { tAus(); tAus = null; } return; }
-      d._warDa = true;
-      const blatt = this.clientWidth <= 720 && d.parentNode && d.parentNode.classList.contains('haupt');
-      const u = blatt ? (mm.unten || 0) : 0;
-      d.style.bottom = u ? u + 'px' : ''; d.style.maxHeight = u ? Math.max(180, mm.sicht - 56) + 'px' : '';
-      d.style.borderBottomLeftRadius = d.style.borderBottomRightRadius = u ? '28px' : '';
-      const ak = d.getRootNode().activeElement;
-      if (u && ak && d.contains(ak) && ak.matches('input:not(.vers),textarea,[contenteditable]')) requestAnimationFrame(() => ak.scrollIntoView({ block: ak === such ? 'start' : 'center' }));
-    };
-    tAus = fueTastatur.an(tast);
-    d.addEventListener('focusin', (e) => {
-      if (this.clientWidth > 720 || !e.target.matches('input:not(.vers),textarea,[contenteditable]')) return;
-      const t = e.target; const wo = t === such ? 'start' : 'center';
-      [320, 700].forEach((ms) => setTimeout(() => { if (d.getRootNode().activeElement === t) t.scrollIntoView({ block: wo, behavior: 'smooth' }); }, ms));
-    });
     d._update = (nx) => {
       x = nx; const f = this._kopie(nx.m); const altSub = m.sub;
       Object.keys(m).forEach((k) => delete m[k]); Object.assign(m, f);
       // Schritte unverändert (meist das Echo der eigenen Änderung): Zeilen stehen lassen, sonst bricht ihre Animation ab
       if (altSub && JSON.stringify(altSub) === JSON.stringify(m.sub || [])) m.sub = altSub;
-      else if (bearbeitet() || zeilen._halt) zeilen._spaeter = true; else schritte();
+      else schritte._malen();
       if (d.getRootNode().activeElement !== titel && titel.value !== nx.it.summary) { titel.value = nx.it.summary; titel._hoehe(); }
       if (notiz._sync) notiz._sync();
       dateien._malen();

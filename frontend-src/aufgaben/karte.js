@@ -3,7 +3,6 @@ class FueListen extends HTMLElement {
     this._user = config || {};
     this._config = { einkauf: '', konfig: '', geteilt: '', ...config };
     fueM3Schrift();
-    { const b = parseInt(fueMerk('fue-listen-detb') || '', 10); if (b >= 260) this.style.setProperty('--detb', b + 'px'); }
     this._sicht = fueMerk('fue-listen-sicht'); this._sel = null; this._items = []; this._gItems = []; this._board = false; this._neuMit = new Set(); this._laeuft = 0;
     try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
@@ -202,13 +201,17 @@ class FueListen extends HTMLElement {
       .km .kmu .kmb{min-height:42px;padding-left:51px;font-size:14px}
       .km .kmu .kmb.akt{color:var(--m-p,#a6c8ff)}
       @media (prefers-reduced-motion:reduce){.km,.km-z,.km-s{transition:none}}
-      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_AW_CSS}
+      ${FUE_M3_BASIS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
     this._leisteBauen(r.querySelector('.leiste'));
+    this._blatt = fueBlatt(this, this._el.w, this._el.haupt, {
+      faehrtAb: () => this._leiste.weg('detail', false, '', true),
+      zu: () => { this._sel = null; this._zeichnen(); },
+    });
     this._menue = fueMenue(this._el.nav, r.querySelector('.schleier'), this._el.w, (offen) => this._leiste.weg('menue', offen, 'flott'));
-    this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blattZu(this._el.haupt.querySelector(':scope > .det')); });
+    this._el.haupt.addEventListener('click', (e) => { if (e.target === this._el.haupt && this._sel && this.clientWidth <= 720) this._blatt.schliessen(); });
     if (fueAppSeite()) {
       const card = this._el.card; card.classList.add('app');
       fueFenster();
@@ -231,7 +234,7 @@ class FueListen extends HTMLElement {
         if (this._menue.offen) this._menue.fachZu();
         else if (this._notizVoll) { this._notizVoll(); }
         else if (this._awOffen()) { const w = this._awOffen(); if (!w._awMenueZu()) w._awEnde(); }
-        else if (this._sel) { this._zurueck = true; this._blattZu(this._el.haupt.querySelector(':scope > .det')); }
+        else if (this._sel) { this._zurueck = true; this._blatt.schliessen(); }
         else if (this._neuOffen) { this._neuOffen = false; this._zurueck = true; this._zeichnen(); }
         else if (this._listMenue) { this._listMenue = null; this._leEl = null; this._zurueck = true; this._zeichnen(); }
         else if (this._verlauf.length) { this._sicht = this._verlauf.pop(); this._zurueck = true; this._zeichnen(); }
@@ -274,7 +277,7 @@ class FueListen extends HTMLElement {
     // Datei neben die geöffnete Aufgabe fallen gelassen: nichts tun, sonst öffnet der Browser sie statt der App
     if (!this._ablage) { this._ablage = true; ['dragover', 'drop'].forEach((t) => this.addEventListener(t, (ev) => { if (fueHatDateien(ev) && !ev.defaultPrevented) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'none'; } })); }
     this._fbT = undefined;
-    if (!this._groesse) { this._groesse = () => this._detLage(); }
+    if (!this._groesse) { this._groesse = () => { if (this._blatt) this._blatt.lage(); }; }
     window.addEventListener('resize', this._groesse);
     if (this._hass && this._ent && !this._unsub) this._abo();
     if (this._hass && this._gEnt && !this._gUnsub) this._gAbo();
@@ -683,12 +686,12 @@ class FueListen extends HTMLElement {
     }
     if (handy && !alle.some((y) => y.it.uid === this._sel)) out.push(add);
     // Blatt, das gerade herunterfährt (z. B. nach dem Löschen der Aufgabe), bleibt bis zum Ende stehen
-    if (this._keep && this._keep._zu && this._keep.parentNode === this._el.haupt && !out.includes(this._keep)) out.push(this._keep);
+    if (this._keep && this._blatt.faehrt(this._keep) && this._keep.parentNode === this._el.haupt && !out.includes(this._keep)) out.push(this._keep);
     this._ersetzen(this._el.haupt, out);
     fueFlugPruefen(this.shadowRoot, this._el.haupt, this._flug, () => { this._flug = null; });
     if (this._vorWinken) { const vb = this._el.haupt.querySelector('.vor'); if (vb) { this._vorWinken = false; requestAnimationFrame(() => fueBaerWinken(this.shadowRoot, vb)); } }
     this._el.haupt.classList.toggle('voll', handy);
-    { const blatt = handy && !!this._el.haupt.querySelector(':scope > .det'); const ob = blatt ? 'none' : ''; document.documentElement.style.overscrollBehaviorY = ob; if (document.body) document.body.style.overscrollBehaviorY = ob; }
+    this._blatt.sperren(handy && !!this._blatt.offen());
     if (sicht !== 'Mein Tag') this._ziehbar(this._el.haupt, 'y', true, (keys, uid) => this._aufgabeVerschieben(keys, uid));
     else this._ziehbar(this._el.haupt, 'y', true, (keys) => this._meinTagReihe(keys));
     const x = alle.find((y) => y.it.uid === this._sel);
@@ -698,7 +701,7 @@ class FueListen extends HTMLElement {
       if (det.parentNode !== this._el.w) this._el.w.appendChild(det);
       this._detDa = true;
     }
-    this._detLage(); this._awMalen();
+    this._blatt.lage(); this._awMalen();
     if (gleiten) fueGleitAnwenden(this._gleitVor);
     this._gleitVor = null;
   }
@@ -725,5 +728,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

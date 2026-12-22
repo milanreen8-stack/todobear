@@ -123,3 +123,20 @@ mit('Löschen mit Rückfrage: „Sicher?“ verschiebt nichts, erst das zweite T
   await h.bis("!JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].some((i) => i.uid === 'e2')", 'Artikel ist in Home Assistant gelöscht');
   assert.equal((await h.liste('todo.ek')).length, 2);
 });
+
+mit('Detailblatt: kurz gezogen federt es zurück, weit gezogen schließt es; Schritte lassen sich anlegen und abhaken', async (h) => {
+  const det = `${R}.querySelector('.haupt > .det')`; const sub = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a1').description.replace('⚙ ', '')).sub;
+  await h.tipp(`${zeile(R, '.haupt .t', 'Reifen wechseln')}.querySelector('.tt, .n, span')`); await h.bis(det); await h.p.waitForTimeout(700);
+  await h.wert(`(() => { const i = ${det}.querySelector('.sub.neu input'); i.focus(); i.value = 'Reifen einlagern'; i.dispatchEvent(new Event('input')); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); i.blur(); })()`);
+  await h.p.waitForTimeout(900); assert.deepEqual((await sub()).map((s) => s[0]), ['Termin machen', 'Hinfahren', 'Reifen einlagern']);
+  await h.wert(`${zeile(det, '.sub', 'Hinfahren')}.querySelector('.cb').click()`); await h.p.waitForTimeout(900);
+  assert.deepEqual((await sub()).map((s) => s[1]), [1, 1, 0]);
+  const ziehen = async (weit) => {
+    const o = await h.wert(`__ort(${det}.querySelector('.dhandle'))`); const y = o.y + 20;
+    await h.p.mouse.move(206, y); await h.p.mouse.down(); for (let i = 1; i <= 8; i++) { await h.p.mouse.move(206, y + (weit * i) / 8); await h.p.waitForTimeout(40); }
+    await h.p.waitForTimeout(150); await h.p.mouse.up(); await h.p.waitForTimeout(700);
+  };
+  await ziehen(16); assert.ok(await h.wert(`!!${det} && !${det}.style.transform`), 'bleibt offen');
+  await ziehen(200); assert.equal(await h.wert(`!${det} && !__k()._sel`), true, 'geschlossen');
+  const l = await h.wert(`__ort(${R}.querySelector('.leiste'))`); assert.ok(l.unten <= 872 && l.y > 730, 'Leiste ist wieder da');
+});
