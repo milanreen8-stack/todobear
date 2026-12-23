@@ -64,7 +64,7 @@ steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 
 A list can also be shared with [another household](#sharing-with-another-household) that has a Home Assistant of its own,
-your parents for example. Their shopping list can be in your app as well, if they share it with you.
+your friends for example. Their shopping list can be in your app as well, if they share it with you.
 
 ### The shopping list
 

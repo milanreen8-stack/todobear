@@ -65,7 +65,7 @@ Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
 Eine Liste geht auch mit [einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt), der ein eigenes Home Assistant hat,
-zum Beispiel mit deinen Eltern. Auch deren Einkaufsliste kann bei dir stehen, wenn sie sie freigeben.
+zum Beispiel mit deinen Freunden. Auch deren Einkaufsliste kann bei dir stehen, wenn sie sie freigeben.
 
 ### Die Einkaufsliste
 

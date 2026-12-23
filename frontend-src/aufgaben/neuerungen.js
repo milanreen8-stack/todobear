@@ -10,9 +10,9 @@
  *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus FUE_TB. */
 const FUE_NEU = {
   v: '0.28.1', seit: '2026-12-24',
-  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Deine Eltern brauchen Kaffee? Setz ihn in deiner App auf ihre Liste.', [
-    ['So geht’s', 'Deine Eltern tippen im Einkauf auf den Titel und dann auf „Anbieten“ oder „Einladen“.'],
-    ['Anders als andere geteilte Listen', 'Sonst wählst du aus, wer eine Liste sieht. Die Einkaufsliste deiner Eltern sehen bei dir zu Hause alle. Deine eigene bleibt getrennt.'],
+  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Bei deinen Freunden ist der Kaffee alle? Setz ihn in deiner App auf ihre Liste.', [
+    ['So geht’s', 'Deine Freunde tippen im Einkauf auf den Titel und dann auf „Anbieten“ oder „Einladen“.'],
+    ['Anders als andere geteilte Listen', 'Sonst wählst du aus, wer eine Liste sieht. Die Einkaufsliste deiner Freunde sehen bei dir zu Hause alle. Deine eigene bleibt getrennt.'],
     ['Klarere Einladung', 'Im Link steht jetzt, wer welche Liste teilt.'],
     ['Wieder trennen', 'Das geht in den Einstellungen. Gemeinsame Aufgabenlisten behalten beide, die Einkaufsliste nur, wem sie gehört.'],
   ]],
@@ -35,7 +35,7 @@ const FUE_NEU = {
 const FUE_NEU_FRUEHER = [
   {
     v: '0.24.0', seit: '2026-12-23',
-    gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.', []],
+    gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Freunden, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.', []],
     themen: [
       [['einkauf', 0], 'Einkaufen', [['', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht und antworten, was noch fehlt.']]],
       [['fleiss', 1], 'Aufgaben', [['', 'Erinnerungen verschiebst du gleich in der Nachricht. Fotos und Dateien hängst du an die Aufgabe.']]],
