@@ -67,6 +67,7 @@ aufgaben/daten.js
 aufgaben/eingabe.js
 aufgaben/ordner.js
 aufgaben/haushalte.js
+aufgaben/teilen.js
 aufgaben/leiste.js
 aufgaben/menue.js
 aufgaben/zeilen.js

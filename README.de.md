@@ -258,16 +258,17 @@ die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf),
 
 ## Teilen mit einem anderen Haushalt
 
-Öffne die Liste, tippe auf ihren Namen, dann auf **Anderer Haushalt** und **Einladung senden**. Das öffnet das Teilen-Menü
+Öffne die Liste, tippe oben auf den Teilen-Knopf, dann bei **Anderer Haushalt** auf **Einladen** und auf **Einladung
+senden**. Bei einer neuen Liste schaltest du das gleich beim Anlegen ein. Das öffnet das Teilen-Menü
 deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Die
 anderen tippen ihn an und nehmen die Liste an, dann bekommst du einen Push. Wer die TodoBear-App nutzt, kopiert die
-Nachricht und wählt dort **Neue Liste → Einladung annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
+Nachricht und wählt dort **Neue Liste → Einladung bekommen? → Annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
 Listen ohne Link anbieten.
 
 Das ist noch im Test und nur in der Vorabversion 0.24.0-beta.1 enthalten. Beide Seiten brauchen sie, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
-Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden wählst du den Haushalt unter **Teilen mit** ab. Beide behalten ihre Kopie.
+Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
 
 Die Änderungen laufen über einen zweiten kleinen Dienst, den ich betreibe (ein Cloudflare Worker in der EU, der Code liegt
 in [`cloud/sync/`](cloud/sync/)). So muss niemand einen Port öffnen. Alles ist von einem Home Assistant zum anderen

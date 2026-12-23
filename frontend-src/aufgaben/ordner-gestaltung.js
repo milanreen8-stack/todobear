@@ -48,9 +48,27 @@ const FUE_AG_ORDNER_CSS = `
   .hhs{margin:0 0 14px}.hhs:empty{display:none}
   .hhz{display:flex;gap:12px;align-items:flex-start;padding:8px 4px;font-size:var(--m-bm);line-height:20px;color:var(--m-on)}
   .hhz ha-icon{flex:none;color:var(--m-onv)}
-  .nl .mit .pp.haus:not(.x){padding:0 16px}
   .hh .mit.hhw .lbl{flex-basis:100%}
   .hh .nlk.um{flex-wrap:wrap}
-  .nl .hhan{margin-top:12px}
+  .tei{background:var(--m-sfl);border-radius:24px;padding:16px 16px 4px;margin:4px 0 16px;color:var(--m-on)}
+  .teik{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+  .teik ha-icon{flex:none;width:32px;display:flex;justify-content:center;color:var(--m-p)}
+  .teik b{display:block;font-size:16px;line-height:24px;font-weight:600}
+  .teik span{display:block;font-size:var(--m-bm);line-height:20px;color:var(--m-onv)}
+  .teiz{display:flex;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--m-olv);cursor:pointer}
+  .teiz .av{flex:none;width:32px;height:32px;font-size:14px}
+  .teiz .av.haus{background:var(--m-sc);color:var(--m-onsc)}
+  .teiz .tt{flex:1;min-width:0;padding:6px 0;font-size:16px;line-height:22px;overflow-wrap:anywhere}
+  .teiz small{display:block;font-size:13px;line-height:18px;color:var(--m-onv)}
+  .teiz .nlb{position:relative;flex:none;padding:0 4px}
+  .eib{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding:0 4px;font-size:var(--m-bm);color:var(--m-onv)}
+  .eib .nlb{position:relative}
+  .mini.tipp{cursor:pointer}
+  .nlk .nlb{white-space:nowrap}
+  @media (max-width:380px){
+    .nlk{gap:0}
+    .nlk .nlb{padding:0 10px}
+    .nlk .nlb.an{padding:0 18px}
+  }
   .hh .nlf input{padding-left:8px}
 `;

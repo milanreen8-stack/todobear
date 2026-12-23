@@ -391,10 +391,10 @@ mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd ge
 });
 
 mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte Liste ist offen', async (h) => {
-  const LE = `${R}.querySelector('.le')`; const person = `${LE}.querySelector('.mit:not(.grw) .pp')`; const speichern = `[...${LE}.querySelectorAll('.nlk .nlb')].pop()`;
+  const LE = `${R}.querySelector('.le')`; const person = `${LE}.querySelector('.teiz input')`; const speichern = `[...${LE}.querySelectorAll('.nlk .nlb')].pop()`;
   const oeffnen = async () => { await h.wert("__k()._sicht = 'Aufgaben', __k()._listMenue = 'Aufgaben', __k()._zeichnen()"); await h.bis(LE); };
   await oeffnen();
-  assert.equal(await h.wert(`!!${person}`), false, 'ohne den Dienst (Integration noch nicht neu gestartet) kein „Teilen mit“');
+  assert.equal(await h.wert(`!!${person}`), false, 'ohne den Dienst (Integration noch nicht neu gestartet) kein „Liste teilen“');
   await h.p.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.share = 2; a.persons = ['person.anna', 'person.ben'];
     s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' }, last_changed: '', last_updated: '' }; localStorage.setItem('test-ha', JSON.stringify(s));
@@ -416,7 +416,7 @@ mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte
   // Und zurück: Ben abwählen gilt erst mit „Speichern“, dann ist es wieder eine eigene Liste
   await h.wert("__k()._listMenue = 'g:Haus', __k()._zeichnen()"); await h.bis(LE);
   const vorher = (await h.rufe()).length;
-  await h.tipp(`${LE}.querySelector('.mit .pp')`);
+  await h.tipp(person);
   await h.bis(`!${speichern}.disabled && ${LE}.querySelector('.nlh').textContent.includes('Ben sieht diese Liste nach dem Speichern nicht mehr')`);
   assert.equal((await h.rufe()).length, vorher, 'noch nichts gespeichert');
   const zurueck = await h.mitschreiben('__k()._sicht');
@@ -522,7 +522,7 @@ mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Versch
 });
 
 mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und Beenden', async (h) => {
-  const HH = `${R}.querySelector('.hh')`; const LE = `${R}.querySelector('.le')`; const knopf = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .pp')].find((b) => b.textContent === '${t}')`;
+  const HH = `${R}.querySelector('.hh')`; const LE = `${R}.querySelector('.le')`; const knopf = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
   const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);
   const setzen = (f, x) => h.p.evaluate(([g, y]) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', 'x', g)(s, y); localStorage.setItem('test-ha', JSON.stringify(s)); }, [f, x]);
   const antworten = (x) => h.p.evaluate((y) => localStorage.setItem('test-antworten', JSON.stringify(y)), x);
@@ -553,12 +553,40 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   await h.p.goto(`${seite}?einladung=${'cd'.repeat(8)}`); await h.bis(`${H2} && ${H2}.textContent.includes('Peter teilt „Fest“ mit dir') && ${H2}.textContent.includes('1 Aufgabe')`);
   await h.bis(`${karte}._gItems.length > 1`);
   await h.wert(`(() => { const k = ${karte}; k._grpDlg = null; k._sicht = 'g:Garten Peter'; k._listMenue = 'g:Garten Peter'; k._zeichnen(); })()`);
-  const L2 = `${karte}.shadowRoot.querySelector('.le')`; await h.bis(`${L2} && ${L2}.textContent.includes('Verbunden mit Peter')`);
+  const L2 = `${karte}.shadowRoot.querySelector('.le')`; await h.bis(`${L2} && ${L2}.textContent.includes('Geteilt mit Peter') && ${L2}.textContent.includes('Anderer Haushalt · verbunden')`);
   const speichern = `[...${L2}.querySelectorAll('.nlk .nlb')].pop()`;
   assert.equal(await h.wert(`${speichern}.disabled`), true, 'nur mit dem Haushalt geteilt ist keine eigene Liste');
   await h.wert(`${knopf(L2, 'Peter')}.click()`); await h.bis(`!${speichern}.disabled && ${L2}.querySelector('.nlh').textContent.includes('Das Teilen mit Peter endet')`);
   await h.wert(`${speichern}.click()`); await h.bis(`!${L2}`);
   assert.deepEqual((await h.rufe()).pop(), ['todo_app.unshare_list', { list: 'Garten Peter', name: 'Garten Peter' }]);
+});
+
+mit('Neue Liste gleich mit einem anderen Haushalt teilen; der Teilen-Knopf im Kopf öffnet „Liste bearbeiten“', async (h) => {
+  const NL = `${R}.querySelector('.nl')`; const zeile2 = (t) => `[...${NL}.querySelectorAll('.teiz')].find((b) => b.querySelector('.tt span').textContent === '${t}')`; const ok = `[...${NL}.querySelectorAll('.nlk .nlb')].pop()`;
+  await h.p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); Object.assign(s.states['sensor.t'].attributes, { share: 2, persons: ['person.anna', 'person.ben'], invites: [], households: [{ id: 'box1', name: 'Haus am See', people: ['Peter'], on: true, seen: 1766480000, state: 'on', waiting: 0, lists: {}, asked: [], offers: [] }] });
+    s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' }, last_changed: '', last_updated: '' }; localStorage.setItem('test-ha', JSON.stringify(s));
+  });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  const neu = async (name) => {
+    await h.wert("(() => { const k = __k(); k._grpDlg = null; k._neuOffen = true; k._zeichnen(); })()"); await h.bis(`${NL} && ${zeile2('Peter')}`);
+    await h.wert(`(() => { const i = ${NL}.querySelector('.nlf input'); i.value = '${name}'; i.dispatchEvent(new Event('input')); })()`);
+  };
+  await neu('Fest'); assert.equal(await h.wert(`${ok}.textContent`), 'Anlegen');
+  await h.tipp(`${zeile2('Weiterer Haushalt')}.querySelector('input')`); await h.bis(`${ok}.textContent === 'Anlegen und einladen'`);
+  await h.tipp(`${zeile2('Peter')}.querySelector('input')`); await h.bis(`${ok}.textContent === 'Anlegen und anbieten' && !${zeile2('Weiterer Haushalt')}.querySelector('input').checked`);
+  await h.tipp(`${zeile2('Ben')}.querySelector('input')`); await h.bis(`${NL}.querySelector('.teik').textContent.includes('Mit Ben und Peter')`);
+  await h.tipp(ok); await h.bis(`${NL}.textContent.includes('„Fest“ mit Peter teilen')`);
+  await h.p.waitForTimeout(400); await h.tipp(ok); await h.bis(`!${NL} && __k()._sicht === 'g:Fest'`);
+  assert.deepEqual((await h.rufe()).filter(([n]) => n === 'todo_app.offer_list').map(([, d]) => d), [{ household: 'box1', list: 'Fest', shared: true }]);
+  // Eigene Liste mit Einladung; danach steht sie da, auch wenn man die Einladung nicht schickt
+  await neu('Oma'); await h.tipp(`${zeile2('Weiterer Haushalt')}.querySelector('input')`); await h.tipp(ok);
+  await h.bis(`${NL}.textContent.includes('„Oma“ mit einem anderen Haushalt teilen')`);
+  await h.tipp(`${NL}.querySelector('.nlzu')`); await h.bis(`!${NL} && __k()._sicht === 'Oma'`);
+  const teilen = `[...${R}.querySelectorAll('[title="Teilen"]')].find((b) => b.offsetWidth)`;
+  await h.tipp(teilen); await h.bis(`${R}.querySelector('.le') && ${R}.querySelector('.teik').textContent.includes('Noch siehst nur du')`);
+  await h.wert("(() => { const k = __k(); k._listMenue = null; k._leEl = null; k._sicht = 'g:Fest'; k._zeichnen(); })()"); await h.bis(`${teilen} && ${teilen}.classList.contains('mini')`);
+  await h.tipp(teilen); await h.bis(`${R}.querySelector('.le') && ${R}.querySelector('.teik').textContent.includes('Geteilt mit Ben')`);
 });
 
 mit('Push „teilt mit dir“ angetippt: die geteilte Liste ist offen, auch wenn sie erst danach eintrifft', async (h) => {

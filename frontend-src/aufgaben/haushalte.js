@@ -38,44 +38,41 @@ const FUE_AG_HAUSHALTE = {
   },
   _hhFehler(e) { return (e && FUE_HH_FEHLER[e.translation_key]) || 'Hat nicht geklappt, bitte noch einmal versuchen'; },
   _hhZeile(icon, text) { const z = document.createElement('div'); z.className = 'hhz'; z.append(fueSym(icon, 20), fueText('span', '', text)); return z; },
-  _hhChip(text, icon, f, an) {
-    const c = document.createElement('span'); c.className = 'pp haus' + (an ? ' an' : ''); fueTaste(c, 'button');
-    c.append(fueSym(icon, 18), document.createTextNode(text));
-    c.addEventListener('mousedown', (e) => e.preventDefault()); c.addEventListener('click', f); return c;
-  },
 
-  // „Liste bearbeiten“: Haushalte in der Zeile „Teilen mit“. reihe ist sie, wenn es sie wegen anderer Personen schon gibt.
-  // Liefert { el, stand, ab() }: ab() ist wahr, wenn das Teilen mit dem Haushalt beim Speichern enden soll.
-  _hhTeilen(reihe, sicht, gL, neu) {
+  // „Liste bearbeiten“: Haushalte im Kasten „Liste teilen“ (teilen.js). offen() ist wahr, solange etwas nicht gespeichert ist.
+  // Liefert { zeilen, h, ab() }: ab() ist wahr, wenn das Teilen mit dem Haushalt beim Speichern enden soll.
+  _hhTeilen(sicht, gL, offen) {
     const alle = this._hh(); if (!alle) return null;
-    const el = reihe || document.createElement('div');
-    if (!reihe) { el.className = 'mit'; el.appendChild(fueText('span', 'lbl', 'Teilen mit')); }
-    const stand = document.createElement('div'); stand.className = 'hhs';
     const h = this._hhVon(gL);
     if (h) {
       let weg = false;
-      const c = this._hhChip(this._hhName(h), 'mdi:home-outline', () => { weg = !weg; c.classList.toggle('an', !weg); neu(); }, true);
-      el.appendChild(c); stand.append(...this._hhStand(h));
-      return { el, stand, h, ab: () => weg, malen: () => { const jetzt = this._hhVon(gL); if (jetzt) stand.replaceChildren(...this._hhStand(jetzt)); } };
+      return { h, ab: () => weg, zeilen: [{ bild: this._teilHaus('mdi:home-outline'), name: this._hhName(h), klein: () => this._hhStand(this._hhVon(gL) || h), an: () => !weg, tipp: () => { weg = !weg; } }] };
     }
     const liste = gL ? gL.n : sicht; const geteilt = !!gL;
-    const seite = (d) => () => { this._listMenue = null; this._leEl = null; this._grpDialog({ ...d, l: liste, geteilt }); };
+    const seite = (d) => () => {
+      if (offen()) { fueOffline.hinweis('Bitte zuerst speichern', 4000); return; }
+      this._listMenue = null; this._leEl = null; this._grpDialog({ ...d, l: liste, geteilt });
+    };
     const inv = (fueApp(this._hass).a.invites || []).find((i) => i.list === liste && i.shared === geteilt);
     const gefragt = alle.find((x) => (x.asked || []).includes(geteilt ? liste : this._kurz(liste)));
-    if (gefragt) el.appendChild(this._hhChip(`${this._hhName(gefragt)} · wartet`, 'mdi:home-clock-outline', seite({ art: 'hh-offen', h: gefragt })));
-    else if (inv) el.appendChild(this._hhChip('Einladung offen', 'mdi:home-clock-outline', seite({ art: 'hh-offen', inv })));
-    else alle.forEach((x) => el.appendChild(this._hhChip(this._hhName(x), 'mdi:home-outline', seite({ art: 'hh-einladen', h: x }))));
-    if (!gefragt && !inv) { const c = this._hhChip('Anderer Haushalt', 'mdi:home-plus-outline', seite({ art: 'hh-einladen' })); c.classList.add('gneu'); el.appendChild(c); }
-    return { el, stand, h: null, ab: () => false };
+    const zeile = (icon, name, klein, knopf, d) => ({ bild: this._teilHaus(icon), name, klein: () => klein, knopf, tipp: seite(d) });
+    const zeilen = gefragt ? [zeile('mdi:home-clock-outline', this._hhName(gefragt), 'Noch nicht angenommen', 'Ansehen', { art: 'hh-offen', h: gefragt })]
+      : inv ? [zeile('mdi:home-clock-outline', 'Anderer Haushalt', 'Einladung noch nicht angenommen', 'Ansehen', { art: 'hh-offen', inv })]
+        : [...alle.map((x) => zeile('mdi:home-outline', this._hhName(x), 'Anderer Haushalt', 'Anbieten', { art: 'hh-einladen', h: x })), zeile('mdi:home-plus-outline', alle.length ? 'Weiterer Haushalt' : 'Anderer Haushalt', 'Per WhatsApp oder SMS', 'Einladen', { art: 'hh-einladen' })];
+    return { zeilen, h: null, ab: () => false };
+  },
+  /** „Neue Liste“: höchstens ein Haushalt, this._neuHh ist seine Kennung oder 'neu' für eine Einladung */
+  _hhNeueListe() {
+    const zeile = (wert, icon, name, klein) => ({ bild: this._teilHaus(icon), name, klein: () => klein, an: () => this._neuHh === wert, tipp: () => { this._neuHh = this._neuHh === wert ? null : wert; } });
+    const alle = this._hh(); if (!alle) return [];
+    return [...alle.map((x) => zeile(x.id, 'mdi:home-outline', this._hhName(x), 'Anderer Haushalt')), zeile('neu', 'mdi:home-plus-outline', alle.length ? 'Weiterer Haushalt' : 'Anderer Haushalt', 'Einladung per WhatsApp oder SMS')];
   },
   _hhStand(h) {
+    if (h.state === 'lost') return 'Verbindung beendet. Zum Erneuern ausschalten und neu einladen.';
+    if (h.state !== 'on') return 'Anderer Haushalt · gerade keine Verbindung';
+    if (h.on) return 'Anderer Haushalt · verbunden';
     const wann = h.seen ? new Date(h.seen * 1000).toLocaleString(fueLoc(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-    const n = this._hhName(h);
-    const z = h.state === 'lost' ? ['mdi:cloud-off-outline', `Die Verbindung zu ${n} besteht nicht mehr. Zum Erneuern abwählen und neu einladen.`]
-      : h.state !== 'on' ? ['mdi:cloud-off-outline', 'Gerade keine Verbindung. Änderungen kommen an, sobald sie wieder da ist.']
-        : h.on ? ['mdi:check-circle-outline', `Verbunden mit ${n}. Änderungen kommen gleich an.`]
-          : ['mdi:cloud-off-outline', `${n} ist seit ${wann} nicht erreichbar. Änderungen kommen an, sobald Home Assistant dort wieder läuft.`];
-    return [this._hhZeile(...z), this._hhZeile('mdi:home-minus-outline', `Zum Beenden ${n} abwählen. Ihr behaltet dann beide eure Kopie.`)];
+    return wann ? `Seit ${wann} nicht erreichbar. Änderungen kommen später an.` : 'Anderer Haushalt · gerade keine Verbindung';
   },
 
   /** Seite eines dieser Schritte (Aufruf aus _grpDialogEl) */
@@ -96,6 +93,8 @@ const FUE_AG_HAUSHALTE = {
     box.append(kopf, ...inhalt, hin, reihe);
     return box;
   },
+  /** Eine eben angelegte Liste (d.neu) kennt Home Assistant vielleicht noch nicht: dann noch einmal */
+  _hhGleich(d, ruf) { return ruf().catch((e) => { if (!d.neu || !e || e.translation_key !== 'list_missing') throw e; return fuePause(1500).then(ruf); }); },
   _hhEinladen(d, { zu, b, reihe, knopf, tun, sagen, gross, klein }) {
     const name = fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
     const ziele = [this._hhZeile('mdi:format-list-checks', `Der andere Haushalt sieht dann alles in „${name}“ und kann es ändern.`), this._hhZeile('mdi:home-outline', 'Dateien, Erinnerungen und „Mein Tag“ bleiben bei dir.')];
@@ -103,7 +102,7 @@ const FUE_AG_HAUSHALTE = {
     const stand = document.createElement('div'); stand.className = 'hhs';
     if (d.h) {
       const n = this._hhName(d.h); b.textContent = 'Liste anbieten'; stand.append(...ziele);
-      reihe.append(knopf('Abbrechen', zu), knopf('Anbieten', () => tun('Einen Moment …', () => this._hhRuf('offer_list', { household: d.h.id, list: d.l, shared: d.geteilt }).then(() => {
+      reihe.append(knopf('Abbrechen', zu), knopf('Anbieten', () => tun('Einen Moment …', () => this._hhGleich(d, () => this._hhRuf('offer_list', { household: d.h.id, list: d.l, shared: d.geteilt })).then(() => {
         fueHaptik('success'); zu(); fueOffline.hinweis(`${n} bekommt eine Nachricht`, 5000);
       })), 'an'));
       return [gross(`„${name}“ mit ${n} teilen`), stand];
@@ -112,7 +111,9 @@ const FUE_AG_HAUSHALTE = {
     stand.append(...ziele, this._hhZeile('mdi:home-assistant', 'Dort braucht es ein eigenes Home Assistant mit TodoBear.'));
     // Der Link entsteht erst beim ersten Tippen, danach bleibt er für weitere Wege derselbe
     const mitText = (f) => tun('Einen Moment …', async () => {
-      if (!d.link) { const r = await this._hhRuf('invite_household', { list: d.l, shared: d.geteilt }, true); d.link = r.link; d.von = r.by; }
+      if (!d.link) {
+        const r = await this._hhGleich(d, () => this._hhRuf('invite_household', { list: d.l, shared: d.geteilt }, true)); d.link = r.link; d.von = r.by;
+      }
       await f(fueDe() ? `${d.von} teilt die Liste „${name}“ mit dir. Tippe zum Annehmen auf den Link, er gilt 24 Stunden:\n${d.link}` : `${d.von} is sharing the list "${name}" with you. Tap the link to accept, it is valid for 24 hours:\n${d.link}`);
     });
     const raus = () => { fueHaptik('success'); sagen('Du bekommst eine Nachricht, sobald die Liste angenommen ist.'); };

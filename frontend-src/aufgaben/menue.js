@@ -68,11 +68,11 @@ const FUE_AG_MENUE_CSS = `
   .einst{position:absolute;left:0;right:0;top:52px;z-index:30;background:var(--m-sfh);color:var(--m-on);border-radius:16px;box-shadow:var(--m-schatten);padding:10px 14px 12px}
   .einst .eh{font-size:12px;font-weight:600;color:var(--m-onv);margin-bottom:6px}
   .einst .ez{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px;min-height:36px;cursor:pointer}
-  .einst input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:44px;height:26px;border-radius:13px;background:var(--m-sfh);border:2px solid var(--m-ol);box-sizing:border-box;position:relative;cursor:pointer;transition:background-color .2s,border-color .2s}
-  .einst input::after{content:'';position:absolute;left:4px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--m-ol);transition:left .2s var(--m-feder),width .2s,height .2s,margin .2s,background-color .2s}
-  .einst input:checked{background:var(--m-p);border-color:var(--m-p)}
-  .einst input:checked::after{left:20px;width:18px;height:18px;margin-top:-9px;background:var(--m-onp)}
-  .einst input:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
+  :is(.einst,.teiz) input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:44px;height:26px;border-radius:13px;background:var(--m-sfh);border:2px solid var(--m-ol);box-sizing:border-box;position:relative;cursor:pointer;transition:background-color .2s,border-color .2s}
+  :is(.einst,.teiz) input::after{content:'';position:absolute;left:4px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--m-ol);transition:left .2s var(--m-feder),width .2s,height .2s,margin .2s,background-color .2s}
+  :is(.einst,.teiz) input:checked{background:var(--m-p);border-color:var(--m-p)}
+  :is(.einst,.teiz) input:checked::after{left:20px;width:18px;height:18px;margin-top:-9px;background:var(--m-onp)}
+  :is(.einst,.teiz) input:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
   @media (min-width:721px){
     .nav{padding:12px 10px}
     .me{padding:2px 6px 10px;gap:10px}

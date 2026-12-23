@@ -178,7 +178,7 @@ const FUE_AG_ORDNER = {
       n.addEventListener('click', () => { this._grpDlg = null; if (this._neuOffen) return; this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._sicht === 'Einkauf') this._sicht = 'Mein Tag'; this._zeichnen(); });
       return n;
     }
-    const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
+    const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._neuHh = null; if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
     const box = document.createElement('div'); box.className = 'nl';
     const kopf = document.createElement('div'); kopf.className = 'kopf';
     const b = document.createElement('b'); b.textContent = 'Neue Liste';
@@ -193,9 +193,9 @@ const FUE_AG_ORDNER = {
     const pruef = () => { const v = nEw.wert().trim(); ok.disabled = !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
     ni.addEventListener('input', () => { this._neuName = nEw.wert(); pruef(); });
     const anlegen = () => {
-      const n = nEw.wert().trim(); const mit = [...this._neuMit]; const ich = this._person();
+      const n = nEw.wert().trim(); const mit = [...this._neuMit]; const hh = this._neuHh; const ich = this._person();
       if (!ni.value.trim() || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
-      this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._sel = null;
+      this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._neuHh = null; this._sel = null;
       const gAlle = this._gAlle();
       if (mit.length && this._gEnt) {
         if (!gAlle.some((l) => l.n === n)) { this._gNeuBis = Date.now() + 4000; this._gListenSpeichern([...gAlle, { n, p: [ich, ...mit] }]); }
@@ -204,21 +204,25 @@ const FUE_AG_ORDNER = {
         if (!listen.includes(n)) this._listenSpeichern([...listen, n]);
         this._sichtHalten(n);
       }
-      this._zeichnen();
+      if (hh) this._grpDialog({ art: 'hh-einladen', h: hh === 'neu' ? undefined : (this._hh() || []).find((x) => x.id === hh), l: n, geteilt: !!(mit.length && this._gEnt), neu: true });
+      else this._zeichnen();
     };
     ok.addEventListener('click', anlegen);
     ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); if (e.key === 'Escape') zu(); });
     setTimeout(() => ni.focus(), 0);
     r.append(nEw.knopf, ni); box.append(kopf, r, nEw.raster);
     const andere = this._bewohner().filter((y) => y !== this._person());
-    if (this._gEnt && andere.length) box.appendChild(this._mitWahl(andere, this._neuMit, () => { this._neuName = nEw.wert(); this._zeichnen(); }, this._neuMit.size ? 'Geteilt mit' : 'Teilen mit'));
-    const hin = document.createElement('div'); hin.className = 'nlh';
-    hin.textContent = this._neuMit.size ? 'Die Liste sehen alle, mit denen du sie teilst.' : 'Die Liste siehst nur du. Zum Teilen oben Personen antippen.';
+    const zeilen = this._gEnt ? [...this._teilPersonen(andere, this._neuMit), ...this._hhNeueListe()] : [];
+    if (zeilen.length) {
+      const namen = () => [...[...this._neuMit].map((p) => this._teilName(p)), ...(!this._neuHh ? [] : this._neuHh === 'neu' ? [fueDe() ? 'einem anderen Haushalt' : 'another household'] : (this._hh() || []).filter((x) => x.id === this._neuHh).map((x) => this._hhName(x)))];
+      const text = () => { ok.textContent = !this._neuHh ? 'Anlegen' : this._neuHh === 'neu' ? 'Anlegen und einladen' : 'Anlegen und anbieten'; };
+      box.appendChild(this._teilKasten(zeilen, () => this._teilStand(namen(), false), text)); text();
+    }
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
-    box.append(hin, knoepfe);
+    box.append(knoepfe);
     if (this._hh()) {
-      const an = document.createElement('button'); an.className = 'nlb hhan'; an.append(fueSym('mdi:home-import-outline', 18), fueText('span', '', 'Einladung annehmen'));
-      an.addEventListener('click', () => this._hhAnnehmen()); box.appendChild(an);
+      const an = document.createElement('div'); an.className = 'eib'; const k = document.createElement('button'); k.className = 'nlb'; k.textContent = 'Annehmen';
+      k.addEventListener('click', () => this._hhAnnehmen()); an.append(fueText('span', '', 'Einladung bekommen?'), k); box.appendChild(an);
     }
     pruef();
     return box;
@@ -246,7 +250,7 @@ const FUE_AG_ORDNER = {
     r.append(ew.knopf, ni); box.append(kopf, r, ew.raster);
     let gruppe = gIst ? null : this._gruppe(sicht);
     // teilen: Personen, mit denen eine eigene Liste geteilt werden soll; gew: Personen einer geteilten Liste
-    const teilen = new Set(); let gew = null; let vorher = []; let mitReihe = null; let hh = null;
+    const teilen = new Set(); let gew = null; let vorher = []; let zeilen = []; let grw = null;
     if (!gIst) {
       const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
       const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Gruppe'));
@@ -266,26 +270,24 @@ const FUE_AG_ORDNER = {
       // Eigene Liste teilen: Beim Speichern zieht sie mit allen Aufgaben in die geteilte To-do-Liste um. Geteilte Listen
       // stehen in keiner Gruppe, darum ist die Zeile dann gesperrt.
       const andere = this._bewohner().filter((y) => y !== this._person());
-      if (this._gEnt && andere.length && fueApp(this._hass).a.share) {
-        const mw = this._mitWahl(andere, teilen, () => {
-          mw.querySelectorAll('.pp:not(.haus)').forEach((c, i) => c.classList.toggle('an', teilen.has(andere[i])));
-          mw.querySelector('.lbl').textContent = teilen.size ? 'Geteilt mit' : 'Teilen mit';
-          w.classList.toggle('aus', teilen.size > 0); w.inert = teilen.size > 0; pruef();
-        }, 'Teilen mit');
-        box.appendChild(mw); mitReihe = mw;
-      }
+      if (this._gEnt && fueApp(this._hass).a.share) zeilen = this._teilPersonen(andere, teilen);
+      grw = w;
     }
     if (gL) {
-      const ich = this._person(); const andere = this._bewohner().filter((y) => y !== ich);
+      const ich = this._person();
       vorher = (gL.p || []).filter((y) => y !== ich); gew = new Set(vorher);
-      const mw = this._mitWahl(andere, gew, () => {
-        mw.querySelectorAll('.pp:not(.haus)').forEach((c, i) => c.classList.toggle('an', gew.has(andere[i])));
-        mw.querySelector('.lbl').textContent = gew.size ? 'Geteilt mit' : 'Teilen mit'; pruef();
-      }, gew.size ? 'Geteilt mit' : 'Teilen mit');
-      if (andere.length) { box.appendChild(mw); mitReihe = mw; }
+      zeilen = this._teilPersonen(this._bewohner().filter((y) => y !== ich), gew);
     }
-    hh = gIst && !gL ? null : this._hhTeilen(mitReihe, sicht, gL, () => pruef());
-    if (hh) { box.append(...(mitReihe ? [] : [hh.el]), hh.stand); box._hhMalen = hh.malen; }
+    const hh = gIst && !gL ? null : this._hhTeilen(sicht, gL, () => !ok.disabled);
+    if (hh) zeilen.push(...hh.zeilen);
+    if (zeilen.length) {
+      const namen = () => [...[...(gew || teilen)].map((p) => this._teilName(p)), ...(hh && hh.h && !hh.ab() ? [this._hhName(hh.h)] : [])];
+      const kasten = this._teilKasten(zeilen, () => this._teilStand(namen(), gIst && !(hh && hh.ab()) && gew.size === vorher.length && vorher.every((y) => gew.has(y))), () => {
+        if (grw) { grw.classList.toggle('aus', teilen.size > 0); grw.inert = teilen.size > 0; }
+        pruef();
+      });
+      box.appendChild(kasten); box._hhMalen = kasten.malen;
+    }
     const teil = this._aufgaben().filter((y) => y.k === sicht);
     const offen = teil.filter((y) => y.it.status === 'needs_action').length; const fertig = teil.length - offen;
     const anzahl = [offen ? `${offen} offenen` : '', fertig ? `${fertig} erledigten` : ''].filter(Boolean).join(' und ') + (teil.length === 1 ? ' Aufgabe' : ' Aufgaben');

@@ -248,15 +248,16 @@ The page in the sidebar is all you need. If you want the app in a dashboard as w
 
 ## Sharing with another household
 
-Open the list, tap its name, then **Other household** and **Send invitation**. That opens the share menu of your phone, and
+Open the list, tap the share button at the top, then **Invite** next to **Other household** and **Send invitation**. For a new
+list, switch it on when you create it. That opens the share menu of your phone, and
 you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. The others tap it and
 accept the list; you get a push when they do. If they use the TodoBear phone app, they copy the message and choose **New
-list → Accept invitation** there. After that you are connected, and either side can offer more lists without a link.
+list → Got an invitation? → Accept** there. After that you are connected, and either side can offer more lists without a link.
 
 This is still being tested and only in the pre-release 0.24.0-beta.1. Both sides need it, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
 are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
-way yet. To stop, deselect the household under **Share with**. Both keep their copy.
+way yet. To stop, switch the household off under **Share list**. Both keep their copy.
 
 The changes go through a second small service I run (a Cloudflare Worker in the EU, the code is in
 [`cloud/sync/`](cloud/sync/)), so nobody has to open a port. Everything is encrypted from one Home Assistant to the other,
