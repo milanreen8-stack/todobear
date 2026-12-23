@@ -1,7 +1,7 @@
 """Runtime of To Do: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
-The parts: core.py, lists.py, push.py, shopping.py, tasks.py, inbox.py, notices.py and statistics.py. Each builds only on
-the ones it names as its base.
+The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, inbox.py, notices.py and statistics.py. Each builds
+only on the ones it names as its base.
 
 All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
 in the description ("⚙ {...}"), which the cards read and write as well.
@@ -31,6 +31,7 @@ from .lexicon import lex
 from .shared import shareable
 from .core import Rerun, available
 from .inbox import INBOX_LISTS
+from .moving import Moving
 from .notices import Notices
 from .shopping import Shopping
 from .statistics import Statistics
@@ -38,7 +39,7 @@ from .statistics import Statistics
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(Shopping, Notices, Statistics):
+class ToDoApp(Shopping, Notices, Statistics, Moving):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -183,4 +184,6 @@ class ToDoApp(Shopping, Notices, Statistics):
             "files": {"file": MAX_FILE, "task": MAX_TASK},
             # set_stores takes a name for the shopping list. The cards let people change it only if this is here.
             "rename": self.can_rename(),
+            # There is share_list. The cards offer to share an existing list only if this is here.
+            "share": True,
         }

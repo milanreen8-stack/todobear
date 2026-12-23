@@ -54,7 +54,8 @@ Type "change tires tomorrow 9 am" and the date is set. In the morning you pick w
 My Day. Tasks can have steps, notes with formatting, files, a due date and a reminder. The reminder comes to your phone, and
 you can tick the task off or postpone it right there.
 
-You sort your tasks into lists and groups, and you can share a list with some or all of the others. Your own tasks stay
+You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
+when it is already full. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 
 ### The shopping list

@@ -76,6 +76,22 @@ complete_task:
       selector:
         text:
 
+share_list:
+  fields:
+    list:
+      required: true
+      selector:
+        text:
+    name:
+      selector:
+        text:
+    persons:
+      required: true
+      selector:
+        entity:
+          domain: person
+          multiple: true
+
 fetch_inbox:
 shopping_started:
   fields:

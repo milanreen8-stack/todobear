@@ -137,6 +137,18 @@
   "exceptions": {
     "not_loaded": {
       "message": "TodoBear is not set up or not loaded."
+    },
+    "cannot_share": {
+      "message": "Only someone who uses TodoBear can share a list, and only with others who use it."
+    },
+    "list_unavailable": {
+      "message": "The to-do list is not available at the moment."
+    },
+    "list_missing": {
+      "message": "This list does not exist (any more)."
+    },
+    "list_exists": {
+      "message": "A shared list \"{name}\" already exists."
     }
   },
   "selector": {
@@ -238,6 +250,24 @@
         "key": {
           "name": "Key",
           "description": "Key used when the task was created."
+        }
+      }
+    },
+    "share_list": {
+      "name": "Share list",
+      "description": "Moves one of your own lists with all its tasks to the shared lists. Only works for the person who calls it.",
+      "fields": {
+        "list": {
+          "name": "List",
+          "description": "Name of your list. In a group: \"Group / List\"."
+        },
+        "name": {
+          "name": "New name",
+          "description": "Name of the shared list. Empty: as before."
+        },
+        "persons": {
+          "name": "People",
+          "description": "Who sees the list besides you."
         }
       }
     },

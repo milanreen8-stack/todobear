@@ -11,6 +11,7 @@ const FUE_AG_ORDNER_CSS = `
   .grw .pp{padding:6px 12px;font-size:14px}
   .grw .pp.gneu{border-style:dashed;color:var(--secondary-text-color)}
   .le .mit{margin-bottom:14px}
+  .le .grw.aus{opacity:.4;pointer-events:none}
   .mit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--secondary-text-color);margin:-2px 0 8px 4px}
   .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
   .mit .pp.an .av{opacity:1}

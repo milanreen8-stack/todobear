@@ -137,6 +137,18 @@
   "exceptions": {
     "not_loaded": {
       "message": "TodoBear ist nicht eingerichtet oder nicht geladen."
+    },
+    "cannot_share": {
+      "message": "Eine Liste teilen kann nur, wer TodoBear nutzt, und nur mit anderen, die es nutzen."
+    },
+    "list_unavailable": {
+      "message": "Die To-do-Liste ist gerade nicht verfügbar."
+    },
+    "list_missing": {
+      "message": "Diese Liste gibt es nicht (mehr)."
+    },
+    "list_exists": {
+      "message": "Eine geteilte Liste „{name}“ gibt es schon."
     }
   },
   "selector": {
@@ -238,6 +250,24 @@
         "key": {
           "name": "Schlüssel",
           "description": "Schlüssel, mit dem die Aufgabe angelegt wurde."
+        }
+      }
+    },
+    "share_list": {
+      "name": "Liste teilen",
+      "description": "Verschiebt eine deiner eigenen Listen mit allen Aufgaben zu den geteilten Listen. Geht nur für die Person, die den Dienst aufruft.",
+      "fields": {
+        "list": {
+          "name": "Liste",
+          "description": "Name deiner Liste. In einer Gruppe: „Gruppe / Liste“."
+        },
+        "name": {
+          "name": "Neuer Name",
+          "description": "Name der geteilten Liste. Leer: wie bisher."
+        },
+        "persons": {
+          "name": "Personen",
+          "description": "Wer die Liste außer dir sieht."
         }
       }
     },

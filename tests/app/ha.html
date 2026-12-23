@@ -38,6 +38,14 @@ const bauen = () => {
         const n = stand(); if (d.name) n.states['todo.ek'].attributes.friendly_name = d.name;
         if ('emoji' in d) n.states['sensor.t'].attributes = { ...n.states['sensor.t'].attributes, emoji: d.emoji }; sichern(n); bauen(); return;
       }
+      if (dienst === 'share_list') { // wie moving.py, nur das Nötigste
+        await new Promise((r) => setTimeout(r, 300));
+        const n = stand(); const von = n.listen['todo.anna']; const nach = n.listen['todo.geteilt']; const m = (i) => JSON.parse(i.description.slice(1));
+        if (d.name === 'Kaputt') throw new Error('kaputt');
+        const zieht = von.filter((i) => i.summary !== '⚙ Listen' && m(i).l === d.list); n.listen['todo.anna'] = von.filter((i) => !zieht.includes(i));
+        nach.push({ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: d.name, p: ['person.anna', ...d.persons] }]) }, ...zieht.map((i) => ({ ...i, uid: `g${i.uid}`, description: '⚙ ' + JSON.stringify({ ...m(i), l: d.name }) })));
+        sichern(n); bauen(); abos.forEach((x) => x.cb({ items: items(x.e) })); await new Promise((r) => setTimeout(r, 200)); return;
+      }
       if (bereich !== 'todo') return;
       const n = stand(); const l = n.listen[d.entity_id]; if (!l) return;
       const i = l.find((x) => x.uid === d.item || x.summary === d.item);

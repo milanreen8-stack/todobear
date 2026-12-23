@@ -316,6 +316,7 @@ const fueOffline = (() => {
   window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) leeren(); });
   const api = {
     anmelden, sicht, leeren, verbunden, netz, kurz, abbild,
+    wartend: () => queue().length > 0,
     speichern(ent, items) {
       if (huelle()) return;
       roh[ent] = items;

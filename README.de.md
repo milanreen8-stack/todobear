@@ -54,7 +54,8 @@ Du tippst „Reifen wechseln morgen 9 Uhr“, und das Datum sitzt. Morgens suchs
 das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum und eine
 Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 
-Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen. Was dir gehört,
+Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
+wenn sie schon voll ist. Was dir gehört,
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
 ### Die Einkaufsliste

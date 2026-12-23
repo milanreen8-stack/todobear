@@ -388,3 +388,28 @@ mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd ge
   assert.equal(await h.wert(`[...${R}.querySelectorAll('.haupt .t .mt')].filter((m) => m.textContent.includes('📜')).length`), 0, 'kein farbiges Emoji an den Aufgaben');
   assert.ok(await h.wert(`${R}.querySelectorAll('.haupt .t .mt .emo').length`) > 0, 'sondern das Symbol');
 });
+
+mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte Liste ist offen', async (h) => {
+  const LE = `${R}.querySelector('.le')`; const person = `${LE}.querySelector('.mit:not(.grw) .pp')`; const speichern = `[...${LE}.querySelectorAll('.nlk .nlb')].pop()`;
+  const oeffnen = async () => { await h.wert("__k()._sicht = 'Aufgaben', __k()._listMenue = 'Aufgaben', __k()._zeichnen()"); await h.bis(LE); };
+  await oeffnen();
+  assert.equal(await h.wert(`!!${person}`), false, 'ohne den Dienst (Integration noch nicht neu gestartet) kein „Teilen mit“');
+  await h.p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.share = true; a.persons = ['person.anna', 'person.ben'];
+    s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' }, last_changed: '', last_updated: '' }; localStorage.setItem('test-ha', JSON.stringify(s));
+  });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  await oeffnen();
+  assert.equal(await h.wert(`${speichern}.disabled`), true);
+  await h.tipp(person);
+  await h.bis(`!${speichern}.disabled && ${LE}.querySelector('.grw').inert && ${LE}.querySelector('.nlh').textContent.includes('Ben sieht nach dem Speichern alles')`);
+  // Scheitert es, bleibt die Seite offen und lässt sich noch einmal speichern
+  await h.wert(`(() => { const i = ${LE}.querySelector('input'); i.value = 'Kaputt'; i.dispatchEvent(new Event('input')); })()`);
+  await h.tipp(speichern); await h.bis(`${LE}.inert`); await h.bis(`!${LE}.inert && !${speichern}.disabled && ${speichern}.textContent === 'Speichern'`);
+  await h.wert(`(() => { const i = ${LE}.querySelector('input'); i.value = 'Haus'; i.dispatchEvent(new Event('input')); })()`);
+  const sichten = await h.mitschreiben('__k()._sicht');
+  await h.tipp(speichern);
+  await h.bis(`!${LE} && __k()._sicht === 'g:Haus' && ${zeile(`${R}`, '.haupt .wr', 'Reifen wechseln')}`);
+  assert.deepEqual([...new Set(await sichten())], ['Aufgaben', 'g:Haus'], 'zwischendurch keine andere Ansicht');
+  assert.deepEqual((await h.rufe()).filter(([n]) => n === 'todo_app.share_list').pop()[1], { list: 'Aufgaben', name: 'Haus', persons: ['person.ben'] });
+});
