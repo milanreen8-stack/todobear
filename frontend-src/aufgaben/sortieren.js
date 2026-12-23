@@ -55,8 +55,10 @@ const FUE_AG_SORT = {
     if (!this._ordW) { try { this._ordW = JSON.parse(fueMerk(FUE_ORD_MERK) || '{}') || {}; } catch (e) { this._ordW = {}; } }
     return this._ordW;
   },
-  /** Sortierung einer Ansicht als [art, dreh], null bei eigener Reihenfolge */
+  /** Sortierung einer Ansicht als [art, dreh], null bei eigener Reihenfolge. Mein Tag hat immer die eigene (in 0.22.0 ließ
+   *  er sich sortieren, ein Eintrag von damals gilt nicht mehr) */
   _ord(sicht = this._sicht) {
+    if (sicht === 'Mein Tag') return null;
     const o = this._ordAlle()[sicht];
     return Array.isArray(o) && FUE_ORD_ARTEN[o[0]] && FUE_ORD_ARTEN[o[0]].r ? [o[0], o[1] ? 1 : 0] : null;
   },

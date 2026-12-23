@@ -442,8 +442,12 @@ mit('Aufgaben sortieren: wählen, umdrehen, aufheben; die Wahl bleibt je Liste u
   assert.equal(await h.wert(`${wahl}.querySelectorAll(':focus-visible').length`), 0, 'nach einem Tipp kein Rahmen');
   // Zurück am Handy schließt nur die Auswahl
   await h.wert('history.back()'); await h.bis(`!${wahl}`); assert.equal(await h.wert('__k()._sicht'), 'Aufgaben');
+  // Mein Tag lässt sich nicht sortieren, auch nicht mit einer Wahl aus 0.22.0
+  await h.wert("__k()._ordSpeichern({ ...__k()._ordAlle(), 'Mein Tag': ['c', 1] })");
+  await h.wert("__k()._zeige('Mein Tag')"); await h.p.waitForTimeout(300);
+  assert.equal(await h.wert(`!!${marke}`), false); assert.equal(await h.wert(`!!${knopfS}`), false); assert.ok(await h.wert(griffe) > 0, 'Mein Tag lässt sich ziehen');
+  await h.wert("__k()._ordSpeichern({ Aufgaben: __k()._ordAlle().Aufgaben })"); await h.p.waitForTimeout(300);
   // Nur diese Liste, und nach dem Neuladen noch da, auch auf einem Gerät ohne Abbild
-  await h.wert("__k()._zeige('Mein Tag')"); await h.p.waitForTimeout(300); assert.equal(await h.wert(`!!${marke}`), false);
   await h.wert("localStorage.removeItem('fue-listen-sortierung')"); await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
   await h.wert("__k()._zeige('Aufgaben')"); await h.bis(marke); assert.equal((await h.wert(titel))[0], 'Eintrag 5');
   await h.wert("__k()._listenAendern(['Haus'], { Aufgaben: 'Haus' })"); await h.p.waitForTimeout(800);
