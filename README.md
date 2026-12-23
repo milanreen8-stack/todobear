@@ -254,7 +254,7 @@ accepts, you can withdraw the invitation or send it again in the same place. The
 accept the list; you get a push when they do. If they use the TodoBear phone app, they copy the message and choose **New
 list → Got an invitation? → Accept** there. After that you are connected, and either side can offer more lists without a link.
 
-This is still being tested and only in the pre-releases from 0.24.0-beta.1 on. Both sides need it, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
+This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
 are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
 way yet. To stop, switch the household off under **Share list**. Both keep their copy.

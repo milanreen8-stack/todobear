@@ -265,7 +265,7 @@ anderen tippen ihn an und nehmen die Liste an, dann bekommst du einen Push. Wer 
 Nachricht und wählt dort **Neue Liste → Einladung bekommen? → Annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
 Listen ohne Link anbieten.
 
-Das ist noch im Test und nur in den Vorabversionen ab 0.24.0-beta.1 enthalten. Beide Seiten brauchen sie, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
+Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
