@@ -109,6 +109,23 @@ async def test_undo(hass: HomeAssistant, setup) -> None:  # noqa: F811
     assert {i["summary"]: "rr" in meta(i) for i in (await both(hass))[0]} == {"Müll": False, "Müll und Glas": True}
 
 
+async def test_undo_after_sharing(hass: HomeAssistant, setup) -> None:  # noqa: F811
+    """The list was shared under another name in the meantime: unchecking still takes back the next one."""
+    app = setup["entry"].runtime_data
+    await add(hass, ANNA, "⚙ Listen", json.dumps(["Haus / Hof"]))
+    await add(hass, ANNA, "Müll", "⚙ " + json.dumps({"l": "Haus / Hof", "d": day(0), "rr": weekly()}))
+    await done(hass, app, (await both(hass))[0][0])
+    user = next(u.id for u in await hass.auth.async_get_users() if u.name == "Anna")
+    await app.async_share_list(user, "Haus / Hof", "Hof", ["person.ben"])
+    (following,), (old,) = await both(hass, SHARED)
+    assert meta(following)["rv"] == old["uid"]
+    await hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": old["uid"], "status": "needs_action"}, blocking=True)
+    app._look_for_done([SHARED])
+    await app.async_repeat()
+    (item,), rest = await both(hass, SHARED)
+    assert not rest and item["uid"] == old["uid"] and meta(item)["rr"] == weekly()
+
+
 async def test_noticed_by_itself(hass: HomeAssistant, setup) -> None:  # noqa: F811
     """Checked off in Home Assistant's own view, by an automation and by the push button: nobody calls anything."""
     for n, how in enumerate(("view", "action", "push")):
@@ -246,6 +263,36 @@ async def test_other_household(series, who) -> None:
     await agree(series)
     x, y = meta(await one(a)), meta(await one(b))
     assert x["d"] == y["d"] == day(0) and x["rr"] == y["rr"] == weekly() and not next_id(x["g"]) in str(await a.tasks_all())
+
+
+async def uncheck(home) -> None:
+    old = [i for i in await home.tasks_all() if i["status"] == "completed" and i["summary"] == "Rasen"][-1]
+    await home.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": old["uid"], "status": "needs_action", "description": "⚙ " + json.dumps({**meta(old), "s": "Offen"})}, blocking=True)
+    await turn(home)
+
+
+async def test_checked_off_again(series) -> None:
+    """Checked off, unchecked and checked off again, here and there: there is a next one each time, and only one."""
+    a, b = series.a, series.b
+    for on, off in ((a, a), (b, a), (a, b), (b, b)):
+        await check_off(on)
+        await agree(series)
+        x, y = meta(await one(a)), meta(await one(b))
+        assert x["d"] == y["d"] == day(7) and x["g"] == y["g"]
+        await uncheck(off)
+        await agree(series)
+        assert meta(await one(a))["d"] == meta(await one(b))["d"] == day(0)
+    # The next one deleted on purpose stays away, also this time
+    await check_off(a, repeat=False)
+    await settle(series)
+    await turn(a)
+    await settle(series)
+    following = await one(b)
+    assert meta(following)["d"] == day(7)
+    await b.hass.services.async_call("todo", "remove_item", {"entity_id": SHARED, "item": following["uid"]}, blocking=True)
+    await agree(series)
+    for h in (a, b):
+        assert not [i for i in await h.tasks_all() if i["status"] == "needs_action" and i["summary"] == "Rasen"]
 
 
 async def test_rhythm_ended_over_there(series) -> None:

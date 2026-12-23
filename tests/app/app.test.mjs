@@ -272,6 +272,22 @@ mit('Schnell-Hinzufügen: „morgen“ wird zum Datum und steht nicht im Titel',
   assert.equal(m.d, morgen); assert.equal(m.r, ''); assert.ok(m.day);
 });
 
+mit('Schnell-Hinzufügen: Steht eine leere Gruppe ganz oben, kommt die Aufgabe in die erste Liste; früher dort abgelegte tauchen wieder auf', async (h) => {
+  await h.p.evaluate(() => {
+    const t = JSON.parse(localStorage.getItem('test-ha')); const l = t.listen['todo.anna'];
+    l.push({ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Haus / ', 'Arbeit', 'Aufgaben']) });
+    l.push({ uid: 'weg', summary: 'Verschwunden', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Haus / ', s: 'Offen', sub: [] }) });
+    localStorage.setItem('test-ha', JSON.stringify(t));
+  });
+  await h.p.reload(); await h.live(); await h.bis("__k()._listen().includes('Arbeit')");
+  assert.equal(await h.wert("__k()._aufgaben().find((x) => x.it.uid === 'weg').k"), 'Arbeit');
+  await h.bis("(JSON.parse(localStorage.getItem('fue-off-items'))['todo.anna'] || { items: [] }).items.some((i) => i.uid === 'mk')", 'Stand gemerkt');
+  await h.p.goto(new URL('/todo_app/app/index.html?schnell=aufgabe', h.p.url()).href);
+  await h.p.fill('#sin', 'Paket abholen'); await h.p.click('#sadd');
+  const d = await h.wert(`(JSON.parse(localStorage.getItem('fue-off-queue')) || []).map((o) => o.d).concat(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].map((i) => ({ item: i.summary, description: i.description }))).find((d) => d.item.startsWith('Paket'))`);
+  assert.equal(JSON.parse(d.description.replace('⚙ ', '')).l, 'Arbeit');
+});
+
 mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser installiert, danach einmal der Hinweis', async (h) => {
   assert.equal(await h.wert('__k()._windowsZiel()'), '', 'ohne https kein Eintrag');
   assert.equal(await h.wert("(() => { const k = __k(); return k._windowsZiel.call({ _config: {}, _hass: { config: { external_url: 'https://ha.example.org/' } } }); })()"), 'https://ha.example.org/todo_app/app/index.html?installieren=');

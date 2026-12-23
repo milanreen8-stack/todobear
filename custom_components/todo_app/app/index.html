@@ -318,10 +318,10 @@
   const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-einkauf-tab-haus', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
   if (!angemeldet()) vergessen();
   const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
-  // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen
+  // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen. „Haus / “ ist eine leere Gruppe, keine Liste
   const ersteListe = (ent) => {
     const mk = (((lies(IK, {})[ent]) || {}).items || []).find((i) => i.summary === '⚙ Listen');
-    try { const l = JSON.parse((mk && mk.description) || '[]'); if (l.length) return typeof l[0] === 'string' ? l[0] : (l[0].n || 'Aufgaben'); } catch (e) {}
+    try { const l = JSON.parse((mk && mk.description) || '[]').filter((x) => typeof x !== 'string' || !x.endsWith(' / ')); if (l.length) return typeof l[0] === 'string' ? l[0] : (l[0].n || 'Aufgaben'); } catch (e) {}
     return 'Aufgaben';
   };
   // Gleiche Warteschlange wie die Karten (fueOffline): neue Einträge, die beim Wiederverbinden gesendet werden

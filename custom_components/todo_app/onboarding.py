@@ -220,9 +220,14 @@ class Onboarding(Notices):
                 found.append({"id": pid, "name": item["name"]})
         return found
 
+    def _person_collection(self) -> Any:
+        data = self.hass.data[ha_person.DOMAIN]
+        # A tuple up to Home Assistant 2026.10
+        return data[1] if isinstance(data, tuple) else data.storage_collection
+
     def _person_storage(self) -> list[dict[str, Any]]:
         try:
-            return list(self.hass.data[ha_person.DOMAIN][1].async_items())
+            return list(self._person_collection().async_items())
         except (KeyError, IndexError, TypeError, AttributeError):
             _LOGGER.warning("Home Assistant's list of people could not be read")
             return []
@@ -262,7 +267,7 @@ class Onboarding(Notices):
         item = next((i for i in self._person_storage() if not i.get("user_id") and self._entity_of(i["id"]) == pid), None)
         if not item:
             raise _error("person_missing")
-        await self.hass.data[ha_person.DOMAIN][1].async_update_item(item["id"], {"user_id": user_id})
+        await self._person_collection().async_update_item(item["id"], {"user_id": user_id})
 
 
 def _cell(value: Any) -> str:

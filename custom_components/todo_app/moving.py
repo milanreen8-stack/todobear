@@ -221,7 +221,7 @@ class Moving(Tasks):
             for item in moving:
                 copies[item["uid"]] = await self._copy(target, item, convert(item))
             refs = {f"{source}|{a}": f"{target}|{b}" for a, b in copies.items()}
-            await self._rewrite_refs(target, refs, set(copies.values()))
+            await self._rewrite_refs(target, refs, set(copies.values()), series=copies)
             there = await self._items(target)
             names = _names(there)
             if isinstance(entry, str) and not _own_lists(there):
@@ -264,14 +264,20 @@ class Moving(Tasks):
         if uids:
             await self._todo("remove_item", eid, item=uids)
 
-    async def _rewrite_refs(self, eid: str, refs: dict[str, str], only: set[str] | None = None, skip: set[str] = frozenset()) -> None:
-        """"Waiting for" names tasks by list and uid: point it to the copies."""
+    async def _rewrite_refs(self, eid: str, refs: dict[str, str], only: set[str] | None = None, skip: set[str] = frozenset(),
+                            series: dict[str, str] | None = None) -> None:
+        """"Waiting for" names tasks by list and uid, a repeating task the one before it by uid (series): point them to the copies."""
         for i in await self._items(eid):
             if (only is not None and i["uid"] not in only) or i["uid"] in skip or not str(i.get("description") or "").startswith(META):
                 continue
             m = read_meta(i["description"]) or {}
-            if isinstance(m.get("nach"), list) and any(r in refs for r in m["nach"]):
+            waits = isinstance(m.get("nach"), list) and any(r in refs for r in m["nach"])
+            follows = bool(series) and m.get("rv") in series
+            if waits:
                 m["nach"] = [refs.get(r, r) for r in m["nach"]]
+            if follows:
+                m["rv"] = series[m["rv"]]
+            if waits or follows:
                 await self._todo("update_item", eid, item=i["uid"], description=write_meta(m))
 
     async def _write_names(self, eid: str, items: list[Item], names: list[Any]) -> None:

@@ -75,11 +75,30 @@ async def test_only_admins(hass: HomeAssistant, tmp_path, page, hass_client, has
     assert (await client.get("/api/todo_app/export/person.anna")).status == 403
 
 
-async def test_join(hass: HomeAssistant, tmp_path, page, hass_read_only_access_token, hass_admin_user) -> None:
+class PersonData:
+    """How the person integration keeps its data since Home Assistant 2026.11: an object, no tuple. Older versions, with
+    which the tests run too, still get theirs by number."""
+
+    def __init__(self, old: tuple) -> None:
+        self._old = old
+        self.storage_collection = old[1]
+
+    def __getitem__(self, n: int) -> Any:
+        return self._old[n]
+
+    def __iter__(self):
+        return iter(self._old)
+
+
+@pytest.mark.parametrize("since_2026_11", [False, True])
+async def test_join(hass: HomeAssistant, tmp_path, page, hass_read_only_access_token, hass_admin_user, since_2026_11) -> None:
     """Without a person of their own, everyone gets one; only admins may say which it is."""
     await prepare(hass, tmp_path)
     entry = await fresh(hass)
-    people = hass.data["person"][1]
+    data = hass.data["person"]
+    people = data[1] if isinstance(data, tuple) else data.storage_collection
+    if since_2026_11 and isinstance(data, tuple):
+        hass.data["person"] = PersonData(data)
     monika = await people.async_create_item({"name": "Monika", "device_trackers": []})
     await hass.async_block_till_done()
     user = await page(hass_read_only_access_token)

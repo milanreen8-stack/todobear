@@ -46,7 +46,7 @@ const FUE_AG_DATEN = {
   _listenRoh() {
     const mk = this._merker(); let l = [];
     if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } }
-    const aus = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l).filter(Boolean);
+    const aus = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l).filter((x) => x && !this._leereGruppe(x));
     l = [...new Set([...(l.some((x) => !this._leereGruppe(x)) ? [] : ['Aufgaben']), ...l, ...aus])];
     const voll = new Set(l.filter((x) => !this._leereGruppe(x)).map((x) => this._gruppe(x)).filter(Boolean));
     return l.filter((x) => !voll.has(this._leereGruppe(x)));
@@ -110,7 +110,7 @@ const FUE_AG_DATEN = {
   },
   _aufgabenLesen() {
     const l0 = this._listen()[0];
-    const a = this._items.filter((i) => i.summary !== '⚙ Listen').map((it) => { const m = this._meta(it, false); return { it, m, e: this._ent, k: m.l || l0 }; });
+    const a = this._items.filter((i) => i.summary !== '⚙ Listen').map((it) => { const m = this._meta(it, false); return { it, m, e: this._ent, k: m.l && !this._leereGruppe(m.l) ? m.l : l0 }; }); // „Haus / “ kam bis 0.28.1 vom Schnell-Hinzufügen
     const sicht = new Set(this._geteilt().map((l) => l.n));
     const g = this._gItems.filter((i) => i.summary !== '⚙ Listen').map((it) => { const m = this._meta(it, true); return { it, m, e: this._gEnt, k: 'g:' + m.l }; })
       .filter((x) => sicht.has(x.m.l));

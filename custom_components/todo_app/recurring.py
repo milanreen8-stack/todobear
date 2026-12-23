@@ -44,10 +44,15 @@ def next_id(gid: str) -> str:
     return hashlib.sha256(f"{gid} next".encode()).hexdigest()[:16]
 
 
+def again_id(gid: str) -> str:
+    """Id instead of this one, whose task was removed when the one before was unchecked. Removed ids never come back."""
+    return hashlib.sha256(f"{gid} again".encode()).hexdigest()[:16]
+
+
 def _print(title: str, m: dict[str, Any]) -> str:
-    """Changes when someone changes the task."""
+    """Changes when someone changes the task. Not with its list, which can be renamed or shared as a whole."""
     files = [f.get("i") for f in m.get("f") or [] if isinstance(f, dict)]
-    what = [title, *(m.get(k) or "" for k in ("l", "d", "r", "no", "day")), m.get("s") or "Offen", m.get("sub") or [],
+    what = [title, *(m.get(k) or "" for k in ("d", "r", "no", "day")), m.get("s") or "Offen", m.get("sub") or [],
             m.get("dy") or {}, m.get("nach") or [], m.get("rr"), files]
     return hashlib.sha256(json.dumps(what, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
@@ -122,14 +127,14 @@ class Recurring(Households):
             done = i.get("status") == "completed"
             if not (m.get("rr") if done else m.get("ro")):
                 continue
-            after = next_id(m["g"]) if isinstance(m.get("g"), str) else None
-            following = next(((j, n) for j, n in items if j is not i and (n.get("rv") == i["uid"] or (after and n.get("g") == after))), None)
+            ids, deleted = self._next_ids(m["g"]) if isinstance(m.get("g"), str) else ([], False)
+            following = next(((j, n) for j, n in items if j is not i and (n.get("rv") == i["uid"] or n.get("g") in ids)), None)
             if done:
-                await self._checked(eid, i, m, following, after)
+                await self._checked(eid, i, m, following, ids[-1] if ids else None, deleted)
             else:
                 await self._unchecked(eid, i, m, following)
 
-    async def _checked(self, eid: str, item: Item, m: dict[str, Any], following: Any, gid: str | None) -> None:
+    async def _checked(self, eid: str, item: Item, m: dict[str, Any], following: Any, gid: str | None, deleted: bool) -> None:
         rr = rhythm(m["rr"])
         if rr and (new := self._next(item, m, rr)):
             if following:
@@ -140,7 +145,7 @@ class Recurring(Households):
                     n = {**n, **own, "rv": item["uid"]}
                     n["rh"] = _print(j["summary"], n)
                     await self.update_item(eid, j["uid"], n)
-            elif not (gid and self._was_deleted(gid)):
+            elif not deleted:
                 await self._add_next(eid, item, new, gid)
         rest = {k: v for k, v in m.items() if k != "rr"}
         await self.update_item(eid, item["uid"], {**rest, "ro": rr} if rr else rest)
@@ -172,8 +177,18 @@ class Recurring(Households):
         if same:
             await self._remove(eid, [same])
 
-    def _was_deleted(self, gid: str) -> bool:
-        return any(gid in x["gone"] for h in self.data["households"].values() for x in h["lists"].values())
+    def _next_ids(self, gid: str) -> tuple[list[str], bool]:
+        """Ids the next task has had, last the one it has or gets, and whether someone deleted it. If it went before the
+        task was checked off (this time), that was because the task had been unchecked: then there is another one."""
+        lists = [x for h in self.data["households"].values() for x in h["lists"].values()]
+        # [value, stamp]. Still open there: checked off just now
+        checked = [d[1] for x in lists if (d := x["tasks"].get(gid, {}).get("done")) and isinstance(d[0], list) and d[0][0]]
+        ids = [next_id(gid)]
+        while gone := [x["gone"][ids[-1]] for x in lists if ids[-1] in x["gone"]]:
+            if checked and max(gone) > max(checked):
+                return ids, True
+            ids.append(again_id(ids[-1]))
+        return ids, False
 
     @staticmethod
     def _next(item: Item, m: dict[str, Any], rr: dict[str, Any]) -> dict[str, Any] | None:
