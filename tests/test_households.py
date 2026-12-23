@@ -142,7 +142,7 @@ async def two(hass: HomeAssistant, tmp_path):
     service = Service()
     with (
         patch.object(households, "async_invite", service.invite), patch.object(households, "async_open", service.open),
-        patch.object(households, "SETTLE", 0.01), patch.object(households, "RETRY", (0.02,)),
+        patch.object(households, "SETTLE", 3600), patch.object(households, "RETRY", (0.02,)),
     ):
         async with async_test_home_assistant() as second:
             second.data.pop(DATA_CUSTOM_COMPONENTS)
@@ -159,8 +159,23 @@ async def two(hass: HomeAssistant, tmp_path):
             await second.async_stop(force=True)
 
 
+async def look(two):
+    """What happens shortly after a change and every minute. In these tests only where they say so, so that the order is fixed."""
+    for x in (two.a, two.b):
+        await x.app.async_sync_all()
+
+
+async def soon(check) -> None:
+    for _ in range(500):
+        if check():
+            return
+        await asyncio.sleep(0.02)
+    raise AssertionError("did not happen")
+
+
 async def settle(two, same=True):
-    """Until both have the same, twice in a row."""
+    """Until both have the same, several times in a row."""
+    await look(two)
     calm = 0
     for _ in range(300):
         await asyncio.sleep(0.02)
@@ -239,6 +254,17 @@ async def test_changes_both_ways(shared) -> None:
     assert set(there) == {"Hecke", "Rasen mähen"} and there["Hecke"]["status"] == "needs_action" and "x" not in meta(there["Hecke"])
 
 
+async def test_change_is_noticed_at_once(shared) -> None:
+    """Without the look every minute."""
+    with patch.object(households, "SETTLE", 0.3):
+        await shared.a.update("Hecke", rename="Hecke neu")
+        for _ in range(500):
+            await asyncio.sleep(0.02)
+            if "Hecke neu" in await shared.b.tasks():
+                return
+    raise AssertionError("not noticed")
+
+
 async def test_dependency(shared) -> None:
     a, b = shared.a, shared.b
     await a.update("Hecke", meta={"nach": [f"{SHARED}|{(await a.tasks())['Rasen']['uid']}", f"{ANNA}|x"]})
@@ -257,7 +283,7 @@ async def test_apart_then_together(shared) -> None:
     await b.update("Rasen", meta={"no": "zu spät"})
     await add(a.hass, SHARED, "Neu A", '⚙ {"l":"Garten"}')
     await add(b.hass, SHARED, "Neu B", '⚙ {"l":"Garten"}')
-    await asyncio.sleep(0.1)
+    await look(shared)
     service.off(False)
     await settle(shared)
     one, two_ = await a.tasks(), await b.tasks()
@@ -293,6 +319,7 @@ async def test_unavailable_list_is_not_deleted(shared) -> None:
     state = b.hass.states.get(SHARED)
     b.hass.states.async_set(SHARED, "unavailable")
     await a.update("Rasen", rename="Rasen neu")
+    await look(shared)
     await asyncio.sleep(0.3)
     assert set(await a.tasks()) == {"Hecke", "Rasen neu"}
     b.hass.states.async_set(SHARED, state.state, state.attributes)
@@ -310,10 +337,9 @@ async def test_rename_and_lost_mark(shared) -> None:
     for i in tasks(lst):
         await b.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": i["uid"], "description": "⚙ " + json.dumps({**meta(i), "l": "Oma"})}, blocking=True)
     await b.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": marker["uid"], "description": json.dumps([{**entry, "n": "Oma"}])}, blocking=True)
-    await asyncio.sleep(0.1)
+    await look(shared)
     await b.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": marker["uid"], "description": json.dumps([{"n": "Oma", "p": entry["p"]}])}, blocking=True)
     await a.update("Rasen", rename="Rasen neu")
-    await asyncio.sleep(0.1)
     await settle(shared)
     assert set(await a.tasks()) == set(await b.tasks("Oma")) == {"Hecke", "Rasen neu"}
     assert names(await items(b.hass, SHARED))[0]["h"] == entry["h"]
@@ -322,23 +348,26 @@ async def test_rename_and_lost_mark(shared) -> None:
 async def test_leaving_keeps_both_copies(shared) -> None:
     a, b = shared.a, shared.b
     await b.call("leave_household_list", list="Garten")
-    await asyncio.sleep(0.3)
+    await soon(lambda: "FÜ: Anna teilt „Garten“ nicht mehr" in a.titles())
     for h in (a, b):
         assert set(await h.tasks()) == {"Hecke", "Rasen"} and all("h" not in e for e in names(await items(h.hass, SHARED)))
-    assert "FÜ: Anna teilt „Garten“ nicht mehr" in a.titles()
     await a.remove("Rasen")
+    await look(shared)
     await asyncio.sleep(0.2)
     assert "Rasen" in await b.tasks()
 
 
 async def test_deleted_list_stays_at_the_other(shared) -> None:
+    """The app takes the name out first, then the tasks. A look in between must not pass on that they are gone."""
     a, b = shared.a, shared.b
+    marker = next(i for i in await items(a.hass, SHARED) if i["summary"] == "⚙ Listen")
+    await a.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": marker["uid"], "description": "[]"}, blocking=True)
+    await a.app.async_sync_all()
     for title in ("Hecke", "Rasen"):
         await a.remove(title)
-    marker = next(i for i in await items(a.hass, SHARED) if i["summary"] == "⚙ Listen")
-    with patch.object(a.app, "async_sync_lists", wraps=a.app.async_sync_lists):
-        await a.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": marker["uid"], "description": "[]"}, blocking=True)
-    await asyncio.sleep(0.4)
+        await a.app.async_sync_all()
+    assert not next(iter(a.app.data["households"].values()))["lists"]
+    await soon(lambda: not next(iter(b.app.data["households"].values()))["lists"])
     assert set(await b.tasks()) == {"Hecke", "Rasen"}
 
 
@@ -348,12 +377,14 @@ async def test_second_list_from_the_other_side(shared) -> None:
     await add(b.hass, ANNA, "⚙ Listen", json.dumps(["Fest"]))
     hid = shared.offer["household"]
     await b.call("offer_list", household=hid, list="Fest")
-    await asyncio.sleep(0.2)
-    assert "FÜ: Anna teilt „Fest“ mit euch" in a.titles()
+    await soon(lambda: "FÜ: Anna teilt „Fest“ mit euch" in a.titles())
     offer = a.hass.states.get("sensor.todobear_einkauf").attributes["households"][0]["offers"][0]
     assert a.pushes[-1].data["data"]["url"].endswith(f"?einladung={offer['id']}")
     await a.call("answer_offer", household=hid, offer=offer["id"], accept=True)
-    await asyncio.sleep(0.5)
+    for _ in range(500):
+        await asyncio.sleep(0.02)
+        if await a.tasks("Fest"):
+            break
     assert set(await a.tasks("Fest")) == {"Kuchen"} == set(await b.tasks("Fest"))
 
 
@@ -365,7 +396,7 @@ async def test_declined(two) -> None:
         await a.call("open_invitation", link=link)
     got = await b.call("open_invitation", link=link)
     await b.call("answer_offer", household=got["household"], offer=got["offers"][0]["id"], accept=False)
-    await asyncio.sleep(0.4)
+    await soon(lambda: not a.app.data["households"] and not b.app.data["households"] and not two.service.boxes)
     assert "FÜ: Anna hat „Garten“ abgelehnt" in a.titles()
     assert not a.app.data["households"] and not b.app.data["households"] and not two.service.boxes
 
@@ -387,8 +418,7 @@ async def test_withdrawn_and_replaced(two) -> None:
 async def test_disconnect(shared) -> None:
     a, b = shared.a, shared.b
     await a.call("disconnect_household", household=shared.offer["household"])
-    await asyncio.sleep(0.3)
-    assert not a.app.data["households"] and not b.app.data["households"]
+    await soon(lambda: not a.app.data["households"] and not b.app.data["households"])
     assert set(await a.tasks()) == set(await b.tasks()) == {"Hecke", "Rasen"}
 
 
