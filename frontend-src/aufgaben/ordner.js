@@ -281,7 +281,7 @@ const FUE_AG_ORDNER = {
     const hh = gIst && !gL ? null : this._hhTeilen(sicht, gL, () => !ok.disabled);
     if (hh) zeilen.push(...hh.zeilen);
     if (zeilen.length) {
-      const namen = () => [...[...(gew || teilen)].map((p) => this._teilName(p)), ...(hh && hh.h && !hh.ab() ? [this._hhName(hh.h)] : [])];
+      const namen = () => [...[...(gew || teilen)].map((p) => this._teilName(p)), ...(hh && hh.h && !hh.ab() ? this._hhNamen(hh.h, gL) : [])];
       const kasten = this._teilKasten(zeilen, () => this._teilStand(namen(), gIst && !(hh && hh.ab()) && gew.size === vorher.length && vorher.every((y) => gew.has(y))), () => {
         if (grw) { grw.classList.toggle('aus', teilen.size > 0); grw.inert = teilen.size > 0; }
         pruef();
@@ -306,7 +306,7 @@ const FUE_AG_ORDNER = {
       const namen = ps.map((y) => this._hass.states[y]?.attributes.friendly_name || y);
       return namen.length > 1 ? `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]} sehen` : `${namen[0]} sieht`;
     };
-    const zurueck = () => [hhAb() ? `Das Teilen mit ${this._hhName(hh.h)} endet. Ihr behaltet beide eure Kopie.` : '', vorher.length ? `${sehen(vorher)} diese Liste nach dem Speichern nicht mehr.` : hhAb() ? '' : 'Diese Liste siehst nur du.',
+    const zurueck = () => [hhAb() ? `Das Teilen mit ${this._hhName(hh.h, gL)} endet. Ihr behaltet beide eure Kopie.` : '', vorher.length ? `${sehen(vorher)} diese Liste nach dem Speichern nicht mehr.` : hhAb() ? '' : 'Diese Liste siehst nur du.',
       teil.length ? `Die Liste zieht mit ${anzahl} zu deinen eigenen Listen um.` : 'Die Liste kommt zu deinen eigenen Listen.'].filter(Boolean).flatMap((s) => [fueText('span', '', s), ' ']);
     const umzug = () => {
       const wer = sehen([...teilen]);
@@ -324,7 +324,7 @@ const FUE_AG_ORDNER = {
       else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es ${gruppe ? `in „${fueOhneEmoji(gruppe)}“ ` : ''}schon.`;
       else if (teilen.size && gAlle.some((l) => l.n === kurz)) f = `Eine geteilte Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
       else if (allein() && listen.includes(kurz)) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
-      if (!los.classList.contains('an')) { hin.replaceChildren(...(f ? [f] : teilen.size ? umzug() : allein() ? zurueck() : hhAb() ? [`Das Teilen mit ${this._hhName(hh.h)} endet. Ihr behaltet beide eure Kopie.`] : [])); hin.style.color = f ? fehler : ''; }
+      if (!los.classList.contains('an')) { hin.replaceChildren(...(f ? [f] : teilen.size ? umzug() : allein() ? zurueck() : hhAb() ? [`Das Teilen mit ${this._hhName(hh.h, gL)} endet. Ihr behaltet beide eure Kopie.`] : [])); hin.style.color = f ? fehler : ''; }
       ok.disabled = !!f || !kurz || (!ni.value.trim() && !!fueEmoji(titel).rest) || (neu === alt && !teilen.size && !wechsel());
       box._neu = neu; box._kurz = kurz;
     };
@@ -334,7 +334,7 @@ const FUE_AG_ORDNER = {
       if (!los.classList.contains('an')) {
         los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
         hin.textContent = teil.length ? `Löscht „${fueOhneEmoji(titel)}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${fueOhneEmoji(titel)}“.`;
-        if (hh && hh.h) hin.replaceChildren(fueText('span', '', hin.textContent), ' ', fueText('span', '', `Bei ${this._hhName(hh.h)} bleibt sie.`));
+        if (hh && hh.h) hin.replaceChildren(fueText('span', '', hin.textContent), ' ', fueText('span', '', `Bei ${this._hhName(hh.h, gL)} bleibt sie.`));
         hin.style.color = fehler;
         clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, 3000);
         return;

@@ -230,6 +230,22 @@ async def test_invite_accept(shared) -> None:
     assert "Hecke" not in str(shared.service.seen) and "Garten" not in str(shared.service.seen)
 
 
+async def test_names_the_people_who_have_the_list(shared) -> None:
+    a, b = shared.a, shared.b
+    who = lambda h: list(h.hass.states.get("sensor.todobear_einkauf").attributes["households"][0]["who"].values())  # noqa: E731
+    await soon(lambda: who(a) == [["Anna", "Ben"]] and who(b) == [["Anna"]])
+    # Now only Ben has it there. And the other household, just updated, asks for nothing and still learns it
+    marker = next(i for i in await items(b.hass, SHARED) if i["summary"] == "⚙ Listen")
+    entry = {**names([marker])[0], "p": ["person.ben"]}
+    await b.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": marker["uid"], "description": json.dumps([entry])}, blocking=True)
+    await look(shared)
+    await soon(lambda: who(a) == [["Ben"]])
+    a.record().pop("who")
+    shared.service.off()
+    shared.service.off(False)
+    await soon(lambda: who(a) == [["Ben"]])
+
+
 async def test_link_works_once(shared) -> None:
     b = shared.b
     b.app.async_stop_households()

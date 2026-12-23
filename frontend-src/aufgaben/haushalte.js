@@ -19,7 +19,9 @@ const FUE_AG_HAUSHALTE = {
   /** Verbundene Haushalte; null, solange die Integration das noch nicht kann (vor dem Neustart) */
   _hh() { const app = fueApp(this._hass); return app && Array.isArray(app.a.households) && this._gEnt ? app.a.households : null; },
   /** Wie man den Haushalt nennt: die Leute darin, bei mehr als zweien sein Name in Home Assistant */
-  _hhName(h) { const p = h.people || []; return p.length && p.length <= 2 ? p.join(' & ') : h.name; },
+  _hhName(h, gL) { const p = this._hhNamen(h, gL); return p.length > 2 ? `${p.slice(0, -1).join(', ')} & ${p[p.length - 1]}` : p.join(' & '); },
+  /** Die Leute, die diese Liste dort haben (who, ab 0.24.2 auf beiden Seiten), sonst alle im Haushalt oder sein Name */
+  _hhNamen(h, gL) { const w = gL && h.who && h.who[gL.h]; if (w && w.length) return w; const p = h.people || []; return p.length && p.length <= 2 ? p : [h.name]; },
   /** Neuer Stand der Haushalte (Angebot, verbunden oder nicht): Menü und eine offene Seite „Liste bearbeiten“ auffrischen */
   _hhNeu() {
     const j = JSON.stringify(this._hh()); if (j === this._hhAlt) return;
@@ -28,8 +30,8 @@ const FUE_AG_HAUSHALTE = {
     this._bald();
   },
   _hhVon(gL) { return (gL && gL.h && (this._hh() || []).find((h) => gL.h in h.lists)) || null; },
-  /** Personen einer geteilten Liste, dazu der andere Haushalt (wie x und cp in Aufgaben, siehe data-format.md) */
-  _hhLeute(gL) { const h = this._hhVon(gL); return [...(gL.p || []), ...(h ? [`h.${(h.people || [])[0] || h.name}`] : [])]; },
+  /** Personen einer geteilten Liste, auch die im anderen Haushalt (wie x und cp in Aufgaben, siehe data-format.md) */
+  _hhLeute(gL) { const h = this._hhVon(gL); return [...(gL.p || []), ...(h ? this._hhNamen(h, gL).map((n) => `h.${n}`) : [])]; },
   _hhAngebote() { return (this._hh() || []).flatMap((h) => h.offers.map((o) => ({ h, o }))); },
   async _hhRuf(dienst, daten, antwort) {
     this._hhLaeuft = (this._hhLaeuft || 0) + 1;
@@ -57,7 +59,8 @@ const FUE_AG_HAUSHALTE = {
     const h = this._hhVon(gL);
     if (h) {
       let weg = false;
-      return { h, ab: () => weg, zeilen: [{ bild: this._teilHaus('mdi:home-outline'), name: this._hhName(h), klein: () => this._hhStand(this._hhVon(gL) || h), an: () => !weg, tipp: () => { weg = !weg; } }] };
+      const wer = this._hhNamen(h, gL);
+      return { h, ab: () => weg, zeilen: [{ bild: wer.length === 1 && wer[0] !== h.name ? this._avatar(`h.${wer[0]}`) : this._teilHaus('mdi:home-outline'), name: this._hhName(h, gL), klein: () => this._hhStand(this._hhVon(gL) || h), an: () => !weg, tipp: () => { weg = !weg; } }] };
     }
     const liste = gL ? gL.n : sicht; const geteilt = !!gL;
     const seite = (d) => () => {

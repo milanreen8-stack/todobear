@@ -546,7 +546,7 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   assert.equal(await h.wert('location.search'), '');
   await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`${H2}.textContent.includes('gibt es hier schon') && !${H2}.querySelector('.nlf').hidden`);
   await antworten({ answer_offer: { list: 'Garten Peter' } });
-  await setzen("s.states['sensor.t'].attributes.households = [x]; s.listen['todo.geteilt'] = [{ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Garten Peter', p: ['person.anna'], h: 'abababababababab' }]) }, { uid: 'g1', summary: 'Hecke', status: 'needs_action', description: '⚙ {\"l\":\"Garten Peter\"}' }]", { ...see, lists: { abababababababab: 'Garten Peter' }, offers: [{ id: 'cd'.repeat(8), name: 'Fest', count: 1, by: 'Peter' }] });
+  await setzen("s.states['sensor.t'].attributes.households = [x]; s.listen['todo.geteilt'] = [{ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Garten Peter', p: ['person.anna'], h: 'abababababababab' }]) }, { uid: 'g1', summary: 'Hecke', status: 'needs_action', description: '⚙ {\"l\":\"Garten Peter\"}' }]", { ...see, people: ['Ines', 'Peter', 'Zoe'], who: { abababababababab: ['Peter'] }, lists: { abababababababab: 'Garten Peter' }, offers: [{ id: 'cd'.repeat(8), name: 'Fest', count: 1, by: 'Peter' }] });
   await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`!${H2} && ${karte}._sicht === 'g:Garten Peter'`);
   assert.deepEqual((await rufe('answer_offer')).pop(), { household: 'box1', offer: 'ab'.repeat(8), accept: true, persons: [], name: 'Garten Peter' });
   // Push zu einer weiteren Liste, danach Stand und Beenden
@@ -555,6 +555,9 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   await h.wert(`(() => { const k = ${karte}; k._grpDlg = null; k._sicht = 'g:Garten Peter'; k._listMenue = 'g:Garten Peter'; k._zeichnen(); })()`);
   const L2 = `${karte}.shadowRoot.querySelector('.le')`; await h.bis(`${L2} && ${L2}.textContent.includes('Geteilt mit Peter') && ${L2}.textContent.includes('Anderer Haushalt · verbunden')`);
   const speichern = `[...${L2}.querySelectorAll('.nlk .nlb')].pop()`;
+  // Genannt wird, wer die Liste dort hat, nicht der Haushalt oder irgendjemand daraus
+  assert.equal(await h.wert(`${knopf(L2, 'Peter')}.querySelector('.av').textContent`), 'P');
+  assert.equal(await h.wert(`${karte}._hhLeute(${karte}._gAlle()[0]).join()`), 'person.anna,h.Peter');
   assert.equal(await h.wert(`${speichern}.disabled`), true, 'nur mit dem Haushalt geteilt ist keine eigene Liste');
   await h.wert(`${knopf(L2, 'Peter')}.click()`); await h.bis(`!${speichern}.disabled && ${L2}.querySelector('.nlh').textContent.includes('Das Teilen mit Peter endet')`);
   await h.wert(`${speichern}.click()`); await h.bis(`!${L2}`);

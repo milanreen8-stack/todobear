@@ -66,6 +66,10 @@ def _short(value: Any, limit: int = 60) -> str:
     return " ".join(value.split())[:limit] if isinstance(value, str) else ""
 
 
+def _first_names(value: Any) -> list[str]:
+    return [n for p in value[:20] if (n := _short(p))] if isinstance(value, list) else []
+
+
 def _list_name(value: Any) -> str:
     # " / " separates group and list
     return _short(value, 100).replace(" / ", " ").strip()
@@ -135,6 +139,7 @@ class Households(Moving):
                 "id": hid, "name": h["name"], "people": h["people"], "on": bool(link and link.there), "seen": h["seen"],
                 "state": link.state if link else "off", "waiting": len(h["out"]),
                 "lists": {lid: x["name"] for lid, x in h["lists"].items() if x["state"] == "on"},
+                "who": {lid: x["who"] for lid, x in h["lists"].items() if x["state"] == "on" and x.get("who")},
                 "asked": [x["name"] for x in h["lists"].values() if x["state"] == "asked"],
                 "offers": self._offers(h),
             })
@@ -290,9 +295,8 @@ class Households(Moving):
 
     @staticmethod
     def _introduce(h: dict[str, Any], hello: dict[str, Any]) -> None:
-        people = hello.get("people")
         h["name"] = _short(hello.get("name")) or "Home"
-        h["people"] = [n for p in people[:20] if (n := _short(p))] if isinstance(people, list) else []
+        h["people"] = _first_names(hello.get("people"))
 
     # Accepting an invitation
 
@@ -401,7 +405,7 @@ class Households(Moving):
                 if any(isinstance(e, dict) and e.get("n") == called for e in names):
                     raise _error("list_exists", name=called)
                 await self._write_names(target, items, [*names, {"n": called, "p": people, "h": lid}])
-                h["lists"][lid] = {"state": "on", "name": called, "tasks": {}, "gone": {}, "apply": {}, "last": 0}
+                h["lists"][lid] = {"state": "on", "name": called, "who": _first_names([offer["by"]]), "tasks": {}, "gone": {}, "apply": {}, "last": 0}
         h["offers"].pop(lid, None)
         self._send(h, {"t": "accept" if accept else "leave", "l": lid, "by": self.first_name(person)})
         await self._save_now()
@@ -546,6 +550,9 @@ class Households(Moving):
                         # Also when it leaves: seen until now
                         h["seen"] = int(time.time())
                     link.there = bool(m.get("on"))
+                    if link.there:
+                        # Perhaps it was updated and only now understands this
+                        self._say_who(h)
                     self._changed()
                 elif kind == "gap":
                     self._say_state(h)
@@ -596,6 +603,9 @@ class Households(Moving):
             h["offers"].pop(lid, None)
             await self._left(h, lid, m.get("by"))
             self._changed()
+        elif kind == "who" and lid in h["lists"]:
+            h["lists"][lid]["who"] = _first_names(m.get("p"))
+            self._changed()
         elif kind == "tasks" and h["lists"].get(lid, {}).get("state") == "on":
             await self._take(h, lid, m)
 
@@ -640,6 +650,7 @@ class Households(Moving):
             self._send(h, {"t": "leave", "l": lid})
             return
         x["state"] = "on"
+        x["who"] = _first_names([by])
         x.pop("from")
         self._changed()
         await self.async_sync_lists(h)
@@ -649,6 +660,14 @@ class Households(Moving):
     def _say_state(self, h: dict[str, Any], answer: bool = False) -> None:
         h["out"] = [o for o in h["out"] if o[1]["t"] != "state"]
         self._send(h, {"t": "state", "v": 1, "a": int(answer), "l": {lid: digest(x["tasks"], x["gone"]) for lid, x in h["lists"].items() if x["state"] == "on"}})
+
+    @callback
+    def _say_who(self, h: dict[str, Any], lid: str = "") -> None:
+        """Who has a list (or each of them) in this household: the cards of the other one name these people."""
+        for k, x in h["lists"].items():
+            if x["state"] == "on" and "told" in x and lid in ("", k):
+                h["out"] = [o for o in h["out"] if (o[1]["t"], o[1].get("l")) != ("who", k)]
+                self._send(h, {"t": "who", "l": k, "p": x["told"]})
 
     async def _compare(self, h: dict[str, Any], m: dict[str, Any]) -> None:
         """What the other household has, as one number per list. Where it differs, send everything."""
@@ -773,6 +792,11 @@ class Households(Moving):
             self._send(h, {"t": "leave", "l": lid})
             self._save()
             return
+        who = [self.first_name(p) for p in entry.get("p") or [] if p in self.persons()]
+        if x.get("told") != who:
+            x["told"] = who
+            self._say_who(h, lid)
+            self._save()
         # While a list is renamed, tasks still have the old name for a moment
         names = {entry["n"], x["name"]} - {e.get("n") for e in entries if e is not entry}
         mine = [i for i in _tasks(items) if _list_of(i) in names]
