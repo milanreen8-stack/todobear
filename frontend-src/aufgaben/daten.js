@@ -154,8 +154,7 @@ const FUE_AG_DATEN = {
     if (ziel === '@einkauf') {
       const t = x.it.summary.replace(/\s+(ein)?kaufen$|\s+besorgen$/i, '').trim() || x.it.summary;
       this._sel = null;
-      return this._svc('todo', 'add_item', { entity_id: this._config.einkauf, item: t })
-        .then(() => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
+      return fueOffline.umzug(this._hass, x.e, x.it.uid, this._config.einkauf, { item: t });
     }
     const ent = ziel.startsWith('g:') ? this._gEnt : this._ent;
     const nm = this._kopie(m); nm.l = ziel.startsWith('g:') ? ziel.slice(2) : ziel;
@@ -163,9 +162,7 @@ const FUE_AG_DATEN = {
     nm.rn = 0; if (nm.r) nm.rp = this._person();
     this._sel = null;
     const neu = { item: x.it.summary, description: '⚙ ' + JSON.stringify(this._fuerEnt(nm, ent)) };
-    if (x.it.status === 'completed') return fueOffline.umzugErledigt(this._hass, x.e, x.it.uid, ent, neu);
-    return this._svc('todo', 'add_item', { entity_id: ent, ...neu })
-      .then(() => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
+    return fueOffline.umzug(this._hass, x.e, x.it.uid, ent, neu, x.it.status === 'completed');
   },
   /** weg: Gruppe, die verschwinden soll. Jede andere bleibt stehen, auch wenn ihre letzte Liste geht. */
   _listenSpeichern(l, weg) {

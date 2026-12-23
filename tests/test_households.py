@@ -4,6 +4,7 @@ between them (cloud/sync, which has tests of its own)."""
 from __future__ import annotations
 
 import asyncio
+import base64
 from contextlib import asynccontextmanager
 from itertools import count
 import json
@@ -594,6 +595,37 @@ async def test_deleted_tasks_are_forgotten_after_a_year(shared) -> None:
     assert households.Households._digest({"can": []}, x) != households.Households._digest({"can": []}, b.record())
 
 
+@pytest.mark.parametrize("old_version", [False, True])
+@pytest.mark.parametrize("ended", ["leave", "disconnect"])
+async def test_shared_again(shared, ended, old_version) -> None:
+    """The other household kept its copy and takes the list as a new one, also from an older version that keeps the ids."""
+    a, b = shared.a, shared.b
+    if ended == "leave":
+        await a.call("leave_household_list", list="Garten")
+        await soon(lambda: not any(h["lists"] for h in b.app.data["households"].values()))
+    else:
+        await a.call("disconnect_household", household=next(iter(a.app.data["households"])))
+        await soon(lambda: not b.app.data["households"])
+    link = (await a.call("invite_household", list="Garten", shared=True))["link"]
+    got = await b.call("open_invitation", link=link)
+    look_a = a.app._look
+
+    async def without_new_ids(h, lid, items):
+        h["lists"][lid].pop("fresh", None)
+        await look_a(h, lid, items)
+
+    if old_version:
+        a.app._look = without_new_ids
+    await b.call("answer_offer", household=got["household"], offer=got["offers"][0]["id"], accept=True, persons=[], name="Garten neu")
+    await settle_accept(shared)
+    assert set(await a.tasks()) == set(await b.tasks()) == set(await b.tasks("Garten neu")) == {"Hecke", "Rasen"}
+    # The old copy is on its own
+    await a.update("Hecke", rename="Hecke neu")
+    await a.remove("Rasen")
+    await settle(shared)
+    assert set(await b.tasks("Garten neu")) == {"Hecke neu"} and set(await b.tasks()) == {"Hecke", "Rasen"}
+
+
 def test_link_and_keys() -> None:
     box, secret = secrets.token_hex(16), new_secret()
     code = link_code(box, secret)
@@ -610,6 +642,10 @@ def test_link_and_keys() -> None:
     assert Cipher("a", box, key).open(sealed) is None and Cipher("b", box, link_key(box, secret)).open(sealed) is None
     for junk in ("", "x", None, 5, "AAAA"):
         assert Cipher("b", box, key).open(junk) is None
+    # Half a character, escaped or not, cannot be stored
+    for plain in (b'{"t": "\\ud800"}', b'{"t": "\xed\xa0\x80"}', b"[" * 200_000):
+        foreign = Cipher("a", box, key)
+        assert Cipher("b", box, key).open(base64.b64encode(bytes(12) + foreign._out.encrypt(bytes(12), plain, None)).decode()) is None
 
 
 def test_foreign_values_are_checked() -> None:

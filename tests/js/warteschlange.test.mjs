@@ -139,7 +139,7 @@ test('Sitzung beendet: Stand gelöscht, wartende Änderungen kommen nach neuer A
 test('erledigte Aufgabe zieht in eine andere Liste um und bleibt erledigt, auch ohne Netz', async () => {
   const a = aufbau(); a.ha.listen[EK].push({ uid: 'alt', summary: 'Steuer', description: '', status: 'completed' });
   a.conn.connected = false;
-  await a.off.umzugErledigt(a.hass, EK, 'alt', HI, { item: 'Steuer', description: 'x' });
+  await a.off.umzug(a.hass, EK, 'alt', HI, { item: 'Steuer', description: 'x' }, true);
   assert.deepEqual(a.off.sicht(HI).map((i) => [i.summary, i.status]), [['Steuer', 'completed']]);
   a.conn.connected = true; await a.off.leeren();
   assert.deepEqual(a.namen(), []); assert.equal(a.schlange().length, 0);
@@ -148,9 +148,37 @@ test('erledigte Aufgabe zieht in eine andere Liste um und bleibt erledigt, auch 
 
 test('lehnt HA das Anlegen beim Umzug ab, bleibt die alte Aufgabe stehen', async () => {
   const a = aufbau(); a.ha.listen[EK].push({ uid: 'alt', summary: 'Steuer', description: '', status: 'completed' });
-  a.conn.connected = false; await a.off.umzugErledigt(a.hass, EK, 'alt', HI, { item: 'Steuer' }); a.conn.connected = true;
+  a.conn.connected = false; await a.off.umzug(a.hass, EK, 'alt', HI, { item: 'Steuer' }, true); a.conn.connected = true;
   a.ha.kaputt.add_item = fehler('invalid_format'); await a.off.leeren();
   assert.deepEqual(a.namen(), ['Steuer']); assert.equal(a.ha.listen[HI].length, 0); assert.equal(a.schlange().length, 0);
+});
+
+test('offene Aufgabe umziehen: Die alte bleibt, solange die neue nicht angekommen ist', async () => {
+  const neu = () => { const a = aufbau(); a.ha.listen[EK].push({ uid: 'alt', summary: 'Steuer', description: '' }); a.hass.states = { [EK]: { state: '1' }, [HI]: { state: '0' } }; return a; };
+  const ohneNetz = async (a) => { a.conn.connected = false; await a.off.umzug(a.hass, EK, 'alt', HI, { item: 'Steuer' }); a.conn.connected = true; };
+  // Mit Netz und ohne
+  let a = neu(); await a.off.umzug(a.hass, EK, 'alt', HI, { item: 'Steuer' });
+  assert.deepEqual([a.namen(), a.namen(HI)], [[], ['Steuer']]);
+  a = neu(); await ohneNetz(a); assert.deepEqual([a.off.sicht(HI).length, a.schlange().length], [1, 2]);
+  await a.off.leeren(); assert.deepEqual([a.namen(), a.namen(HI)], [[], ['Steuer']]);
+  // HA lehnt das Anlegen ab
+  a = neu(); await ohneNetz(a); a.ha.kaputt.add_item = fehler('invalid_format'); await a.off.leeren();
+  assert.deepEqual([a.namen(), a.schlange().length], [['Steuer'], 0]);
+  a = neu(); a.ha.kaputt.add_item = fehler('home_assistant_error');
+  await assert.rejects(a.off.umzug(a.hass, EK, 'alt', HI, { item: 'Steuer' })); assert.deepEqual(a.namen(), ['Steuer']);
+  // Die andere Liste fehlt länger als einen Tag
+  a = neu(); await ohneNetz(a); delete a.ha.listen[HI];
+  a.daten['fue-off-queue'] = JSON.stringify(a.schlange().map((o) => ({ ...o, t: o.t - 9e7 })));
+  for (let i = 0; i < 8; i++) await a.off.leeren();
+  assert.deepEqual([a.namen(), a.schlange().length], [['Steuer'], 0]);
+  // Nur gerade nicht verfügbar: HA meldet keinen Fehler und legt nichts an
+  a = neu(); a.hass.states[HI].state = 'unavailable'; await a.off.umzug(a.hass, EK, 'alt', HI, { item: 'Steuer' });
+  while (!a.geplant()) await a.off.leeren();
+  assert.deepEqual([a.namen(), a.schlange().length], [['Steuer'], 2]);
+  a.hass.states[HI].state = '0'; await a.off.leeren(); assert.deepEqual([a.namen(), a.namen(HI)], [[], ['Steuer']]);
+  // Im Einkauf angekommen und dort gleich mit einem gleichen Artikel zusammengelegt
+  a = neu(); a.off.konfig({ einkauf: HI }); await ohneNetz(a); a.ha.danach = () => { a.ha.listen[HI] = []; }; await a.off.leeren();
+  assert.deepEqual([a.namen(), a.schlange().length], [[], 0]);
 });
 
 test('Marke „wartet“ und „Sync“ erst nach 5 s oder wenn „Offline“ steht', async () => {

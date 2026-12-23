@@ -248,7 +248,9 @@ const fueOffline = (() => {
                   const n = neu(await liste(ent), vor);
                   it = n.find((i) => i.summary === d.item) || (n.length === 1 ? n[0] : null);
                 }
-                if (it && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: it.uid });
+                // Im Einkauf nicht zu finden heißt: angekommen, aber gleich zusammengelegt. Was darauf wartet (nach), darf los
+                const cfg = lies(CK, {}); const uid = it ? it.uid : [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent) ? op.tmp : '';
+                if (uid && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: uid });
                 if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
               } else {
                 if (Array.isArray(d.item)) { d.item = d.item.map(echt).filter(gibt); if (!d.item.length) weg = 'fehlt'; } else if (d.item !== undefined) { d.item = echt(d.item); if (!gibt(d.item)) weg = 'fehlt'; }
@@ -363,14 +365,26 @@ const fueOffline = (() => {
       }
       const r = merken(); leeren(); return Promise.resolve(r);
     },
-    // Erledigten Eintrag in eine andere Liste umziehen. HA legt neue Einträge immer offen an, darum anlegen, erledigen und
-    // erst dann den alten löschen, alles über die Warteschlange: nur sie kennt die uid des neuen Eintrags.
-    umzugErledigt(h, von, uid, nach, data) {
+    // Eintrag in eine andere Liste umziehen: Der alte wird erst gelöscht, wenn der neue angekommen ist, auch wenn beides
+    // wartet. HA legt neue Einträge immer offen an, ein erledigter geht darum immer über die Warteschlange: nur sie kennt
+    // die uid des neuen Eintrags.
+    umzug(h, von, uid, nach, data, erledigt = false) {
       if (h) anmelden(h);
+      // Fehlt die andere Liste gerade, nimmt HA den Eintrag ohne Fehler an und legt nichts an: dann warten
+      const st = h.states && h.states[nach]; const da = !!st && st.state !== 'unavailable';
+      if (!erledigt && da && verbunden() && !startet(h) && !queue().length) {
+        return h.callService('todo', 'add_item', { entity_id: nach, ...data }).then(() => this.svc(h, 'todo', 'remove_item', { entity_id: von, item: uid }), async (e) => {
+          if (verbunden() && await haBereit().catch(() => false)) throw e;
+          const r = this._umzugWartet(von, uid, nach, data, false); spaeter(); return r;
+        });
+      }
+      const r = this._umzugWartet(von, uid, nach, data, erledigt); leeren(); return r;
+    },
+    _umzugWartet(von, uid, nach, data, erledigt) {
       const tmp = `off-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-      const ok = einreihen('add_item', { entity_id: nach, ...data }, { tmp }) && einreihen('update_item', { entity_id: nach, item: tmp, status: 'completed' })
+      const ok = einreihen('add_item', { entity_id: nach, ...data }, { tmp }) && (!erledigt || einreihen('update_item', { entity_id: nach, item: tmp, status: 'completed' }))
         && einreihen('remove_item', { entity_id: von, item: uid }, { nach: tmp });
-      leeren(); return ok ? Promise.resolve() : Promise.reject(new Error('voll'));
+      return ok ? Promise.resolve() : Promise.reject(new Error('voll'));
     },
     // Websocket-Befehl, der offline warten darf (Reihenfolge: todo/item/move)
     ws(h, msg) {

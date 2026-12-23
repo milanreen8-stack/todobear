@@ -802,6 +802,7 @@ class Households(Moving):
             self._send(h, {"t": "leave", "l": lid})
             return
         x["state"] = "on"
+        x["fresh"] = 1
         x["who"] = _first_names([by])
         x.pop("from")
         self._changed()
@@ -1010,10 +1011,13 @@ class Households(Moving):
             x["name"] = entry["n"]
         eid = self.list_id("shared")
         by_gid: dict[str, Item] = {}
+        # Just accepted over there. If the list was shared before, that household may have kept a copy with the old ids,
+        # and versions before 0.29.0 would take it for this list (_write)
+        fresh = x.pop("fresh", 0)
         for i in mine:
             m = read_meta(i.get("description")) or {}
             gid = m.get("g")
-            if not isinstance(gid, str) or not GID.match(gid) or gid in by_gid or (gid in x["gone"] and gid not in x["apply"]):
+            if fresh or not isinstance(gid, str) or not GID.match(gid) or gid in by_gid or (gid in x["gone"] and gid not in x["apply"]):
                 gid = m["g"] = secrets.token_hex(8)
                 await self._todo("update_item", eid, item=i["uid"], description=write_meta(m))
                 i["description"] = write_meta(m)
@@ -1129,9 +1133,11 @@ class Households(Moving):
     async def _write(self, h: dict[str, Any], lid: str) -> None:
         """Bring the to-do list to the record, for the tasks in "apply". What fails stays there for the next time."""
         x, eid = h["lists"][lid], self.list_id("shared")
-        # A task that moved to another shared list has the same id there, and is not this list's any more
-        others = {y["name"] for o in self.data["households"].values() for k, y in o["lists"].items() if k != lid and y["state"] == "on" and "shop" not in y}
-        items = {m["g"]: i for i in _tasks(await self._items(eid)) if (m := read_meta(i.get("description")) or {}).get("g") and _list_of(i) not in others - {x["name"]}}
+        there = await self._items(eid)
+        # A task that moved to another shared list has the same id there. So has the copy in a list that was kept when
+        # sharing it ended, if the same list is shared again
+        others = {e.get("n") for e in _shared_entries(there) if e.get("h") != lid}
+        items = {m["g"]: i for i in _tasks(there) if (m := read_meta(i.get("description")) or {}).get("g") and _list_of(i) not in others}
         dates = bool(int(self.hass.states.get(eid).attributes.get("supported_features") or 0) & FEATURE_DUE_DATE)
         # New ones first, so that others can wait for them
         for gid in sorted(x["apply"], key=lambda g: g in items):

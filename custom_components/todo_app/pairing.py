@@ -105,8 +105,12 @@ class Cipher:
         """Content of a message, None if it is not from the other household."""
         try:
             raw = base64.b64decode(text, validate=True)
-            data = json.loads(self._in.decrypt(raw[:12], raw[12:], None))
-        except (InvalidTag, ValueError, TypeError):
+            plain = self._in.decrypt(raw[:12], raw[12:], None).decode()
+            data = json.loads(plain)
+            if "\\u" in plain:
+                # Half a character (a lone surrogate): Home Assistant could not store it, nor anything else in that file
+                json.dumps(data, ensure_ascii=False).encode()
+        except (InvalidTag, ValueError, TypeError, RecursionError):
             return None
         return data if isinstance(data, dict) else None
 
