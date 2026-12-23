@@ -605,12 +605,17 @@ mit('Push „teilt mit dir“ angetippt: die geteilte Liste ist offen, auch wenn
 const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const alteAufgabe = { listen: { 'todo.anna': [{ uid: 'alt', summary: 'Alte Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } };
 const NU = `${R}.querySelector('.nu')`;
+/** App von vorn öffnen, ohne dass die Person das Blatt kennt; weiter, sobald ein Element da ist, noch vor dem Blatt */
+const neuOeffnen = async (h, wahl) => {
+  await h.wert(`localStorage.removeItem('fue-neuerungen')`); await h.wert(`localStorage.setItem('test-nutzer', '{}')`);
+  await h.oeffnen(); await h.bis(`!!${R}.querySelector('${wahl}')`);
+};
 mit('Neuerungen: kommen einmal von selbst, nicht beim Tippen, und nach „Alles klar“ nicht wieder', async (h) => {
-  // Auf der Live-Seite, nie auf den gemerkten Karten, und nicht, solange jemand tippt
+  await neuOeffnen(h, '.fab');
   await h.tipp(`${R}.querySelector('.fab')`); await h.tastatur(true); await h.p.waitForTimeout(3500);
   assert.equal(await h.wert(`!!${NU}`), false, 'nicht beim Tippen');
   await h.wert('__k()._addInp.blur()'); await h.tastatur(false);
-  await h.bis(`!!${NU}`, 'das Blatt kommt von selbst'); assert.equal(await h.wert('__wo()'), 'live');
+  await h.bis(`!!${NU}`, 'das Blatt kommt von selbst');
   assert.equal(await h.wert('__k().belegt()'), true, 'die App-Hülle lädt die Seite nicht neu, solange es offen ist');
   await h.p.waitForTimeout(600);
   const o = await h.wert(`__ort(${NU})`); assert.ok(o.y > 60 && Math.abs(o.unten - 870) < 2, `Blatt liegt unten an (${o.y} bis ${o.unten})`);
@@ -621,6 +626,16 @@ mit('Neuerungen: kommen einmal von selbst, nicht beim Tippen, und nach „Alles 
   await h.oeffnen(); await h.live(); await h.p.waitForTimeout(4500); assert.equal(await h.wert(`!!${NU}`), false, 'nicht noch einmal');
 }, { nutzer: {}, daten: alteAufgabe });
 
+mit('Neuerungen: kommen auch, wenn man nach dem Öffnen gleich weitertippt', async (h) => {
+  // Wer alle 1,5 s tippt, bleibt auf den gemerkten Karten (Wechsel erst nach 4 s Ruhe). Bis 0.24.0-beta.2 kam es dann nie.
+  await neuOeffnen(h, '.menuk');
+  let da = false; for (let i = 0; i < 6 && !da; i++) { await h.p.touchscreen.tap(206, 560); await h.p.waitForTimeout(1500); da = await h.wert(`!!${NU}`); }
+  assert.ok(da, 'das Blatt kommt in der Pause zwischen zwei Tipps'); assert.equal(await h.wert('__wo()'), 'gemerkt');
+  await h.p.waitForTimeout(600); await h.tipp(`${NU}.querySelector('.nuo button')`); await h.bis(`!${NU}`);
+  assert.equal(await h.wert(`JSON.parse(localStorage.getItem('test-nutzer'))['fue-neuerungen']`), NEU, 'in Home Assistant gemerkt');
+  await h.live(); await h.p.waitForTimeout(2500); assert.equal(await h.wert(`!!${NU}`), false, 'auf der Live-Seite nicht noch einmal');
+}, { nutzer: {}, daten: alteAufgabe });
+
 mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbild', async (h) => {
   await h.p.waitForTimeout(3500); assert.equal(await h.wert(`!!${NU}`), false);
   const auf = async () => {
@@ -628,8 +643,7 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
     await h.tipp(`${R}.querySelector('.einst .en')`); await h.bis(`!!${NU} && !__k()._menue.offen`); await h.p.waitForTimeout(600);
   };
   await auf();
-  await h.tipp(`${NU}.querySelector('.nuf')`); await h.p.waitForTimeout(700);
-  assert.ok(await h.wert(`${NU}.querySelectorAll('.nuv').length >= 10 && ${NU}.scrollTop > 100`), 'vergangene Versionen klappen auf');
-  await h.wert(`${NU}.scrollTop = 0`); await h.ziehen(`${NU}.querySelector('h2')`, 300); await h.bis(`!${NU}`, 'Wegwischen schließt');
+  assert.equal(await h.wert(`!!${NU}.querySelector('.nuf')`), false, 'ohne frühere Zusammenfassungen kein „Entdecke die letzten Updates“');
+  await h.ziehen(`${NU}.querySelector('h2')`, 300); await h.bis(`!${NU}`, 'Wegwischen schließt');
   await auf(); await h.p.goBack().catch(() => {}); await h.bis(`!${NU}`, 'Zurück schließt nur das Blatt'); assert.equal(await h.wert(`__k()._sicht`), 'Mein Tag');
 }, { nutzer: {}, daten: { listen: { 'todo.anna': [{ uid: 'neu', summary: 'Neue Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2099-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } } });

@@ -89,8 +89,7 @@ You can look up how much of your day you got done, what you keep putting off, an
 comparison shows only numbers, never anyone's tasks. It also awards three bears: one for the most tasks, one for the most
 shopping and one for the quickest. On the 1st of the month everyone gets the winners as a notification with a picture.
 
-After a bigger update, TodoBear shows once what is new. You find it again later in the menu behind your profile picture, along
-with the earlier versions.
+After a bigger update, TodoBear shows once what is new. You find it again later in the menu behind your profile picture.
 
 ### In automations
 
