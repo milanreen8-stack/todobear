@@ -70,6 +70,15 @@ const fueTitelEl = (text, groesse) => {
   if (em.e) { const el = fueEmoEl(em.e, groesse); el.style.marginRight = '6px'; el.style.verticalAlign = '-3px'; f.appendChild(el); f.appendChild(document.createTextNode(em.rest)); } else f.appendChild(document.createTextNode(text));
   return f;
 };
+// Listenname in kleiner Zeile, auch „Gruppe / Liste“: jedes Emoji als einfarbiges Symbol, nie als farbiges Zeichen
+const fuePfadEl = (text, groesse = 14) => {
+  const f = document.createDocumentFragment();
+  String(text || '').split(' / ').forEach((t, i) => {
+    if (i) f.appendChild(document.createTextNode(' / '));
+    const em = fueEmoji(t); if (em.e) f.appendChild(fueEmoEl(em.e, groesse)); f.appendChild(document.createTextNode(em.rest));
+  });
+  return f;
+};
 const fueEmojiWahl = (inp, aufNeu) => {
   const b = document.createElement('button'); b.className = 'emok'; b.type = 'button';
   const g = document.createElement('div'); g.className = 'emog'; g.style.display = 'none';
@@ -121,6 +130,8 @@ const FUE_EMO_CSS = `
   .emog span.an{background:var(--m-sc,rgba(var(--rgb-primary-color),.18))}
   .emog span:active{background:rgba(var(--rgb-primary-color),.15)}
   .emo{width:20px;text-align:center;font-size:16px;flex:none;line-height:1;--mdc-icon-size:20px;color:var(--secondary-text-color)}
+  .mt .emo,.vtx small .emo,.abv small .emo{width:14px;font-size:12px;vertical-align:-2px;margin-right:3px;color:inherit}
+  .mt .emo{margin-right:0}
   .emo-grau{color:transparent;text-shadow:0 0 0 var(--secondary-text-color)}
   .emog span{display:flex;align-items:center;justify-content:center;color:var(--primary-text-color)}
   .emog .emo{color:var(--primary-text-color)}

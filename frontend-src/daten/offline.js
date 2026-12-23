@@ -308,6 +308,9 @@ const fueOffline = (() => {
   document.addEventListener('visibilitychange', () => zeigen());
   // In der App ohne HA: was die eingebettete HA-Seite im Hintergrund abgleicht, sofort hier anzeigen
   if (huelle()) window.addEventListener('storage', (e) => { if (e.key === QK || e.key === IK) melden(); });
+  // Umgekehrt: Diese Seite liegt noch hinter den Karten der Hülle, dort kam etwas dazu: gleich abgleichen, nicht erst auf
+  // Nachfrage. Nur mit Web Locks, sonst könnten zwei offene Fenster dasselbe senden.
+  else if (window.parent !== window && navigator.locks) window.addEventListener('storage', (e) => { if (e.key === QK && queue().length) leeren(); });
   // Die App fragt nach, ob diese (eingebettete) Seite schon live ist. Wartet noch etwas (in den Karten der Hülle
   // eingegeben, während diese Seite schon verbunden war), gleich abgleichen; leeren meldet den Stand in jedem Fall.
   window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) leeren(); });

@@ -89,7 +89,7 @@ const FUE_AG_DETAIL = {
       if (!q) kand.sort((a, b2) => (b2.k === x.k) - (a.k === x.k));
       kand.slice(0, 6).forEach((y) => {
         const b = document.createElement('button'); b.className = 'abv'; b.append(icon('mdi:format-list-bulleted'), document.createTextNode(y.it.summary));
-        const sm = document.createElement('small'); sm.textContent = this._titel(y.k); b.appendChild(sm);
+        const sm = document.createElement('small'); sm.appendChild(fuePfadEl(this._titel(y.k))); b.appendChild(sm);
         b.addEventListener('pointerdown', (ev) => ev.preventDefault()); b.addEventListener('mousedown', (ev) => ev.preventDefault());
         b.addEventListener('click', () => { fueHaptik('light'); m.nach = [...(m.nach || []), this._ref(y)]; such.value = ''; tref.replaceChildren(); ui(); sp(); such.blur(); });
         tref.appendChild(b);

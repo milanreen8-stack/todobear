@@ -10,11 +10,13 @@ const beschaeftigt = () => {
   return !!karte && (tippt(document) || !!(karte.belegt && karte.belegt()));
 };
 ['pointerdown', 'keydown', 'wheel'].forEach((t) => document.addEventListener(t, () => { beruehrt = Date.now(); }, { capture: true, passive: true }));
-// Live-Seite will eine Anmeldung (oder meldet sich nach 45 s nicht): dann trotzdem zeigen, die Warteschlange
-// bleibt erhalten und wird nach der Anmeldung abgeglichen
+// Live-Seite will eine Anmeldung, meldet sich 45 s nicht oder bekommt dieselbe Änderung 45 s nicht los: dann trotzdem
+// zeigen, die Warteschlange bleibt erhalten und wird dort abgeglichen
+let liveZuletzt = 0; let stau = { op: '', seit: 0 };
+const fragen = () => { try { live.contentWindow.postMessage({ fueFrage: 1 }, location.origin); } catch (e) {} };
 const liveHaengt = () => {
   try { if (/^\/(auth|onboarding)/.test(live.contentWindow.location.pathname)) return true; } catch (e) {}
-  return Date.now() - liveSeit > 45000;
+  return Date.now() - Math.max(liveSeit, liveZuletzt) > 45000 || (!!stau.op && Date.now() - stau.seit > 45000);
 };
 let mitgabe = null;
 const uebernehmen = (trotzdem, sofort) => {
@@ -25,10 +27,10 @@ const uebernehmen = (trotzdem, sofort) => {
   if (!sofort && beschaeftigt()) return;
   // Inzwischen eine andere Ansicht gewählt: die Live-Seite zeigt dieselbe
   const auf = !trotzdem && karte && karte.offeneAufgabe ? karte.offeneAufgabe() : null;
-  if (!trotzdem && karte) try { tief(haDoc(live), 'todo-app-listen').uebernimm(karte); } catch (e) {}
+  if (karte) try { tief(haDoc(live), 'todo-app-listen').uebernimm(karte); } catch (e) {}
   // Offene Aufgabe: die Live-Seite öffnet sie erst verdeckt (das Blatt fährt am Handy von unten herein), dann wechseln
   if (auf && mitgabe !== auf) { mitgabe = auf; setTimeout(() => uebernehmen(), 450); setTimeout(() => { mitgabe = null; }, 3000); return; }
-  modus = 'live'; aufdecken();
+  modus = 'live'; aufdecken(); if (lies(QK, []).length) fragen();
   live.removeAttribute('aria-hidden');
   const box = document.getElementById('karten');
   // Gerollte Liste: die Live-Seite an derselben Stelle zeigen
@@ -55,7 +57,7 @@ window.addEventListener('message', (e) => {
   // Neue Seite, die unsichtbar hinter der sichtbaren lädt (auffrischen): seit wann sie live ist
   if (neu && e.source === neu.contentWindow) { if (!e.data.fueLive) neuBereit = 0; else if (!neuBereit) neuBereit = Date.now(); return; }
   if (!live || e.source !== live.contentWindow) return;
-  liveBereit = !!e.data.fueLive; if (modus === 'karten') window.dispatchEvent(new CustomEvent('fue-netz'));
+  liveZuletzt = Date.now(); liveBereit = !!e.data.fueLive; if (modus === 'karten') window.dispatchEvent(new CustomEvent('fue-netz'));
   if (liveBereit) uebernehmen();
 });
 // Karten der Hülle, die schon abgelöst sind, sollen auf „Zurück“ und neue Daten nicht mehr reagieren (hier vor ihnen
@@ -71,10 +73,11 @@ const pruefen = async () => {
   try {
     if (live) {
       // Hier etwas eingegeben, nachdem die Live-Seite schon bereit war: erst abgleichen lassen (fueFrage)
-      if (lies(QK, []).length) liveBereit = false;
-      if (liveBereit) uebernehmen();
-      else if (liveHaengt()) uebernehmen(true);
-      else try { live.contentWindow.postMessage({ fueFrage: 1 }, location.origin); } catch (e) {}
+      const erste = lies(QK, [])[0]; if (erste) liveBereit = false;
+      const op = erste && liveZuletzt > liveSeit ? erste.id || String(erste.t) : ''; if (op !== stau.op) stau = { op, seit: Date.now() };
+      if (liveBereit) { uebernehmen(); return; }
+      // Immer fragen, auch wenn der Wechsel gerade nicht geht, weil jemand tippt: sonst bliebe alles liegen (bis 0.20.30)
+      fragen(); if (liveHaengt()) uebernehmen(true);
       return;
     }
     if (await erreichbar(2500)) zeigeLive(true);

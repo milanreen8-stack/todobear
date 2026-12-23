@@ -20,7 +20,7 @@ const FUE_AG_ZEILEN = {
         const tx = document.createElement('div'); tx.className = 'vtx';
         const n = document.createElement('span'); n.textContent = x.it.summary;
         const sub = document.createElement('small');
-        sub.textContent = [x.m.d ? `fällig ${this._datum(x.m.d)}` : '', this._titel(x.k)].filter(Boolean).join(' · ');
+        if (x.m.d) sub.append(`fällig ${this._datum(x.m.d)}`, ' · '); sub.appendChild(fuePfadEl(this._titel(x.k)));
         tx.append(n, sub);
         const plus = document.createElement('button'); plus.className = 'vplus'; plus.setAttribute('aria-label', 'Zu Mein Tag hinzufügen'); plus.innerHTML = '<ha-icon icon="mdi:plus"></ha-icon>';
         plus.addEventListener('click', () => { fueHaptik('light'); z.classList.add('weg'); nehmen(x); });
@@ -109,7 +109,7 @@ const FUE_AG_ZEILEN = {
     if (x.m.d) add(this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '', 'mdi:calendar-blank-outline');
     if (x.m.r) add(this._datum(x.m.r), '', 'mdi:bell-outline');
     if (x.m.sub.length) add(`${x.m.sub.filter((s) => s[1]).length}/${x.m.sub.length}`, '', 'mdi:checkbox-marked-circle-outline');
-    if (mitListe) add(x.m.l || '', '', x.k && x.k.startsWith('g:') ? 'mdi:account-multiple-outline' : '');
+    if (mitListe) { add('', '', x.k && x.k.startsWith('g:') ? 'mdi:account-multiple-outline' : ''); mt.lastChild.appendChild(fuePfadEl(x.m.l)); }
     if (x.m.no) add('', 'nt', 'mdi:note-text-outline', 'Notiz');
     if ((x.m.f || []).length) add(String(x.m.f.length), '', 'mdi:paperclip', 'Dateien');
     if (x.m.q === 'ha') { const s = document.createElement('span'); s.className = 'vonha'; const i = document.createElement('ha-icon'); i.setAttribute('icon', 'mdi:home-assistant'); s.append(i, document.createTextNode('von HA')); mt.appendChild(s); }

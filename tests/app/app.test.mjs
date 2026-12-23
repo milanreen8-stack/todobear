@@ -365,3 +365,21 @@ mit('Symbol für den Listennamen: Themen springen, Auswahl setzt das Emoji, beim
   await h.tipp(emok); await h.p.waitForTimeout(400); assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.emof span.an')].map((x) => x.title)`), ['🍕']); assert.equal(await h.wert(thema), 'Essen & Einkauf');
   await h.wert(`${themen}[0].click()`); await h.p.waitForTimeout(700); await h.tipp(zelle('ohne Emoji')); await h.p.waitForTimeout(300); assert.equal(await h.wert(name), 'Aufgaben');
 });
+
+mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd getippt wird, kommt gleich an; danach übernimmt die Live-Seite dieselbe Ansicht', async (h) => {
+  const wartet = "JSON.parse(localStorage.getItem('fue-off-queue') || '[]').length";
+  await h.p.addInitScript(() => { if (window.top === window) window.__finger = setInterval(() => document.dispatchEvent(new Event('pointerdown')), 300); });
+  await h.oeffnen(); await h.bis("__wo() === 'gemerkt' && __k() && __k().shadowRoot.querySelectorAll('.haupt .t').length > 0"); await h.p.waitForTimeout(2500);
+  // 46 s später, immer noch in den Karten der Hülle
+  await h.wert('(() => { const n = Date.now.bind(Date); Date.now = () => n() + 46000; })()'); await h.p.waitForTimeout(3200);
+  assert.equal(await h.wert('__wo()'), 'gemerkt');
+  await h.wert("(() => { const k = __k(); k._zeige('Aufgaben'); k._listenAendern(['📜 Aufgaben'], { Aufgaben: '📜 Aufgaben' }); })()");
+  assert.ok(await h.wert(wartet) > 20, 'jede Aufgabe der Liste wartet einzeln');
+  await h.p.waitForTimeout(4500); assert.equal(await h.wert(wartet), 0, 'alles angekommen, obwohl weiter getippt wird'); assert.equal(await h.wert('__wo()'), 'gemerkt');
+  const l = (await h.liste('todo.anna')).filter((i) => i.description.startsWith('⚙ {')); assert.ok(l.every((i) => JSON.parse(i.description.slice(2)).l === '📜 Aufgaben'));
+  assert.equal(await h.wert(`${R}.querySelectorAll('.haupt .sync').length`), 0);
+  await h.wert('clearInterval(__finger)'); await h.bis("__wo() === 'live'", 'Live-Seite übernimmt'); assert.equal(await h.wert('__k()._sicht'), '📜 Aufgaben');
+  await h.wert("(() => { const k = __k(); k._zeige('Mein Tag'); })()"); await h.p.waitForTimeout(400);
+  assert.equal(await h.wert(`[...${R}.querySelectorAll('.haupt .t .mt')].filter((m) => m.textContent.includes('📜')).length`), 0, 'kein farbiges Emoji an den Aufgaben');
+  assert.ok(await h.wert(`${R}.querySelectorAll('.haupt .t .mt .emo').length`) > 0, 'sondern das Symbol');
+});

@@ -432,7 +432,7 @@ class FueListen extends HTMLElement {
     const add = this._addBox;
     this._feld.unten(handy); this._feld.hinterFab(this._el.card.classList.contains('nv'));
     this._addOptZeichnen();
-    this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + this._titel(sicht)}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
+    this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + (fueEmoji(this._titel(sicht)).rest || this._titel(sicht))}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
     if (!handy) out.push(add);
     const sort = (a, b2) => ((a.m.d || '9') < (b2.m.d || '9') ? -1 : (a.m.d || '9') > (b2.m.d || '9') ? 1 : 0);
     if (this._brett()) {
