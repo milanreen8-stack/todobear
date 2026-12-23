@@ -269,8 +269,8 @@ senden**. Bei einer neuen Liste schaltest du das gleich beim Anlegen ein. Das ö
 deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Solange
 niemand angenommen hat, kannst du die Einladung an derselben Stelle zurückziehen oder neu senden. Die
 anderen tippen ihn an und dann auf **In Home Assistant annehmen**, und du bekommst einen Push. Die Liste steht danach überall, wo
-sie TodoBear benutzen, auch in der TodoBear-App. Ohne Home-Assistant-App auf dem Gerät: Link kopieren, TodoBear öffnen und im Menü
-auf **Einladung annehmen** tippen. Danach seid ihr verbunden, und beide Seiten können weitere
+sie TodoBear benutzen, auch in der TodoBear-App. Ohne Home-Assistant-App auf dem Gerät: Link kopieren, TodoBear öffnen, auf dein
+Profilbild tippen und **Einladung annehmen** wählen. Danach seid ihr verbunden, und beide Seiten können weitere
 Listen ohne Link anbieten.
 
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine

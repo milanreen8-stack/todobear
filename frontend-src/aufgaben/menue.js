@@ -65,7 +65,6 @@ const FUE_AG_MENUE_CSS = `
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
   .neu{cursor:pointer;font-size:14px;min-height:48px;display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
   .li.neu{--mdc-icon-size:20px;background:transparent}
-  .li.hhl ha-icon{--mdc-icon-size:20px}
   .nav .ver{margin-top:auto;padding:20px 16px 4px;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
   .me .av.einstk{cursor:pointer}
@@ -175,7 +174,7 @@ const FUE_AG_MENUE = {
         gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
         haeuser.forEach((x) => { const st = this._hass.states[x.list]; nav.push(eintrag(`ek:${x.id}`, 'mdi:cart-outline', st && st.state > 0 ? st.state : '', (x.who || []).slice(0, 3).map((n) => `h.${n}`))); });
       }
-      nav.push(...this._hhMenue(), this._neuListe(listen), ...this._hhMenueAn());
+      nav.push(...this._hhMenue(), this._neuListe(listen));
       const wz = this._windowsZiel();
       if (wz && /Windows/.test(navigator.userAgent) && !fueAppSeite()) {
         const app = document.createElement('a'); app.className = 'appdl'; app.href = wz; app.target = '_blank'; app.rel = 'noopener';

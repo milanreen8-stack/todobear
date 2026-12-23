@@ -166,7 +166,7 @@ class FueListen extends HTMLElement {
     const t = document.createElement('span'); t.textContent = 'Bären-Animationen';
     const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.checked = !fueBaerAus();
     sw.addEventListener('change', () => { fueMerk('fue-baer-aus', sw.checked ? '0' : '1'); fueHaptik('light'); });
-    z.append(t, sw); box.append(...[h, z, this._einZeile(), this._nuZeile()].filter(Boolean));
+    z.append(t, sw); box.append(...[h, z, this._einZeile(), this._hhZeileAn(), this._nuZeile()].filter(Boolean));
     if (!this._einstZu) {
       this._einstZu = (ev) => { if (!this._einstOffen) return; if (ev.composedPath().some((x) => x.classList && (x.classList.contains('einst') || x.classList.contains('einstk')))) return; this._einstOffen = false; this._zeichnen(); };
       window.addEventListener('click', this._einstZu, true);

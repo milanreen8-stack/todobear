@@ -584,6 +584,10 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   await h.bis(`${HH}.textContent.includes('Du bekommst eine Nachricht')`);
   await h.tipp(knopf(HH, 'Einladung senden')); await h.p.waitForTimeout(200);
   assert.deepEqual(await rufe('invite_household'), [{ list: 'Aufgaben', shared: false }], 'noch einmal gesendet: derselbe Link');
+  // „Einladung annehmen“ steht im Menü am Profilbild, nicht in der Listenleiste
+  await h.wert('(() => { const k = __k(); k._grpDlg = null; k._einstOffen = true; k._zeichnen(); k._menue.auf(); })()'); await h.p.waitForTimeout(500);
+  assert.equal(await h.wert(`[...${R}.querySelectorAll('.nav .li')].some((x) => x.textContent.includes('Einladung annehmen'))`), false);
+  await h.tipp(`[...${R}.querySelectorAll('.einst .en')].find((x) => x.textContent.includes('Einladung annehmen'))`); await h.bis(`${HH}.textContent.includes('Einladung annehmen')`);
   // Annehmen: aus der Seite hinter dem Link. Den Namen gibt es schon, also unter einem anderen
   const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
   const H2 = `${karte}.shadowRoot.querySelector('.hh')`;

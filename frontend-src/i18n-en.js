@@ -151,6 +151,7 @@ const FUE_EN = {
   'Jemand macht nicht mehr mit': 'Someone is leaving',
   'Du entscheidest, ob die Aufgaben gespeichert bleiben, als Tabelle exportiert oder gelöscht werden.': 'You decide whether the tasks stay stored, are exported as a table or deleted.',
   'Seitenleiste, Seitenkopf und App heißen „TodoBear“ statt „To Do“': 'Sidebar, page header and app are called "TodoBear" instead of "To Do"',
+  '„Das ist neu“ geht vorerst nicht mehr von selbst auf, „Einladung annehmen“ ist im Menü am Profilbild': '"What\'s new" no longer opens by itself for now, "Accept invitation" is in the menu behind the profile picture',
   'Einrichten und Einstellungen in der App': 'Setup and settings in the app',
   'Der Einrichtungsdialog von Home Assistant fragt nichts mehr. Personen, Push und Sprachlisten über WebSocket-Befehle, Export als CSV, fehlende Personen legt TodoBear selbst an.': 'The setup dialog of Home Assistant asks nothing any more. People, push and voice lists through WebSocket commands, export as CSV, TodoBear creates missing people itself.',
   // Einkaufsliste mit einem anderen Haushalt teilen

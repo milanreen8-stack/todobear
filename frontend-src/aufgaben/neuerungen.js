@@ -4,9 +4,10 @@
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 /** Nächste größere Version: das bisherige FUE_NEU vorn in FUE_NEU_FRUEHER legen, dann v und seit ändern, gross und punkte neu schreiben.
  *  seit = Tag, an dem sie erscheint: Nur wer davor schon Aufgaben hatte, bekommt das Blatt von selbst (nicht nach einer
- *  Neuinstallation). Ohne neues v kommt es bei einem Update nicht wieder. Bär = [Titel, Variante] aus FUE_TB. */
+ *  Neuinstallation). Ohne Tag kommt es bei niemandem von selbst: so, solange an der nächsten Zusammenfassung noch etwas
+ *  fehlt. Ohne neues v kommt es bei einem Update nicht wieder. Bär = [Titel, Variante] aus FUE_TB. */
 const FUE_NEU = {
-  v: '0.26.0', seit: '2026-12-24',
+  v: '0.26.0', seit: '',
   gross: ['Einstellungen jetzt in TodoBear', 'Wer mitmacht, Nachrichten, Alexa und Google: alles auf einer Seite. Tippe dafür auf dein Profilbild.'],
   punkte: [
     [['fleiss', 0], 'Gleich dabei', 'Öffnet jemand TodoBear zum ersten Mal, reicht ein Tipp auf „Mitmachen“.'],

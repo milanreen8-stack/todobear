@@ -263,11 +263,12 @@ const FUE_AG_HAUSHALTE = {
       return e;
     });
   },
-  /** Im Menü unter „Neue Liste“: hierher schickt die Seite hinter dem Link, wer sie ohne Home-Assistant-App öffnet */
-  _hhMenueAn() {
-    if (!this._hh()) return [];
-    const e = document.createElement('div'); e.className = 'li hhl'; e.append(fueSym('mdi:email-open-outline'), fueText('span', '', 'Einladung annehmen'));
-    e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._drueberZu(); this._hhAnnehmen(); }); return [e];
+  /** Zeile im Menü hinter dem Profilbild: hierher schickt die Seite hinter dem Link, wer sie ohne Home-Assistant-App öffnet */
+  _hhZeileAn() {
+    if (!this._hh()) return null;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'en';
+    b.append(fueSym('mdi:email-open-outline'), fueText('span', '', 'Einladung annehmen'), fueSym('mdi:chevron-right'));
+    b.addEventListener('click', () => { this._einstOffen = false; this._drueberZu(); this._menue.zu(); this._hhAnnehmen(); }); return b;
   },
   /** Aus der Seite hinter dem Link (?einladung=<Einladung>) oder aus dem Push (?einladung=<Kennung der Liste>). Bis die
    *  Integration geladen ist, wartet die Angabe; danach verschwindet sie aus der Adresse. */

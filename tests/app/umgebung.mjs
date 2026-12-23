@@ -12,14 +12,16 @@ const INTEGRATION = process.env.TODOBEAR_DIR || fileURLToPath(new URL('../../cus
 const ARTEN = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 export const TASTATUR = 340;
 /** Version, deren Neuerungen das Blatt „Das ist neu“ zeigt */
-export const NEU = /v: '([\d.]+)', seit:/.exec(await readFile(new URL('../../frontend-src/aufgaben/neuerungen.js', import.meta.url), 'utf8'))[1];
+export const [, NEU, NEU_VON_SELBST] = /v: '([\d.]+)', seit: '(.*?)'/.exec(await readFile(new URL('../../frontend-src/aufgaben/neuerungen.js', import.meta.url), 'utf8'));
 
 const antworten = async (q, r) => {
   const pfad = new URL(q.url, 'http://x').pathname;
   const datei = pfad === '/todo-app' ? join(HIER, 'ha.html') : pfad.startsWith('/todo_app/') && !pfad.includes('..') ? join(INTEGRATION, pfad.slice(10)) : '';
   try {
-    const inhalt = datei ? await readFile(datei) : pfad === '/manifest.json' ? '{}' : null;
+    let inhalt = datei ? await readFile(datei) : pfad === '/manifest.json' ? '{}' : null;
     if (inhalt === null) throw new Error('fehlt');
+    // Steht dort gerade kein Tag, kommt das Blatt „Das ist neu“ bei niemandem von selbst. Den Weg prüfen die Tests trotzdem
+    if (pfad.endsWith('/frontend/todo-app.js') && !NEU_VON_SELBST) inhalt = String(inhalt).replace(/(v:"[\d.]+",seit:)""/, `$1"${new Date(Date.now() + 864e5).toISOString().slice(0, 10)}"`);
     r.writeHead(200, { 'Content-Type': ARTEN[extname(datei)] || 'application/json', 'Cache-Control': 'no-store' }); r.end(inhalt);
   } catch (e) { r.writeHead(404); r.end(); }
 };
