@@ -251,8 +251,8 @@ accept the list; you get a push when they do. If they use the TodoBear phone app
 list → Accept invitation** there. After that you are connected, and either side can offer more lists without a link.
 
 They need their own Home Assistant with TodoBear 0.24 or later. Both keep a full copy of the list. If one side is off, the
-other carries on and the changes arrive later. If both change the same task, each field keeps its latest change, and steps
-are merged one by one. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
+other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
+are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
 way yet. To stop, deselect the household under **Share with**. Both keep their copy.
 
 The changes go through a second small service I run (a Cloudflare Worker in the EU, the code is in

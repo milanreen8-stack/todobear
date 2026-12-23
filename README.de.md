@@ -263,7 +263,7 @@ Listen ohne Link anbieten.
 
 Der andere Haushalt braucht ein eigenes Home Assistant mit TodoBear ab 0.24. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
-die letzte Änderung, Schritte werden einzeln zusammengeführt. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
+die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden wählst du den Haushalt unter **Teilen mit** ab. Beide behalten ihre Kopie.
 
 Die Änderungen laufen über einen zweiten kleinen Dienst, den ich betreibe (ein Cloudflare Worker in der EU, der Code liegt
