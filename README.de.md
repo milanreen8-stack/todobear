@@ -261,7 +261,7 @@ anderen tippen ihn an und nehmen die Liste an, dann bekommst du einen Push. Wer 
 Nachricht und wählt dort **Neue Liste → Einladung annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
 Listen ohne Link anbieten.
 
-Der andere Haushalt braucht ein eigenes Home Assistant mit TodoBear ab 0.24. Beide haben eine volle Kopie der Liste. Ist eine
+Das ist noch im Test und nur in der Vorabversion 0.24.0-beta.1 enthalten. Beide Seiten brauchen sie, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden wählst du den Haushalt unter **Teilen mit** ab. Beide behalten ihre Kopie.

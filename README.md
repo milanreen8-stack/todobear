@@ -250,7 +250,7 @@ you send the link by WhatsApp, text message or whatever you use. It lasts 24 hou
 accept the list; you get a push when they do. If they use the TodoBear phone app, they copy the message and choose **New
 list → Accept invitation** there. After that you are connected, and either side can offer more lists without a link.
 
-They need their own Home Assistant with TodoBear 0.24 or later. Both keep a full copy of the list. If one side is off, the
+This is still being tested and only in the pre-release 0.24.0-beta.1. Both sides need it, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
 are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
 way yet. To stop, deselect the household under **Share with**. Both keep their copy.
