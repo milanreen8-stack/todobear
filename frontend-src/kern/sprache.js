@@ -1,4 +1,4 @@
-// To Do: Karten „Listen“ (todo-app-listen) und „Einkauf“ (todo-app-einkauf) für Home Assistant.
+// TodoBear: Karten „Listen“ (todo-app-listen) und „Einkauf“ (todo-app-einkauf) für Home Assistant.
 // Gebaut mit scripts/build.py nach custom_components/todo_app/frontend/todo-app.js; die Integration lädt die Datei
 // auf jeder Seite des Frontends. Ohne eingerichtete Integration zeigen die Karten nur einen Hinweis.
 

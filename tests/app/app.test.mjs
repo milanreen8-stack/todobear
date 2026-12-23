@@ -280,10 +280,10 @@ mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser i
   assert.equal((await seite())[0], 'none', 'im normalen Start nicht da');
   await h.p.goto(new URL('/todo_app/app/index.html?installieren=', h.p.url()).href); await h.live();
   await h.wert("(() => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = () => { window.__gefragt = 1; }; e.userChoice = Promise.resolve({}); window.dispatchEvent(e); })()");
-  assert.deepEqual(await seite(), ['flex', 'To Do installieren', 'block', 'none']);
+  assert.deepEqual(await seite(), ['flex', 'TodoBear installieren', 'block', 'none']);
   if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-1.png` });
   await h.p.click('#einja'); assert.equal(await h.wert('window.__gefragt'), 1);
-  await h.wert("window.dispatchEvent(new Event('appinstalled'))"); assert.equal((await seite())[1], 'To Do ist installiert');
+  await h.wert("window.dispatchEvent(new Event('appinstalled'))"); assert.equal((await seite())[1], 'TodoBear ist installiert');
   if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-2.png` });
   await h.p.click('#einja'); assert.equal((await seite())[0], 'none'); assert.equal(await h.wert('location.search'), ''); assert.equal(await h.wert("JSON.parse(localStorage.getItem('fue-einbau'))"), null);
   // Zweiter Besuch, der Browser bietet nichts an: Erklärung statt totem Knopf

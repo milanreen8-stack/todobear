@@ -52,7 +52,7 @@ class ManifestView(HomeAssistantView):
         manifest = {
             "id": app,
             "name": "TodoBear",
-            "short_name": "To Do",
+            "short_name": "TodoBear",
             "description": t["desc"],
             "start_url": f"{app}index.html",
             "scope": app,

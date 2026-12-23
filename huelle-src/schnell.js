@@ -48,7 +48,7 @@ const zeigeSchnell = (art) => {
   const inp = document.getElementById('sin'); inp.placeholder = ek ? 'z. B. 2 Liter Milch' : 'z. B. Paket abholen morgen';
   const hin = document.getElementById('shin'); const liste = document.getElementById('sliste');
   const ent = ek ? cfg.einkauf : cfg.aufgaben;
-  if (!ent) { hin.textContent = 'To Do bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.'; inp.disabled = true; return; }
+  if (!ent) { hin.textContent = 'TodoBear bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.'; inp.disabled = true; return; }
   hin.textContent = ek ? 'Landet in der Einkaufsliste und wird automatisch einsortiert.' : 'Landet in Mein Tag.';
   const zeile = (text) => { const d = document.createElement('div'); const n = document.createElement('b'); n.style.fontWeight = '400'; n.textContent = text; const st = document.createElement('span'); st.textContent = 'wird gesendet …'; d.append(n, st); liste.prepend(d); return st; };
   const los = async () => {

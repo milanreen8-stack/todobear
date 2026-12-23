@@ -179,7 +179,7 @@ const FUE_AG_MENUE = {
       const wz = this._windowsZiel();
       if (wz && /Windows/.test(navigator.userAgent) && !fueAppSeite()) {
         const app = document.createElement('a'); app.className = 'appdl'; app.href = wz; app.target = '_blank'; app.rel = 'noopener';
-        app.title = 'Öffnet einen neuen Tab, dort installiert der Browser „To Do“ mit eigenem Fenster und Eintrag im Startmenü';
+        app.title = 'Öffnet einen neuen Tab, dort installiert der Browser „TodoBear“ mit eigenem Fenster und Eintrag im Startmenü';
         app.innerHTML = '<ha-icon icon="mdi:microsoft-windows"></ha-icon><span>Als Windows-App installieren</span>';
         nav.push(app);
       }

@@ -1,4 +1,4 @@
-"""To Do: tasks and shopping for Home Assistant, with a phone app.
+"""TodoBear: tasks and shopping for Home Assistant, with a phone app.
 
 Serves the cards and the phone app and loads the cards on every frontend page. Keeps the to-do lists it needs
 (shopping, history, shared, one per person), sorts new shopping items, archives the cart at night, sends reminders
@@ -74,7 +74,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
         frontend_url_path=PANEL_URL,
         webcomponent_name="todo-app-panel",
         module_url=url,
-        sidebar_title="To Do",
+        sidebar_title="TodoBear",
         sidebar_icon="mdi:checkbox-marked-circle-outline",
         require_admin=False,
     )

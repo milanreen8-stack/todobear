@@ -1,4 +1,4 @@
-"""Runtime of To Do: puts the parts together and hooks them up to Home Assistant (start, timers, events).
+"""Runtime of TodoBear: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
 The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, inbox.py, notices.py, onboarding.py and statistics.py. Each builds
 only on the ones it names as its base.

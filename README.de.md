@@ -127,7 +127,7 @@ Marketplace fragt danach. Vor 2026.11: HACS → ⋮ → Benutzerdefinierte Repos
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-Home Assistant fragt dabei nichts, ein Klick auf „Absenden“ genügt. Danach öffnest du „To Do“ in der Seitenleiste, und TodoBear
+Home Assistant fragt dabei nichts, ein Klick auf „Absenden“ genügt. Danach öffnest du TodoBear in der Seitenleiste, und es
 fragt, wer mitmacht. Wer die Home-Assistant-App auf dem Handy hat, ist schon eingeschaltet. Fehlt jemand, steht dort, wie du
 die Person in Home Assistant anlegst.
 

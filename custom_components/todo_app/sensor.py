@@ -1,4 +1,4 @@
-"""Sensors of To Do: the configuration the cards read, and the reminders that are due."""
+"""Sensors of TodoBear: the configuration the cards read, and the reminders that are due."""
 
 from __future__ import annotations
 

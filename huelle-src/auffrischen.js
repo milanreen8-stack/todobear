@@ -20,7 +20,7 @@ let neu = null; let neuSeit = 0; let neuBereit = 0; let neuSicht = ''; let neuNi
 let vornSeit = 0; let haengtAb = 0; let haengtMal = 0;
 const verwerfen = (pause) => { if (neu) { neu.remove(); neu = null; } neuBereit = 0; if (pause) neuNicht = Date.now() + pause; };
 const auffrischen = () => {
-  const f = document.createElement('iframe'); f.id = 'neu'; f.src = ZIEL; f.title = 'To Do'; f.allow = live.allow; f.tabIndex = -1;
+  const f = document.createElement('iframe'); f.id = 'neu'; f.src = ZIEL; f.title = 'TodoBear'; f.allow = live.allow; f.tabIndex = -1;
   f.setAttribute('aria-hidden', 'true');
   beobachten(f); document.body.insertBefore(f, live);
   neu = f; neuSeit = Date.now(); neuBereit = 0; neuSicht = sichtSchluessel();

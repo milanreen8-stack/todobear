@@ -19,7 +19,7 @@ const beobachten = (f) => f.addEventListener('load', () => {
   } catch (e) {}
 });
 const zeigeLive = (versteckt) => {
-  const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'To Do'; f.allow = 'clipboard-write; screen-wake-lock';
+  const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'TodoBear'; f.allow = 'clipboard-write; screen-wake-lock';
   if (versteckt) f.setAttribute('aria-hidden', 'true');
   beobachten(f);
   document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSeit = Date.now(); hoehe();

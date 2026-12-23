@@ -1,4 +1,4 @@
-"""Constants for To Do."""
+"""Constants for TodoBear."""
 
 DOMAIN = "todo_app"
 

@@ -1,9 +1,9 @@
-// Seite „To Do“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
+// Seite „TodoBear“ in der Seitenleiste (von der Integration angemeldet): die Listen-Karte über die ganze Fläche.
 // Mit ?kiosk oder eingebettet (Handy- und Windows-App) ohne Seitenleiste und Menüknopf von Home Assistant.
 // In der App den Hinweis „Verbindung getrennt. Wird erneut verbunden …“ von Home Assistant weglassen: Nach 5 min im
 // Hintergrund trennt HA selbst, beim Zurückholen blitzte er darum jedes Mal kurz auf. Bleibt die Verbindung weg, meldet
 // das der eigene Hinweis (fueOffline, nach 5 s). Andere Hinweise von HA und das Schließen (duration 0) bleiben.
-// Die Karten laden auf jeder HA-Seite, darum nur auf der Seite „To Do“ selbst.
+// Die Karten laden auf jeder HA-Seite, darum nur auf der Seite „TodoBear“ selbst.
 window.addEventListener('hass-notification', (e) => {
   if (!location.pathname.startsWith('/todo-app') || !fueKiosk()) return;
   if (e.detail && e.detail.id === 'connection-lost' && e.detail.duration !== 0) e.stopImmediatePropagation();
@@ -39,7 +39,7 @@ class TodoAppPanel extends HTMLElement {
       .inhalt{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.45) transparent}
       @media (pointer:coarse){.inhalt{scrollbar-width:none}.inhalt::-webkit-scrollbar{display:none}}
       :host([kopf]) .inhalt{height:calc(100% - var(--header-height,56px))}
-    </style><div class="kopf"><span class="mb"></span><b>To Do</b></div><div class="inhalt" data-fue-roll></div>`;
+    </style><div class="kopf"><span class="mb"></span><b>TodoBear</b></div><div class="inhalt" data-fue-roll></div>`;
   }
   set hass(hass) {
     this._hass = hass;

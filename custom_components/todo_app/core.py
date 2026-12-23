@@ -102,7 +102,7 @@ class Rerun:
                 try:
                     await self.job()
                 except Exception:  # noqa: BLE001
-                    _LOGGER.exception("To Do job failed")
+                    _LOGGER.exception("TodoBear job failed")
                 if not self.again:
                     break
         finally:

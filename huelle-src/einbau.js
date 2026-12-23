@@ -1,4 +1,4 @@
-// Seite „To Do installieren“ für Windows
+// Seite „TodoBear installieren“ für Windows
 // Der Menüeintrag „Als Windows-App installieren“ öffnet index.html?installieren. Installiert wird vom Browser selbst;
 // danach einmal der Hinweis zur Taskleiste. Chrome macht aus dem Tab das App-Fenster, Edge kann ein neues öffnen:
 // darum merkt sich die App den offenen Hinweis und zeigt ihn auch beim nächsten Start im eigenen Fenster.
@@ -8,7 +8,7 @@
   const eigenes = matchMedia('(display-mode: standalone)').matches;
   const zeigen = () => { el('einbau').style.display = 'flex'; };
   const fertig = () => {
-    el('einh').textContent = 'To Do ist installiert';
+    el('einh').textContent = 'TodoBear ist installiert';
     el('eint').textContent = 'Rechtsklick auf das Symbol in der Taskleiste, dann „An Taskleiste anheften“. Entfernen geht wie bei jeder App über die Windows-Einstellungen.';
     const b = el('einja'); b.textContent = 'Los geht’s'; b.style.display = '';
     b.onclick = () => { schreib(K, null); el('einbau').style.display = 'none'; history.replaceState(history.state, '', 'index.html'); };
@@ -20,7 +20,7 @@
   const vonHand = () => {
     el('eint').textContent = /Firefox/.test(navigator.userAgent)
       ? 'In Firefox geht es über das App-Symbol rechts in der Adresszeile (ab Version 143). Oder diese Seite in Chrome oder Edge öffnen.'
-      : 'Der Browser bietet es gerade nicht an. Ist To Do schon installiert, steht es im Startmenü. Sonst im Menü des Browsers nach „installieren“ suchen.';
+      : 'Der Browser bietet es gerade nicht an. Ist TodoBear schon installiert, steht es im Startmenü. Sonst im Menü des Browsers nach „installieren“ suchen.';
     el('einja').style.display = 'none';
   };
   window.addEventListener('beforeinstallprompt', (e) => {

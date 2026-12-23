@@ -1,4 +1,4 @@
-"""Actions (services) of To Do. Ordinary services, so users without admin rights can call them from the cards.
+"""Actions (services) of TodoBear. Ordinary services, so users without admin rights can call them from the cards.
 The pages of the setup use WebSocket commands too (todo_app/setup and below), as only they know who is an admin.
 The statistics page reads its numbers over a WebSocket command (todo_app/statistics), open to every user too, and the
 phone app reports the color of its surface the same way (todo_app/app_color)."""

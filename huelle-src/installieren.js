@@ -1,4 +1,4 @@
-// Hinweis „To Do installieren“ im Browser
+// Hinweis „TodoBear installieren“ im Browser
 (() => {
   const app = WIN || new URLSearchParams(location.search).has('installieren') || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (app) return;

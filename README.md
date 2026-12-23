@@ -123,7 +123,7 @@ Marketplace asks for it. Before 2026.11: HACS → ⋮ → Custom repositories, t
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-Home Assistant asks nothing here, one click on "Submit" is enough. Then open "To Do" in the sidebar, and TodoBear asks who is taking
+Home Assistant asks nothing here, one click on "Submit" is enough. Then open TodoBear in the sidebar, and it asks who is taking
 part. Everyone who has the Home Assistant app on their phone is already switched on. If someone is missing, it shows how to add
 the person in Home Assistant.
 

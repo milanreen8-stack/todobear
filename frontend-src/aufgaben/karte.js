@@ -355,7 +355,7 @@ class FueListen extends HTMLElement {
     const b = document.createElement('div'); b.className = 'appban';
     const url = this._appZiel();
     if (!url) return null;
-    b.innerHTML = `<ha-icon icon="mdi:cellphone-arrow-down"></ha-icon><div class="abt"><b>To Do als eigene App</b><span>Öffnet getrennt von Home Assistant, mit eigenem Symbol.</span></div>`;
+    b.innerHTML = `<ha-icon icon="mdi:cellphone-arrow-down"></ha-icon><div class="abt"><b>TodoBear als eigene App</b><span>Öffnet getrennt von Home Assistant, mit eigenem Symbol.</span></div>`;
     const knoepfe = document.createElement('div'); knoepfe.className = 'abk';
     const inst = document.createElement('a'); inst.className = 'abi'; inst.textContent = 'Installieren';
     inst.href = url;
