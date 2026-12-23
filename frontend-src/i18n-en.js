@@ -249,18 +249,14 @@ const FUE_EN = {
   'Persönliche Aufgaben je Benutzer plus gemeinsame Einkaufsliste': 'Personal tasks per user plus a shared shopping list',
   'Schließen': 'Close',
   // Alle Versionen (aufgaben/versionen.js)
-  'Alle Versionen unter „Details“': 'All versions under "Details"',
+  'Einladung per Link, 24 Stunden gültig, einmal nutzbar. Blatt „Das ist neu“ mit allen Versionen unter „Details“.': 'Invitation by link, valid for 24 hours, works once. "What\'s new" sheet with all versions under "Details".',
   'Details': 'Details',
   'Startbild': 'Start screen',
   'Mehrfachauswahl': 'Select several',
-  'Teilen zwischen zwei Haushalten (Beta)': 'Sharing between two households (beta)',
+  'Teilen zwischen zwei Haushalten': 'Sharing between two households',
   'Zwei Home Assistants gleichen über einen Cloudflare Worker in der EU ab. Ende-zu-Ende verschlüsselt (X25519, ChaCha20-Poly1305), jede Seite hält eine volle Kopie. Speicher 1.6.': 'Two Home Assistants sync through a Cloudflare Worker in the EU. End-to-end encrypted (X25519, ChaCha20-Poly1305), each side keeps a full copy. Storage 1.6.',
   'Geteilte Listen nennen die Personen im anderen Haushalt': 'Shared lists name the people in the other household',
   'Sicherheit: präparierte Links in Notizen': 'Security: crafted links in notes',
-  'Einladung per Link, 24 Stunden gültig, einmal nutzbar': 'Invitation by link, valid for 24 hours, works once',
-  'Blatt „Das ist neu“, auch vor der Übernahme durch die Live-Seite': '"What\'s new" sheet, also before the live page takes over',
-  'Teilen direkt in „Neue Liste“ und „Liste bearbeiten“': 'Share right in "New list" and "Edit list"',
-  'Teilen wartet auf die Verbindung': 'Sharing waits for the connection',
   'Push beim Teilen, Teilen beenden': 'Push when sharing, stop sharing',
   'Dienst unshare_list, Farben je Person aus dem HA-Design, Speicher 1.5.': 'Action unshare_list, colors per person from the HA theme, storage 1.5.',
   'Listen sortieren': 'Sort lists',
@@ -541,7 +537,7 @@ const FUE_EN = {
 
 // [pattern, replacement]; a function replacement gets fueT for nested parts (t) after the match groups.
 const FUE_EN_RX = [
-  [/^([\d.]+|beta\.\d+) bis ([\d.]+|beta\.\d+)$/, '$1 to $2'],
+  [/^([\d.]+) bis ([\d.]+)$/, '$1 to $2'],
   [/^Seit (.+) nicht erreichbar\. Änderungen kommen später an\.$/, 'Unreachable since $1. Changes arrive later.'],
   // Listen mit einem anderen Haushalt teilen
   [/^(.+) · wartet$/, '$1 · waiting'],
