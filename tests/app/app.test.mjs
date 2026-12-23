@@ -372,7 +372,8 @@ mit('Symbol für den Listennamen: Themen springen, Auswahl setzt das Emoji, beim
 
 mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd getippt wird, kommt gleich an; danach übernimmt die Live-Seite dieselbe Ansicht', async (h) => {
   const wartet = "JSON.parse(localStorage.getItem('fue-off-queue') || '[]').length";
-  await h.p.addInitScript(() => { if (window.top === window) window.__finger = setInterval(() => document.dispatchEvent(new Event('pointerdown')), 300); });
+  // Der erste Tipp gleich, wenn die Seite steht: Die Live-Seite ist oft schon nach 0,25 s bereit und übernähme sonst vorher
+  await h.p.addInitScript(() => { if (window.top !== window) return; const tipp = () => document.dispatchEvent(new Event('pointerdown')); document.addEventListener('DOMContentLoaded', tipp); window.__finger = setInterval(tipp, 300); });
   await h.oeffnen(); await h.bis("__wo() === 'gemerkt' && __k() && __k().shadowRoot.querySelectorAll('.haupt .t').length > 0"); await h.p.waitForTimeout(2500);
   // 46 s später, immer noch in den Karten der Hülle. Gleich mit einer Berührung, sonst gilt der Finger durch den Sprung der
   // Uhr als 46 s weg, und die Hülle übergibt, bevor die nächste kommt
