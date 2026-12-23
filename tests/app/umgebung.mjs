@@ -88,6 +88,14 @@ export const starten = async () => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [punkt] }); await p.waitForTimeout(liegt);
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
+      /** Finger auf ein Element, dann in Schritten um dy nach unten (dx quer); halt = ms Pause vor dem Loslassen */
+      ziehen: async (wahl, dy, { dx = 0, halt = 0 } = {}) => {
+        const o = await p.evaluate((w) => { const el = (0, eval)(w); if (!el) throw new Error(`nicht gefunden: ${w}`); return __ort(el); }, wahl);
+        const x = o.x + o.w / 2; const y = o.y + o.h / 2; const n = 12;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= n; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / n, y: y + (dy * i) / n }] }); await p.waitForTimeout(16); }
+        await p.waitForTimeout(halt); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      },
       tastatur: (auf) => p.evaluate((a) => __tastatur(a), auf),
       /** Ab jetzt in jedem Bild den Wert des Ausdrucks mitschreiben; Rückgabe liefert ihn als Liste und hört auf */
       mitschreiben: async (ausdruck) => {

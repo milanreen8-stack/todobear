@@ -64,8 +64,7 @@ const fueBlatt = (karte, rahmen, inhalt, { faehrtAb, zu }) => {
     if (!d || !d.isConnected || getComputedStyle(d).position !== 'fixed' || matchMedia('(prefers-reduced-motion: reduce)').matches) { zu(); return; }
     if (gehen.has(d)) return; gehen.add(d);
     const rest = Math.max(1, d.offsetHeight - dy);
-    let ms = 320, kurve = 'cubic-bezier(.3,0,.2,1)';
-    if (v > 0.15) { ms = Math.round(Math.max(220, Math.min(380, (rest / v) * 1.8))); const y1 = Math.min(1, (0.25 * v * ms) / rest); kurve = `cubic-bezier(.25,${y1.toFixed(3)},.4,1)`; }
+    const { ms, kurve } = fueAbfahrt(rest, v);
     d.style.willChange = 'transform'; d.style.transition = `transform ${ms}ms ${kurve}`; d.classList.add('zu'); faehrtAb();
     inhalt.style.setProperty('--zugms', ms + 'ms'); inhalt.style.setProperty('--zugkurve', kurve);
     requestAnimationFrame(() => { d.style.transform = 'translate3d(0,100%,0)'; inhalt.style.setProperty('--zug', '1'); });
@@ -87,24 +86,21 @@ const fueBlatt = (karte, rahmen, inhalt, { faehrtAb, zu }) => {
     });
     return k;
   };
+  const zugVon = (d) => fueZug(d, {
+    malen: (teil) => inhalt.style.setProperty('--zug', String(teil)),
+    zurueck: () => inhalt.style.removeProperty('--zug'),
+    zu: (v, dy) => schliessen(d, v, dy),
+  });
+  /** Am Handy auch unter dem Streifen greifbar, bis zur Unterkante von kopf. Wer gerade darin tippt, zieht nicht. */
+  const greifbarBis = (d, kopf) => fueGreifen(d, zugVon(d), (e, y) => handy() && d.parentNode === inhalt && !gehen.has(d)
+    && !e.target.closest('.dhandle') && y <= kopf.getBoundingClientRect().bottom && !kopf.contains(d.getRootNode().activeElement));
   /** Griff oben am Handy: nach unten ziehen schließt */
   const griffOben = (d) => {
     const griff = document.createElement('div'); griff.className = 'dhandle'; griff.setAttribute('aria-hidden', 'true');
-    let y0 = null, dy = 0, vy = 0, yl = 0, tl = 0, raf = 0;
-    const malen = () => { raf = 0; d.style.transform = dy ? `translate3d(0,${dy}px,0)` : ''; inhalt.style.setProperty('--zug', String(Math.min(1, dy / Math.max(1, d.offsetHeight)))); };
-    griff.addEventListener('pointerdown', (e) => { y0 = e.clientY; yl = e.clientY; tl = performance.now(); dy = 0; vy = 0; d.style.transition = 'none'; d.style.willChange = 'transform'; try { griff.setPointerCapture(e.pointerId); } catch (er) { /* egal */ } });
-    griff.addEventListener('pointermove', (e) => {
-      if (y0 === null) return;
-      const t = performance.now(); if (t > tl) vy = 0.7 * vy + 0.3 * ((e.clientY - yl) / (t - tl)); yl = e.clientY; tl = t;
-      const roh = e.clientY - y0; dy = roh > 0 ? roh : -Math.min(24, Math.sqrt(-roh) * 3);
-      if (!raf) raf = requestAnimationFrame(malen);
-    });
-    const los = () => {
-      if (y0 === null) return; y0 = null; cancelAnimationFrame(raf); raf = 0;
-      if (dy > 110 || (vy > 0.45 && dy > 20)) schliessen(d, Math.max(0, vy), dy);
-      else { d.style.transition = 'transform .32s cubic-bezier(.34,1.56,.64,1)'; d.style.transform = ''; d.style.willChange = ''; dy = 0; inhalt.style.removeProperty('--zug'); }
-    };
-    griff.addEventListener('pointerup', los); griff.addEventListener('pointercancel', los);
+    const zug = zugVon(d);
+    griff.addEventListener('pointerdown', (e) => { zug.an(e.clientY); try { griff.setPointerCapture(e.pointerId); } catch (er) { /* egal */ } });
+    griff.addEventListener('pointermove', (e) => zug.zieht(e.clientY));
+    griff.addEventListener('pointerup', zug.los); griff.addEventListener('pointercancel', zug.los);
     return griff;
   };
   /** Blatt über die Tastatur heben und das Feld in Sicht rollen; obenan(feld): dieses Feld an den oberen Rand */
@@ -139,5 +135,5 @@ const fueBlatt = (karte, rahmen, inhalt, { faehrtAb, zu }) => {
   /** Solange das Blatt am Handy offen ist, zieht Rollen darin nicht die Seite mit */
   const sperren = (an) => { [document.documentElement, document.body].forEach((e) => { if (e) e.style.overscrollBehaviorY = an ? 'none' : ''; }); };
   breiteSetzen();
-  return { neu, offen, lage, schliessen, sperren, faehrt: (d) => gehen.has(d) };
+  return { neu, offen, lage, greifbarBis, schliessen, sperren, faehrt: (d) => gehen.has(d) };
 };

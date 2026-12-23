@@ -13,6 +13,7 @@ bausteine/emoji.js
 baeren/feiern.js
 baeren/buehne.js
 bausteine/bewegung.js
+bausteine/wegziehen.js
 bausteine/sicher.js
 bausteine/auswahl.js
 baeren/abhaken.js

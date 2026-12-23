@@ -456,3 +456,52 @@ mit('Aufgaben sortieren: wählen, umdrehen, aufheben; die Wahl bleibt je Liste u
   assert.deepEqual(await h.wert(titel), eigen, 'die eigene Reihenfolge ist unverändert'); assert.ok(await h.wert(griffe) > 20);
   assert.deepEqual(await h.wert("JSON.parse(localStorage.getItem('test-nutzer'))['fue-listen-sortierung']"), {});
 });
+
+mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Verschieben, Aufgabe an der Titelzeile', async (h) => {
+  const wahl = `${R}.querySelector('.wahl')`; const det = `${R}.querySelector('.haupt > .det')`; const lage = (el) => `new DOMMatrix(getComputedStyle(${el}).transform).f`;
+  const auf = async (knopfDavon) => { await h.tipp(knopfDavon); await h.bis(wahl); await h.p.waitForTimeout(450); };
+  await h.wert("__k()._zeige('Aufgaben')"); await h.p.waitForTimeout(500);
+  const sortieren = `${R}.querySelector('.abk .ordk')`; const eintrag = `${wahl}.querySelectorAll('.wo')[1]`;
+  await auf(sortieren);
+  // Kurz gezogen und gehalten: federt zurück, nichts gewählt. Quer: nichts
+  const weg = await h.mitschreiben(lage(wahl)); await h.ziehen(eintrag, 70, { halt: 400 }); await h.p.waitForTimeout(500);
+  assert.ok(Math.max(...await weg()) > 40, 'das Blatt folgt dem Finger'); assert.equal(await h.wert(lage(wahl)), 0);
+  await h.ziehen(eintrag, 10, { dx: 150 }); await h.p.waitForTimeout(400); assert.equal(await h.wert(lage(wahl)), 0);
+  const deckkraft = await h.mitschreiben(`+getComputedStyle(${R}.querySelector('.wahl-s')).opacity`);
+  await h.ziehen(eintrag, 220); await h.bis(`!${wahl} && !${R}.querySelector('.wahl-s')`, 'Sortieren ist weg');
+  assert.ok(Math.min(...(await deckkraft()).filter((x) => x !== null)) < 0.3, 'der Schleier blendet mit aus'); assert.equal(await h.wert('__k()._ord()'), null, 'nichts gewählt');
+  await auf(sortieren); await h.tipp(`${wahl}.querySelectorAll('.wo')[0]`); await h.bis(`!${wahl}`); // Tippen wählt weiterhin
+
+  // Aufgabe: Auswahlfelder
+  await h.tipp(zeile(R, '.haupt .t', 'Eintrag 0')); await h.bis(det); await h.p.waitForTimeout(600);
+  for (const i of [0, 1, 2]) {
+    await auf(`${det}.querySelectorAll('.wahlk')[${i}]`); await h.ziehen(`${wahl}.querySelector('.wo')`, 200); await h.bis(`!${wahl}`, `Auswahl ${i} ist weg`);
+    assert.ok(await h.wert(`!!${det}`), 'die Aufgabe bleibt offen');
+  }
+  // Lange Liste: gerollt rollt sie erst zurück, oben zieht sie das Blatt
+  await h.wert(`(() => { const s = ${det}.querySelector('select'); for (let i = 0; i < 30; i++) s.add(new Option('Liste ' + i, 'x' + i)); })()`);
+  await auf(`${det}.querySelectorAll('.wahlk')[0]`); await h.wert(`${wahl}.scrollTop = 150`); await h.p.waitForTimeout(100);
+  await h.ziehen(wahl, 300, { halt: 100 }); await h.p.waitForTimeout(700); assert.ok(await h.wert(`!!${wahl}`)); assert.equal(await h.wert(`${wahl}.scrollTop`), 0);
+  await h.ziehen(wahl, -200, { halt: 100 }); await h.p.waitForTimeout(700); assert.ok(await h.wert(`${wahl}.scrollTop`) > 80, 'rollt wie bisher');
+  await h.wert(`${wahl}.scrollTop = 0`); await h.p.waitForTimeout(100); await h.ziehen(wahl, 300); await h.bis(`!${wahl}`);
+
+  // Titelzeile: Tippen bearbeitet, beim Tippen kein Ziehen, sonst zieht sie; darunter rollt das Blatt
+  const titel = `${det}.querySelector('.titel')`; const tippt = `${R}.activeElement === ${titel}`;
+  await h.tipp(titel); await h.bis(tippt); await h.ziehen(titel, 200); await h.p.waitForTimeout(500); assert.ok(await h.wert(`!!${det}`)); assert.equal(await h.wert(lage(det)), 0);
+  await h.wert(`${titel}.blur()`); await h.p.waitForTimeout(400);
+  await h.ziehen(`${det}.querySelector('.tgl')`, 200); await h.p.waitForTimeout(500); assert.ok(await h.wert(`!!${det}`));
+  await h.ziehen(titel, 60, { halt: 400 }); await h.p.waitForTimeout(500); assert.equal(await h.wert(lage(det)), 0); assert.equal(await h.wert(tippt), false);
+  await h.ziehen(titel, 220); await h.bis(`!${det}`, 'die Aufgabe ist zu');
+  await h.tipp(zeile(R, '.haupt .t', 'Eintrag 0')); await h.bis(det); await h.p.waitForTimeout(600);
+  await h.ziehen(`${det}.querySelector('.dhandle')`, 220); await h.bis(`!${det}`, 'am Streifen wie bisher');
+
+  // Verschieben bei mehreren, Aufgaben und Einkauf
+  await h.p.waitForTimeout(400); await h.wert("__k()._awStart(['b1', 'b2'])");
+  await h.tipp(`${R}.querySelector('.awl .ziel')`); await h.bis(`${R}.querySelector('.awm')`); await h.p.waitForTimeout(450);
+  await h.ziehen(`${R}.querySelector('.awm button')`, 200); await h.bis(`!${R}.querySelector('.awm') && !${R}.querySelector('.aws')`);
+  assert.ok(await h.wert(`!!${R}.querySelector('.awl')`), 'die Auswahl bleibt'); await h.wert('__k()._awEnde()'); await h.p.waitForTimeout(500);
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  await h.wert("__ek().host._awStart(['e1'])"); await h.tipp("__ek().querySelector('.awl .ziel')"); await h.bis("__ek().querySelector('.awm')"); await h.p.waitForTimeout(450);
+  if (process.env.BILD) await h.p.screenshot({ path: process.env.BILD });
+  await h.ziehen("__ek().querySelector('.awm')", 200); await h.bis("!__ek().querySelector('.awm')");
+});

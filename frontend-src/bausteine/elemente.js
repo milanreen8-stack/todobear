@@ -73,7 +73,7 @@ const fueWahl = (sel, root) => {
       b.addEventListener('click', () => { zu(); if (o.value !== sel.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } sync(); });
       box.appendChild(b);
     });
-    root.append(sch, box);
+    root.append(sch, box); if (handy) fueWegziehen(box, sch, zu);
     if (!handy) {
       const r = k.getBoundingClientRect(); const w = Math.max(r.width, 260);
       box.style.width = w + 'px'; box.style.left = Math.min(r.left, window.innerWidth - w - 12) + 'px';

@@ -31,7 +31,7 @@ const FUE_AG_DETAIL = {
     titel.addEventListener('input', () => { if (/[\r\n]/.test(titel.value)) titel.value = titel.value.replace(/\s*[\r\n]+\s*/g, ' '); tHoehe(); });
     titel.addEventListener('change', () => { if (titel.value.trim()) sp({ rename: titel.value.trim() }); });
     titel.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); titel.blur(); } });
-    kopf.append(dcb, titel); d.append(kopf, dhin);
+    kopf.append(dcb, titel); d.append(kopf, dhin); this._blatt.greifbarBis(d, kopf);
     const schritte = this._schritte(d, () => x, m, sp); d.appendChild(schritte);
     const tgl = document.createElement('div'); tgl.className = 'tgl';
     const tag = document.createElement('button'); tag.className = 'tk sonnig';

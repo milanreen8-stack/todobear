@@ -40,7 +40,7 @@ const FUE_AW_CSS = `
   .awm button .emo{width:24px;--mdc-icon-size:24px}
   .awm button span{overflow:hidden;text-overflow:ellipsis}
   .awm .tr{height:1px;margin:4px 14px;background:var(--m-olv)}
-  .awm .aut{display:none}
+  .awm :is(.aut,.awg){display:none}
   .aws{display:none}
   ha-card.auswahl .add{opacity:.45;pointer-events:none}
   ha-card.auswahl .hd{display:none}
@@ -60,8 +60,9 @@ const FUE_AW_CSS = `
     .awl > button{flex:1 1 auto;min-width:0;padding:0 8px;gap:6px}
     .awl:has(.awm){z-index:22}
     .aws{display:block;position:fixed;inset:0;background:var(--m-scrim);animation:fue-aw .25s ease-out}
-    .awm{position:fixed;left:0 !important;right:0;bottom:0;max-width:none;max-height:75vh;padding:12px 12px calc(20px + env(safe-area-inset-bottom, 0px));border-radius:28px 28px 0 0;animation:fue-aw-blatt .35s cubic-bezier(.2,.9,.25,1)}
-    .awm .aut{display:block;padding:12px 14px 8px;font-size:18px;line-height:24px;font-weight:700}
+    .awm{position:fixed;left:0 !important;right:0;bottom:0;max-width:none;max-height:75vh;padding:0 12px calc(20px + env(safe-area-inset-bottom, 0px));border-radius:28px 28px 0 0;animation:fue-aw-blatt .35s cubic-bezier(.2,.9,.25,1)}
+    .awm .awg{display:block;width:36px;height:4px;border-radius:2px;background:var(--m-ol);margin:12px auto 10px}
+    .awm .aut{display:block;padding:6px 14px 8px;font-size:18px;line-height:24px;font-weight:700}
     .awl .awm button{height:52px;font-size:16px}
     :host(:not([eingebettet])) ha-card.auswahl{padding-bottom:100px}
   }
@@ -174,13 +175,13 @@ const FUE_AUSWAHL = {
     const t = this._awTaten(); const l = this._aw.leiste; this._awSicherZu();
     const s = document.createElement('div'); s.className = 'aws'; s.addEventListener('click', () => this._awMenueZu());
     const m = document.createElement('div'); m.className = 'awm'; m.setAttribute('role', 'menu');
-    const h = document.createElement('div'); h.className = 'aut'; h.textContent = t.titel; m.appendChild(h);
+    const g = document.createElement('div'); g.className = 'awg'; const h = document.createElement('div'); h.className = 'aut'; h.textContent = t.titel; m.append(g, h);
     t.ziele.forEach((z) => {
       if (!z) { const tr = document.createElement('div'); tr.className = 'tr'; m.appendChild(tr); return; }
       const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); const tx = document.createElement('span'); tx.textContent = fueOhneEmoji(z[1]);
       b.append(fueListenSym(z[1], z[0]), tx); b.addEventListener('click', () => { this._awMenueZu(); this._awTaten().ziehen(z[2]); }); m.appendChild(b);
     });
-    m.style.left = `${knopf.offsetLeft}px`; l.append(s, m); knopf.setAttribute('aria-expanded', 'true'); fueHaptik('light');
+    m.style.left = `${knopf.offsetLeft}px`; l.append(s, m); if (getComputedStyle(m).position === 'fixed') fueWegziehen(m, s, () => this._awMenueZu()); knopf.setAttribute('aria-expanded', 'true'); fueHaptik('light');
   },
   _awMenueZu() {
     const l = this._aw && this._aw.leiste; const m = l && l.querySelector('.awm'); if (!m) return false;

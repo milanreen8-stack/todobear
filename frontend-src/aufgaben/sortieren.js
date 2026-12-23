@@ -160,7 +160,7 @@ const FUE_AG_SORT = {
     const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); this._ordZu(); } };
     this._ordOffen = () => { document.removeEventListener('keydown', esc, true); sch.remove(); box.remove(); };
     sch.addEventListener('click', () => this._ordZu()); document.addEventListener('keydown', esc, true);
-    this.shadowRoot.append(sch, box); malen();
+    this.shadowRoot.append(sch, box); malen(); if (handy) fueWegziehen(box, sch, () => this._ordZu());
     this._wache();
   },
   _ordZu() {
