@@ -22,6 +22,12 @@ const bauen = () => {
       subscribeMessage(cb, m) { if (m.type !== 'todo/item/subscribe') return Promise.resolve(() => {}); const a = { e: m.entity_id, cb }; abos.add(a); setTimeout(() => cb({ items: items(a.e) }), 20); return Promise.resolve(() => abos.delete(a)); },
     },
     async callWS(m) {
+      if (m.type === 'call_service') { // Dienste mit Antwort: Teilen mit einem anderen Haushalt
+        localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [`${m.domain}.${m.service}`, m.service_data]]));
+        await new Promise((r) => setTimeout(r, 30)); const a = (lies('test-antworten') || {})[m.service] || {};
+        if (a.fehler) throw Object.assign(new Error('nein'), { translation_key: a.fehler });
+        return { response: a };
+      }
       if (m.type === 'todo/item/list') return { items: items(m.entity_id) };
       if (m.type === 'get_config') return { state: 'RUNNING' };
       if (m.type === 'frontend/set_user_data') localStorage.setItem('test-nutzer', JSON.stringify({ ...lies('test-nutzer'), [m.key]: m.value }));

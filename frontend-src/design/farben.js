@@ -113,7 +113,10 @@ const fueFarben = (el, hass, ziele) => {
 const FUE_PERSON_TOENE = [75, -90, 165, 0, -130, 120];
 const fuePersonFarben = new Map();
 const fuePersonFarbe = (hass, id) => {
-  const app = fueApp(hass); const i = Math.max(0, [...((app && app.a.persons) || [])].sort().indexOf(id)) % FUE_PERSON_TOENE.length;
+  const app = fueApp(hass); const a = (app && app.a) || {};
+  // Leute eines anderen Haushalts (h.Name) zählen hinter den eigenen weiter
+  const alle = [...(a.persons || [])].sort().concat((a.households || []).flatMap((h) => [...(h.people || []), h.name].map((n) => `h.${n}`)));
+  const i = Math.max(0, alle.indexOf(id)) % FUE_PERSON_TOENE.length;
   const dunkel = !(hass && hass.themes && hass.themes.darkMode === false);
   const seed = fueFarbeLesen(fueMerk('fue-farbe')) || '#0b57d0'; const key = `${seed}|${dunkel}|${i}`;
   if (!fuePersonFarben.has(key)) fuePersonFarben.set(key, fueHct.ton((fueHct.aus(seed).h + FUE_PERSON_TOENE[i] + 360) % 360, 32, dunkel ? 80 : 40));

@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.5** (TodoBear 0.23.0).
+Current versions: **⚙ format 2**, **storage 1.6** (TodoBear 0.24.0).
 
 ## Lists
 
@@ -52,6 +52,11 @@ it came from.
 | `q` | Created by something else than the app: `ha` (automation), `alexa`, `google` |
 | `k` | Key of a task created by an automation (`create_task` adds it once per key) |
 | `mv` | How often the task was left over in My Day (counted at midnight) |
+| `g` | Only in lists shared with another household: the id of the task that is the same in both (Local To-do gives each copy its own uid) |
+| `fh` | Only there: how many files the task has in the other household. The files themselves stay there |
+
+In a list shared with another household, `x` and `cp` can also be `h.Name`: someone of the other household, who has no
+person here.
 
 ### Shopping items
 
@@ -80,11 +85,12 @@ it was bought.
 A completed item with the summary `⚙ Listen` holds the list names; its description is plain JSON without ⚙:
 
 - in a person's task list: the names of the lists, in order, e.g. `["Home", "Work / Reports", "Work / Travel"]`
-- in the shared task list: the shared lists and who sees them, `[{"n": "Holiday", "p": ["person.anna", "person.ben"]}]`
+- in the shared task list: the shared lists and who sees them, `[{"n": "Holiday", "p": ["person.anna", "person.ben"]}]`.
+  A list shared with another household also has `h`, its id, which is the same in both households
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.5**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.6**:
 
 | Key | Meaning |
 |---|---|
@@ -100,6 +106,10 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `app_color` | Surface of the phone app in dark mode, as the app reported it (`#rrggbb`), for the manifest; empty = not reported yet |
 | `bears_sent` | Month (`YYYY-MM`) whose bears the push on the 1st has announced; empty = none yet |
 | `shares` | Shared lists and their people as last seen, `{"Holiday": ["person.anna", "person.ben"]}`, to send a push to people who are new to one; `null` = not looked yet |
+| `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones |
+| `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
+
+`households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
 
 ## Attached files
 
@@ -146,3 +156,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.20.17 | Tasks: `tg` is no longer written (tasks that have it keep it) |
 | 0.22.0 | Shopping items: `c` |
 | 0.23.0 | Storage 1.5: `shares` |
+| 0.24.0 | Storage 1.6: `households`, `invites`. Tasks: `g`, `fh`, and `h.Name` in `x` and `cp`. List entries: `h` |

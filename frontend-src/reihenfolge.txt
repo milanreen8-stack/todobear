@@ -66,6 +66,7 @@ statistik/gestaltung.js
 aufgaben/daten.js
 aufgaben/eingabe.js
 aufgaben/ordner.js
+aufgaben/haushalte.js
 aufgaben/leiste.js
 aufgaben/menue.js
 aufgaben/zeilen.js

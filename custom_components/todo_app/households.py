@@ -542,8 +542,10 @@ class Households(Moving):
                         await asyncio.sleep(30)
                         return False
                 elif kind == "peer":
+                    if link.there or m.get("on"):
+                        # Also when it leaves: seen until now
+                        h["seen"] = int(time.time())
                     link.there = bool(m.get("on"))
-                    h["seen"] = int(time.time()) if link.there or h["seen"] is None else h["seen"]
                     self._changed()
                 elif kind == "gap":
                     self._say_state(h)

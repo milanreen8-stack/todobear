@@ -521,6 +521,46 @@ mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Versch
   assert.equal(await h.wert(kreis('__ek()')), 0);
 });
 
+mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und Beenden', async (h) => {
+  const HH = `${R}.querySelector('.hh')`; const LE = `${R}.querySelector('.le')`; const knopf = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .pp')].find((b) => b.textContent === '${t}')`;
+  const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);
+  const setzen = (f, x) => h.p.evaluate(([g, y]) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', 'x', g)(s, y); localStorage.setItem('test-ha', JSON.stringify(s)); }, [f, x]);
+  const antworten = (x) => h.p.evaluate((y) => localStorage.setItem('test-antworten', JSON.stringify(y)), x);
+  const link = `https://dienst.example/e#${'A'.repeat(43)}`; const see = { id: 'box1', name: 'Haus am See', people: ['Peter'], on: true, seen: 1766480000, state: 'on', waiting: 0, lists: {}, asked: [], offers: [] };
+  await setzen("Object.assign(s.states['sensor.t'].attributes, { share: 2, persons: ['person.anna'], households: [], invites: [] })");
+  await antworten({ invite_household: { link, by: 'Anna' }, open_invitation: { household: 'box1', name: 'Haus am See', offers: [{ id: 'ab'.repeat(8), name: 'Garten', count: 4, by: 'Peter' }] }, answer_offer: { fehler: 'list_exists' } });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  // Einladen: Der Text mit dem Link geht an das Teilen-Menü des Handys
+  await h.wert("(() => { const k = __k(); const w = k.ownerDocument.defaultView; w.navigator.share = (x) => { window.__geteilt = x; return Promise.resolve(); }; k._sicht = 'Aufgaben'; k._listMenue = 'Aufgaben'; k._zeichnen(); })()"); await h.bis(LE);
+  await h.tipp(knopf(LE, 'Anderer Haushalt')); await h.bis(knopf(HH, 'Einladung senden'));
+  assert.deepEqual(await rufe('invite_household'), [], 'ohne Tippen entsteht keine Einladung');
+  await h.tipp(knopf(HH, 'Einladung senden')); await h.bis('window.__geteilt');
+  assert.match(await h.wert('window.__geteilt.text'), /^Anna teilt die Liste „Aufgaben“ mit dir\.[^]*\nhttps:\/\/dienst\.example\/e#A{43}$/);
+  await h.bis(`${HH}.textContent.includes('Du bekommst eine Nachricht')`);
+  await h.tipp(knopf(HH, 'Einladung senden')); await h.p.waitForTimeout(200);
+  assert.deepEqual(await rufe('invite_household'), [{ list: 'Aufgaben', shared: false }], 'noch einmal gesendet: derselbe Link');
+  // Annehmen: aus der Seite hinter dem Link. Den Namen gibt es schon, also unter einem anderen
+  const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
+  const H2 = `${karte}.shadowRoot.querySelector('.hh')`;
+  await h.p.goto(`${seite}?einladung=${'A'.repeat(43)}`); await h.bis(`${H2} && ${H2}.textContent.includes('Peter teilt „Garten“ mit dir')`);
+  assert.equal(await h.wert('location.search'), '');
+  await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`${H2}.textContent.includes('gibt es hier schon') && !${H2}.querySelector('.nlf').hidden`);
+  await antworten({ answer_offer: { list: 'Garten Peter' } });
+  await setzen("s.states['sensor.t'].attributes.households = [x]; s.listen['todo.geteilt'] = [{ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Garten Peter', p: ['person.anna'], h: 'abababababababab' }]) }, { uid: 'g1', summary: 'Hecke', status: 'needs_action', description: '⚙ {\"l\":\"Garten Peter\"}' }]", { ...see, lists: { abababababababab: 'Garten Peter' }, offers: [{ id: 'cd'.repeat(8), name: 'Fest', count: 1, by: 'Peter' }] });
+  await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`!${H2} && ${karte}._sicht === 'g:Garten Peter'`);
+  assert.deepEqual((await rufe('answer_offer')).pop(), { household: 'box1', offer: 'ab'.repeat(8), accept: true, persons: [], name: 'Garten Peter' });
+  // Push zu einer weiteren Liste, danach Stand und Beenden
+  await h.p.goto(`${seite}?einladung=${'cd'.repeat(8)}`); await h.bis(`${H2} && ${H2}.textContent.includes('Peter teilt „Fest“ mit dir') && ${H2}.textContent.includes('1 Aufgabe')`);
+  await h.bis(`${karte}._gItems.length > 1`);
+  await h.wert(`(() => { const k = ${karte}; k._grpDlg = null; k._sicht = 'g:Garten Peter'; k._listMenue = 'g:Garten Peter'; k._zeichnen(); })()`);
+  const L2 = `${karte}.shadowRoot.querySelector('.le')`; await h.bis(`${L2} && ${L2}.textContent.includes('Verbunden mit Peter')`);
+  const speichern = `[...${L2}.querySelectorAll('.nlk .nlb')].pop()`;
+  assert.equal(await h.wert(`${speichern}.disabled`), true, 'nur mit dem Haushalt geteilt ist keine eigene Liste');
+  await h.wert(`${knopf(L2, 'Peter')}.click()`); await h.bis(`!${speichern}.disabled && ${L2}.querySelector('.nlh').textContent.includes('Das Teilen mit Peter endet')`);
+  await h.wert(`${speichern}.click()`); await h.bis(`!${L2}`);
+  assert.deepEqual((await h.rufe()).pop(), ['todo_app.unshare_list', { list: 'Garten Peter', name: 'Garten Peter' }]);
+});
+
 mit('Push „teilt mit dir“ angetippt: die geteilte Liste ist offen, auch wenn sie erst danach eintrifft', async (h) => {
   const haus = (l) => ({ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) });
   const setzen = (l) => h.p.evaluate((x) => { const s = JSON.parse(localStorage.getItem('test-ha')); s.listen['todo.geteilt'] = x; localStorage.setItem('test-ha', JSON.stringify(s)); }, l);

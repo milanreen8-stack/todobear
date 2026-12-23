@@ -59,6 +59,9 @@ wenn sie schon voll ist, und das Teilen wieder beenden. In einer Liste ziehst du
 Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
+Eine Liste geht auch mit [einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt), der ein eigenes Home Assistant hat,
+zum Beispiel mit deinen Eltern.
+
 ### Die Einkaufsliste
 
 „Hafermilch 2× bei dm für Ben“ reicht. TodoBear erkennt Artikel, Menge, Laden und Person und sortiert die Liste nach
@@ -184,6 +187,7 @@ Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, d
 | Labels statt Auswahl | To-do-Listen mit diesen Labels wandern auch, auch später hinzukommende. |
 
 Teilt jemand eine Liste mit dir, bekommst du innerhalb einer Minute einen Push. Ein Tipp darauf öffnet die Liste.
+Das gilt auch für Listen aus einem anderen Haushalt, und du erfährst, wenn deine Einladung angenommen wurde.
 
 Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet). Hat eine
 Person kein solches Handy oder ist eine Sprachliste seit einer Stunde nicht lesbar, meldet TodoBear das unter
@@ -249,6 +253,25 @@ die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf),
 `type: custom:todo-app-listen` bzw. `type: custom:todo-app-einkauf`. Für eine eigene Seite eine Ansicht vom Typ
 „Panel (einzelne Karte)“ mit der Listen-Karte anlegen.
 
+## Teilen mit einem anderen Haushalt
+
+Öffne die Liste, tippe auf ihren Namen, dann auf **Anderer Haushalt** und **Einladung senden**. Das öffnet das Teilen-Menü
+deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Die
+anderen tippen ihn an und nehmen die Liste an, dann bekommst du einen Push. Wer die TodoBear-App nutzt, kopiert die
+Nachricht und wählt dort **Neue Liste → Einladung annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
+Listen ohne Link anbieten.
+
+Der andere Haushalt braucht ein eigenes Home Assistant mit TodoBear ab 0.24. Beide haben eine volle Kopie der Liste. Ist eine
+Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
+die letzte Änderung, Schritte werden einzeln zusammengeführt. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
+Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden wählst du den Haushalt unter **Teilen mit** ab. Beide behalten ihre Kopie.
+
+Die Änderungen laufen über einen zweiten kleinen Dienst, den ich betreibe (ein Cloudflare Worker in der EU, der Code liegt
+in [`cloud/sync/`](cloud/sync/)). So muss niemand einen Port öffnen. Alles ist von einem Home Assistant zum anderen
+verschlüsselt, der Dienst hat keinen Schlüssel. Er sieht, dass zwei Postfächer Nachrichten austauschen, wann und wie groß
+sie sind, und löscht jede Nachricht, sobald sie angekommen ist, spätestens nach 30 Tagen. Behandle den Link wie einen
+Schlüssel, bis er benutzt ist: Wer ihn zuerst öffnet, bekommt die Liste. Lädst du niemanden ein, fragt dein Home Assistant diesen Dienst nie an.
+
 ## Gemeinsam lernen
 
 Schiebst du einen Artikel in eine andere Abteilung, lernen auch alle anderen TodoBear-Installationen davon. Einmal am Tag schickt
@@ -276,8 +299,9 @@ unter Installation bringt dich direkt auf die Seite.
 In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration,
 angehängte Dateien (je bis 50 MB, 200 MB pro Aufgabe) liegen im Ordner `todobear_files` seiner Konfiguration. Alles davon ist in den Backups von Home
 Assistant enthalten, große Dateien machen sie also größer.
-Nach außen gehen neben Push-Nachrichten (siehe unten) nur zwei Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
-und Abteilung, keine Personen, Läden oder Aufgaben) und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
+Nach außen gehen neben Push-Nachrichten (siehe unten) nur diese Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
+und Abteilung, keine Personen, Läden oder Aufgaben), die verschlüsselten Änderungen an Listen, die du mit
+[einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt) teilst, und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
 der App an `www.gstatic.com`, um zu prüfen, ob das Gerät online ist, und die passende Meldung zu zeigen.
 Für die Nutzung ohne Netz merkt sich die App eine Kopie deiner Listen im Browser. Sie ist nicht verschlüsselt, es schützt
 sie die Gerätesperre. Gelöscht wird sie, wenn du dich abmeldest, wenn die App merkt, dass Home Assistant deine Sitzung

@@ -72,6 +72,8 @@ class FueListen extends HTMLElement {
     // Einkaufsliste umbenannt: Navigation und Leiste oben zeigen den neuen Namen
     const ekn = this._ekName();
     if (ekn !== this._ekn) { const erst = this._ekn === undefined; this._ekn = ekn; if (!erst) this._bald(); }
+    this._hhNeu();
+    if (/[?&]einladung=/.test(location.search)) this._hhVonAussen();
   }
   connectedCallback() {
     // Datei neben die geöffnete Aufgabe fallen gelassen: nichts tun, sonst öffnet der Browser sie statt der App
@@ -387,7 +389,7 @@ class FueListen extends HTMLElement {
     const out = [];
     let kopf = document.createElement('div'); kopf.className = 'kopf';
     const b = document.createElement('b'); fueTitelTipp(b, fueTitelEl(this._titel(sicht), 22), this._titel(sicht), 'Liste bearbeiten', this._bearbeitbar(sicht)); kopf.appendChild(b);
-    if (gL) kopf.appendChild(this._minis(gL.p || []));
+    if (gL) kopf.appendChild(this._minis(this._hhLeute(gL)));
     const vorschlaege = sicht === 'Mein Tag' ? this._vorschlaege(alle) : null;
     if (vorschlaege) {
       const anzahl = vorschlaege.reduce((n, g) => n + g.e.length, 0);
@@ -534,5 +536,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

@@ -59,8 +59,8 @@ const FUE_AG_DATEIEN = {
       const lauf = this._hoch.filter((h) => h.uid === uid && !fl.some((f) => f.i === h.id));
       const gleich = fueOffline.kurz(); clearTimeout(box._uhr); if (gleich) box._uhr = setTimeout(() => { if (box.isConnected) box._malen(); }, 1000);
       const geht = !!g && (gleich || !!fueOffline.netz()) && !uid.startsWith('off-') && !x.it.wartet;
-      box.style.display = g || fl.length ? '' : 'none';
-      const neu = JSON.stringify([fl, geht, lauf.map((h) => [h.nr, h.fehler, h.fertig])]);
+      box.style.display = g || fl.length || m.fh > 0 ? '' : 'none';
+      const neu = JSON.stringify([fl, m.fh, geht, lauf.map((h) => [h.nr, h.fehler, h.fertig])]);
       lauf.forEach((h) => { if (h.z && h.z.isConnected && !h.fehler) { h.z.querySelector('.at span').textContent = h.text(); h.z._bal.style.width = `${h.p}%`; } });
       if (neu === bild) return; bild = neu;
       const zn = fl.map(datei);
@@ -70,6 +70,8 @@ const FUE_AG_DATEIEN = {
         z._bal = document.createElement('div'); z._bal.className = 'bal'; z._bal.style.width = `${h.p}%`; if (!h.fehler) z.appendChild(z._bal);
         zn.push(z);
       });
+      // Dateien bleiben in ihrem Haushalt, von denen des anderen kommt nur die Zahl mit (merge.py)
+      if (m.fh > 0) zn.push(zeile('mdi:home-outline', m.fh === 1 ? '1 weitere Datei' : `${m.fh} weitere Dateien`, 'Liegt beim anderen Haushalt'));
       if (g) {
         const summe = fl.reduce((s, f) => s + (f.s || 0), 0);
         const z = zeile('mdi:paperclip', 'Datei hinzufügen', !geht ? 'Wartet auf Verbindung zu Home Assistant' : summe ? `${fueGroesse(summe)} von ${fueGroesse(g.task)}` : `je bis ${fueGroesse(g.file)}, zusammen bis ${fueGroesse(g.task)}`);

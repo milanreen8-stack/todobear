@@ -59,6 +59,9 @@ when it is already full, and stop sharing it again. Within a list you drag the t
 steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 
+A list can also be shared with [another household](#sharing-with-another-household) that has a Home Assistant of its own,
+your parents for example.
+
 ### The shopping list
 
 "Oat milk 2× at Lidl for Ben" is all you type. TodoBear works out the item, quantity, store and person, and sorts the list by
@@ -176,7 +179,8 @@ Settings → Devices & services → TodoBear → Configure opens a menu: **Peopl
 | Person for unnamed tasks | Gets inbox tasks that name nobody. |
 | Labels instead of choosing | To-do lists with these labels are moved as well, also ones added later. |
 
-When someone shares a list with you, you get a push within a minute. Tapping it opens the list.
+When someone shares a list with you, you get a push within a minute. Tapping it opens the list. The same goes for lists
+from another household, and you are told when your invitation is accepted.
 
 Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker). If a
 person has no such phone, or a voice list cannot be read for an hour, TodoBear says so under Settings → System →
@@ -239,6 +243,24 @@ The page in the sidebar is all you need. If you want the app in a dashboard as w
 `type: custom:todo-app-listen` or `type: custom:todo-app-einkauf`. For a page of its own, use a view of type
 "Panel (single card)" with the Lists card.
 
+## Sharing with another household
+
+Open the list, tap its name, then **Other household** and **Send invitation**. That opens the share menu of your phone, and
+you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. The others tap it and
+accept the list; you get a push when they do. If they use the TodoBear phone app, they copy the message and choose **New
+list → Accept invitation** there. After that you are connected, and either side can offer more lists without a link.
+
+They need their own Home Assistant with TodoBear 0.24 or later. Both keep a full copy of the list. If one side is off, the
+other carries on and the changes arrive later. If both change the same task, each field keeps its latest change, and steps
+are merged one by one. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
+way yet. To stop, deselect the household under **Share with**. Both keep their copy.
+
+The changes go through a second small service I run (a Cloudflare Worker in the EU, the code is in
+[`cloud/sync/`](cloud/sync/)), so nobody has to open a port. Everything is encrypted from one Home Assistant to the other,
+and the service has no key. It sees that two mailboxes exchange messages, when and how large they are, and deletes each
+message once it has arrived, after 30 days at the latest. Treat the link like a key until it is used: whoever opens it first gets the list.
+If you never invite anyone, your Home Assistant never contacts this service.
+
 ## Shared learning
 
 If you move an item to another department, all other TodoBear installations learn from it too. Once a day yours sends its new
@@ -264,8 +286,9 @@ under Installation takes you straight to the page.
 **Where is my data?**
 In your Home Assistant: the lists are Local To-do lists, store settings and learned words are stored by the
 integration, files attached to tasks (up to 50 MB each, 200 MB per task) are in the folder `todobear_files` of its configuration. All of it is part of the
-Home Assistant backups, so large files make those larger. Besides push notifications (see below), only two things go out: the department corrections for [shared learning](#shared-learning) (item name
-and department; no people, stores or tasks), and, only when Home Assistant cannot be reached, one request of the app
+Home Assistant backups, so large files make those larger. Besides push notifications (see below), only these things go out: the department corrections for [shared learning](#shared-learning) (item name
+and department; no people, stores or tasks), the encrypted changes to lists you share with
+[another household](#sharing-with-another-household), and, only when Home Assistant cannot be reached, one request of the app
 to `www.gstatic.com` to find out whether the device is online and show the right message.
 For offline use, the app keeps a copy of your lists in the browser. It is not encrypted, so the screen lock of the device
 protects it. The copy is deleted when you log out, when the app finds that Home Assistant has ended your session, and

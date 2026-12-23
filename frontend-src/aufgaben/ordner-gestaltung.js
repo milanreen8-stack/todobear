@@ -42,4 +42,15 @@ const FUE_AG_ORDNER_CSS = `
   .nlb.an:disabled{background:color-mix(in srgb,var(--m-on) 12%,transparent)}
   .nlb.rot{color:var(--m-err);padding:0 16px 0 12px}
   .nlb.rot.an{background:#dc2626;color:#fff}
+  .hh .kopf{flex-wrap:nowrap;align-items:flex-start}
+  .hhg{font-size:18px;line-height:24px;font-weight:600;color:var(--m-on);margin:4px 4px 6px}
+  .hhk{font-size:var(--m-bm);line-height:20px;color:var(--m-onv);margin:0 4px 14px}
+  .hhs{margin:0 0 14px}.hhs:empty{display:none}
+  .hhz{display:flex;gap:12px;align-items:flex-start;padding:8px 4px;font-size:var(--m-bm);line-height:20px;color:var(--m-on)}
+  .hhz ha-icon{flex:none;color:var(--m-onv)}
+  .nl .mit .pp.haus:not(.x){padding:0 16px}
+  .hh .mit.hhw .lbl{flex-basis:100%}
+  .hh .nlk.um{flex-wrap:wrap}
+  .nl .hhan{margin-top:12px}
+  .hh .nlf input{padding-left:8px}
 `;
