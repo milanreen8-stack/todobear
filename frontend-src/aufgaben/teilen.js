@@ -39,8 +39,11 @@ const FUE_AG_TEILEN = {
   _teilStand(namen, gespeichert) {
     if (!namen.length) return 'Noch siehst nur du diese Liste.';
     const de = fueDe(); const n = namen.length > 1 ? `${namen.slice(0, -1).join(', ')} ${de ? 'und' : 'and'} ${namen[namen.length - 1]}` : namen[0];
-    return `${gespeichert ? (de ? 'Geteilt mit' : 'Shared with') : (de ? 'Mit' : 'With')} ${n}`;
+    if (gespeichert) return de ? `Geteilt mit ${n}` : `Shared with ${n}`;
+    return de ? `Mit ${n}` : `With ${n}`;
   },
+  // Beide Sprachen gleich hier: Der Satz entsteht aus Namen, ein Muster in i18n-en.js träfe auch Aufgaben wie „Mit Ben reden“
+  _teilEinem() { return fueDe() ? `einem anderen Haushalt` : `another household`; },
   /** Kopf einer Liste: Knopf, bei geteilten Listen die Profilbilder. Beides öffnet „Liste bearbeiten“. */
   _teilKnopf(sicht, gL) {
     const auf = this._bearbeitbar(sicht);

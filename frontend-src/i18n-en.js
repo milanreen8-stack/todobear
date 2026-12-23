@@ -172,7 +172,6 @@ const FUE_EN = {
   'Gestern': 'Yesterday',
   'Gestern nicht erledigt': 'Not done yesterday',
   'Geteilt': 'Shared',
-  'Geteilt mit': 'Shared with',
   'Getränke': 'Drinks',
   'Gruppe': 'Group',
   'Gruppe auflösen': 'Ungroup',

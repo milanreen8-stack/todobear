@@ -214,7 +214,7 @@ const FUE_AG_ORDNER = {
     const andere = this._bewohner().filter((y) => y !== this._person());
     const zeilen = this._gEnt ? [...this._teilPersonen(andere, this._neuMit), ...this._hhNeueListe()] : [];
     if (zeilen.length) {
-      const namen = () => [...[...this._neuMit].map((p) => this._teilName(p)), ...(!this._neuHh ? [] : this._neuHh === 'neu' ? [fueDe() ? 'einem anderen Haushalt' : 'another household'] : (this._hh() || []).filter((x) => x.id === this._neuHh).map((x) => this._hhName(x)))];
+      const namen = () => [...[...this._neuMit].map((p) => this._teilName(p)), ...(!this._neuHh ? [] : this._neuHh === 'neu' ? [this._teilEinem()] : (this._hh() || []).filter((x) => x.id === this._neuHh).map((x) => this._hhName(x)))];
       const text = () => { ok.textContent = !this._neuHh ? 'Anlegen' : this._neuHh === 'neu' ? 'Anlegen und einladen' : 'Anlegen und anbieten'; };
       box.appendChild(this._teilKasten(zeilen, () => this._teilStand(namen(), false), text)); text();
     }
