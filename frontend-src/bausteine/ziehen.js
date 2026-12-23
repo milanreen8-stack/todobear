@@ -8,7 +8,7 @@ const fueZiehen = (host, aktion, darf = () => true) => {
     if ((window.scrollY || 0) > 0 || (document.scrollingElement && document.scrollingElement.scrollTop > 0)) return false;
     return !pfad.some((el) => el instanceof Element && el.scrollTop > 0);
   };
-  const verboten = (pfad) => pfad.some((el) => el instanceof Element && (el.matches('input,textarea,[contenteditable],.schleier,.wr.zieht') || el.getAttribute('icon') === 'mdi:drag'));
+  const verboten = (pfad) => pfad.some((el) => el instanceof Element && (el.matches('input,textarea,[contenteditable],.schleier,.wr.zieht,.wahl,.wahl-s,.awm,.aws') || el.getAttribute('icon') === 'mdi:drag'));
   const zeige = () => {
     if (!ind) {
       ind = document.createElement('div');

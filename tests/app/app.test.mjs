@@ -461,6 +461,8 @@ mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Versch
   const wahl = `${R}.querySelector('.wahl')`; const det = `${R}.querySelector('.haupt > .det')`; const lage = (el) => `new DOMMatrix(getComputedStyle(${el}).transform).f`;
   const auf = async (knopfDavon) => { await h.tipp(knopfDavon); await h.bis(wahl); await h.p.waitForTimeout(450); };
   await h.wert("__k()._zeige('Aufgaben')"); await h.p.waitForTimeout(500);
+  // Das Aktualisieren der Seite darunter darf dabei nie anspringen
+  const kreis = (w) => `${w}.querySelectorAll('ha-icon[icon="mdi:refresh"]').length`;
   const sortieren = `${R}.querySelector('.abk .ordk')`; const eintrag = `${wahl}.querySelectorAll('.wo')[1]`;
   await auf(sortieren);
   // Kurz gezogen und gehalten: federt zurück, nichts gewählt. Quer: nichts
@@ -500,8 +502,10 @@ mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Versch
   await h.tipp(`${R}.querySelector('.awl .ziel')`); await h.bis(`${R}.querySelector('.awm')`); await h.p.waitForTimeout(450);
   await h.ziehen(`${R}.querySelector('.awm button')`, 200); await h.bis(`!${R}.querySelector('.awm') && !${R}.querySelector('.aws')`);
   assert.ok(await h.wert(`!!${R}.querySelector('.awl')`), 'die Auswahl bleibt'); await h.wert('__k()._awEnde()'); await h.p.waitForTimeout(500);
+  assert.equal(await h.wert(kreis(R)), 0, 'kein Aktualisieren unter dem Blatt');
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
   await h.wert("__ek().host._awStart(['e1'])"); await h.tipp("__ek().querySelector('.awl .ziel')"); await h.bis("__ek().querySelector('.awm')"); await h.p.waitForTimeout(450);
   if (process.env.BILD) await h.p.screenshot({ path: process.env.BILD });
   await h.ziehen("__ek().querySelector('.awm')", 200); await h.bis("!__ek().querySelector('.awm')");
+  assert.equal(await h.wert(kreis('__ek()')), 0);
 });
