@@ -169,6 +169,18 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
             self.data["app_color"] = color
             self._save()
 
+    @callback
+    def set_color(self, user_id: str, color: str) -> None:
+        """Someone chooses the profile color of their own; connected households learn it too."""
+        person = self._person(user_id)
+        if self.colors()[person] == color:
+            return
+        self.data["colors"][person] = color
+        for h in self.data["households"].values():
+            self._say_who(h)
+        self._save()
+        self._changed()
+
     def config_attributes(self) -> dict[str, Any]:
         lx = lex(self.language)
         persons = self.persons()
@@ -178,6 +190,8 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
             "default": self.standard(),
             "emoji": self.data["emoji"],
             "persons": persons,
+            # Profile colors. The cards let people choose one only if this is here.
+            "colors": self.colors(),
             # People no push can reach (no phone with the Companion app): the cards say so at the reminder
             "no_push": [p for p in persons if not self.notify_services(p)],
             "lists": {

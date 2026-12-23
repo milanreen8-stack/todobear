@@ -6,18 +6,14 @@ const FUE_AG_MENUE_CSS = `
   .omen button{background:none;border:none;text-align:left;padding:9px 12px;font:inherit;font-size:14px;color:var(--primary-text-color);cursor:pointer;display:flex;gap:8px;align-items:center;--mdc-icon-size:18px}
   .omen button:hover{background:var(--secondary-background-color)}
   .omen button.rot{color:var(--error-color,#db4437)}
-  .ogr .ordner .pf{--mdc-icon-size:18px;margin-left:2px;color:var(--secondary-text-color);transition:transform .2s ease}
+  .ogr .ordner .pf{--mdc-icon-size:18px;margin-left:-8px;flex:none;color:var(--secondary-text-color);transition:transform .2s ease}
   .ogr.zu .ordner .pf{transform:rotate(-90deg)}
-  .ogr .ordner i{margin-left:auto}
-  .ogr .ordner .omk{background:none;border:none;padding:0 2px;margin:0;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}
+  .ogr .li.ordner>span:not(.mini){flex:0 1 auto}
+  .ogr .ordner .omk{position:relative;background:none;border:none;padding:0;margin-left:auto;width:20px;justify-content:center;flex:none;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}
+  .ogr .ordner .omk::after{content:'';position:absolute;inset:-12px -8px}
   .ogr .ordner:hover .omk,.ogr .ordner .omk.an{opacity:1}
   @media (pointer:coarse){
     .ogr .ordner .omk{opacity:1}
-  }
-  @media (pointer:fine){
-    .ogr .ordner .omk{display:none}
-    .ogr .ordner:hover .omk,.ogr .ordner .omk.an{display:flex}
-    .ogr .ordner:hover>i,.ogr .ordner:has(.omk.an)>i{display:none}
   }
   .okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}
   .ogr.zu .okids{max-height:0}
@@ -41,7 +37,6 @@ const FUE_AG_MENUE_CSS = `
   .mini .av{width:20px;height:20px;font-size:11px;margin-left:-5px;border:2px solid var(--secondary-background-color)}
   .mini .av:first-child{margin-left:0}
   .li .mini{flex:none;overflow:visible}
-  .li .mini + i{margin-left:6px}
   .kopf .mini .av{width:24px;height:24px;font-size:11px;border-color:var(--card-background-color)}
   @media (max-width:720px){
     .nav{display:none}
@@ -52,25 +47,25 @@ const FUE_AG_MENUE_CSS = `
   .me{display:flex;align-items:center;color:var(--secondary-text-color);position:relative;font-size:12px;padding:4px 8px 14px;gap:12px}
   .me .av{width:40px;height:40px;border-radius:14px;font-size:16px;font-weight:800}
   .li{display:flex;align-items:center;cursor:pointer;min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:14px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
-  .li>span{flex:1;min-width:0;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .li>span:not(.mini){flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
   .li:hover{background:rgba(var(--m-rgbon),.08)}
   .li.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
   .li.an ha-icon,.li.an i{color:var(--m-onsc)}
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
-  .li i{font-style:normal;margin-left:auto;font-size:12px;font-weight:600;color:var(--m-onv)}
+  .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:22px;width:22px;flex:none}
+  .li>i{flex:none;box-sizing:border-box;min-width:28px;padding-left:8px;margin-left:-12px;text-align:right;font-variant-numeric:tabular-nums;font-style:normal;font-size:12px;font-weight:600;color:var(--m-onv)}
   .trenn{height:1px;background:var(--m-olv);margin:10px 16px}
-  .gh{font-size:12px;font-weight:600;letter-spacing:.1px;text-transform:none;padding:10px 16px 4px;color:var(--m-onv)}
+  .gh{font-size:12px;font-weight:600;letter-spacing:.1px;text-transform:none;padding:14px 16px 4px;color:var(--m-onv)}
   .ogr{background:var(--m-sfc);border-radius:24px;padding:2px 0 4px;margin:4px 0}
-  .ogr.zu{background:transparent}
+  .ogr.zu{background:transparent;margin:0;padding:0}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
-  .neu{cursor:pointer;font-size:14px;min-height:48px;display:flex;align-items:center;gap:10px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
+  .neu{cursor:pointer;font-size:14px;min-height:48px;display:flex;align-items:center;gap:14px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
   .li.neu{--mdc-icon-size:20px;background:transparent}
   .nav .ver{margin-top:auto;padding:20px 16px 4px;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
   .me .av.einstk{cursor:pointer}
-  .einst{position:absolute;left:0;right:0;top:52px;z-index:30;background:var(--m-sfh);color:var(--m-on);border-radius:16px;box-shadow:var(--m-schatten);padding:10px 14px 12px}
-  .einst .eh{font-size:12px;font-weight:600;color:var(--m-onv);margin-bottom:6px}
-  .einst .ez{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px;min-height:36px;cursor:pointer}
+  .me .met{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;color:var(--m-on)}
+  .einst{position:absolute;left:0;right:0;top:52px;z-index:30;background:var(--m-sfh);color:var(--m-on);border-radius:16px;box-shadow:var(--m-schatten);padding:6px 14px}
   @media (min-width:721px){
     .nav{padding:12px 10px}
     .me{padding:2px 6px 10px;gap:10px}
@@ -78,9 +73,11 @@ const FUE_AG_MENUE_CSS = `
     .einst{top:44px}
     .li{min-height:38px;padding:7px 14px;gap:12px;font-size:14px;border-radius:19px}
     .li ha-icon{--mdc-icon-size:20px}
-    .li i{font-size:12px}
+    .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:20px;width:20px}
     .trenn{margin:8px 14px}
-    .neu{min-height:40px;padding:0 14px;font-size:14px}
+    .neu{min-height:40px;padding:0 14px;gap:12px;font-size:14px}
+    .gh{padding-left:14px}
+    .nav .ver{padding-left:14px}
   }
   @media (min-width:721px){
     ha-card.app .nav{position:sticky;top:20px;height:calc(100vh - 40px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -99,7 +96,9 @@ const FUE_AG_MENUE_CSS = `
     .w:not(.breit) .me .met,.w:not(.breit) .me .netz span{display:none}
     .w:not(.breit) .me .netz{padding:0 7px;max-width:none}
     .w:not(.breit) .me .knopf.stk{margin-left:0}
-    .w:not(.breit) .einst{right:auto;width:280px}
+    .w:not(.breit) .nav:has(.einst){z-index:21}
+    /* fest, sonst schneidet die schmale Schiene (sie rollt) das Menü ab; ohne left/top bleibt es an seinem Platz */
+    .w:not(.breit) .einst{position:fixed;inset:auto;align-self:flex-start;margin:42px 0 0;width:280px;box-sizing:border-box}
     .w:not(.breit) .li{flex-direction:column;justify-content:center;gap:4px;width:84px;min-height:56px;padding:4px 0;border-radius:16px;background:none !important;color:var(--m-onv);font-size:var(--m-lm);font-weight:500;text-align:center}
     .w:not(.breit) .li::before{display:none}
     .w:not(.breit) .li > :first-child{flex:none;box-sizing:content-box;width:24px;height:24px;padding:4px 16px;border-radius:16px;--mdc-icon-size:24px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:background-color .2s}
@@ -112,7 +111,7 @@ const FUE_AG_MENUE_CSS = `
     .w:not(.breit) .nav .ver{width:84px;padding:16px 0 4px;text-align:center;font-size:10px;line-height:14px}
     .w:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
     .w:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
-    .w.breit .nav{z-index:21;width:284px;box-sizing:border-box;box-shadow:var(--m-sch3)}
+    .w.breit .nav{z-index:21;width:312px;box-sizing:border-box;box-shadow:var(--m-sch3)}
     ha-card:not(.app) .w.breit .nav{position:relative}
   }
   .ogr .omen{background:var(--m-sfc);border:none;border-radius:16px;box-shadow:var(--m-sch2);padding:8px 0}
@@ -134,7 +133,7 @@ const FUE_AG_MENUE = {
       // Tablet (721 bis 1000 px): Navigation als schmale Schiene, dieser Knopf klappt sie aus
       nav.push(this._menue.schienenKnopf());
       const me = document.createElement('div'); me.className = 'me';
-      const mt = document.createElement('span'); mt.className = 'met'; mt.textContent = `${name} · nur für dich`;
+      const mt = document.createElement('span'); mt.className = 'met'; mt.textContent = name;
       const nz = document.createElement('span'); nz.className = 'netz'; nz.setAttribute('role', 'status'); nz.hidden = true;
       const av = this._avatar(p); av.classList.add('einstk'); av.setAttribute('role', 'button'); av.tabIndex = 0; av.title = 'Einstellungen und Neuerungen';
       av.addEventListener('click', (ev) => { ev.stopPropagation(); this._einstOffen = !this._einstOffen; this._zeichnen(); });
@@ -151,7 +150,7 @@ const FUE_AG_MENUE = {
       const em = fueListenTeile(this._titel(sicht));
       let i;
       if (em.e) { i = fueEmoEl(em.e); } else { i = document.createElement('ha-icon'); i.setAttribute('icon', icon); }
-      const s = document.createElement('span'); s.textContent = em.e ? em.rest : this._titel(sicht);
+      const s = document.createElement('span'); s.textContent = em.e ? em.rest : this._titel(sicht); e.title = s.textContent;
       const z = document.createElement('i'); z.textContent = zahl || '';
       e.append(i, s); if (mit) e.appendChild(this._minis(mit)); e.appendChild(z); e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._zeige(sicht); });
       return e;

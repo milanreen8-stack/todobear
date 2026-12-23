@@ -246,6 +246,20 @@ async def test_names_the_people_who_have_the_list(shared) -> None:
     await soon(lambda: who(a) == [["Ben"]])
 
 
+async def test_profile_colors_reach_the_other_household(shared) -> None:
+    a, b = shared.a, shared.b
+    colors = lambda h: h.hass.states.get("sensor.todobear_einkauf").attributes["households"][0]["colors"]  # noqa: E731
+    await soon(lambda: colors(a) == {"Anna": "pink", "Ben": "green"} and colors(b) == {"Anna": "pink"})
+    b.app.set_color(b.user, "teal")
+    await soon(lambda: colors(a) == {"Anna": "teal", "Ben": "green"})
+    # An older version there names no colors, and nonsense is left out
+    h = next(iter(a.app.data["households"].values()))
+    lid = next(iter(h["lists"]))
+    await a.app._receive(h, {"t": "who", "l": lid, "p": ["Anna"]})
+    await a.app._receive(h, {"t": "who", "l": lid, "p": ["Anna", "Ben"], "c": {"Anna": "url(x)", "Ben": ["red"], "Eve": "red"}})
+    assert colors(a) == {"Anna": "teal", "Ben": "green"}
+
+
 async def test_link_works_once(shared) -> None:
     b = shared.b
     b.app.async_stop_households()

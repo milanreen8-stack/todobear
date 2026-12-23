@@ -77,6 +77,9 @@ class AppStore(Store[dict[str, Any]]):
             data.setdefault("households", {})
             data.setdefault("invites", {})
         # 1.7: lists of a household can be shopping lists ("shop", household_shopping.py). Older data has none
+        if old_minor < 8:
+            # 1.8: profile color of each person
+            data.setdefault("colors", {})
         return data
 
 
@@ -171,6 +174,7 @@ class Core:
             "shares": None,
             "households": {},
             "invites": {},
+            "colors": {},
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

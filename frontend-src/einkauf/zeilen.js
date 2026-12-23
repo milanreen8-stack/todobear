@@ -15,9 +15,9 @@ const FUE_EK_ZEILEN = {
     const cb = document.createElement('div'); cb.className = 'cb';
     if (it.status === 'completed' || laeuft) cb.innerHTML = haken;
     fueTaste(cb, 'checkbox', it.status === 'completed' || laeuft); cb.setAttribute('aria-label', m.n);
-    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.n;
-    if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); nm.prepend(f); }
-    if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
+    const nm = document.createElement('div'); nm.className = 'nm'; const tz = fueText('div', 'tz', m.n); nm.appendChild(tz);
+    if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); tz.prepend(f); }
+    if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; tz.appendChild(q); }
     const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', this._vonWem(m), m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
     if (sub || it.haengt) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.haengt) s.appendChild(fueWartet()); nm.appendChild(s); }
     if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];

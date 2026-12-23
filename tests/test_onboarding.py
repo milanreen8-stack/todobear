@@ -199,3 +199,25 @@ async def test_voice_lists(hass: HomeAssistant, tmp_path, page) -> None:
     assert entry.options == {"persons": ["person.anna", "person.ben"], "inbox_shopping_lists": ["todo.alexa_shop"], "inbox_person": "person.ben"}
     assert [x["on"] for x in state["voice"]["alexa_devices"]["lists"]] == [True, False] and state["inbox_person"] == "person.ben"
     assert attributes(hass)["inbox"] is True and "todo.alexa_shop" in entry.runtime_data._watched
+
+
+async def test_profile_color(hass: HomeAssistant, tmp_path, page, hass_admin_user, hass_read_only_access_token) -> None:
+    """Everyone has a color from the start, chooses their own, and nobody else changes color because of that."""
+    await prepare(hass, tmp_path)
+    entry = await fresh(hass)
+    app = entry.runtime_data
+    admin = await page()
+    await admin("setup_save", persons=["person.anna", "person.ben"])
+    assert attributes(hass)["colors"] == {"person.anna": "pink", "person.ben": "green"}
+    anna = hass.states.get("person.anna")
+    hass.states.async_set("person.anna", anna.state, {**anna.attributes, "user_id": hass_admin_user.id})
+    state = await admin("set_color", color="green")
+    assert state["me"] == "person.anna" and attributes(hass)["colors"] == {"person.anna": "green", "person.ben": "green"}
+    # Someone new gets a free one
+    await admin("set_person", person="person.gast", on=True)
+    assert attributes(hass)["colors"]["person.gast"] == "pink"
+    assert app.data["colors"] == attributes(hass)["colors"]
+    assert await admin("set_color", color="#ff0000") == "invalid_format"
+    # Whoever does not take part has no profile
+    assert await (await page(hass_read_only_access_token))("set_color", color="red") == "cannot_share"
+    assert attributes(hass)["colors"]["person.anna"] == "green"

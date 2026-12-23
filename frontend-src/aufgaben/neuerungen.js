@@ -118,7 +118,8 @@ const FUE_NEU_CSS = `
   .nu[role]:focus-visible{outline:none}
   .nu button:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
   .nu:not(.an) .tb *{animation-play-state:paused}
-  .einst .en{width:100%;min-height:44px;margin-top:8px;padding:8px 0 0;display:flex;align-items:center;gap:10px;border:none;border-top:1px solid var(--m-olv);background:none;color:var(--m-on);font:inherit;font-size:14px;text-align:left;cursor:pointer;--mdc-icon-size:20px}
+  .einst .en{width:100%;min-height:48px;padding:0;display:flex;align-items:center;gap:10px;border:none;border-top:1px solid var(--m-olv);background:none;color:var(--m-on);font:inherit;font-size:14px;text-align:left;cursor:pointer;--mdc-icon-size:20px}
+  .einst .en:first-child{border-top:none}
   .einst .en span{flex:1}
   .einst .en ha-icon{color:var(--m-onv)}
   .einst .en:focus-visible{outline:2px solid var(--m-p);outline-offset:2px;border-radius:8px}

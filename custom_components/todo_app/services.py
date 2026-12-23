@@ -15,7 +15,7 @@ from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, Supp
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
-from .const import DOMAIN, SHOPPING_FIELDS
+from .const import COLORS, DOMAIN, SHOPPING_FIELDS
 from .manager import ToDoApp
 
 STORE = vol.Schema({vol.Required("n"): cv.string, vol.Optional("w"): [cv.string], vol.Optional("a"): [cv.string]}, extra=vol.ALLOW_EXTRA)
@@ -105,9 +105,16 @@ async def ws_join(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any
     return {"person": await app.async_join(user, msg.get("person"), msg["name"])}
 
 
+@_setup_command({vol.Required("type"): "todo_app/set_color", vol.Required("color"): vol.In(COLORS)}, admin=False)
+async def ws_set_color(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """The calling user chooses their profile color."""
+    app.set_color(user.id, msg["color"])
+    return await app.async_setup_state(user)
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join):
+    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color):
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_statistics)
     websocket_api.async_register_command(hass, ws_app_color)

@@ -89,7 +89,8 @@ const FUE_AG_EINGABE = {
     opt.append(cl.c, cd.c);
     this._addOptZeichnen = () => {
       const ziel = this._addZiel();
-      cl.t.replaceChildren(fueTitelEl(this._titel(ziel), 14));
+      const titel = this._titel(ziel); cl.t.textContent = fueOhneEmoji(titel);
+      cl.c.firstChild.replaceWith(fueListenSym(titel, ziel === 'Einkauf' ? 'mdi:cart-outline' : ziel.startsWith('g:') ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 16));
       dat.value = this._addFaellig || '';
       cd.t.textContent = this._addFaellig ? `Fällig ${this._datum(this._addFaellig)}` : 'Fällig';
       cd.c.style.display = ziel === 'Einkauf' ? 'none' : '';

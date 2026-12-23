@@ -9,6 +9,13 @@ const FUE_SEITE_CSS = `
   .gz p.kl{font-size:var(--m-bm);line-height:20px;margin:8px 4px 16px}
   .gz .ab{font-size:14px;line-height:20px;font-weight:600;color:var(--m-p);margin:20px 4px 8px}
   .gz .tei{padding:4px 16px;margin:0}
+  .profil .teiz .av{width:44px;height:44px;border-radius:14px;font-size:18px;font-weight:800}
+  .profil .teiz{min-height:68px}
+  .pft{font-size:13px;line-height:18px;color:var(--m-onv);border-top:1px solid var(--m-olv);padding-top:12px}
+  .pfw{display:grid;grid-template-columns:repeat(8,40px);justify-content:space-between;gap:12px 0;padding:10px 0 14px}
+  .pfk{width:40px;height:40px;border:none;border-radius:20px;padding:0;font:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:border-radius .25s}
+  .pfk.an{border-radius:13px;outline:2px solid var(--m-on);outline-offset:3px}
+  @media (max-width:440px){.pfw{grid-template-columns:repeat(4,48px);justify-content:space-around}.pfk{width:48px;height:48px;border-radius:24px;font-size:16px}.pfk.an{border-radius:16px}}
   .gz .teiz:first-child{border-top:none}
   .gz .teiz.fest{cursor:default}
   .gz .teiz .pf{flex:none;color:var(--m-onv);--mdc-icon-size:24px}

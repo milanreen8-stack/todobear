@@ -108,19 +108,28 @@ const fueFarben = (el, hass, ziele) => {
   }
   return cs;
 };
-/** Farbe einer Person (Profilbild, Balken in der Statistik): Töne wie die übrige Palette, der Farbton je Person in festem
- *  Abstand zur Akzentfarbe. Jede der ersten sechs Personen hat so eine eigene, in Aufgaben und Einkauf dieselbe. */
-const FUE_PERSON_TOENE = [75, -90, 165, 0, -130, 120];
-const fuePersonFarben = new Map();
+/** Die acht Profilfarben zur Wahl: Schlüssel (COLORS in const.py), Name, Farbton */
+const FUE_PROFILFARBEN = [['red', 'Rot', 22], ['orange', 'Orange', 55], ['yellow', 'Gelb', 92], ['green', 'Grün', 145], ['teal', 'Türkis', 195], ['blue', 'Blau', 262], ['purple', 'Violett', 305], ['pink', 'Pink', 345]];
+// Wer keine Farbe hat (Integration vor dem Neustart, Haushalt mit älterer Version), bekommt eine in dieser Reihenfolge
+const FUE_PROFIL_FOLGE = ['pink', 'green', 'orange', 'blue', 'teal', 'purple', 'yellow', 'red'];
+const fueProfilFarben = new Map();
+const fueProfilFarbe = (hass, schluessel) => {
+  const dunkel = !(hass && hass.themes && hass.themes.darkMode === false); const key = `${schluessel}|${dunkel}`;
+  if (!fueProfilFarben.has(key)) fueProfilFarben.set(key, fueHct.ton(FUE_PROFILFARBEN.find((x) => x[0] === schluessel)[2], 40, dunkel ? 80 : 40));
+  return fueProfilFarben.get(key);
+};
+/** Farbe einer Person (Profilbild, Balken in der Statistik), überall dieselbe: die gewählte oder von der Integration
+ *  vergebene, bei Leuten eines anderen Haushalts (h.Name) die von dort gemeldete */
 const fuePersonFarbe = (hass, id) => {
-  const app = fueApp(hass); const a = (app && app.a) || {};
-  // Leute eines anderen Haushalts (h.Name) zählen hinter den eigenen weiter
-  const alle = [...(a.persons || [])].sort().concat((a.households || []).flatMap((h) => [...(h.people || []), ...Object.values(h.who || {}).flat(), h.name].map((n) => `h.${n}`)));
-  const i = Math.max(0, alle.indexOf(id)) % FUE_PERSON_TOENE.length;
-  const dunkel = !(hass && hass.themes && hass.themes.darkMode === false);
-  const seed = fueFarbeLesen(fueMerk('fue-farbe')) || '#0b57d0'; const key = `${seed}|${dunkel}|${i}`;
-  if (!fuePersonFarben.has(key)) fuePersonFarben.set(key, fueHct.ton((fueHct.aus(seed).h + FUE_PERSON_TOENE[i] + 360) % 360, 32, dunkel ? 80 : 40));
-  return fuePersonFarben.get(key);
+  const app = fueApp(hass); const a = (app && app.a) || {}; const eigene = a.colors || {}; const haeuser = a.households || [];
+  const dort = id.startsWith('h.') && haeuser.map((h) => (h.colors || {})[id.slice(2)]).find(Boolean);
+  let f = dort || eigene[id];
+  if (!FUE_PROFIL_FOLGE.includes(f)) {
+    const vergeben = [...Object.values(eigene), ...haeuser.flatMap((h) => Object.values(h.colors || {}))]; const frei = FUE_PROFIL_FOLGE.filter((x) => !vergeben.includes(x));
+    const ohne = [...(a.persons || [])].filter((p) => !eigene[p]).sort().concat(haeuser.flatMap((h) => [...(h.people || []), ...Object.values(h.who || {}).flat(), h.name].filter((n) => !(h.colors || {})[n]).map((n) => `h.${n}`)));
+    const folge = frei.length ? frei : FUE_PROFIL_FOLGE; f = folge[Math.max(0, [...new Set(ohne)].indexOf(id)) % folge.length];
+  }
+  return fueProfilFarbe(hass, f);
 };
 /** Fläche im dunklen Modus auch an die Integration melden: Android färbt die Gestenleiste unten der installierten App
  *  aus dem Manifest (theme_color), nicht aus der Seite. Die Integration merkt sich die Farbe und schreibt sie dort

@@ -71,7 +71,7 @@ const FUE_AG_ZEILEN = {
       };
       const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action').sort(fueZuletztFertig);
       const mark = (wr) => {
-        const tt = wr.querySelector('.tt'); const tn = tt && tt.firstChild; if (!tn || tn.nodeType !== 3) return;
+        const tt = wr.querySelector('.tt > .tz'); const tn = tt && tt.firstChild; if (!tn || tn.nodeType !== 3) return;
         const t = tn.textContent; const i = t.toLowerCase().indexOf(q); if (i < 0) return;
         const m = document.createElement('mark'); m.textContent = t.slice(i, i + q.length);
         tt.replaceChild(document.createTextNode(t.slice(i + q.length)), tn); tt.insertBefore(m, tt.firstChild); tt.insertBefore(document.createTextNode(t.slice(0, i)), m);
@@ -99,26 +99,32 @@ const FUE_AG_ZEILEN = {
   _wrVon(uid) { return this._el.haupt.querySelector(`:scope > .wr[data-uid="${CSS.escape(uid)}"]`); },
   // Zeile verlässt nach dem Speichern die Ansicht (aus „Mein Tag“ entfernt, Fälligkeit geändert, andere Liste):
   // gleich zuklappen, statt erst nach der Antwort von Home Assistant zu verschwinden
-  /** Board statt Liste zu sehen (nur ab 721 px Kartenbreite, nicht in Mein Tag und Gruppen) */
-  _brett() { return !!this._board && this._sicht !== 'Mein Tag' && !String(this._sicht).startsWith('grp:') && this.clientWidth > 720; },
-  _metaZeile(x, mitListe) {
+  /** Unter dem Titel, immer in dieser Reihenfolge: Liste, Fälligkeit, Wiederholung, Erinnerung, Schritte, Notiz, Dateien.
+   *  Bleibt eine Zeile (CSS .mt): Was nicht mehr passt, fällt von hinten weg, lange Texte (.lang) enden mit „…“.
+   *  mitSonne: Die Zeile zeigt „Mein Tag“ schon mit der Sonne rechts. */
+  _metaZeile(x, mitListe, mitSonne) {
     const mt = document.createElement('div'); mt.className = 'mt'; const h = this._heute();
     const add = (txt, cls, icon, titel) => { const s = document.createElement('span'); if (icon) s.appendChild(fueSym(icon)); if (txt) s.appendChild(document.createTextNode(txt)); if (cls) s.className = cls; if (titel) { s.title = titel; s.setAttribute('aria-label', titel); } mt.appendChild(s); };
     if (x.it.status === 'completed' && x.m.x) add(fueWer(this._hass, x.m));
     if (x.it.status === 'needs_action' && x.m.c && (this._ord() || [])[0] === 'c') add(fueSeit(x.m.c), '', 'mdi:clock-plus-outline', 'Hinzugefügt');
-    if (x.m.day === h) add('Mein Tag', '', 'mdi:white-balance-sunny');
+    if (mitListe) {
+      const geteilt = x.k.startsWith('g:'); const name = geteilt ? x.k.slice(2) : x.k;
+      const s = document.createElement('span'); s.className = 'lang'; const t = document.createElement('b'); t.textContent = name.split(' / ').map(fueOhneEmoji).join(' / ');
+      s.append(fueListenSym(this._kurz(name), geteilt ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 14), t); mt.appendChild(s);
+    }
+    if (x.m.day === h && !mitSonne && (this._sicht !== 'Mein Tag' || this._suchAn)) add('Mein Tag', '', 'mdi:white-balance-sunny');
     if (x.m.d) add(this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '', 'mdi:calendar-blank-outline');
     if (x.m.rr && x.it.status === 'needs_action') add('', '', 'mdi:repeat', fueWdhText(x.m.rr, x.m.d));
-    if (x.m.r) add(this._datum(x.m.r), '', 'mdi:bell-outline');
+    // Erinnerung am Tag der Fälligkeit: Die Uhrzeit reicht
+    if (x.m.r) add(x.m.d && x.m.r.startsWith(x.m.d + 'T') ? this._datum(x.m.r).slice(this._datum(x.m.d).length + 1) : this._datum(x.m.r), '', 'mdi:bell-outline');
     if (x.m.sub.length) add(`${x.m.sub.filter((s) => s[1]).length}/${x.m.sub.length}`, '', 'mdi:checkbox-marked-circle-outline');
-    if (mitListe) { add('', '', x.k && x.k.startsWith('g:') ? 'mdi:account-multiple-outline' : ''); mt.lastChild.appendChild(fuePfadEl(x.m.l)); }
     if (x.m.no) add('', 'nt', 'mdi:note-text-outline', 'Notiz');
     if ((x.m.f || []).length) add(String(x.m.f.length), '', 'mdi:paperclip', 'Dateien');
     if (x.m.q === 'ha') { const s = document.createElement('span'); s.className = 'vonha'; const i = document.createElement('ha-icon'); i.setAttribute('icon', 'mdi:home-assistant'); s.append(i, document.createTextNode('von HA')); mt.appendChild(s); }
     if (x.it.status === 'needs_action') {
-      const mk = (cls, ic, txt) => { const s = document.createElement('span'); s.className = cls; const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); s.append(i, document.createTextNode(txt)); mt.appendChild(s); };
+      const mk = (cls, ic, txt) => { const s = document.createElement('span'); s.className = cls; const i = document.createElement('ha-icon'); i.setAttribute('icon', ic); const t = document.createElement('b'); t.textContent = txt; s.append(i, t); mt.appendChild(s); };
       const sp = this._sperre(x);
-      if (sp.offen.length || sp.unbekannt) mk('lock', 'mdi:lock-outline', 'wartet auf: ' + [...sp.offen.map((f) => f.name), ...(sp.unbekannt ? [`${sp.unbekannt} ${sp.unbekannt > 1 ? 'Aufgaben' : 'Aufgabe'}`] : [])].join(', '));
+      if (sp.offen.length || sp.unbekannt) mk('lock lang', 'mdi:lock-outline', 'wartet auf: ' + [...sp.offen.map((f) => f.name), ...(sp.unbekannt ? [`${sp.unbekannt} ${sp.unbekannt > 1 ? 'Aufgaben' : 'Aufgabe'}`] : [])].join(', '));
       else if (this._bereit && this._bereit[x.it.uid] > Date.now()) mk('bereit', 'mdi:lock-open-variant-outline', 'bereit');
       const w = this._warten(x).length; if (w) mk('wart', 'mdi:arrow-right-bold', `${w} ${w > 1 ? 'warten' : 'wartet'} darauf`);
     }
@@ -172,7 +178,7 @@ const FUE_AG_ZEILEN = {
       setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
       setTimeout(fertigMachen, 260);
     });
-    const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = x.it.summary; tt.appendChild(this._metaZeile(x, mitListe));
+    const tt = document.createElement('div'); tt.className = 'tt'; tt.append(fueText('div', 'tz', x.it.summary), this._metaZeile(x, mitListe, !mitListe && x.it.status === 'needs_action'));
     if (this._aw && !laeuft) return [this._awReihe(x.it.uid, e.className, x.it.summary, tt)];
     fueTaste(tt);
     fueTaste(cb, 'checkbox', x.it.status === 'completed'); cb.setAttribute('aria-label', x.it.summary);

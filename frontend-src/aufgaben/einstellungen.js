@@ -33,6 +33,7 @@ const FUE_AG_EINST = {
   },
   _eiStart(d, s, { tun, malen }) {
     const lb = (t) => fueText('div', 'ab', t); const out = [];
+    const profil = this._einProfil(tun, malen); if (profil) out.push(lb('Dein Profil'), profil);
     const still = () => {};
     if (s.people) {
       const schalten = (p) => (an, i) => {
@@ -65,6 +66,31 @@ const FUE_AG_EINST = {
       { bild: fueKreis('mdi:teddy-bear'), name: 'Bären-Animationen', klein: 'Nur auf diesem Gerät', an: !fueBaerAus(), tun: (an) => { fueMerk('fue-baer-aus', an ? '0' : '1'); } },
     ]));
     return out;
+  },
+  /** Kasten mit dem eigenen Kreis und den Farben zur Wahl. Eine vergebene zeigt, wer sie hat, und geht trotzdem */
+  _einProfil(tun, neu) {
+    const ich = this._person(); const app = fueApp(this._hass); const farben = app && app.a.colors;
+    if (!ich || !farben || !farben[ich]) return null;
+    const el = fueKasten([{ bild: this._avatar(ich), name: this._teilName(ich), klein: 'So sehen dich die anderen' }]); el.classList.add('profil');
+    const wahl = document.createElement('div'); wahl.className = 'pfw'; wahl.setAttribute('role', 'radiogroup'); wahl.setAttribute('aria-label', 'Deine Farbe');
+    // Bis Home Assistant die neue Farbe meldet, gilt die angetippte
+    if (this._einFarbe === farben[ich]) this._einFarbe = null;
+    const jetzt = this._einFarbe || farben[ich]; const kreis = el.querySelector('.teiz .av');
+    kreis.style.background = fueProfilFarbe(this._hass, jetzt); kreis.style.color = fueAufFarbe(kreis.style.background);
+    wahl.append(...FUE_PROFILFARBEN.map(([k, name]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pfk' + (k === jetzt ? ' an' : ''); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === jetzt));
+      const wer = Object.keys(farben).filter((p) => p !== ich && farben[p] === k).map((p) => this._teilName(p));
+      b.title = [fueT(name), ...wer].join(' · '); b.setAttribute('aria-label', b.title);
+      b.style.background = fueProfilFarbe(this._hass, k); b.style.color = fueAufFarbe(b.style.background);
+      if (k === jetzt) b.append(fueSym('mdi:check', 22)); else if (wer.length) b.textContent = wer[0].slice(0, 1).toUpperCase();
+      b.addEventListener('click', () => {
+        if (k === jetzt) return;
+        this._einFarbe = k; fueHaptik('light'); neu();
+        tun('set_color', { color: k }).catch(() => { this._einFarbe = null; neu(); });
+      });
+      return b;
+    }));
+    el.append(fueText('div', 'pft', 'Deine Farbe'), wahl); return el;
   },
   _einSprachZeilen(s) {
     return Object.entries(FUE_SPRACHE).map(([was, { name, icon }]) => {

@@ -24,9 +24,9 @@ const FUE_AG_HAUSHALTE = {
   _hhName(h, gL) { const p = this._hhNamen(h, gL); return p.length > 2 ? `${p.slice(0, -1).join(', ')} & ${p[p.length - 1]}` : p.join(' & '); },
   /** Die Leute, die diese Liste dort haben (who, ab 0.24.2 auf beiden Seiten), sonst alle im Haushalt oder sein Name */
   _hhNamen(h, gL) { const w = gL && h.who && h.who[gL.h]; if (w && w.length) return w; const p = h.people || []; return p.length && p.length <= 2 ? p : [h.name]; },
-  /** Neuer Stand der Haushalte (Angebot, verbunden oder nicht): Menü und eine offene Seite „Liste bearbeiten“ auffrischen */
+  /** Neuer Stand der Haushalte (Angebot, verbunden oder nicht) oder eine andere Profilfarbe: Menü und eine offene Seite „Liste bearbeiten“ auffrischen */
   _hhNeu() {
-    const j = JSON.stringify(this._hh()); if (j === this._hhAlt) return;
+    const app = fueApp(this._hass); const j = JSON.stringify([this._hh(), app && app.a.colors]); if (j === this._hhAlt) return;
     const erst = this._hhAlt === undefined; this._hhAlt = j; if (erst) return;
     if (this._ekWunsch && this._ekHaus(this._ekWunsch)) { const w = this._ekWunsch; this._ekWunsch = null; this._zeige(w); }
     if (this._leEl && this._leEl._hhMalen) this._leEl._hhMalen();

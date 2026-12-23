@@ -58,14 +58,15 @@ const FUE_AG_GRUND_CSS = `
   .st{color:var(--secondary-text-color);line-height:1;cursor:pointer;padding:0 2px;font-size:20px}
   .sonne{color:var(--secondary-text-color);line-height:1;cursor:pointer;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-4px -4px -4px 0;padding:0;border-radius:16px;--mdc-icon-size:20px;font-size:0}
   .t:hover .sonne,.sonne.an{opacity:1}
+  /* Mit dem Finger geht das durch Wischen, der leere Platz gehört dem Titel */
+  @media (pointer:coarse){
+    .sonne:not(.an){display:none}
+  }
+  .sk input::-webkit-search-cancel-button{display:none}
   .sonne.an{color:var(--primary-color)}
   .weg{color:var(--red-color,#f44336)}
-  .kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
-  .col.drop{outline:2px dashed var(--primary-color)}
-  .ch{display:flex;justify-content:space-between;font-size:12px;color:var(--secondary-text-color);padding:0 2px 2px}
   @media (max-width:720px){
     .chips{display:flex}
-    .knopf.bo{display:none}
     ha-card.app .chips,ha-card.nv .chips{display:none}
     ha-card.app .appbar{display:flex}
     ha-card.app .kopf + .datum{margin-top:2px}
@@ -114,11 +115,17 @@ const FUE_M3_LISTEN = `
   .t.sel{background:var(--m-sc)}
   .t.sel .tt{color:var(--m-onsc);font-weight:600}
   .tt{flex:1;min-width:0;font-size:16px;line-height:22px}
-  .mt{display:flex;flex-wrap:wrap;align-items:center;font-size:12px;line-height:16px;gap:2px 8px;margin-top:3px;color:var(--m-onv)}
+  /* Eine Zeile: Was nicht passt, bricht um und ist damit unsichtbar. Reihenfolge = Wichtigkeit, siehe _metaZeile */
+  .mt{display:flex;flex-wrap:wrap;align-items:center;font-size:12px;line-height:16px;gap:4px 8px;margin-top:3px;color:var(--m-onv);max-height:16px;overflow:hidden}
+  .mt > *{height:16px;white-space:nowrap}
+  .mt b{font-weight:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .mt .lang{max-width:60%;min-width:0}
+  .mt .lock,.mt .sync{order:-1}
+  .mt .sync{line-height:16px}
   .st.an{color:var(--m-stern)}
   .leer{text-align:center;color:var(--m-onv);padding:36px 0}
   @media (min-width:721px){
-    .w,.w.mitdet{grid-template-columns:284px minmax(0,1fr)}
+    .w,.w.mitdet{grid-template-columns:312px minmax(0,1fr)}
     .haupt{padding:14px 16px 24px}
     .kopf b{font-size:32px;line-height:40px;letter-spacing:-.2px}
     .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
@@ -140,8 +147,6 @@ const FUE_M3_LISTEN = `
   @media (max-width:720px){
     ha-card.nv:not(:has(.haupt > .det))~.meld{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
   }
-  .col{padding:8px;min-height:300px;display:flex;flex-direction:column;gap:6px;background:var(--m-sfc);border-radius:24px}
-  .kc{padding:9px;cursor:grab;font-size:14px;background:var(--m-sfh);border-radius:16px}
   .sk input{background:var(--m-sfh);border:none;border-radius:28px;height:56px;padding:0 20px}
   .netz{display:inline-flex;align-items:center;gap:6px;height:32px;box-sizing:border-box;padding:0 12px 0 10px;border-radius:16px;background:var(--m-sc);color:var(--m-onsc);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;--mdc-icon-size:18px}
   .netz.off{background:var(--m-tcc);color:var(--m-ontcc)}
@@ -172,10 +177,11 @@ const FUE_M3_LISTEN = `
   .mt > span:not(.sync){display:inline-flex;align-items:center;gap:3px;--mdc-icon-size:14px}
   .mt > span.nt{--mdc-icon-size:15px}
   .tt[tabindex]{border-radius:8px}
-  .zw{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;margin:16px 0 4px;padding:0 12px 0 8px;border-radius:24px;font-size:var(--m-ll);font-weight:600;color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px;user-select:none}
-  .zw .anz{min-width:24px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm);display:inline-flex;align-items:center;justify-content:center}
+  .zw{display:flex;align-items:center;gap:16px;min-height:48px;box-sizing:border-box;margin:16px 0 4px;padding:0 12px 0 18px;border-radius:24px;font-size:var(--m-ll);font-weight:600;color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px;user-select:none}
+  .zw .anz{margin-left:-8px;min-width:24px;height:24px;padding:0 8px;box-sizing:border-box;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm);display:inline-flex;align-items:center;justify-content:center}
   @media (min-width:721px){
-    .zw{min-height:40px;margin:12px 0 4px}
+    .zw{min-height:40px;margin:12px 0 4px;padding-left:14px;gap:12px}
+    .zw .anz{margin-left:-4px}
   }
   /* Tablet: eingeklappte Navigationsschiene (M3 Expressive, statt Seitenleiste), per Knopf ausklappbar */
   @media (min-width:721px) and (max-width:1000px){

@@ -3,8 +3,7 @@ class FueListen extends HTMLElement {
     this._user = config || {};
     this._config = { einkauf: '', konfig: '', geteilt: '', ...config };
     fueM3Schrift();
-    this._sicht = fueMerk('fue-listen-sicht'); this._sel = null; this._items = []; this._gItems = []; this._board = false; this._neuMit = new Set(); this._laeuft = 0;
-    try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
+    this._sicht = fueMerk('fue-listen-sicht'); this._sel = null; this._items = []; this._gItems = []; this._neuMit = new Set(); this._laeuft = 0;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
       ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_SEITE_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_WDH_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
@@ -157,16 +156,11 @@ class FueListen extends HTMLElement {
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(p); a.style.color = fueAufFarbe(a.style.background); a.textContent = n.slice(0, 1).toUpperCase(); a.title = n;
     return a;
   }
-  // Kleines Menü hinter dem Avatar: Einstellungen nur für dieses Gerät (Browser), z. B. Bären-Animationen, und die Neuerungen.
+  // Kleines Menü hinter dem Avatar: Einstellungen, Einladung annehmen, Neuerungen
   _einstellungen() {
-    const box = document.createElement('div'); box.className = 'einst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Auf diesem Gerät');
+    const box = document.createElement('div'); box.className = 'einst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Einstellungen und Neuerungen');
     box.addEventListener('click', (ev) => ev.stopPropagation());
-    const h = document.createElement('div'); h.className = 'eh'; h.textContent = 'Auf diesem Gerät';
-    const z = document.createElement('label'); z.className = 'ez';
-    const t = document.createElement('span'); t.textContent = 'Bären-Animationen';
-    const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.checked = !fueBaerAus();
-    sw.addEventListener('change', () => { fueMerk('fue-baer-aus', sw.checked ? '0' : '1'); fueHaptik('light'); });
-    z.append(t, sw); box.append(...[h, z, this._einZeile(), this._hhZeileAn(), this._nuZeile()].filter(Boolean));
+    box.append(...[this._einZeile(), this._hhZeileAn(), this._nuZeile()].filter(Boolean));
     if (!this._einstZu) {
       this._einstZu = (ev) => { if (!this._einstOffen) return; if (ev.composedPath().some((x) => x.classList && (x.classList.contains('einst') || x.classList.contains('einstk')))) return; this._einstOffen = false; this._zeichnen(); };
       window.addEventListener('click', this._einstZu, true);
@@ -214,7 +208,7 @@ class FueListen extends HTMLElement {
     fueZiehen(this, () => this._aktualisieren(), () => !this._sel && !this._menue.offen);
     if (this._zieht) { this._nachZiehen = true; return; }
     // Auswahl endet mit der Ansicht, in der sie begonnen hat
-    if (this._aw && (this._aw.sicht !== this._sicht || this._sel || this._neuOffen || this._suchAn || this._grpDlg || this._brett())) this._awWeg();
+    if (this._aw && (this._aw.sicht !== this._sicht || this._sel || this._neuOffen || this._suchAn || this._grpDlg)) this._awWeg();
     if (this._ek && this._ek._aw && (this._ek._sicht !== this._sicht || this._neuOffen)) this._ek._awWeg();
     this._awDa = [];
     this._gleitVor = fueGleitMessen(this._el.haupt, ':scope > .wr, :scope > .zw, :scope > .leer',
@@ -367,8 +361,8 @@ class FueListen extends HTMLElement {
     return b;
   }
   _haupt(listen, gl) {
-    // Gleiten nur, wenn dieselbe Ansicht neu gezeichnet wird (nicht beim Wechsel von Liste, Suche, Board, Dialog)
-    const ansicht = [this._sicht, this._grpDlg ? 'g' : '', this._neuOffen ? 'n' : '', this._listMenue === this._sicht ? 'l' : '', this._suchAn ? 's' : '', this._board ? 'b' : '', this.clientWidth <= 720 ? 'h' : ''].join('|');
+    // Gleiten nur, wenn dieselbe Ansicht neu gezeichnet wird (nicht beim Wechsel von Liste, Suche, Dialog)
+    const ansicht = [this._sicht, this._grpDlg ? 'g' : '', this._neuOffen ? 'n' : '', this._listMenue === this._sicht ? 'l' : '', this._suchAn ? 's' : '', this.clientWidth <= 720 ? 'h' : ''].join('|');
     const gleiten = this._gleitAnsicht === ansicht; this._gleitAnsicht = ansicht;
     if (this._grpDlg) {
       const el = this._grpDialogEl(listen);
@@ -412,20 +406,12 @@ class FueListen extends HTMLElement {
     const su = document.createElement('button'); su.className = 'knopf'; su.title = 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
-    const ord = this._brett() ? null : this._ord();
-    if (!this._brett() && sicht !== 'Mein Tag' && (ord || teil.some((x) => x.it.status === 'needs_action'))) kopf.appendChild(this._ordKnopf());
-    if (teil.length && this._awGeht() && !this._brett()) {
+    const ord = this._ord();
+    if (sicht !== 'Mein Tag' && (ord || teil.some((x) => x.it.status === 'needs_action'))) kopf.appendChild(this._ordKnopf());
+    if (teil.length && this._awGeht()) {
       const wa = document.createElement('button'); wa.className = 'knopf'; wa.title = 'Auswählen'; wa.setAttribute('aria-label', 'Auswählen'); wa.appendChild(fueSym('mdi:checkbox-multiple-marked-outline'));
       wa.addEventListener('click', () => this._awStart());
       kopf.appendChild(wa);
-    }
-    if (sicht !== 'Mein Tag' && !grpIst) {
-      // Board gibt es nur ab 721 px Kartenbreite (siehe unten), schmaler wäre der Knopf ohne Wirkung
-      if (this.clientWidth > 720) {
-        const bo = document.createElement('button'); bo.className = 'knopf bo'; bo.textContent = this._board ? 'Liste' : 'Board';
-        bo.addEventListener('click', () => { this._board = !this._board; try { localStorage.setItem('fue-listen-board', this._board ? '1' : '0'); } catch (e) { /* egal */ } this._zeichnen(); });
-        kopf.appendChild(bo);
-      }
     }
     if (this._aw) kopf = this._aw.kopf;
     out.push(kopf);
@@ -445,61 +431,35 @@ class FueListen extends HTMLElement {
     this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + fueOhneEmoji(this._titel(sicht))}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
     if (!handy) out.push(add);
     const sort = (a, b2) => ((a.m.d || '9') < (b2.m.d || '9') ? -1 : (a.m.d || '9') > (b2.m.d || '9') ? 1 : 0);
-    if (this._brett()) {
-      const kb = document.createElement('div'); kb.className = 'kb';
-      ['Offen', 'In Arbeit', 'Warten', 'Erledigt'].forEach((c) => {
-        const col = document.createElement('div'); col.className = 'col';
-        const z = teil.filter((x) => (x.it.status === 'completed' ? 'Erledigt' : (x.m.s && x.m.s !== 'Erledigt' ? x.m.s : 'Offen')) === c).sort(c === 'Erledigt' ? fueZuletztFertig : sort);
-        const ch = document.createElement('div'); ch.className = 'ch'; ch.innerHTML = '<span></span><span></span>';
-        ch.children[0].textContent = c; ch.children[1].textContent = z.length; col.appendChild(ch);
-        z.forEach((x) => {
-          const k = document.createElement('div'); k.className = 'kc'; k.draggable = true;
-          k.textContent = x.it.summary; k.appendChild(this._metaZeile(x, false));
-          k.addEventListener('dragstart', (e) => e.dataTransfer.setData('text', x.it.uid));
-          k.addEventListener('click', () => { this._sel = x.it.uid; this._zeichnen(); });
-          col.appendChild(k);
-        });
-        col.addEventListener('dragover', (e) => { e.preventDefault(); col.classList.add('drop'); });
-        col.addEventListener('dragleave', () => col.classList.remove('drop'));
-        col.addEventListener('drop', (e) => {
-          e.preventDefault(); col.classList.remove('drop');
-          const x = teil.find((y) => y.it.uid === e.dataTransfer.getData('text')); if (!x) return;
-          this._speichern(x.it, { ...x.m, s: c, x: c === 'Erledigt' ? fueIch(this._hass) : '', xt: c === 'Erledigt' ? new Date().toISOString() : '' }, { status: c === 'Erledigt' ? 'completed' : 'needs_action' });
-        });
-        kb.appendChild(col);
-      });
-      out.push(kb);
-    } else {
-      let offen = teil.filter((x) => x.it.status === 'needs_action');
-      if (sicht === 'Mein Tag') {
-        const mitternacht = new Date(); mitternacht.setHours(0, 0, 0, 0);
-        const neu = (x) => (x.m.c && new Date(x.m.c) >= mitternacht ? x.m.c : '');
-        offen.sort((a, b2) => (neu(b2) > neu(a) ? 1 : neu(b2) < neu(a) ? -1 : 0) || sort(a, b2));
-        const hh = this._heute(); const pos = (x) => (x.m.mo && x.m.mo.d === hh ? x.m.mo.p : null);
-        if (offen.some((x) => pos(x) !== null)) { const mit = offen.filter((x) => pos(x) !== null).sort((a, b2) => pos(a) - pos(b2)); const ohne = offen.filter((x) => pos(x) === null); offen.splice(0, offen.length, ...mit, ...ohne); }
-      }
-      const lr = this._lokalReihe && this._lokalReihe.bis > Date.now() ? this._lokalReihe.keys : null;
-      if (lr) { const ix = (x) => { const i = lr.indexOf(x.it.uid); return i < 0 ? 1e6 : i; }; offen.sort((a, b2) => ix(a) - ix(b2)); }
-      const fertig = teil.filter((x) => x.it.status === 'completed').sort(fueZuletztFertig);
-      const fr = this._frisch && Date.now() - this._frisch.t < 15000 ? this._frisch : null;
-      const fi = fr ? offen.findIndex((x) => x.it.summary === fr.n && x.m.c === fr.c) : -1;
-      if (ord) offen = fueSortieren(offen, ...ord); // auch eine neue Aufgabe steht gleich an ihrem Platz
-      else if (fi > 0) offen.unshift(...offen.splice(fi, 1));
-      if (ord && offen.length) out.push(this._ordMarke());
-      offen.forEach((x) => out.push(...this._zeile(x, sicht === 'Mein Tag' || grpIst, !grpIst)));
-      if (!offen.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = sicht === 'Mein Tag' ? 'Nichts für heute geplant' : 'Alles erledigt'; out.push(l); }
-      if (fertig.length) {
-        const z = document.createElement('div'); z.className = 'zw'; fueTaste(z); z.setAttribute('aria-expanded', this._fertigAuf ? 'true' : 'false');
-        const za = document.createElement('span'); za.className = 'anz'; za.textContent = fertig.length;
-        z.append(fueSym(this._fertigAuf ? 'mdi:chevron-down' : 'mdi:chevron-right'), document.createTextNode('Erledigt'), za);
-        z.addEventListener('click', () => {
-          // Zu: die erledigten Zeilen klappen erst zu; auf: sie blenden beim Neuzeichnen ein (fueGleitAnwenden). Der Pfeil dreht sich.
-          const auf = !this._fertigAuf;
-          const los = () => { this._fertigAuf = auf; this._zeichnen(); fuePfeilDrehen(this._el.haupt.querySelector(':scope > .zw'), auf); };
-          if (auf) los(); else fueAbschnittZu(z, los);
-        }); out.push(z);
-        if (this._fertigAuf) fertig.forEach((x) => out.push(...this._zeile(x, false)));
-      }
+    let offen = teil.filter((x) => x.it.status === 'needs_action');
+    if (sicht === 'Mein Tag') {
+      const mitternacht = new Date(); mitternacht.setHours(0, 0, 0, 0);
+      const neu = (x) => (x.m.c && new Date(x.m.c) >= mitternacht ? x.m.c : '');
+      offen.sort((a, b2) => (neu(b2) > neu(a) ? 1 : neu(b2) < neu(a) ? -1 : 0) || sort(a, b2));
+      const hh = this._heute(); const pos = (x) => (x.m.mo && x.m.mo.d === hh ? x.m.mo.p : null);
+      if (offen.some((x) => pos(x) !== null)) { const mit = offen.filter((x) => pos(x) !== null).sort((a, b2) => pos(a) - pos(b2)); const ohne = offen.filter((x) => pos(x) === null); offen.splice(0, offen.length, ...mit, ...ohne); }
+    }
+    const lr = this._lokalReihe && this._lokalReihe.bis > Date.now() ? this._lokalReihe.keys : null;
+    if (lr) { const ix = (x) => { const i = lr.indexOf(x.it.uid); return i < 0 ? 1e6 : i; }; offen.sort((a, b2) => ix(a) - ix(b2)); }
+    const fertig = teil.filter((x) => x.it.status === 'completed').sort(fueZuletztFertig);
+    const fr = this._frisch && Date.now() - this._frisch.t < 15000 ? this._frisch : null;
+    const fi = fr ? offen.findIndex((x) => x.it.summary === fr.n && x.m.c === fr.c) : -1;
+    if (ord) offen = fueSortieren(offen, ...ord); // auch eine neue Aufgabe steht gleich an ihrem Platz
+    else if (fi > 0) offen.unshift(...offen.splice(fi, 1));
+    if (ord && offen.length) out.push(this._ordMarke());
+    offen.forEach((x) => out.push(...this._zeile(x, sicht === 'Mein Tag' || grpIst, !grpIst)));
+    if (!offen.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = sicht === 'Mein Tag' ? 'Nichts für heute geplant' : 'Alles erledigt'; out.push(l); }
+    if (fertig.length) {
+      const z = document.createElement('div'); z.className = 'zw'; fueTaste(z); z.setAttribute('aria-expanded', this._fertigAuf ? 'true' : 'false');
+      const za = document.createElement('span'); za.className = 'anz'; za.textContent = fertig.length;
+      z.append(fueSym(this._fertigAuf ? 'mdi:chevron-down' : 'mdi:chevron-right'), document.createTextNode('Erledigt'), za);
+      z.addEventListener('click', () => {
+        // Zu: die erledigten Zeilen klappen erst zu; auf: sie blenden beim Neuzeichnen ein (fueGleitAnwenden). Der Pfeil dreht sich.
+        const auf = !this._fertigAuf;
+        const los = () => { this._fertigAuf = auf; this._zeichnen(); fuePfeilDrehen(this._el.haupt.querySelector(':scope > .zw'), auf); };
+        if (auf) los(); else fueAbschnittZu(z, los);
+      }); out.push(z);
+      if (this._fertigAuf) fertig.forEach((x) => out.push(...this._zeile(x, false)));
     }
     if (sicht === 'Mein Tag' && !this._aw) { const mg = this._magst(); if (mg) out.push(mg); }
     if (handy && !alle.some((y) => y.it.uid === this._sel)) out.push(add);

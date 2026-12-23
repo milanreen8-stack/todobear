@@ -183,6 +183,7 @@ class Onboarding(Notices):
         self.data["myday"].pop(pid, None)
         if not self._person_exists(pid):
             self.data["lists"]["persons"].pop(pid, None)
+            self.data["colors"].pop(pid, None)
         self._save()
 
     async def async_export_person(self, pid: str) -> tuple[str, str]:

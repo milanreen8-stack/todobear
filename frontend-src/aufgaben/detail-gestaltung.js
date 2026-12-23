@@ -53,7 +53,7 @@ const FUE_AG_DETAIL_CSS = `
   .det .dkopf .titel:focus{box-shadow:inset 0 -2px 0 var(--m-p)}
   .dkopf{display:flex;margin:4px 54px 16px 0;gap:12px;align-items:flex-start}
   .dkopf > .cb{flex:none;margin-top:6px}
-  .det .dkopf .titel{flex:1 1 auto;min-width:0;width:auto;margin-right:0;font-size:22px;line-height:28px;font-weight:800;font-variation-settings:'wdth' 106;background:transparent !important;padding:4px 2px !important;display:block;resize:none;field-sizing:content;max-height:92px;overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:none}
+  .det .dkopf .titel{flex:1 1 auto;min-width:0;width:auto;margin-right:0;font-size:22px;line-height:28px;font-weight:800;font-variation-settings:'wdth' 106;background:transparent !important;padding:4px 2px !important;display:block;resize:none;field-sizing:content;max-height:min(420px,50vh);overflow-y:auto;overflow-wrap:anywhere;scrollbar-width:none}
   .sbox{border-radius:var(--ha-card-border-radius,12px);background:transparent;padding:0}
   .sub.neu{--mdc-icon-size:20px;color:var(--m-p);font-weight:600}
   .tk{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--primary-text-color);font:inherit;font-size:14px;cursor:pointer;--mdc-icon-size:19px;border:none;background:var(--m-sfh);border-radius:8px;font-weight:500;transition:border-radius .3s var(--m-feder),background-color .2s;height:40px}

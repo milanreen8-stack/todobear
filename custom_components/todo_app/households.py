@@ -33,7 +33,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.event import async_call_later
 
 from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
-from .const import DOMAIN, PANEL_URL, SYNC_URL
+from .const import COLORS, DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
 from .lexicon import lex
 from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, SHOP, Record, digest, merge, stamp_ok
@@ -79,6 +79,11 @@ def _short(value: Any, limit: int = 60) -> str:
 
 def _first_names(value: Any) -> list[str]:
     return [n for p in value[:20] if (n := _short(p))] if isinstance(value, list) else []
+
+
+def _colors(value: Any, names: list[str]) -> dict[str, str]:
+    """Profile colors the other household names (older versions do not) for these people."""
+    return {n: c for n in names if (c := value.get(n)) in COLORS} if isinstance(value, dict) else {}
 
 
 def _abilities(m: dict[str, Any]) -> list[str]:
@@ -167,7 +172,7 @@ class Households(Moving):
         for hid, h in self.data["households"].items():
             link = self._links.get(hid)
             out.append({
-                "id": hid, "name": h["name"], "people": h["people"], "on": bool(link and link.there), "seen": h["seen"], "since": h["since"],
+                "id": hid, "name": h["name"], "people": h["people"], "colors": h.get("colors", {}), "on": bool(link and link.there), "seen": h["seen"], "since": h["since"],
                 "state": link.state if link else "off", "waiting": len(h["out"]),
                 "lists": {lid: x["name"] for lid, x in h["lists"].items() if x["state"] == "on" and "shop" not in x},
                 "who": {lid: x["who"] for lid, x in h["lists"].items() if x["state"] == "on" and x.get("who") and "shop" not in x},
@@ -751,6 +756,7 @@ class Households(Moving):
             self._changed()
         elif kind == "who" and lid in h["lists"]:
             h["lists"][lid]["who"] = _first_names(m.get("p"))
+            h["colors"] = {**h.get("colors", {}), **_colors(m.get("c"), h["lists"][lid]["who"])}
             self._changed()
         elif kind == "tasks" and h["lists"].get(lid, {}).get("state") == "on":
             await self._take(h, lid, m)
@@ -841,7 +847,8 @@ class Households(Moving):
         for k, x in h["lists"].items():
             if x["state"] == "on" and "told" in x and lid in ("", k):
                 h["out"] = [o for o in h["out"] if (o[1]["t"], o[1].get("l")) != ("who", k)]
-                self._send(h, {"t": "who", "l": k, "p": x["told"]})
+                colors = {self.first_name(p): c for p, c in self.colors().items()}
+                self._send(h, {"t": "who", "l": k, "p": x["told"], "c": {n: colors[n] for n in x["told"] if n in colors}})
 
     async def _compare(self, h: dict[str, Any], m: dict[str, Any]) -> None:
         """What the other household has, as one number per list. Where it differs, send everything."""

@@ -129,7 +129,7 @@ mit('„Kauft gerade ein“: Einschalten des Einkaufsmodus meldet nichts, erst d
   await ab(sicht[1][1], sicht[1][0]); assert.equal((await rufe()).length, 1, 'nicht bei jedem Artikel');
 });
 
-mit('Erledigte: zuletzt Abgehaktes steht oben, in Mein Tag, in der Suche, im Board und im Wagen', async (h) => {
+mit('Erledigte: zuletzt Abgehaktes steht oben, in Mein Tag, in der Suche und im Wagen', async (h) => {
   const texte = (wurzel, art, namen) => `[...${wurzel}.querySelectorAll('${art}')].map((z) => ${JSON.stringify(namen)}.find((n) => z.textContent.includes(n))).filter(Boolean)`;
   const fertig = async (ent, uid) => { await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['${ent}'].find((i) => i.uid === '${uid}').status === 'completed'`); await h.p.waitForTimeout(500); };
   // Abgehakt in umgekehrter Reihenfolge der Liste, a4 (Steuer) hat keine Zeit und steht ganz unten
@@ -139,9 +139,6 @@ mit('Erledigte: zuletzt Abgehaktes steht oben, in Mein Tag, in der Suche, im Boa
   assert.deepEqual(await h.wert(texte(R, '.haupt .t.ok', soll)), soll, 'Mein Tag');
   await h.wert("(() => { const k = __k(); k._suchAn = true; k._suche = 'e'; k._zeichnen(); })()"); await h.p.waitForTimeout(300);
   assert.deepEqual(await h.wert(texte(R, '.haupt .t.ok', soll)), soll, 'Suche');
-  await h.p.setViewportSize({ width: 1100, height: 800 }); await h.wert("(() => { const k = __k(); k._board = true; k._zeige('Aufgaben'); })()"); await h.p.waitForTimeout(400);
-  assert.deepEqual(await h.wert(texte(`[...${R}.querySelectorAll('.kb .col')].at(-1)`, '.kc', soll)), soll, 'Board');
-  await h.p.setViewportSize({ width: 412, height: 870 }); await h.p.waitForTimeout(400);
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
   for (const [n, uid] of [['Joghurt', 'e3'], ['Äpfel', 'e1'], ['Milch', 'e2']]) { await h.tipp(`${zeile('__ek()', '.it', n)}.querySelector('.cb')`); await fertig('todo.ek', uid); }
   await h.wert('(() => { const e = __k()._ek; e._wagen = true; e._zeichnen(); })()'); await h.p.waitForTimeout(400);
@@ -419,6 +416,28 @@ mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd ge
   assert.ok(await h.wert(`${R}.querySelectorAll('.haupt .t .mt .emo').length`) > 0, 'sondern das Symbol');
 });
 
+mit('Aufgabenzeile: Titel höchstens zwei Zeilen, Details in einer, geöffnet ganz zu lesen', async (h) => {
+  const lang = 'Angebote für die neue Wärmepumpe vergleichen, den Termin mit dem Installateur festmachen und die alte Heizung abmelden';
+  await h.p.evaluate((n) => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); const i = s.listen['todo.anna'].find((x) => x.uid === 'b5');
+    const m = JSON.parse(i.description.slice(1)); i.summary = n; m.s = 'Warten'; localStorage.setItem('fue-listen-board', '1'); // das Board gibt es nicht mehr
+    i.description = '⚙ ' + JSON.stringify({ ...m, day: '', d: '2030-05-04', r: '2030-05-04T17:00:00', no: 'Notiz', sub: [['Eins', 0], ['Zwei', 1]] }); localStorage.setItem('test-ha', JSON.stringify(s));
+  }, lang);
+  await h.oeffnen(); await h.live(); await h.wert("__k()._zeige('Aufgaben')"); const wr = `${R}.querySelector('.haupt .wr[data-uid="b5"]')`; await h.bis(wr);
+  const masse = await h.wert(`(() => { const tz = ${wr}.querySelector('.tz'); const mt = ${wr}.querySelector('.mt'); return { t: tz.clientHeight, zeile: parseFloat(getComputedStyle(tz).lineHeight), ganz: tz.scrollHeight, mt: mt.clientHeight, text: mt.textContent }; })()`);
+  assert.equal(masse.t, 2 * masse.zeile); assert.ok(masse.ganz > masse.t, 'der Titel wäre länger'); assert.equal(masse.mt, 16);
+  assert.equal(masse.text.split('4.5.').length - 1, 1, 'Erinnerung am selben Tag nur mit Uhrzeit: ' + masse.text); assert.ok(masse.text.includes('17:00'));
+  await h.tipp(`${wr}.querySelector('.tt')`); const feld = `${R}.querySelector('.det .titel')`; await h.bis(feld); await h.p.waitForTimeout(500);
+  assert.ok(await h.wert(`${feld}.scrollHeight <= ${feld}.clientHeight + 1`), 'geöffnet steht der ganze Titel da');
+});
+
+mit('Menü am Profilbild: in der schmalen Schiene am PC ganz zu sehen', async (h) => {
+  await h.p.setViewportSize({ width: 860, height: 800 }); await h.p.waitForTimeout(500);
+  await h.tipp(`${R}.querySelector('.einstk')`); await h.bis(`${R}.querySelector('.einst')`); await h.p.waitForTimeout(300);
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.einst .en')].map((b) => { const r = b.getBoundingClientRect(); return [r.left + 4, r.right - 4].every((x) => b.contains(${R}.elementFromPoint(x, r.top + r.height / 2))); }).filter((x) => !x).length`), 0);
+  assert.ok(await h.wert(`${R}.querySelectorAll('.einst .en').length`) > 0);
+});
+
 mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste gleich in die Gruppe, löschen', async (h) => {
   const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen')?.description || '[]')";
   const taste = (t) => `[...${R}.querySelectorAll('.nl .nlb')].find((b) => b.textContent === '${t}')`;
@@ -692,6 +711,21 @@ mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später da
   await h.bis(`!${G} && ${karte}._person() === 'person.carla'`); assert.deepEqual((await rufe('todo_app/join')).pop(), { person: 'person.carla' });
 });
 
+mit('Profilfarbe: acht zur Wahl, vergebene zeigen den Buchstaben, gilt sofort in der Leiste', async (h) => {
+  const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')"; const G = `${karte}.shadowRoot.querySelector('.gz')`;
+  const setzen = (f) => h.p.evaluate((g) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', 'a', g)(s, s.states['sensor.t'].attributes); localStorage.setItem('test-ha', JSON.stringify(s)); }, f);
+  const seite = new URL('/todo-app', h.p.url()).href; const auf = async () => { await h.p.goto(seite); await h.bis(`${karte} && ${karte}._person()`); await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(`${G} && ${G}.textContent.includes('Mehr')`); };
+  // Die Integration kennt den Befehl noch nicht (vor dem Neustart): kein Profil
+  await auf(); assert.equal(await h.wert(`!!${G}.querySelector('.profil')`), false);
+  await setzen("s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' }, last_changed: '', last_updated: '' }; a.persons = ['person.anna', 'person.ben']; a.colors = { 'person.anna': 'pink', 'person.ben': 'green' }");
+  await auf(); const stand = `[...${G}.querySelectorAll('.pfk')].map((b) => b.getAttribute('aria-checked') === 'true' ? '✓' : b.textContent || '-').join('')`;
+  assert.equal(await h.wert(stand), '---B---✓');
+  await h.wert(`${G}.querySelectorAll('.pfk')[5].click()`); await h.bis(`${stand} === '---B-✓--'`);
+  assert.deepEqual((await h.rufe()).filter(([n]) => n === 'todo_app/set_color').map(([, d]) => d), [{ color: 'blue' }]);
+  await h.bis(`${karte}.shadowRoot.querySelector('.me .av').style.background === ${G}.querySelectorAll('.pfk')[5].style.background`);
+  await h.p.waitForTimeout(400); assert.equal(await h.wert(stand), '---B-✓--');
+});
+
 mit('Haushalt trennen: Einstellungen, zweites Tippen, danach ist er weg', async (h) => {
   const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
   const G = `${karte}.shadowRoot.querySelector('.gz')`; const zeile = (t) => `[...${G}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
@@ -871,6 +905,7 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
   await h.p.waitForTimeout(3500); assert.equal(await h.wert(`!!${NU}`), false);
   const auf = async () => {
     await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500); await h.tipp(`${R}.querySelector('.einstk')`); await h.p.waitForTimeout(200);
+    assert.ok(await h.wert(`!${R}.querySelector('.einst input') && !${R}.querySelector('.me').textContent.includes('nur für dich')`), 'Bären-Schalter steht in den Einstellungen');
     await h.tipp(`${R}.querySelector('.einst .en:last-child')`); await h.bis(`!!${NU} && !__k()._menue.offen`); await h.p.waitForTimeout(600);
   };
   await auf();

@@ -22,7 +22,6 @@ const FUE_AG_HUELLE = {
     if (a && b && a._sicht !== b._sicht) { a = null; b = null; }
     if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
     if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
-    if (k._board !== this._board) { this._board = k._board; neu = true; }
     if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; this._gNeuBis = Math.max(this._gNeuBis || 0, k._gNeuBis || 0); neu = true; }
     // Offene Aufgabe mitnehmen
     if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }

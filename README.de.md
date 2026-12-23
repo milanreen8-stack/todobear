@@ -177,8 +177,8 @@ löschen, dazu den Ordner `%LOCALAPPDATA%\FueToDo`. Wurde sie automatisch angehe
 
 ## Einstellungen
 
-Das meiste stellst du in TodoBear selbst ein: auf dein Profilbild tippen, dann **Einstellungen**. Personen, Nachrichten und
-Sprache ändern dort nur Administratoren von Home Assistant.
+Das meiste stellst du in TodoBear selbst ein: auf dein Profilbild tippen, dann **Einstellungen**. Deine Profilfarbe wählst
+du dort selbst. Personen, Nachrichten und Sprache ändern nur Administratoren von Home Assistant.
 
 Schaltest du jemanden aus, der Aufgaben hat, fragt TodoBear, was damit passieren soll: gespeichert lassen (macht die
 Person wieder mit, ist alles wieder da), als CSV-Tabelle exportieren oder endgültig löschen. Aufgaben in geteilten Listen bleiben

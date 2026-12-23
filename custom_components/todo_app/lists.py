@@ -12,6 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import slugify
 
 from .const import (
+    COLORS,
     CONF_PERSON_LABEL,
     CONF_PERSONS,
     ITEM_FORMAT,
@@ -113,6 +114,17 @@ class Lists(Core):
             self._save()
             self._watch()
             self._changed()
+
+    def colors(self) -> dict[str, str]:
+        """Profile color of each person. Whoever has none gets a free one and keeps it: when others choose, nobody
+        else changes color."""
+        given, persons = self.data["colors"], self.persons()
+        for pid in persons:
+            if given.get(pid) not in COLORS:
+                used = [given.get(p) for p in given if p != pid]
+                given[pid] = min(COLORS, key=used.count)
+                self._save()
+        return {p: given[p] for p in persons}
 
     def _person_exists(self, pid: str) -> bool:
         return self.hass.states.get(pid) is not None or er.async_get(self.hass).async_get(pid) is not None

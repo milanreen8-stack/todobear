@@ -170,8 +170,8 @@ values `StartLayoutFile` and `LockedStartLayout` under `HKLM\SOFTWARE\Policies\M
 
 ## Options
 
-You change most things in TodoBear itself: tap your profile picture, then **Settings**. Only Home Assistant administrators can
-change people, notifications and voice there.
+You change most things in TodoBear itself: tap your profile picture, then **Settings**. Everyone picks their own profile
+color there. Only Home Assistant administrators can change people, notifications and voice.
 
 If you switch off someone who has tasks, TodoBear asks what should happen to them: keep them stored (if the person joins again,
 everything is back), export them as a CSV table, or delete them for good. Tasks in shared lists stay for the others.

@@ -2,6 +2,8 @@
 const FUE_ZEILE_CSS = `
   .wr{position:relative;margin:1px 0;border-radius:6px;overflow:hidden}
   .wr.wartet{opacity:0}
+  /* Titel einer Zeile in Aufgaben und Einkauf: höchstens zwei Zeilen, ganz zu lesen beim Öffnen */
+  .tz{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
   .wbg.rot{background:#dc2626}
   .wbg.gruen{background:var(--m-p);color:var(--m-onp)}
   .wbg .wl{display:flex;align-items:center;gap:6px;--mdc-icon-size:20px;opacity:0}
