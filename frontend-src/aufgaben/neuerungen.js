@@ -2,11 +2,11 @@
 // selbst, einmal je Person (gemerkt in den Nutzerdaten von Home Assistant), und lässt sich über das Profilbild immer öffnen.
 // Texte für Leute, die sich nicht für Technik interessieren: nur, was man beim Benutzen merkt, in ganzen Sätzen.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
-/** Nächste größere Version: v und seit ändern, gross und punkte neu schreiben, die bisherigen Punkte kurz in FUE_NEU_FRUEHER.
+/** Nächste größere Version: das bisherige FUE_NEU vorn in FUE_NEU_FRUEHER legen, dann v und seit ändern, gross und punkte neu schreiben.
  *  seit = Tag, an dem sie erscheint: Nur wer davor schon Aufgaben hatte, bekommt das Blatt von selbst (nicht nach einer
  *  Neuinstallation). Ohne neues v kommt es bei einem Update nicht wieder. Bär = [Titel, Variante] aus FUE_TB. */
 const FUE_NEU = {
-  v: '0.24', seit: '2026-12-24',
+  v: '0.24.0', seit: '2026-12-24',
   gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.'],
   punkte: [
     [['einkauf', 0], 'Einkaufen', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht und antworten, was noch fehlt.'],
@@ -17,24 +17,8 @@ const FUE_NEU = {
     [['fleiss', 2], 'Neues Aussehen', 'Alles ist runder und ruhiger. Den Balken in „Mein Tag“ schiebt manchmal ein Bär mit an.'],
   ],
 };
-/** Vergangene Versionen, neueste zuerst: Version, Tag, Titel, Text */
-const FUE_NEU_FRUEHER = [
-  ['0.23', '2026-12-23', 'Nachricht bei geteilten Listen', 'Teilt jemand eine Liste mit dir, bekommst du eine Nachricht. Das Teilen lässt sich auch wieder beenden.'],
-  ['0.22', '2026-12-23', 'Listen sortieren', 'Nach Fälligkeit, nach offenen Unteraufgaben oder nach dem, was am längsten liegt.'],
-  ['0.21', '2026-12-23', 'Listen später teilen', 'Auch eine volle Liste kannst du noch mit anderen teilen.'],
-  ['0.20', '2026-12-22', 'Bären des Monats', 'Dazu stehen deine Läden besser im Blick, Artikel ziehst du in die richtige Abteilung, und für Listen gibt es 242 Symbole.'],
-  ['0.19', '2026-12-22', 'Schneller unterwegs', 'Listen öffnen sich spürbar schneller. Dauert der Start einmal länger, hakt ein Bär solange Aufgaben ab.'],
-  ['0.17', '2026-12-22', 'Mehreres auf einmal', 'Wähle mehrere Aufgaben oder Artikel aus und erledige, verschiebe oder lösche sie zusammen.'],
-  ['0.16', '2026-12-22', 'Dateien an Aufgaben', 'Häng Fotos und Dokumente an. Die Suche findet sie über ihren Namen.'],
-  ['0.15', '2026-12-21', 'Sofort da', 'Beim Öffnen stehen deine Listen gleich da, und Zeilen gleiten, statt zu springen.'],
-  ['0.13', '2026-12-20', 'Statistik', 'Sieh nach, was du geschafft hast und was du vor dir herschiebst.'],
-  ['0.12', '2026-12-20', 'Notizen wie im Textprogramm', 'Mit fetter Schrift, Checklisten, Links und Vollbild.'],
-  ['0.11', '2026-12-19', '„Mein Tag“ bewegt sich', 'Der Balken wächst mit jedem Haken, und manchmal hilft ein Bär mit.'],
-  ['0.10', '2026-12-19', 'Neues Aussehen', 'Runder, ruhiger und in den Farben deines Home Assistant.'],
-  ['0.9', '2026-12-18', 'Die ganze App ohne Netz', 'Auch ohne Empfang kannst du fast alles machen. Abgeglichen wird, sobald du wieder online bist.'],
-  ['0.8', '2026-12-18', 'Vorschläge beim Einkaufen', 'Die Liste zeigt, was ihr oft kauft und was wohl wieder dran ist.'],
-  ['0.7', '2026-12-18', 'Wer kauft gerade ein?', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht. Erinnerungen lassen sich verschieben.'],
-];
+/** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
+const FUE_NEU_FRUEHER = [];
 const FUE_NEU_MERK = 'fue-neuerungen';
 const FUE_NEU_CSS = `
   /* über den Bären-Szenen (60) */
@@ -67,7 +51,8 @@ const FUE_NEU_CSS = `
   .nua[hidden]{display:none}
   .nuv{padding:12px 4px;border-top:1px solid var(--m-olv)}
   .nuv:first-child{border-top:none}
-  .nuv small{display:block;margin-bottom:2px;font-size:12px;line-height:16px;color:var(--m-onv)}
+  .nuv small{display:block;font-size:12px;line-height:16px;color:var(--m-onv)}
+  .nuv b{margin-top:8px}
   .nuo{position:sticky;bottom:0;z-index:1;margin:0 -16px;padding:12px 16px calc(18px + env(safe-area-inset-bottom, 0px));background:linear-gradient(to top,var(--m-sfc) calc(100% - 12px),transparent)}
   .nu.mitte .nuo{margin:0 -24px;padding:16px 24px 22px;display:flex;justify-content:flex-end}
   .nuo button{width:100%;height:52px;border:none;border-radius:26px;background:var(--m-p);color:var(--m-onp);font:inherit;font-size:16px;font-weight:650;cursor:pointer}
@@ -93,32 +78,38 @@ const fueZuSehen = () => {
   } catch (e) { return true; }
 };
 const FUE_AG_NEUERUNGEN = {
-  /** Nach neuen Daten: Soll das Blatt von selbst kommen? Nur auf der Seite „To Do“ mit Verbindung, sonst wüsste Home Assistant nicht, wer es schon kennt. */
+  /** Soll das Blatt von selbst kommen? Bei neuen Daten und sobald Home Assistant da ist, denn nur dort steht, wer es schon
+   *  kennt. In der App fragen schon die Karten der Hülle, über die Live-Seite dahinter (fueOffline.netz): Wer gleich
+   *  lostippt, sieht minutenlang nur sie, und die Live-Seite käme nie dazu. */
   _nuPruefen() {
-    if (this._nuGeprueft || window.__fueHuelle || !this.hasAttribute('seite') || !fueOffline.verbunden()) return;
+    const hass = fueOffline.netz();
+    if (this._nuGeprueft || !hass || !this.isConnected || !(window.__fueHuelle || this.hasAttribute('seite'))) return;
     if (fueMerk(FUE_NEU_MERK) === FUE_NEU.v) { this._nuGeprueft = true; return; }
     const seit = Date.parse(FUE_NEU.seit); const vorher = (geteilt) => (i) => Date.parse(this._meta(i, geteilt).c) < seit;
-    if (!this._items.some(vorher(false)) && !this._gItems.some(vorher(true))) return;
+    if (!(this._items || []).some(vorher(false)) && !(this._gItems || []).some(vorher(true))) return;
     this._nuGeprueft = true;
-    this._hass.callWS({ type: 'frontend/get_user_data', key: FUE_NEU_MERK }).then((r) => {
+    hass.callWS({ type: 'frontend/get_user_data', key: FUE_NEU_MERK }).then((r) => {
       if (r && r.value === FUE_NEU.v) fueMerk(FUE_NEU_MERK, FUE_NEU.v); else this._nuWarten();
     }).catch(() => { this._nuGeprueft = false; });
   },
-  /** Auf einen ruhigen Moment warten: Seite zu sehen, nichts offen, seit 1,5 s keine Eingabe. Wer nach dem Öffnen eine
-   *  Minute lang beschäftigt ist, sieht das Blatt erst beim nächsten Öffnen oder Zurückholen. */
+  /** Auf die nächste kurze Pause warten: Seite zu sehen, nichts offen, kein Finger auf dem Schirm, seit 0,7 s keine Eingabe */
   _nuWarten() {
     if (this._nuUhr) return;
-    let da = 0; let ruhe = Date.now();
-    const an = () => { ruhe = Date.now(); }; const arten = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove'];
+    let ruhe = Date.now(); let gedrueckt = false; let da = false;
+    const an = (e) => {
+      ruhe = Date.now();
+      if (/^(pointerdown|touchstart)$/.test(e.type)) gedrueckt = true; else if (/^(pointerup|touchend|touchcancel)$/.test(e.type)) gedrueckt = false;
+    };
+    const arten = ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'keydown', 'wheel'];
     arten.forEach((t) => window.addEventListener(t, an, { capture: true, passive: true }));
     const aus = () => { clearInterval(this._nuUhr); this._nuUhr = null; arten.forEach((t) => window.removeEventListener(t, an, { capture: true })); };
     this._nuUhr = setInterval(() => {
       if (!this.isConnected || this._nuOffen || fueMerk(FUE_NEU_MERK) === FUE_NEU.v) { aus(); if (!this.isConnected) this._nuGeprueft = false; return; }
-      if (!fueZuSehen()) { da = 0; return; }
-      const jetzt = Date.now(); if (!da) { da = jetzt; ruhe = jetzt; }
-      if (jetzt - da > 60000 || jetzt - ruhe < 1500 || this._nuBelegt()) return;
+      if (!fueZuSehen()) { da = false; return; }
+      if (!da) { da = true; ruhe = Date.now(); gedrueckt = false; }
+      if (gedrueckt || Date.now() - ruhe < 700 || this._nuBelegt()) return;
       aus(); this._nuAuf();
-    }, 300);
+    }, 150);
   },
   _nuBelegt() {
     let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
@@ -127,7 +118,8 @@ const FUE_AG_NEUERUNGEN = {
   _nuGesehen() {
     if (fueMerk(FUE_NEU_MERK) === FUE_NEU.v) return;
     fueMerk(FUE_NEU_MERK, FUE_NEU.v);
-    if (fueOffline.verbunden()) this._hass.callWS({ type: 'frontend/set_user_data', key: FUE_NEU_MERK, value: FUE_NEU.v }).catch(() => {});
+    const hass = fueOffline.netz();
+    if (hass) hass.callWS({ type: 'frontend/set_user_data', key: FUE_NEU_MERK, value: FUE_NEU.v }).catch(() => {});
   },
   /** Zeile im Menü hinter dem Profilbild */
   _nuZeile() {
@@ -155,29 +147,36 @@ const FUE_AG_NEUERUNGEN = {
       const t = document.createElement('div'); t.append(fueText('b', '', titel), fueText('span', '', text));
       z.append(k, t); punkte.appendChild(z);
     });
-    // Vergangene Versionen, zugeklappt
+    box.append(fueText('h2', '', 'Das ist neu'), gross, punkte, ...this._nuFrueher());
+    const fuss = document.createElement('div'); fuss.className = 'nuo';
+    // Kam es gerade erst unter dem Finger hervor, zählt der Tipp nicht: sonst wäre es ungelesen weg und käme nie wieder
+    const t0 = Date.now(); const zu = () => { if (Date.now() - t0 > 500) this._nuZu(); };
+    const ok = fueText('button', '', 'Alles klar'); ok.type = 'button'; ok.addEventListener('click', zu); fuss.appendChild(ok); box.appendChild(fuss);
+    const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); this._nuZu(); } };
+    // Die Bären bewegen sich 5 s lang, wie in der Statistik
+    let uhr = 0; if (!fueBaerAus() && !fueRuhig()) { box.classList.add('an'); uhr = setTimeout(() => box.classList.remove('an'), 5000); }
+    this._nuOffen = () => { clearTimeout(uhr); document.removeEventListener('keydown', esc, true); sch.remove(); box.remove(); };
+    sch.addEventListener('click', zu); document.addEventListener('keydown', esc, true);
+    this.shadowRoot.append(sch, box); if (handy) fueWegziehen(box, sch, () => this._nuZu());
+    box.focus({ preventScroll: true }); this._wache();
+  },
+  /** Frühere Zusammenfassungen zum Aufklappen, je Version ein Abschnitt */
+  _nuFrueher() {
+    if (!FUE_NEU_FRUEHER.length) return [];
     const auf = document.createElement('button'); auf.type = 'button'; auf.className = 'nuf'; auf.setAttribute('aria-expanded', 'false');
     auf.append(fueSym('mdi:history'), fueText('span', '', 'Entdecke die letzten Updates'), fueSym('mdi:chevron-down'));
     const alt = document.createElement('div'); alt.className = 'nua'; alt.hidden = true;
-    FUE_NEU_FRUEHER.forEach(([v, tag, titel, text]) => {
+    FUE_NEU_FRUEHER.forEach(({ v, seit, gross, punkte }) => {
       const z = document.createElement('div'); z.className = 'nuv';
-      z.append(fueText('small', '', `${new Date(`${tag}T12:00:00`).toLocaleDateString(fueLoc(), { day: 'numeric', month: 'long', year: 'numeric' })} · ${v}`), fueText('b', '', titel), fueText('span', '', text));
+      z.append(fueText('small', '', `${v} · ${new Date(`${seit}T12:00:00`).toLocaleDateString(fueLoc(), { day: 'numeric', month: 'long', year: 'numeric' })}`));
+      [gross, ...punkte.map((p) => p.slice(1))].forEach(([titel, text]) => z.append(fueText('b', '', titel), fueText('span', '', text)));
       alt.appendChild(z);
     });
     auf.addEventListener('click', () => {
       alt.hidden = !alt.hidden; auf.setAttribute('aria-expanded', String(!alt.hidden)); fueHaptik('light');
       if (!alt.hidden) alt.scrollIntoView({ block: 'start', behavior: fueRuhig() ? 'auto' : 'smooth' });
     });
-    const fuss = document.createElement('div'); fuss.className = 'nuo';
-    const ok = fueText('button', '', 'Alles klar'); ok.type = 'button'; ok.addEventListener('click', () => this._nuZu()); fuss.appendChild(ok);
-    box.append(fueText('h2', '', 'Das ist neu'), gross, punkte, auf, alt, fuss);
-    const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); this._nuZu(); } };
-    // Die Bären bewegen sich 5 s lang, wie in der Statistik
-    let uhr = 0; if (!fueBaerAus() && !fueRuhig()) { box.classList.add('an'); uhr = setTimeout(() => box.classList.remove('an'), 5000); }
-    this._nuOffen = () => { clearTimeout(uhr); document.removeEventListener('keydown', esc, true); sch.remove(); box.remove(); };
-    sch.addEventListener('click', () => this._nuZu()); document.addEventListener('keydown', esc, true);
-    this.shadowRoot.append(sch, box); if (handy) fueWegziehen(box, sch, () => this._nuZu());
-    box.focus({ preventScroll: true }); this._wache();
+    return [auf, alt];
   },
   _nuZu() {
     if (!this._nuOffen) return;

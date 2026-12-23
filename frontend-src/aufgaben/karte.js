@@ -115,7 +115,7 @@ class FueListen extends HTMLElement {
     if (!this._offH) {
       this._offH = () => { if (this._ent) this._items = fueOffline.sicht(this._ent); if (this._gEnt) this._gItems = fueOffline.sicht(this._gEnt); this._bald(); this._dateienMalen(); };
       window.addEventListener('fue-offline', this._offH);
-      ['fue-netz', 'online', 'offline'].forEach((t) => window.addEventListener(t, () => this._dateienMalen()));
+      ['fue-netz', 'online', 'offline'].forEach((t) => window.addEventListener(t, () => { this._dateienMalen(); this._nuPruefen(); }));
     }
     let neu = false;
     if (this._ent && !(this._items && this._items.length)) { const c = fueOffline.sicht(this._ent); if (c.length) { this._items = c; neu = true; } }

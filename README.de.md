@@ -92,8 +92,7 @@ Du kannst nachsehen, wie viel du von deinem Tag geschafft hast, was du vor dir h
 Vergleich im Haushalt zeigt nur Zahlen, nie die Aufgaben der anderen. Dazu gibt es drei Bären: für die meisten Aufgaben,
 die meisten Einkäufe und den Schnellsten. Am 1. des Monats bekommen alle die Gewinner als Nachricht mit Bild.
 
-Nach einem größeren Update zeigt TodoBear einmal, was neu ist. Später findest du das im Menü hinter deinem Profilbild, dort
-stehen auch die früheren Versionen.
+Nach einem größeren Update zeigt TodoBear einmal, was neu ist. Später findest du das im Menü hinter deinem Profilbild.
 
 ### In Automationen
 
