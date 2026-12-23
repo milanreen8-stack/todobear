@@ -25,7 +25,7 @@ const fueOffline = (() => {
   // Was der Browser über die Listen weiß (dieselben Schlüssel in app/index.html). Einstellungen des Geräts gehören nicht
   // dazu, die Warteschlange und ihr Besitzer (WK) nur beim Nutzerwechsel.
   const WK = 'fue-off-wer';
-  const PERSOENLICH = [IK, CK, HK, UK, 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-statistik'];
+  const PERSOENLICH = [IK, CK, HK, UK, 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-einkauf-tab-haus', 'fue-statistik'];
   const vergessen = (auchWartende) => { try { [...PERSOENLICH, ...(auchWartende ? [QK, WK] : [])].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* egal */ } };
   // Meldet sich im selben Browser jemand anderes an: Stand und wartende Änderungen des vorigen Nutzers löschen, bevor
   // etwas angezeigt oder abgeglichen wird
@@ -129,7 +129,7 @@ const fueOffline = (() => {
   }
   // Offline hinzugefügter Einkaufsartikel: bis HA ihn einordnet, Laden und Abteilung aus früheren Käufen raten
   function vorlaeufig(ent, text) {
-    const cfg = lies(CK, {}); if (!ent || ent !== cfg.einkauf) return null;
+    const cfg = lies(CK, {}); if (!ent || (ent !== cfg.einkauf && !(cfg.haeuser || []).includes(ent))) return null;
     let n = String(text || '').trim(); let l = '';
     const b = n.match(/^(.+?)\s+(?:bei|at)\s+(\S.*)$/i); if (b) { n = b[1].trim(); l = b[2].trim(); }
     const key = n.toLowerCase();
@@ -353,7 +353,7 @@ const fueOffline = (() => {
         return h.callService(d, s, data);
       }
       const merken = () => (einreihen(s, data, extra) ? undefined : Promise.reject(new Error('voll')));
-      const extra = { dom: d, oben: x.oben, e: d === 'todo_app' ? lies(CK, {}).einkauf : undefined };
+      const extra = { dom: d, oben: x.oben, e: d === 'todo_app' ? data.list || lies(CK, {}).einkauf : undefined };
       if (verbunden() && !startet(h) && !queue().length) {
         // Steht die Verbindung, aber HA startet noch: warten lassen wie ohne Verbindung
         return h.callService(d, s, data).catch(async (e) => {

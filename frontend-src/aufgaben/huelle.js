@@ -8,7 +8,7 @@ const FUE_AG_HUELLE = {
     if (this._hhLaeuft || (this._grpDlg && String(this._grpDlg.art).startsWith('hh-'))) return true;
     if (this._menue.offen || (this._hoch || []).some((h) => !h.fehler) || String(this._sel || '').startsWith('off-')) return true;
     if (this.shadowRoot.querySelector('.wahl-s, .km-s, .nw.voll')) return true;
-    const ek = this._sicht === 'Einkauf' && this._ek;
+    const ek = this._ekSicht() && this._ek;
     return !!(ek && (ek._zug || ek.shadowRoot.querySelector('.ed, .wahl-s')));
   },
   /** Steht so da wie frisch geladen: nichts offen, auch keine Aufgabe */
@@ -17,7 +17,9 @@ const FUE_AG_HUELLE = {
   /** Diese Seite löst die Karten der Hülle ab (app/index.html), die mit dem gemerkten Stand gestartet sind. Hat der
    *  Nutzer dort inzwischen die Ansicht gewechselt, hier dieselbe zeigen. */
   uebernimm(k) {
-    const a = k._ek; const b = this._ek; let neu = false;
+    let a = k._ek; let b = this._ek; let neu = false;
+    // Beide müssen dieselbe Einkaufsliste zeigen
+    if (a && b && a._sicht !== b._sicht) { a = null; b = null; }
     if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
     if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
     if (k._board !== this._board) { this._board = k._board; neu = true; }

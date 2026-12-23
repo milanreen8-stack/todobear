@@ -60,7 +60,7 @@ def async_register(hass: HomeAssistant) -> None:
     """Register all actions once (in async_setup)."""
 
     async def update_shopping_item(call: ServiceCall) -> None:
-        await _app(hass).async_set_field(call.data["item"], SHOPPING_FIELDS[call.data["field"]], call.data.get("value"))
+        await _app(hass).async_set_field(call.data["item"], SHOPPING_FIELDS[call.data["field"]], call.data.get("value"), call.data.get("list"))
 
     async def set_stores(call: ServiceCall) -> None:
         _app(hass).set_stores(call.data["stores"], call.data.get("default"), call.data.get("emoji"), call.data.get("name"))
@@ -92,7 +92,7 @@ def async_register(hass: HomeAssistant) -> None:
         return {"moved": moved}
 
     async def invite_household(call: ServiceCall) -> ServiceResponse:
-        return await _app(hass).async_invite_household(call.context.user_id, call.data["list"], call.data["shared"])
+        return await _app(hass).async_invite_household(call.context.user_id, call.data["list"], call.data["shared"], call.data["shopping"])
 
     async def cancel_invite(call: ServiceCall) -> None:
         await _app(hass).async_cancel_invite(call.data["invite"])
@@ -101,6 +101,9 @@ def async_register(hass: HomeAssistant) -> None:
         return await _app(hass).async_open_invitation(call.context.user_id, call.data["link"])
 
     async def offer_list(call: ServiceCall) -> None:
+        if call.data["shopping"]:
+            await _app(hass).async_offer_shopping(call.context.user_id, call.data["household"])
+            return
         await _app(hass).async_offer_list(call.context.user_id, call.data["household"], call.data["list"], call.data["shared"])
 
     async def answer_offer(call: ServiceCall) -> ServiceResponse:
@@ -108,7 +111,10 @@ def async_register(hass: HomeAssistant) -> None:
         return {"list": await _app(hass).async_answer_offer(call.context.user_id, d["household"], d["offer"], d["accept"], d["persons"], d.get("name") or "")}
 
     async def leave_household_list(call: ServiceCall) -> None:
-        await _app(hass).async_leave_list(call.context.user_id, call.data["list"])
+        if shopping := call.data.get("shopping"):
+            await _app(hass).async_leave_shopping(call.context.user_id, shopping)
+        else:
+            await _app(hass).async_leave_list(call.context.user_id, call.data.get("list", ""))
 
     async def disconnect_household(call: ServiceCall) -> None:
         await _app(hass).async_disconnect_household(call.context.user_id, call.data["household"])
@@ -125,6 +131,7 @@ def async_register(hass: HomeAssistant) -> None:
             vol.Required("item"): cv.string,
             vol.Required("field"): vol.In(list(SHOPPING_FIELDS)),
             vol.Optional("value"): vol.Any(cv.string, int, None),
+            vol.Optional("list"): vol.Any(cv.entity_id, None),
         }),
     )
     hass.services.async_register(
@@ -168,7 +175,11 @@ def async_register(hass: HomeAssistant) -> None:
         schema=vol.Schema({vol.Required("list"): cv.string, vol.Optional("name"): vol.Any(cv.string, None)}),
         supports_response=SupportsResponse.OPTIONAL,
     )
-    a_list = {vol.Required("list"): cv.string, vol.Optional("shared", default=False): cv.boolean}
+    a_list = {
+        vol.Optional("list", default=""): cv.string,
+        vol.Optional("shared", default=False): cv.boolean,
+        vol.Optional("shopping", default=False): cv.boolean,
+    }
     hass.services.async_register(
         DOMAIN, "invite_household", invite_household, schema=vol.Schema(a_list), supports_response=SupportsResponse.ONLY,
     )
@@ -189,7 +200,9 @@ def async_register(hass: HomeAssistant) -> None:
         }),
         supports_response=SupportsResponse.OPTIONAL,
     )
-    hass.services.async_register(DOMAIN, "leave_household_list", leave_household_list, schema=vol.Schema({vol.Required("list"): cv.string}))
+    hass.services.async_register(DOMAIN, "leave_household_list", leave_household_list, schema=vol.Schema({
+        vol.Exclusive("list", "which"): cv.string, vol.Exclusive("shopping", "which"): cv.string,
+    }))
     hass.services.async_register(DOMAIN, "disconnect_household", disconnect_household, schema=vol.Schema({vol.Required("household"): cv.string}))
     hass.services.async_register(DOMAIN, "fetch_inbox", fetch_inbox)
     hass.services.async_register(

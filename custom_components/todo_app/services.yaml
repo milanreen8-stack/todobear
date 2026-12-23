@@ -20,6 +20,10 @@ update_shopping_item:
     value:
       selector:
         text:
+    list:
+      selector:
+        entity:
+          domain: todo
 
 set_stores:
   fields:
@@ -105,10 +109,12 @@ unshare_list:
 invite_household:
   fields:
     list:
-      required: true
       selector:
         text:
     shared:
+      selector:
+        boolean:
+    shopping:
       selector:
         boolean:
 
@@ -133,10 +139,12 @@ offer_list:
       selector:
         text:
     list:
-      required: true
       selector:
         text:
     shared:
+      selector:
+        boolean:
+    shopping:
       selector:
         boolean:
 
@@ -166,7 +174,9 @@ answer_offer:
 leave_household_list:
   fields:
     list:
-      required: true
+      selector:
+        text:
+    shopping:
       selector:
         text:
 

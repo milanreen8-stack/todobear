@@ -1,13 +1,16 @@
 // Aufgaben und Listen lesen, deuten und speichern; eigene und geteilte Listen
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_DATEN = {
+  /** Eine Einkaufsliste? Die eigene heißt 'Einkauf', die eines anderen Haushalts 'ek:<Kennung>' */
+  _ekSicht(k = this._sicht) { return k === 'Einkauf' || String(k || '').startsWith('ek:'); },
+  _ekHaus(k = this._sicht) { return fueEkHaeuser(this._hass).find((x) => `ek:${x.id}` === k) || null; },
   _slug() { const p = this._person(); return p ? p.split('.')[1] : ''; },
   _bewohner() {
     const app = fueApp(this._hass);
     return app ? [...(app.a.persons || [])].sort() : [];
   },
   _entVon(uid) { return this._gEnt && this._gItems.some((i) => i.uid === uid) ? this._gEnt : this._ent; },
-  _titel(k) { return k === 'Einkauf' ? this._ekName() : k.startsWith('g:') ? k.slice(2) : k.startsWith('grp:') ? k.slice(4) : k; },
+  _titel(k) { return this._ekSicht(k) ? this._ekName(k) : k.startsWith('g:') ? k.slice(2) : k.startsWith('grp:') ? k.slice(4) : k; },
   /** Eigene Person. Durchsucht alle Entitäten und wird beim Zeichnen je Aufgabe gebraucht, darum je Stand von hass gemerkt */
   _person() {
     if (this._personVon !== this._hass) { this._personVon = this._hass; this._personId = this._personSuchen(); }
@@ -189,7 +192,7 @@ const FUE_AG_DATEN = {
   _addZiel() {
     const listen = this._listen(); const g = this._geteilt().map((l) => 'g:' + l.n);
     const gs = this._sicht.startsWith('grp:') ? listen.find((l) => this._gruppe(l) === this._sicht.slice(4)) : null;
-    const std = gs || (this._sicht === 'Mein Tag' || this._sicht === 'Einkauf' || this._sicht === 'Statistik' ? listen[0] : this._sicht);
+    const std = gs || (this._sicht === 'Mein Tag' || this._ekSicht() || this._sicht === 'Statistik' ? listen[0] : this._sicht);
     const w = this._addListe && this._addListe.sicht === this._sicht ? this._addListe.k : std;
     return [...listen, ...g, 'Einkauf'].includes(w) ? w : listen[0];
   },

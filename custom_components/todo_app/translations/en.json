@@ -201,6 +201,10 @@
         "value": {
           "name": "Value",
           "description": "New value."
+        },
+        "list": {
+          "name": "List",
+          "description": "Only for the copy of another household's shopping list: its to-do list."
         }
       }
     },
@@ -317,6 +321,10 @@
         "shared": {
           "name": "Shared list",
           "description": "On if the list is already shared at home, off for one of your own."
+        },
+        "shopping": {
+          "name": "Shopping list",
+          "description": "On to share the shopping list instead of a list of tasks."
         }
       }
     },
@@ -355,6 +363,10 @@
         "shared": {
           "name": "Shared list",
           "description": "On if the list is already shared at home, off for one of your own."
+        },
+        "shopping": {
+          "name": "Shopping list",
+          "description": "On to share the shopping list instead of a list of tasks."
         }
       }
     },
@@ -391,6 +403,10 @@
         "list": {
           "name": "List",
           "description": "Name of the shared list."
+        },
+        "shopping": {
+          "name": "Shopping list",
+          "description": "ID of the shared shopping list instead of a list name, attribute \"households\" of the TodoBear sensor."
         }
       }
     },

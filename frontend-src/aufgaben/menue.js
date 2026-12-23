@@ -68,11 +68,6 @@ const FUE_AG_MENUE_CSS = `
   .einst{position:absolute;left:0;right:0;top:52px;z-index:30;background:var(--m-sfh);color:var(--m-on);border-radius:16px;box-shadow:var(--m-schatten);padding:10px 14px 12px}
   .einst .eh{font-size:12px;font-weight:600;color:var(--m-onv);margin-bottom:6px}
   .einst .ez{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px;min-height:36px;cursor:pointer}
-  :is(.einst,.teiz) input{appearance:none;-webkit-appearance:none;margin:0;flex:none;width:44px;height:26px;border-radius:13px;background:var(--m-sfh);border:2px solid var(--m-ol);box-sizing:border-box;position:relative;cursor:pointer;transition:background-color .2s,border-color .2s}
-  :is(.einst,.teiz) input::after{content:'';position:absolute;left:4px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--m-ol);transition:left .2s var(--m-feder),width .2s,height .2s,margin .2s,background-color .2s}
-  :is(.einst,.teiz) input:checked{background:var(--m-p);border-color:var(--m-p)}
-  :is(.einst,.teiz) input:checked::after{left:20px;width:18px;height:18px;margin-top:-9px;background:var(--m-onp)}
-  :is(.einst,.teiz) input:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
   @media (min-width:721px){
     .nav{padding:12px 10px}
     .me{padding:2px 6px 10px;gap:10px}
@@ -170,9 +165,11 @@ const FUE_AG_MENUE = {
         if (gesehen.has(g)) return; gesehen.add(g);
         nav.push(this._ordner(g, listen.filter((x) => this._gruppe(x) === g), !zu.includes(g), eintrag));
       });
-      if (gl.length) {
+      const haeuser = fueEkHaeuser(this._hass);
+      if (gl.length || haeuser.length) {
         const gh = document.createElement('div'); gh.className = 'gh'; gh.textContent = 'Geteilt'; nav.push(gh);
         gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
+        haeuser.forEach((x) => { const st = this._hass.states[x.list]; nav.push(eintrag(`ek:${x.id}`, 'mdi:cart-outline', st && st.state > 0 ? st.state : '', (x.who || []).slice(0, 3).map((n) => `h.${n}`))); });
       }
       nav.push(...this._hhMenue(), this._neuListe(listen));
       const wz = this._windowsZiel();
@@ -203,13 +200,14 @@ const FUE_AG_MENUE = {
         ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t === kids ? null : t.dataset.g),
       });
     });
-    this._el.chips.replaceChildren(...[...(eig ? ['Mein Tag'] : []), 'Einkauf', ...(eig ? ['Statistik'] : []), ...listen, ...gk, ...(eig ? ['+'] : [])].map((l) => {
+    this._el.chips.replaceChildren(...[...(eig ? ['Mein Tag'] : []), 'Einkauf', ...(eig ? ['Statistik'] : []), ...listen, ...gk, ...(eig ? fueEkHaeuser(this._hass).map((x) => `ek:${x.id}`) : []), ...(eig ? ['+'] : [])].map((l) => {
       const c = document.createElement('div'); c.className = 'chp' + ((l === '+' ? this._neuOffen : l === this._sicht && !this._neuOffen) ? ' an' : '');
-      const z = l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' || l === 'Statistik' ? '' : this._zaehl(l);
+      const hl = l.startsWith('ek:') && this._ekHaus(l); const hst = hl && this._hass.states[hl.list];
+      const z = hl ? (hst && hst.state > 0 ? hst.state : '') : l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' || l === 'Statistik' ? '' : this._zaehl(l);
       if (l === '+') c.textContent = '+ Liste';
       else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(fueSym('mdi:account-multiple-outline', 16), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
       if (listen.includes(l) || gk.includes(l)) { c.classList.add('sort'); c.dataset.key = l; }
-      c.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; if (l !== '+') { this._zeige(l); return; } if (!this._neuOffen) this._neuVon = this._sicht; this._neuOffen = true; this._sicht = this._sicht === 'Einkauf' ? 'Mein Tag' : this._sicht; this._sel = null; this._zeichnen(); });
+      c.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; if (l !== '+') { this._zeige(l); return; } if (!this._neuOffen) this._neuVon = this._sicht; this._neuOffen = true; this._sicht = this._ekSicht() ? 'Mein Tag' : this._sicht; this._sel = null; this._zeichnen(); });
       return c;
     }));
     this._ziehbar(this._el.chips, 'x', false, (keys) => this._sortSpeichern(keys));

@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.6** (TodoBear 0.24.0).
+Current versions: **⚙ format 2**, **storage 1.7** (TodoBear 0.25.0).
 
 ## Lists
 
@@ -72,6 +72,9 @@ person here.
 | `s` | Source: `app`, `alexa`, `google` |
 | `no` | Note (plain text) the item had before TodoBear sorted it in; missing if there is none |
 | `x`, `xt` | Checked off by and at, as for tasks |
+| `cp` | Added by. Only in a shopping list shared with another household: `h.Name` for someone of the other one, `person.…` in the copy there |
+| `g` | Only there: the id of the item that is the same in both households |
+| `raw` | Only there, for a moment: what was typed in the other household, until the household the list belongs to has sorted it in |
 | `xs` | 1: checked off together with others (multi-select); does not count for the push "… is out shopping" |
 
 ### Shopping history
@@ -90,7 +93,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.6**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.7**:
 
 | Key | Meaning |
 |---|---|
@@ -106,7 +109,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `app_color` | Surface of the phone app in dark mode, as the app reported it (`#rrggbb`), for the manifest; empty = not reported yet |
 | `bears_sent` | Month (`YYYY-MM`) whose bears the push on the 1st has announced; empty = none yet |
 | `shares` | Shared lists and their people as last seen, `{"Holiday": ["person.anna", "person.ben"]}`, to send a push to people who are new to one; `null` = not looked yet |
-| `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones |
+| `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones. A shopping list has `shop` (`own` or `guest`) and `conf` (its stores), and as `guest` also `eid` and `entry` (the to-do list that mirrors it) |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
 
 `households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
@@ -157,3 +160,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.22.0 | Shopping items: `c` |
 | 0.23.0 | Storage 1.5: `shares` |
 | 0.24.0 | Storage 1.6: `households`, `invites`. Tasks: `g`, `fh`, and `h.Name` in `x` and `cp`. List entries: `h` |
+| 0.25.0 | Storage 1.7: shopping lists in `households` (`shop`, `conf`, `eid`, `entry`). Shopping items: `cp`, `g`, `raw` |

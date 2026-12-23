@@ -4,7 +4,7 @@
 // Assistant wieder antwortet, lädt die Live-Seite unsichtbar dahinter, gleicht die Warteschlange ab und übernimmt,
 // wenn gerade nichts getippt oder geöffnet ist. Auch jeder normale Start beginnt so (mitStandStarten).
 let modus = 'live'; let karte = null; let live = null; let liveBereit = false; let liveSeit = 0; let beruehrt = 0;
-const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab')].join('|');
+const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab'), localStorage.getItem('fue-einkauf-tab-haus')].join('|');
 // Die HA-Seite im iframe erst zeigen, wenn sie fertig ist. Bis dahin liegt die Fläche der App darüber (#decke),
 // sonst sähe man kurz HAs Startbildschirm mit Logo: beim Start (auch wenn Android die App im Hintergrund beendet hat
 // und sie beim Zurückholen neu lädt) und wenn HA die Seite selbst neu lädt (neue HA-Version, Anmeldung abgelaufen).

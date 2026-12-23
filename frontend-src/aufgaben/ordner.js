@@ -107,7 +107,7 @@ const FUE_AG_ORDNER = {
   },
   _neueGruppe() { this._grpDialog({ art: 'neu' }); },
   _grpDialog(d) {
-    this._grpDlg = d; this._grpEl = null; this._sel = null; if (this._sicht === 'Einkauf') this._sicht = 'Mein Tag'; this._neuOffen = false; this._listMenue = false;
+    this._grpDlg = d; this._grpEl = null; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._neuOffen = false; this._listMenue = false;
     this._menue.fachZu();
     this._zeichnen();
   },
@@ -175,7 +175,7 @@ const FUE_AG_ORDNER = {
       ng.innerHTML = '<ha-icon icon="mdi:folder-plus-outline"></ha-icon>';
       ng.addEventListener('click', (ev) => { ev.stopPropagation(); this._neueGruppe(); });
       n.append(ic, t, ng);
-      n.addEventListener('click', () => { this._grpDlg = null; if (this._neuOffen) return; this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._sicht === 'Einkauf') this._sicht = 'Mein Tag'; this._zeichnen(); });
+      n.addEventListener('click', () => { this._grpDlg = null; if (this._neuOffen) return; this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._zeichnen(); });
       return n;
     }
     const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._neuHh = null; if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
@@ -379,8 +379,9 @@ const FUE_AG_ORDNER = {
   /** Link aus dem Push „… teilt … mit dir“: ?liste=Garten öffnet die geteilte Liste. Danach verschwindet die Angabe aus der
    *  Adresse. Der gemerkte Stand kennt die Liste oft noch nicht, darum bleibt die Ansicht kurz auf ihr stehen (_gNeuBis). */
   _listenLink() {
-    const q = new URLSearchParams(location.search); const n = q.get('liste'); q.delete('liste');
+    const q = new URLSearchParams(location.search); const n = q.get('liste'); const ek = q.has('einkauf'); q.delete('liste'); q.delete('einkauf');
     try { history.replaceState(history.state, '', location.pathname + (String(q) ? `?${q}` : '') + location.hash); } catch (e) { /* Adresse bleibt */ }
+    if (ek) { this._drueberZu(); this._sicht = 'Einkauf'; this._sel = null; this._zeichnen(); return; }
     if (!n) return;
     this._drueberZu(); this._sicht = 'g:' + n; this._sel = null; this._gNeuBis = Date.now() + 8000;
     this._zeichnen();

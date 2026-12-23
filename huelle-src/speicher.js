@@ -5,7 +5,7 @@ const schreib = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); re
 // Nicht (mehr) angemeldet: den gemerkten Stand der Listen löschen (Schlüssel wie PERSOENLICH in todo-app.js). Wartende
 // Änderungen bleiben in der Warteschlange, bis sich derselbe Nutzer wieder anmeldet; bei einem anderen löschen sie die Karten.
 const angemeldet = () => !!(lies('hassTokens', null) || {}).refresh_token;
-const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
+const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-einkauf-tab-haus', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
 if (!angemeldet()) vergessen();
 const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
 // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen

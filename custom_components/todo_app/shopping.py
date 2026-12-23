@@ -51,6 +51,10 @@ class Shopping(Push):
     def standard(self) -> str:
         return default_store(self.stores(), self.data["default"])
 
+    def mirrors(self) -> dict[str, Any]:
+        """Lists here that mirror the shopping list of another household (household_shopping.py)."""
+        return {}
+
     async def _shopping_changed(self) -> None:
         await self.async_classify()
         await self._check_trip()
@@ -86,19 +90,22 @@ class Shopping(Push):
                     d["no"] = desc
                 try:
                     if twin := next(((uid, m) for uid, m in sorted_in if same_item(m, d)), None):
-                        uid, m = twin
-                        m["q"] = merge_quantity(m.get("q"), d["q"])
-                        m["p"] = m.get("p") or d["p"]
-                        m["u"] = max(int(m.get("u") or 0), int(d["u"] or 0))
-                        if d.get("no") and d["no"] not in (m.get("no") or ""):
-                            m["no"] = "\n".join(x for x in (m.get("no"), d["no"]) if x)
-                        await self._todo("update_item", eid, item=uid, rename=display(m), description=write_meta(m))
+                        await self._add_to_twin(eid, *twin, d)
                         await self._todo("remove_item", eid, item=i["uid"])
                         continue
                     await self._todo("update_item", eid, item=i["uid"], rename=display(d), description=write_meta(d))
                     sorted_in.append((i["uid"], d))
                 except Exception:  # noqa: BLE001 - item may have been removed meanwhile
                     _LOGGER.debug("Could not classify %s", i.get("summary"), exc_info=True)
+
+    async def _add_to_twin(self, eid: str, uid: str, m: dict[str, Any], d: dict[str, Any]) -> None:
+        """The item is on the list already: more of it instead of a second one."""
+        m["q"] = merge_quantity(m.get("q"), d["q"])
+        m["p"] = m.get("p") or d["p"]
+        m["u"] = max(int(m.get("u") or 0), int(d["u"] or 0))
+        if d.get("no") and d["no"] not in (m.get("no") or ""):
+            m["no"] = "\n".join(x for x in (m.get("no"), d["no"]) if x)
+        await self._todo("update_item", eid, item=uid, rename=display(m), description=write_meta(m))
 
     async def _check_trip(self) -> None:
         """More than three items checked off by one person within 5 minutes: that person is out shopping."""
@@ -148,9 +155,13 @@ class Shopping(Push):
                                       "todo_app_trip", [action], level="active")
         return True
 
-    async def async_set_field(self, uid: str, key: str, value: Any) -> None:
-        """Change one field of a shopping item (key n/a/l/p/u/q); a department is learned for next time."""
-        eid = self.list_id("shopping")
+    async def async_set_field(self, uid: str, key: str, value: Any, eid: str | None = None) -> None:
+        """Change one field of a shopping item (key n/a/l/p/u/q); a department is learned for next time.
+        eid: the copy of another household's list, which learns for itself."""
+        own = self.list_id("shopping")
+        eid = eid or own
+        if eid not in (own, *self.mirrors()):
+            return
         if not eid or (key == "n" and not str(value or "").strip()):
             return
         async with self._shop_lock:
@@ -166,7 +177,7 @@ class Shopping(Push):
             else:
                 meta[key] = "" if value is None else str(value)
             await self._todo("update_item", eid, item=uid, rename=display(meta), description=write_meta(meta))
-            if key == "a" and value and meta.get("n"):
+            if key == "a" and value and meta.get("n") and eid == own:
                 self.data["learned"][str(meta["n"]).lower().strip()] = str(value)
                 if pair := shareable(meta["n"], str(value), self.language):
                     self.data["outbox"][pair[0]] = pair[1]

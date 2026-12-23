@@ -10,31 +10,7 @@ const FUE_AG_TEILEN = {
     return andere.map((p) => ({ bild: this._avatar(p), name: this._teilName(p), klein: () => 'In deinem Haushalt', an: () => gewaehlt.has(p), tipp: () => { if (gewaehlt.has(p)) gewaehlt.delete(p); else gewaehlt.add(p); } }));
   },
   _teilHaus(icon) { const s = document.createElement('span'); s.className = 'av haus'; s.appendChild(fueSym(icon, 20)); return s; },
-  /** neu() läuft nach jedem Schalter, stand() liefert die Zeile unter der Überschrift. el.malen() frischt beides auf. */
-  _teilKasten(zeilen, stand, neu) {
-    const el = document.createElement('div'); el.className = 'tei'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Liste teilen');
-    const kopf = document.createElement('div'); kopf.className = 'teik'; const kl = fueText('span', '', '');
-    const t = document.createElement('div'); t.append(fueText('b', '', 'Liste teilen'), kl);
-    kopf.append(fueSym('mdi:account-multiple-plus-outline', 24), t); el.appendChild(kopf);
-    const teile = zeilen.map((z) => {
-      const r = document.createElement(z.an ? 'label' : 'div'); r.className = 'teiz';
-      const tt = document.createElement('span'); tt.className = 'tt'; const k = fueText('small', '', ''); tt.append(fueText('span', '', z.name), k);
-      r.append(z.bild, tt);
-      let sw = null;
-      if (z.an) {
-        sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch');
-        sw.addEventListener('change', () => { z.tipp(); fueHaptik('light'); el.malen(); neu(); }); r.appendChild(sw);
-      } else {
-        const b = document.createElement('button'); b.className = 'nlb'; b.textContent = z.knopf; r.appendChild(b);
-        r.addEventListener('click', z.tipp);
-      }
-      el.appendChild(r);
-      return () => { k.textContent = z.klein(); if (sw) sw.checked = z.an(); };
-    });
-    el.malen = () => { kl.textContent = stand(); teile.forEach((f) => f()); };
-    el.malen();
-    return el;
-  },
+  _teilKasten(zeilen, stand, neu) { return fueTeilKasten('Liste teilen', zeilen, stand, neu); },
   /** „Geteilt mit Ben und Peter“; solange es nicht gespeichert ist, nur „Mit …“ */
   _teilStand(namen, gespeichert) {
     if (!namen.length) return 'Noch siehst nur du diese Liste.';

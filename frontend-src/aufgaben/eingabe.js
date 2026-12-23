@@ -109,7 +109,7 @@ const FUE_AG_EINGABE = {
   },
   /** Leiste macht Platz, solange das Feld der sichtbaren Ansicht offen ist */
   _feldLage() {
-    const f = this._sicht === 'Einkauf' ? this._ek && this._ek._feld : this._feld;
+    const f = this._ekSicht() ? this._ek && this._ek._feld : this._feld;
     this._leiste.weg('eingabe', !!f && f.offen, 'flott');
   },
 };

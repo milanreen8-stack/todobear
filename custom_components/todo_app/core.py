@@ -75,6 +75,7 @@ class AppStore(Store[dict[str, Any]]):
             # 1.6: households this one shares lists with (households.py)
             data.setdefault("households", {})
             data.setdefault("invites", {})
+        # 1.7: lists of a household can be shopping lists ("shop", household_shopping.py). Older data has none
         return data
 
 

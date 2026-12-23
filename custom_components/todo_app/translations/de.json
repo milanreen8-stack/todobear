@@ -201,6 +201,10 @@
         "value": {
           "name": "Wert",
           "description": "Neuer Wert."
+        },
+        "list": {
+          "name": "Liste",
+          "description": "Nur für die Kopie der Einkaufsliste eines anderen Haushalts: ihre To-do-Liste."
         }
       }
     },
@@ -317,6 +321,10 @@
         "shared": {
           "name": "Geteilte Liste",
           "description": "An, wenn die Liste zu Hause schon geteilt ist, aus bei einer eigenen."
+        },
+        "shopping": {
+          "name": "Einkaufsliste",
+          "description": "An, um statt einer Aufgabenliste die Einkaufsliste zu teilen."
         }
       }
     },
@@ -355,6 +363,10 @@
         "shared": {
           "name": "Geteilte Liste",
           "description": "An, wenn die Liste zu Hause schon geteilt ist, aus bei einer eigenen."
+        },
+        "shopping": {
+          "name": "Einkaufsliste",
+          "description": "An, um statt einer Aufgabenliste die Einkaufsliste zu teilen."
         }
       }
     },
@@ -391,6 +403,10 @@
         "list": {
           "name": "Liste",
           "description": "Name der geteilten Liste."
+        },
+        "shopping": {
+          "name": "Einkaufsliste",
+          "description": "Kennung der geteilten Einkaufsliste statt eines Listennamens, Attribut „households“ des TodoBear-Sensors."
         }
       }
     },

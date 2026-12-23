@@ -6,19 +6,29 @@
  *  seit = Tag, an dem sie erscheint: Nur wer davor schon Aufgaben hatte, bekommt das Blatt von selbst (nicht nach einer
  *  Neuinstallation). Ohne neues v kommt es bei einem Update nicht wieder. Bär = [Titel, Variante] aus FUE_TB. */
 const FUE_NEU = {
-  v: '0.24.0', seit: '2026-12-24',
-  gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.'],
+  v: '0.25.0', seit: '2026-12-24',
+  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern. Deren Liste steht dann bei dir, neben deiner eigenen.'],
   punkte: [
-    [['einkauf', 0], 'Einkaufen', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht und antworten, was noch fehlt.'],
-    [['fleiss', 1], 'Aufgaben', 'Erinnerungen verschiebst du gleich in der Nachricht. Fotos und Dateien hängst du an die Aufgabe.'],
-    [['einkauf', 2], 'Zu Hause teilen', 'Eine Liste kannst du jetzt auch später noch teilen. Alles darin kommt mit.'],
-    [['tempo', 1], 'Auch ohne Netz', 'Im Supermarkt ohne Empfang hast du jetzt die ganze App dabei.'],
-    [['fleiss', 0], 'Bären des Monats', 'Wer war am fleißigsten? Am 1. kommen die Gewinner als Nachricht mit Bild.'],
-    [['fleiss', 2], 'Neues Aussehen', 'Alles ist runder und ruhiger. Den Balken in „Mein Tag“ schiebt manchmal ein Bär mit an.'],
+    [['einkauf', 0], 'So geht’s', 'Im Einkauf auf den Titel tippen, dann bei „Einkaufsliste teilen“ auf „Anbieten“ oder „Einladen“.'],
+    [['einkauf', 2], 'Gleich richtig einsortiert', 'Was du einträgst, landet dort im richtigen Laden. Die anderen bekommen eine Nachricht.'],
+    [['fleiss', 1], 'Deine Liste bleibt deine', 'Die anderen sehen deine Einkaufsliste nur, wenn du sie auch anbietest.'],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
-const FUE_NEU_FRUEHER = [];
+const FUE_NEU_FRUEHER = [
+  {
+    v: '0.24.0', seit: '2026-12-24',
+    gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.'],
+    punkte: [
+      [['einkauf', 0], 'Einkaufen', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht und antworten, was noch fehlt.'],
+      [['fleiss', 1], 'Aufgaben', 'Erinnerungen verschiebst du gleich in der Nachricht. Fotos und Dateien hängst du an die Aufgabe.'],
+      [['einkauf', 2], 'Zu Hause teilen', 'Eine Liste kannst du jetzt auch später noch teilen. Alles darin kommt mit.'],
+      [['tempo', 1], 'Auch ohne Netz', 'Im Supermarkt ohne Empfang hast du jetzt die ganze App dabei.'],
+      [['fleiss', 0], 'Bären des Monats', 'Wer war am fleißigsten? Am 1. kommen die Gewinner als Nachricht mit Bild.'],
+      [['fleiss', 2], 'Neues Aussehen', 'Alles ist runder und ruhiger. Den Balken in „Mein Tag“ schiebt manchmal ein Bär mit an.'],
+    ],
+  },
+];
 const FUE_NEU_MERK = 'fue-neuerungen';
 const FUE_NEU_CSS = `
   /* über den Bären-Szenen (60) */

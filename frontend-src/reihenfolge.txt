@@ -42,6 +42,7 @@ bausteine/leiste.js
 bausteine/menue.js
 bausteine/fortschritt.js
 bausteine/blatt.js
+bausteine/teilkasten.js
 aufgaben/gestaltung.js
 aufgaben/kurzmenue-gestaltung.js
 aufgaben/ordner-gestaltung.js
@@ -51,6 +52,7 @@ aufgaben/dateien-gestaltung.js
 einkauf/gestaltung.js
 einkauf/helfer.js
 einkauf/laeden.js
+einkauf/haus.js
 einkauf/vorschlaege.js
 einkauf/menge.js
 einkauf/ziehen.js

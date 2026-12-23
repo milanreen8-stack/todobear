@@ -38,7 +38,7 @@ const bauen = () => {
       localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [`${bereich}.${dienst}`, d]]));
       await new Promise((r) => setTimeout(r, 30));
       if (dienst === 'update_shopping_item') {
-        const n = stand(); const e = 'todo.ek'; const i = n.listen[e].find((x) => x.uid === d.item); const m = JSON.parse(i.description.slice(1));
+        const n = stand(); const e = d.list || 'todo.ek'; const i = n.listen[e].find((x) => x.uid === d.item); const m = JSON.parse(i.description.slice(1));
         m[{ name: 'n', department: 'a', store: 'l', person: 'p', urgent: 'u', quantity: 'q', note: 'no' }[d.field]] = d.value; i.description = '⚙ ' + JSON.stringify(m);
         sichern(n); bauen(); abos.forEach((x) => { if (x.e === e) x.cb({ items: items(e) }); }); return;
       }

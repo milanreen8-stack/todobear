@@ -35,7 +35,7 @@ from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
 from .const import DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
 from .lexicon import lex
-from .merge import FIELDS, GID, Record, digest, merge, stamp_ok
+from .merge import FIELDS, GID, SHOP, Record, digest, merge, stamp_ok
 from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
@@ -51,6 +51,9 @@ CHUNK = 60_000  # characters of tasks in one message
 CHUNK_GONE = 1000  # deleted tasks in one message
 MAX_WAITING = 400  # messages waiting here; beyond that the lists are compared in full on the next connection
 MAX_LISTS, MAX_TASKS = 50, 5000
+
+# What this version understands beyond lists of tasks. Older ones do not say anything here
+ABILITIES = ["shop"]
 
 HASH = re.compile(r"[0-9a-f]{64}")
 
@@ -68,6 +71,10 @@ def _short(value: Any, limit: int = 60) -> str:
 
 def _first_names(value: Any) -> list[str]:
     return [n for p in value[:20] if (n := _short(p))] if isinstance(value, list) else []
+
+
+def _abilities(m: dict[str, Any]) -> list[str]:
+    return [a for a in m["can"][:20] if a in ABILITIES] if isinstance(m.get("can"), list) else []
 
 
 def _list_name(value: Any) -> str:
@@ -138,20 +145,20 @@ class Households(Moving):
             out.append({
                 "id": hid, "name": h["name"], "people": h["people"], "on": bool(link and link.there), "seen": h["seen"],
                 "state": link.state if link else "off", "waiting": len(h["out"]),
-                "lists": {lid: x["name"] for lid, x in h["lists"].items() if x["state"] == "on"},
-                "who": {lid: x["who"] for lid, x in h["lists"].items() if x["state"] == "on" and x.get("who")},
-                "asked": [x["name"] for x in h["lists"].values() if x["state"] == "asked"],
+                "lists": {lid: x["name"] for lid, x in h["lists"].items() if x["state"] == "on" and "shop" not in x},
+                "who": {lid: x["who"] for lid, x in h["lists"].items() if x["state"] == "on" and x.get("who") and "shop" not in x},
+                "asked": [x["name"] for x in h["lists"].values() if x["state"] == "asked" and "shop" not in x],
                 "offers": self._offers(h),
             })
         return out
 
     @staticmethod
     def _offers(h: dict[str, Any]) -> list[dict[str, Any]]:
-        return [{"id": lid, "name": o["name"], "count": o["count"], "by": o["by"]} for lid, o in h["offers"].items()]
+        return [{"id": lid, "name": o["name"], "count": o["count"], "by": o["by"], **({"shop": 1} if "shop" in o else {})} for lid, o in h["offers"].items()]
 
     def invites_attribute(self) -> list[dict[str, Any]]:
         """Invitations on their way. Not the links: whoever reads the state could accept them."""
-        return [{"id": box, "list": i["offer"]["list"], "shared": i["offer"]["shared"], "until": int(i["until"])} for box, i in self.data["invites"].items()]
+        return [{"id": box, "list": i["offer"]["list"], "shared": i["offer"]["shared"], **({"shop": 1} if "shop" in i["offer"] else {}), "until": int(i["until"])} for box, i in self.data["invites"].items()]
 
     # Inviting
 
@@ -184,10 +191,15 @@ class Households(Moving):
             raise _error("cannot_share")
         return person
 
-    async def async_invite_household(self, user_id: str | None, name: str, shared: bool) -> dict[str, Any]:
+    async def _shopping_offer(self, person: str) -> dict[str, Any]:
+        """The shopping list as it can be offered to another household (household_shopping.py)."""
+        raise NotImplementedError
+
+    async def async_invite_household(self, user_id: str | None, name: str, shared: bool, shopping: bool = False) -> dict[str, Any]:
         """Link for another household to share this list, good for a day and one household."""
         person = self._person(user_id)
-        offer = await self._offer(person, name, shared)
+        offer = await (self._shopping_offer(person) if shopping else self._offer(person, name, shared))
+        name, shared = offer["list"], offer["shared"]
         invites = self.data["invites"]
         # One link per list, and not without end
         for box in [b for b, i in invites.items() if (i["offer"]["list"], i["offer"]["shared"]) == (name, shared)] + list(invites)[: max(0, len(invites) - MAX_INVITES + 1)]:
@@ -252,6 +264,7 @@ class Households(Moving):
         secret = bytes.fromhex(inv["secret"])
         first = Cipher(INVITER, box, link_key(box, secret))
         guest: dict[str, Any] | None = None
+        offer = inv["offer"]
         while (m := await mailbox.hear()) is not None:
             if m.get("t") != "msg":
                 continue
@@ -260,15 +273,18 @@ class Households(Moving):
                 run = Exchange(box, secret)
                 key = run.key(data["p"])
                 if key and HASH.fullmatch(str(data.get("h"))):
-                    guest = {"key": key, "h": data["h"]}
-                    offer = inv["offer"]
-                    hello = {**self._hello(), "offer": {"id": offer["id"], **self._offer_message(offer)}}
+                    # An older version would take a shopping list for a list of tasks: it hears of it once it is updated
+                    knows = not offer.get("shop") or "shop" in _abilities(data)
+                    guest = {"key": key, "h": data["h"], "knows": knows}
+                    hello = {**self._hello(), "offer": {"id": offer["id"], **self._offer_message(offer)} if knows else {}}
                     await mailbox.say(t="put", n=0, d=first.seal({"p": run.public, "re": data["p"], "m": Cipher(INVITER, box, key).seal(hello)}))
             elif "m" in data and guest and (hello := Cipher(INVITER, box, guest["key"]).open(data["m"])):
                 # It has the lasting key: keep it. The connection then tells the service (see "pair" in _talk)
                 h = self._new_household(box, INVITER, inv["token"], guest["key"], hello)
                 h["pair"] = guest["h"]
-                h["lists"][inv["offer"]["id"]] = self._asked(inv["offer"])
+                x = h["lists"][offer["id"]] = self._asked(offer)
+                if not guest["knows"]:
+                    x["unsent"] = 1
                 self.data["invites"].pop(box, None)
                 self._waiting.pop(box, None)
                 await self._save_now()
@@ -279,7 +295,7 @@ class Households(Moving):
         return False
 
     def _hello(self) -> dict[str, Any]:
-        return {"t": "hello", "v": 1, "name": self.hass.config.location_name, "people": [self.first_name(p) for p in self.persons()][:20]}
+        return {"t": "hello", "v": 1, "can": ABILITIES, "name": self.hass.config.location_name, "people": [self.first_name(p) for p in self.persons()][:20]}
 
     def _new_household(self, box: str, role: str, token: str, key: str, hello: dict[str, Any]) -> dict[str, Any]:
         h = self.data["households"][box] = self._household_data(role, token, key, hello)
@@ -297,6 +313,7 @@ class Households(Moving):
     def _introduce(h: dict[str, Any], hello: dict[str, Any]) -> None:
         h["name"] = _short(hello.get("name")) or "Home"
         h["people"] = _first_names(hello.get("people"))
+        h["can"] = _abilities(hello)
 
     # Accepting an invitation
 
@@ -334,7 +351,7 @@ class Households(Moving):
         again on the new connection."""
         first = Cipher(JOINER, box, link_key(box, secret))
         run, token = Exchange(box, secret), new_token()
-        await mailbox.say(t="put", n=0, d=first.seal({"p": run.public, "h": token_hash(token)}))
+        await mailbox.say(t="put", n=0, d=first.seal({"p": run.public, "h": token_hash(token), "can": ABILITIES}))
         h: dict[str, Any] | None = None
         while (m := await mailbox.hear()) is not None:
             if m.get("t") != "msg":
@@ -361,30 +378,44 @@ class Households(Moving):
 
     @staticmethod
     def _asked(offer: dict[str, Any]) -> dict[str, Any]:
-        return {"state": "asked", "name": offer["name"], "from": offer, "tasks": {}, "gone": {}, "apply": {}, "last": 0}
+        x = {"state": "asked", "name": offer["name"], "from": offer, "tasks": {}, "gone": {}, "apply": {}, "last": 0}
+        if offer.get("shop"):
+            x["shop"] = "own"
+        return x
 
     def _offer_message(self, offer: dict[str, Any]) -> dict[str, Any]:
-        return {"name": offer["name"], "count": offer["count"], "by": self.first_name(offer["person"])}
+        return {"name": offer["name"], "count": offer["count"], "by": self.first_name(offer["person"]), **({"shop": 1} if offer.get("shop") else {})}
 
-    @staticmethod
-    def _add_offer(h: dict[str, Any], m: dict[str, Any], lid: Any) -> bool:
+    def _add_offer(self, h: dict[str, Any], m: dict[str, Any], lid: Any) -> bool:
         """Keep a list the other household offers. False if it is not a proper one or already here."""
         name, count = _list_name(m.get("name")), m.get("count")
+        if name and m.get("shop"):
+            name = _list_name(f"{lex(self.language)['list_shopping']} {h['name']}")
         if not isinstance(lid, str) or not GID.match(lid) or lid in h["lists"] or not name or len(h["offers"]) >= MAX_LISTS:
             return False
         new = lid not in h["offers"]
         h["offers"][lid] = {"name": name, "count": count if isinstance(count, int) else 0, "by": _short(m.get("by"))}
+        if m.get("shop"):
+            h["offers"][lid]["shop"] = 1
         return new
 
     async def async_offer_list(self, user_id: str | None, hid: str, name: str, shared: bool) -> None:
         """Offer another list to a household that is already connected."""
         person, h = self._person(user_id), self._household(hid)
-        offer = await self._offer(person, name, shared)
-        for lid in [k for k, x in h["lists"].items() if x["state"] == "asked" and x["from"]["list"] == name and x["from"]["shared"] == shared]:
-            self._send(h, {"t": "leave", "l": lid})
-            del h["lists"][lid]
-        h["lists"][offer["id"]] = self._asked(offer)
-        self._send(h, {"t": "offer", "l": offer["id"], **self._offer_message(offer)})
+        self._offer_to(h, await self._offer(person, name, shared))
+
+    @callback
+    def _offer_to(self, h: dict[str, Any], offer: dict[str, Any]) -> None:
+        for lid, x in list(h["lists"].items()):
+            if x["state"] == "asked" and (x["from"]["list"], x["from"]["shared"]) == (offer["list"], offer["shared"]):
+                if not x.get("unsent"):
+                    self._send(h, {"t": "leave", "l": lid})
+                del h["lists"][lid]
+        x = h["lists"][offer["id"]] = self._asked(offer)
+        if offer.get("shop") and "shop" not in h.get("can", []):
+            x["unsent"] = 1  # its version is older: once it is updated (household_shopping.py)
+        else:
+            self._send(h, {"t": "offer", "l": offer["id"], **self._offer_message(offer)})
         self._save()
         self._changed()
 
@@ -417,7 +448,7 @@ class Households(Moving):
         person = self._person(user_id)
         for h in self.data["households"].values():
             for lid, x in list(h["lists"].items()):
-                if x["name"] == name and (x["state"] == "on" or x["from"]["person"] == person):
+                if x["name"] == name and "shop" not in x and (x["state"] == "on" or x["from"]["person"] == person):
                     await self._forget(h, lid)
                     self._send(h, {"t": "leave", "l": lid, "by": self.first_name(person)})
         self._save()
@@ -454,12 +485,17 @@ class Households(Moving):
 
         return people
 
+    @staticmethod
+    def _left_key(x: dict[str, Any]) -> str:
+        """The push when the other household ended this list."""
+        return {"own": "household_shop_gone", "guest": "household_shop_left"}.get(x.get("shop", ""), "household_left")
+
     async def _tell(self, people: list[str], key: str, h: dict[str, Any], lid: str, name: str, by: Any = "", url: str = "") -> None:
         lx = lex(self.language)
         who = _short(by) or h["name"]
         for pid in people:
             await self.async_push(
-                pid, lx[key].format(name=who, home=h["name"], list=name), lx[f"{key}_text"].format(name=who, home=h["name"]),
+                pid, lx[key].format(name=who, home=h["name"], list=name), lx[f"{key}_text"].format(name=who, home=h["name"], list=name),
                 f"todo_app_household_{lid}", [], "active", url=url or f"/{PANEL_URL}?liste={quote(name, safe='')}",
             )
 
@@ -574,14 +610,14 @@ class Households(Moving):
                         await mailbox.say(t="put", n=n, d=cipher.seal(message))
 
     async def _ended(self, hid: str, h: dict[str, Any]) -> None:
-        lists = [(lid, x["name"], x["state"]) for lid, x in h["lists"].items()]
-        told = [(await self._forget(h, lid), lid, name) for lid, name, state in lists if state == "on"]
+        lists = [(lid, x["name"], self._left_key(x)) for lid, x in h["lists"].items() if x["state"] == "on"]
+        told = [(await self._forget(h, lid), lid, name, key) for lid, name, key in lists]
         self.data["households"].pop(hid, None)
         self._links.pop(hid, None)
         self._save()
         self._changed()
-        for people, lid, name in told:
-            await self._tell(people, "household_left", h, lid, name)
+        for people, lid, name, key in told:
+            await self._tell(people, key, h, lid, name)
 
     # Messages
 
@@ -614,7 +650,7 @@ class Households(Moving):
         if not (x := h["lists"].get(lid)):
             return
         if x["state"] == "on":
-            await self._tell(await self._forget(h, lid), "household_left", h, lid, x["name"], by)
+            await self._tell(await self._forget(h, lid), self._left_key(x), h, lid, x["name"], by)
             return
         del h["lists"][lid]
         await self._tell([x["from"]["person"]], "household_declined", h, lid, x["name"], by)
@@ -659,7 +695,12 @@ class Households(Moving):
     @callback
     def _say_state(self, h: dict[str, Any], answer: bool = False) -> None:
         h["out"] = [o for o in h["out"] if o[1]["t"] != "state"]
-        self._send(h, {"t": "state", "v": 1, "a": int(answer), "l": {lid: digest(x["tasks"], x["gone"]) for lid, x in h["lists"].items() if x["state"] == "on"}})
+        self._send(h, {"t": "state", "v": 1, "can": ABILITIES, "a": int(answer), "l": {lid: self._digest(x) for lid, x in h["lists"].items() if x["state"] == "on"}})
+
+    @staticmethod
+    def _digest(x: dict[str, Any]) -> str:
+        # What was bought a while ago is forgotten at different times, so for shopping only what is there counts
+        return digest(x["tasks"], {}, SHOP) if "shop" in x else digest(x["tasks"], x["gone"])
 
     @callback
     def _say_who(self, h: dict[str, Any], lid: str = "") -> None:
@@ -675,6 +716,7 @@ class Households(Moving):
         if not isinstance(theirs, dict):
             return
         h["seen"] = int(time.time())
+        h["can"] = _abilities(m)
         for lid in theirs:
             if h["lists"].get(lid, {}).get("state") == "asked":
                 await self._accepted(h, lid)
@@ -690,7 +732,7 @@ class Households(Moving):
                     await self._left(h, lid)
                 continue
             x["met"] = 1
-            if theirs[lid] != digest(x["tasks"], x["gone"]):
+            if theirs[lid] != self._digest(x):
                 differs = True
                 self._send_tasks(h, lid, {g: {f: list(v) for f, v in r.items()} for g, r in x["tasks"].items()}, x["gone"])
         if differs and not m.get("a"):
@@ -728,12 +770,16 @@ class Households(Moving):
         x["last"] = max(self._now(), x["last"] + 1)
         return [x["last"], h["role"]]
 
+    def _synced(self) -> set[str | None]:
+        """To-do lists that are compared as soon as someone writes to them."""
+        return {self.list_id("shared")}
+
     @callback
     def _todo_call_filter(self, data: Any) -> bool:
         if data["domain"] != "todo" or data["service"] == "get_items" or not self.data["households"]:
             return False
         eid = data["service_data"].get("entity_id")
-        return self.list_id("shared") in (eid if isinstance(eid, list) else [eid])
+        return not self._synced().isdisjoint(eid if isinstance(eid, list) else [eid])
 
     @callback
     def _on_todo_call(self, _event: Event) -> None:
@@ -755,13 +801,17 @@ class Households(Moving):
         if not self._ready or not any(x["state"] == "on" for x in h["lists"].values()):
             return
         async with self._sync_lock, self._reminder_lock:
-            if (items := await self._shared_items()) is None:
-                return
+            items = await self._shared_items() if any(x["state"] == "on" and "shop" not in x for x in h["lists"].values()) else None
             for lid in list(h["lists"]):
                 if h["lists"][lid]["state"] == "on":
-                    await self._look(h, lid, items)
-                    if h["lists"].get(lid, {}).get("apply"):
-                        await self._write(h, lid)
+                    await self._sync_list(h, lid, items)
+
+    async def _sync_list(self, h: dict[str, Any], lid: str, items: list[Item] | None) -> None:
+        if items is None:
+            return
+        await self._look(h, lid, items)
+        if h["lists"].get(lid, {}).get("apply"):
+            await self._write(h, lid)
 
     async def _shared_items(self) -> list[Item] | None:
         """The shared to-do list, None if it cannot be read (an empty answer must not look like deleted tasks)."""
@@ -893,7 +943,7 @@ class Households(Moving):
             if not GID.match(gid) or gid in x["gone"] or not isinstance(fields, dict) or (gid not in x["tasks"] and len(x["tasks"]) >= MAX_TASKS):
                 continue
             rec = x["tasks"].get(gid, {})
-            changed, joined = merge(rec, fields, now)
+            changed, joined = merge(rec, fields, now, SHOP if "shop" in x else FIELDS)
             if not rec:
                 continue
             if gid not in x["tasks"]:

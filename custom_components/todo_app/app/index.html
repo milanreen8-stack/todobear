@@ -315,7 +315,7 @@
   // Nicht (mehr) angemeldet: den gemerkten Stand der Listen löschen (Schlüssel wie PERSOENLICH in todo-app.js). Wartende
   // Änderungen bleiben in der Warteschlange, bis sich derselbe Nutzer wieder anmeldet; bei einem anderen löschen sie die Karten.
   const angemeldet = () => !!(lies('hassTokens', null) || {}).refresh_token;
-  const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
+  const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-einkauf-tab-haus', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
   if (!angemeldet()) vergessen();
   const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
   // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen
@@ -452,7 +452,7 @@
   // Assistant wieder antwortet, lädt die Live-Seite unsichtbar dahinter, gleicht die Warteschlange ab und übernimmt,
   // wenn gerade nichts getippt oder geöffnet ist. Auch jeder normale Start beginnt so (mitStandStarten).
   let modus = 'live'; let karte = null; let live = null; let liveBereit = false; let liveSeit = 0; let beruehrt = 0;
-  const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab')].join('|');
+  const sichtSchluessel = () => [localStorage.getItem('fue-listen-sicht'), localStorage.getItem('fue-einkauf-tab'), localStorage.getItem('fue-einkauf-tab-haus')].join('|');
   // Die HA-Seite im iframe erst zeigen, wenn sie fertig ist. Bis dahin liegt die Fläche der App darüber (#decke),
   // sonst sähe man kurz HAs Startbildschirm mit Logo: beim Start (auch wenn Android die App im Hintergrund beendet hat
   // und sie beim Zurückholen neu lädt) und wenn HA die Seite selbst neu lädt (neue HA-Version, Anmeldung abgelaufen).

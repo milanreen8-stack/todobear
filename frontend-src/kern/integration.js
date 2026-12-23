@@ -17,6 +17,8 @@ const fueKA = (st) => {
   return { liste: a.stores || [], laeden: a.shops || {}, standard: a.default || '', emoji: a.emoji || '', personen: a.persons || [], wagen: a.cart_hidden_until || 0, dateien: a.files || null, umbenennen: !!a.rename };
 };
 const fueSonst = (hass) => { const app = fueApp(hass); return (app && app.a.other) || (fueDe() ? 'Sonstiges' : 'Other'); };
+// Einkaufslisten anderer Haushalte, die hier zu sehen sind (household_shopping.py)
+const fueEkHaeuser = (hass) => { const app = fueApp(hass); return ((app && app.a.households) || []).filter((h) => h.shop_theirs).map((h) => ({ h, ...h.shop_theirs })); };
 const FUE_FELD = { n: 'name', a: 'department', l: 'store', p: 'person', u: 'urgent', q: 'quantity', no: 'note' };
 // Kein Push möglich (kein Handy mit der Home-Assistant-App zugeordnet, meldet die Integration ab 0.18.0)
 const fueOhnePush = (hass, p) => { const app = fueApp(hass); return !!p && !!app && (app.a.no_push || []).includes(p); };

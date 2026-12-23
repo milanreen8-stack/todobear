@@ -44,7 +44,7 @@ ACTION_ADD = "TODO_APP_ADD"
 # Data format (docs/data-format.md). Stored data of the integration: additions raise STORAGE_MINOR (older versions
 # keep reading it), changes they could not read raise STORAGE_VERSION.
 STORAGE_VERSION = 1
-STORAGE_MINOR = 6
+STORAGE_MINOR = 7
 # Version of the ⚙ blocks in the lists; core.ITEM_STEPS brings older blocks up to it once
 ITEM_FORMAT = 2
 # Shared learning service (cloud/worker.js)

@@ -52,6 +52,23 @@ FIELDS: dict[str, Any] = {
 }
 
 
+# The same for an item of a shopping list (household_shopping.py)
+SHOP: dict[str, Any] = {
+    "name": lambda v: isinstance(v, str) and 0 < len(v.strip()) and len(v) <= MAX_TITLE and not v.startswith("⚙"),
+    "qty": _text(100),
+    "store": _text(100),
+    "dept": _text(100),
+    "urgent": lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 9,
+    "note": _text(MAX_NOTE),
+    "for": _text(100),
+    "done": lambda v: isinstance(v, list) and len(v) == 3 and v[0] in (0, 1) and _text(100)(v[1]) and _text(40)(v[2]),
+    "made": FIELDS["made"],
+    "from": _text(20),
+    # As typed. The household the list belongs to sorts it in with its own stores and departments
+    "raw": _text(MAX_TITLE),
+}
+
+
 def stamp_ok(t: Any, now: int) -> bool:
     return (isinstance(t, list) and len(t) == 2 and isinstance(t[0], int) and not isinstance(t[0], bool)
             and 0 <= t[0] <= now + MAX_AHEAD and t[1] in ("a", "b"))
@@ -88,14 +105,14 @@ def merge_note(first: str, last: str, base: str) -> str:
 MERGE = {"steps": merge_steps, "note": merge_note}
 
 
-def merge(mine: Record, theirs: dict[str, Any], now: int) -> tuple[list[str], list[str]]:
+def merge(mine: Record, theirs: dict[str, Any], now: int, fields: dict[str, Any] = FIELDS) -> tuple[list[str], list[str]]:
     """Take over fields [value, stamp] or [value, stamp, value before] into "mine".
 
     Returns (fields whose value changed here, fields put together from both sides). Those the inviting household sends
     again, so that both have the same even if they put them together differently."""
     changed, joined = [], []
     for field, got in theirs.items():
-        if field not in FIELDS or not isinstance(got, list) or len(got) not in (2, 3) or not FIELDS[field](got[0]) or not stamp_ok(got[1], now):
+        if field not in fields or not isinstance(got, list) or len(got) not in (2, 3) or not fields[field](got[0]) or not stamp_ok(got[1], now):
             continue
         value, stamp = got[0], list(got[1])
         have = mine.get(field)
@@ -105,7 +122,7 @@ def merge(mine: Record, theirs: dict[str, Any], now: int) -> tuple[list[str], li
             continue
         if have[1] == stamp and have[0] == value:
             continue
-        both = field in MERGE and len(got) == 3 and FIELDS[field](got[2]) and have[0] not in (got[2], value) and value != got[2]
+        both = field in MERGE and len(got) == 3 and fields[field](got[2]) and have[0] not in (got[2], value) and value != got[2]
         if both:
             newer = stamp > have[1]
             first, last = (have[0], value) if newer else (value, have[0])
@@ -121,7 +138,7 @@ def merge(mine: Record, theirs: dict[str, Any], now: int) -> tuple[list[str], li
     return changed, joined
 
 
-def digest(tasks: dict[str, Record], gone: dict[str, Any]) -> str:
+def digest(tasks: dict[str, Record], gone: dict[str, Any], fields: dict[str, Any] = FIELDS) -> str:
     """The same on both sides if both have the same."""
-    data = [{g: {f: v for f, v in r.items() if f in FIELDS} for g, r in tasks.items()}, sorted(gone)]
+    data = [{g: {f: v for f, v in r.items() if f in fields} for g, r in tasks.items()}, sorted(gone)]
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()

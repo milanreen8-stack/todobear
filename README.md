@@ -60,7 +60,7 @@ steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 
 A list can also be shared with [another household](#sharing-with-another-household) that has a Home Assistant of its own,
-your parents for example.
+your parents for example. Their shopping list can be in your app as well, if they share it with you.
 
 ### The shopping list
 
@@ -256,8 +256,14 @@ list → Got an invitation? → Accept** there. After that you are connected, an
 
 This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
-are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
-way yet. To stop, switch the household off under **Share list**. Both keep their copy.
+are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
+
+From version 0.25 on you can share the shopping list as well. In the shopping list, tap the title and then **Offer** in the
+**Share shopping list** box, or **Invite** if you are not connected yet. The other household then finds it under "Shared", named "Shopping" and the name of
+your Home Assistant, next to their own shopping list. They see your whole list with your stores and departments and can add, check off and delete
+items, also offline. On your side the item says who added it, and one push sums up what is new. Editing
+stores, the statistics and "is out shopping" stay with you. You only see their shopping list if they offer it to you too.
+When you stop sharing, the list disappears there and yours stays as it is.
 
 The changes go through a second small service I run (a Cloudflare Worker in the EU, the code is in
 [`cloud/sync/`](cloud/sync/)), so nobody has to open a port. Everything is encrypted from one Home Assistant to the other,

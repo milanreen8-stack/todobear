@@ -27,19 +27,18 @@ from .const import (
     PANEL_URL,
 )
 from .files import MAX_FILE, MAX_TASK, TaskFiles
-from .households import Households
+from .household_shopping import HouseholdShopping
 from .lexicon import lex
 from .shared import shareable
 from .core import Rerun, available
 from .inbox import INBOX_LISTS
 from .notices import Notices
-from .shopping import Shopping
 from .statistics import Statistics
 
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(Shopping, Notices, Statistics, Households):
+class ToDoApp(HouseholdShopping, Notices, Statistics):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -134,7 +133,7 @@ class ToDoApp(Shopping, Notices, Statistics, Households):
     @callback
     def _on_state(self, event: Event) -> None:
         eid = event.data["entity_id"]
-        if eid == self.list_id("shopping"):
+        if eid == self.list_id("shopping") or eid in self.mirrors():
             self._classify.kick()
             self._changed()
         else:
@@ -196,4 +195,6 @@ class ToDoApp(Shopping, Notices, Statistics, Households):
             # Lists shared with other households. The cards offer it only if these are here.
             "households": self.households_attribute(),
             "invites": self.invites_attribute(),
+            # The shopping list can be shared with a household too
+            "household_shop": 1,
         }

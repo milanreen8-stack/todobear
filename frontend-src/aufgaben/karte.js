@@ -7,7 +7,7 @@ class FueListen extends HTMLElement {
     try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -46,11 +46,12 @@ class FueListen extends HTMLElement {
     if (fueOhneApp(this, hass)) return;
     this._hass = hass;
     if (location.search.includes('statistik=')) this._statLink();
-    if (/[?&]liste=/.test(location.search)) this._listenLink();
+    if (/[?&](liste|einkauf)=/.test(location.search)) this._listenLink();
     this._appAnwenden(hass);
     fueOffline.abbild(hass); this._ordLaden();
-    fueFarben(this, hass, [this, this._ek]);
-    if (this._ek) this._ek.hass = hass;
+    const eks = [...(this._eks || new Map()).values()];
+    fueFarben(this, hass, [this, ...eks]);
+    eks.forEach((e) => { e.hass = hass; }); this._ekHolen();
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     fueFlaecheMelden(this, hass);
     const p = this._person();
@@ -111,7 +112,7 @@ class FueListen extends HTMLElement {
   }
   _offAn() {
     fueOffline.anmelden(this._hass);
-    fueOffline.konfig({ aufgaben: this._ent, geteilt: this._gEnt || '', ich: this._person() || '', einkauf: this._config.einkauf });
+    fueOffline.konfig({ aufgaben: this._ent, geteilt: this._gEnt || '', ich: this._person() || '', einkauf: this._config.einkauf, haeuser: fueEkHaeuser(this._hass).map((x) => x.list) });
     if (!this._offH) {
       this._offH = () => { if (this._ent) this._items = fueOffline.sicht(this._ent); if (this._gEnt) this._gItems = fueOffline.sicht(this._gEnt); this._bald(); this._dateienMalen(); };
       window.addEventListener('fue-offline', this._offH);
@@ -174,23 +175,23 @@ class FueListen extends HTMLElement {
   _minis(ps) { const m = document.createElement('span'); m.className = 'mini'; ps.forEach((p) => m.appendChild(this._avatar(p))); return m; }
   /** Was ein Tipp auf den Namen der Ansicht öffnet: Liste bearbeiten; null, wo es nichts zu bearbeiten gibt */
   _bearbeitbar(sicht) {
-    if (this._listMenue === sicht || this._grpDlg || ['Mein Tag', 'Statistik'].includes(sicht) || sicht.startsWith('grp:') || (sicht === 'Einkauf' && this._ek && this._ek._lEdit)) return null;
+    if (this._listMenue === sicht || this._grpDlg || ['Mein Tag', 'Statistik'].includes(sicht) || sicht.startsWith('grp:') || (this._ekSicht(sicht) && this._ek && this._ek._lEdit)) return null;
     return () => {
       if (this._awOffen()) return;
       // auch aus einer gerollten Liste heraus beginnt das Bearbeiten oben
       requestAnimationFrame(() => fueAnfangZeigen(this, fueRoller(this)));
-      if (sicht === 'Einkauf') { this._ek._laedenUmschalten(); return; }
+      if (this._ekSicht(sicht)) { this._ek._laedenUmschalten(); return; }
       this._listMenue = sicht; this._leEl = null; this._sel = null; this._zeichnen();
     };
   }
   _abtZeichnen() { const s = this._sicht || 'Mein Tag'; const n = this._titel(s); fueTitelTipp(this._el.abt, fueTitelEl(n, 22), n, 'Liste bearbeiten', this._bearbeitbar(s)); }
   _rollZiel() {
     if (!this._titelleiste) return;
-    if (this._sicht === 'Einkauf') this._titelleiste.ziel((this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) || null, null);
+    if (this._ekSicht()) this._titelleiste.ziel((this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) || null, null);
     else this._titelleiste.ziel(this._el.haupt.querySelector(':scope > .kopf:not(.awk) b'), this._el.haupt.querySelector(':scope > .datum'));
   }
   /** Verdeckt etwas die Ansicht? Suche, neue Liste, Ordner, Liste bearbeiten */
-  _drueber() { return !!(this._suchAn || this._neuOffen || this._grpDlg || this._listMenue || (this._sicht === 'Einkauf' && this._ek && this._ek._lEdit)); }
+  _drueber() { return !!(this._suchAn || this._neuOffen || this._grpDlg || this._listMenue || (this._ekSicht() && this._ek && this._ek._lEdit)); }
   /** Das alles schließen */
   _drueberZu() {
     this._ordZu();
@@ -213,7 +214,7 @@ class FueListen extends HTMLElement {
     if (this._zieht) { this._nachZiehen = true; return; }
     // Auswahl endet mit der Ansicht, in der sie begonnen hat
     if (this._aw && (this._aw.sicht !== this._sicht || this._sel || this._neuOffen || this._suchAn || this._grpDlg || this._brett())) this._awWeg();
-    if (this._ek && this._ek._aw && (this._sicht !== 'Einkauf' || this._neuOffen)) this._ek._awWeg();
+    if (this._ek && this._ek._aw && (this._ek._sicht !== this._sicht || this._neuOffen)) this._ek._awWeg();
     this._awDa = [];
     this._gleitVor = fueGleitMessen(this._el.haupt, ':scope > .wr, :scope > .zw, :scope > .leer',
       (el) => el.dataset.uid || (el.classList.contains('zw') ? 'zw' : el.classList.contains('leer') ? 'leer' : null));
@@ -221,7 +222,7 @@ class FueListen extends HTMLElement {
     const listen = eig ? this._listen() : [];
     const gl = eig ? this._geteilt() : [];
     if (!eig && !this._person()) this._sicht = 'Einkauf';
-    else if (this._items.length && this._sicht && !['Mein Tag', 'Einkauf', 'Statistik', ...listen].includes(this._sicht) && !this._sicht.startsWith('g:')
+    else if (this._items.length && this._sicht && !['Mein Tag', 'Einkauf', 'Statistik', ...listen].includes(this._sicht) && !this._sicht.startsWith('g:') && !this._ekHaus()
       && !(this._halten && this._halten.s === this._sicht && this._halten.bis > Date.now())) this._sicht = 'Mein Tag';
     if (eig && this._sicht) fueMerk('fue-listen-sicht', this._sicht);
     // Andere Liste (oder „Neue Liste“) gewählt, egal wie (Leiste, Menü, Chips, Seitenleiste, Zurück, Suchtreffer):
@@ -252,9 +253,9 @@ class FueListen extends HTMLElement {
     // Offenes Detailblatt bleibt stehen, solange dieselbe Aufgabe gewählt ist – auch ohne Fokus darin.
     // Sonst baute jedes Speichern (Schritt abhaken/löschen) das Blatt neu, und es fuhr mit Animation
     // wieder hoch. Inhalte frischt _update() auf.
-    this._keepDet = altDet && altDet._uid === this._sel && this._sicht !== 'Einkauf' ? altDet : null;
+    this._keepDet = altDet && altDet._uid === this._sel && !this._ekSicht() ? altDet : null;
     this._keep = this._keepDet && fok && this._keepDet.contains(fok) ? this._keepDet : null;
-    if (!this._keep && this._addBox && fok && this._addBox.contains(fok) && this._sicht !== 'Einkauf') this._keep = this._addBox;
+    if (!this._keep && this._addBox && fok && this._addBox.contains(fok) && !this._ekSicht()) this._keep = this._addBox;
     if (!this._keep && this._keepDet && this._keepDet.parentNode === this._el.haupt) this._keep = this._keepDet;
     this._detDa = false;
     if (this._neuOffen) fueTitelTipp(this._el.abt, 'Neue Liste', '', '', null);
@@ -267,11 +268,12 @@ class FueListen extends HTMLElement {
     this._el.w.classList.remove('mitdet');
     if (this._el.abk) this._el.abk.replaceChildren();
     this._el.card.classList.toggle('nv', eig); this._leiste.da(eig); this._menue.fach(eig);
-    if (this._feld) { this._feld.hinterFab(eig); if (this._sicht === 'Einkauf') this._feld.zu(); }
-    if (this._ek) { this._ek.hinterLeiste(eig); if (this._sicht !== 'Einkauf') this._ek._feld.zu(); }
+    if (this._feld) { this._feld.hinterFab(eig); if (this._ekSicht()) this._feld.zu(); }
+    if (this._ek && this._ek._sicht !== this._sicht) this._ek._feld.zu();
+    if (this._ekSicht()) this._ekWaehlen();
+    if (this._ek) this._ek.hinterLeiste(eig);
     this._leisteZeigen();
-    if (this._sicht === 'Einkauf') {
-      if (!this._ek) { this._ek = document.createElement('todo-app-einkauf'); this._ek.setAttribute('eingebettet', ''); this._ek.toggleAttribute('seite', this.hasAttribute('seite')); fueFarbenSetzen(this._ek, this._fbVars); this._ekAnbinden(); this._ek.setConfig({ entity: this._config.einkauf, konfig: this._config.konfig, farben: this._config.farben }); this._ek.hass = this._hass; }
+    if (this._ekSicht()) {
       // gleich beim Anlegen, sonst steht das Eingabefeld bis zum nächsten Zeichnen hinter der Leiste
       this._ek.hinterLeiste(eig);
       // Solange die Ansicht einblendet, blenden ihre Zeilen nicht noch einmal einzeln ein

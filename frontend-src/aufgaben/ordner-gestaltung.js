@@ -35,13 +35,6 @@ const FUE_AG_ORDNER_CSS = `
   .nl .mit:not(.grw) .pp{padding:0 16px 0 4px}
   .nl .mit .pp .av{width:24px;height:24px;font-size:var(--m-lm);opacity:1}
   .nl .nlh{margin:0 4px 16px;font-size:var(--m-bm);line-height:20px;color:var(--m-onv)}
-  .nlb{border:none;background:none;font:inherit;font-size:14px;cursor:pointer;height:40px;border-radius:20px;font-weight:600;display:inline-flex;align-items:center;gap:8px;padding:0 16px;color:var(--m-p);--mdc-icon-size:18px}
-  .nlb.an{background:var(--m-p);color:var(--m-onp);padding:0 24px}
-  .nlb::after{content:'';position:absolute;left:0;right:0;top:50%;height:48px;transform:translateY(-50%)}
-  .nlb:disabled{cursor:default;opacity:1;color:color-mix(in srgb,var(--m-on) 38%,transparent)}
-  .nlb.an:disabled{background:color-mix(in srgb,var(--m-on) 12%,transparent)}
-  .nlb.rot{color:var(--m-err);padding:0 16px 0 12px}
-  .nlb.rot.an{background:#dc2626;color:#fff}
   .hh .kopf{flex-wrap:nowrap;align-items:flex-start}
   .hhg{font-size:18px;line-height:24px;font-weight:600;color:var(--m-on);margin:4px 4px 6px}
   .hhk{font-size:var(--m-bm);line-height:20px;color:var(--m-onv);margin:0 4px 14px}
@@ -50,17 +43,6 @@ const FUE_AG_ORDNER_CSS = `
   .hhz ha-icon{flex:none;color:var(--m-onv)}
   .hh .mit.hhw .lbl{flex-basis:100%}
   .hh .nlk.um{flex-wrap:wrap}
-  .tei{background:var(--m-sfl);border-radius:24px;padding:16px 16px 4px;margin:4px 0 16px;color:var(--m-on)}
-  .teik{display:flex;gap:12px;align-items:center;margin-bottom:8px}
-  .teik ha-icon{flex:none;width:32px;display:flex;justify-content:center;color:var(--m-p)}
-  .teik b{display:block;font-size:16px;line-height:24px;font-weight:600}
-  .teik span{display:block;font-size:var(--m-bm);line-height:20px;color:var(--m-onv)}
-  .teiz{display:flex;gap:12px;align-items:center;min-height:56px;border-top:1px solid var(--m-olv);cursor:pointer}
-  .teiz .av{flex:none;width:32px;height:32px;font-size:14px}
-  .teiz .av.haus{background:var(--m-sc);color:var(--m-onsc)}
-  .teiz .tt{flex:1;min-width:0;padding:6px 0;font-size:16px;line-height:22px;overflow-wrap:anywhere}
-  .teiz small{display:block;font-size:13px;line-height:18px;color:var(--m-onv)}
-  .teiz .nlb{position:relative;flex:none;padding:0 4px}
   .eib{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding:0 4px;font-size:var(--m-bm);color:var(--m-onv)}
   .eib .nlb{position:relative}
   .mini.tipp{cursor:pointer}

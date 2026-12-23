@@ -26,6 +26,7 @@ const FUE_AG_HAUSHALTE = {
   _hhNeu() {
     const j = JSON.stringify(this._hh()); if (j === this._hhAlt) return;
     const erst = this._hhAlt === undefined; this._hhAlt = j; if (erst) return;
+    if (this._ekWunsch && this._ekHaus(this._ekWunsch)) { const w = this._ekWunsch; this._ekWunsch = null; this._zeige(w); }
     if (this._leEl && this._leEl._hhMalen) this._leEl._hhMalen();
     this._bald();
   },
@@ -75,6 +76,21 @@ const FUE_AG_HAUSHALTE = {
         : [...alle.map((x) => zeile('mdi:home-outline', this._hhName(x), 'Anderer Haushalt', 'Anbieten', { art: 'hh-einladen', h: x })), zeile('mdi:home-plus-outline', alle.length ? 'Weiterer Haushalt' : 'Anderer Haushalt', 'Per WhatsApp oder SMS', 'Einladen', { art: 'hh-einladen' })];
     return { zeilen, h: null, ab: () => false };
   },
+  /** Einkauf, „Liste bearbeiten“: Kasten „Einkaufsliste teilen“, null, wenn die Integration das noch nicht kann */
+  _hhEinkauf() {
+    const alle = this._hh(); if (!alle || !fueApp(this._hass).a.household_shop) return null;
+    const zeile = (icon, name, klein, knopf, d) => ({ bild: this._teilHaus(icon), name, klein: () => klein, knopf, tipp: () => this._grpDialog({ ...d, ek: true, l: '', geteilt: false }) });
+    const inv = (fueApp(this._hass).a.invites || []).find((i) => i.shop);
+    const zeilen = alle.map((h) => (!h.shop ? zeile('mdi:home-outline', this._hhName(h), 'Anderer Haushalt', 'Anbieten', { art: 'hh-einladen', h })
+      : h.shop.on ? zeile('mdi:home-outline', this._hhName(h), this._hhStand(h), 'Ansehen', { art: 'hh-offen', h })
+        : zeile('mdi:home-clock-outline', this._hhName(h), h.can_shop ? 'Noch nicht angenommen' : 'Wartet auf das Update von TodoBear dort', 'Ansehen', { art: 'hh-offen', h })));
+    zeilen.push(inv ? zeile('mdi:home-clock-outline', 'Anderer Haushalt', 'Einladung noch nicht angenommen', 'Ansehen', { art: 'hh-offen', inv })
+      : zeile('mdi:home-plus-outline', alle.length ? 'Weiterer Haushalt' : 'Anderer Haushalt', 'Per WhatsApp oder SMS', 'Einladen', { art: 'hh-einladen' }));
+    const mit = alle.filter((h) => h.shop && h.shop.on).map((h) => this._hhName(h));
+    return fueTeilKasten('Einkaufsliste teilen', zeilen, () => (mit.length ? this._teilStand(mit, true) : 'Ein anderer Haushalt sieht sie dann und kann Artikel eintragen und abhaken.'), () => {});
+  },
+  /** Einkaufsliste nicht mehr teilen, von beiden Seiten */
+  _ekEnde(id) { return this._hhRuf('leave_household_list', { shopping: id }).catch((e) => { fueOffline.hinweis(this._hhFehler(e), 5000); throw e; }); },
   /** „Neue Liste“: höchstens ein Haushalt, this._neuHh ist seine Kennung oder 'neu' für eine Einladung */
   _hhNeueListe() {
     const zeile = (wert, icon, name, klein) => ({ bild: this._teilHaus(icon), name, klein: () => klein, an: () => this._neuHh === wert, tipp: () => { this._neuHh = this._neuHh === wert ? null : wert; } });
@@ -91,7 +107,7 @@ const FUE_AG_HAUSHALTE = {
 
   /** Seite eines dieser Schritte (Aufruf aus _grpDialogEl) */
   _hhSeite(d) {
-    const zu = () => { this._grpDlg = null; this._grpEl = null; this._zeichnen(); };
+    const zu = () => { this._grpDlg = null; this._grpEl = null; if (d.ek) this._sicht = 'Einkauf'; this._zeichnen(); };
     const box = document.createElement('div'); box.className = 'nl hh'; box._d = d;
     const kopf = document.createElement('div'); kopf.className = 'kopf';
     const x = document.createElement('button'); x.className = 'knopf nlzu'; x.title = 'Schließen'; x.setAttribute('aria-label', 'Schließen'); x.appendChild(fueSym('mdi:close')); x.addEventListener('click', zu);
@@ -110,24 +126,27 @@ const FUE_AG_HAUSHALTE = {
   /** Eine eben angelegte Liste (d.neu) kennt Home Assistant vielleicht noch nicht: dann noch einmal */
   _hhGleich(d, ruf) { return ruf().catch((e) => { if (!d.neu || !e || e.translation_key !== 'list_missing') throw e; return fuePause(1500).then(ruf); }); },
   _hhEinladen(d, { zu, b, reihe, knopf, tun, sagen, gross, klein }) {
-    const name = fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
-    const ziele = [this._hhZeile('mdi:format-list-checks', `Der andere Haushalt sieht dann alles in „${name}“ und kann es ändern.`), this._hhZeile('mdi:home-outline', 'Dateien, Erinnerungen und „Mein Tag“ bleiben bei dir.')];
-    if (!d.geteilt && this._gruppe(d.l)) ziele.push(this._hhZeile('mdi:folder-outline', 'Geteilte Listen stehen in keiner Gruppe.'));
+    const name = d.ek ? 'Einkaufsliste' : fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
+    const was = d.ek ? { shopping: true } : { list: d.l, shared: d.geteilt };
+    const ziele = d.ek ? [this._hhZeile('mdi:cart-outline', 'Der andere Haushalt sieht dann eure ganze Einkaufsliste, kann eintragen, abhaken und löschen.'), this._hhZeile('mdi:store-outline', 'Läden bearbeiten und die Statistik bleiben bei dir.'),
+      ...(d.h && !d.h.can_shop ? [this._hhZeile('mdi:update', 'Dort läuft noch eine ältere Version von TodoBear. Das Angebot kommt an, sobald sie aktualisiert ist.')] : [])] : [this._hhZeile('mdi:format-list-checks', `Der andere Haushalt sieht dann alles in „${name}“ und kann es ändern.`), this._hhZeile('mdi:home-outline', 'Dateien, Erinnerungen und „Mein Tag“ bleiben bei dir.')];
+    if (!d.ek && !d.geteilt && this._gruppe(d.l)) ziele.push(this._hhZeile('mdi:folder-outline', 'Geteilte Listen stehen in keiner Gruppe.'));
     const stand = document.createElement('div'); stand.className = 'hhs';
     if (d.h) {
       const n = this._hhName(d.h); b.textContent = 'Liste anbieten'; stand.append(...ziele);
-      reihe.append(knopf('Abbrechen', zu), knopf('Anbieten', () => tun('Einen Moment …', () => this._hhGleich(d, () => this._hhRuf('offer_list', { household: d.h.id, list: d.l, shared: d.geteilt })).then(() => {
-        fueHaptik('success'); zu(); fueOffline.hinweis(`${n} bekommt eine Nachricht`, 5000);
+      reihe.append(knopf('Abbrechen', zu), knopf('Anbieten', () => tun('Einen Moment …', () => this._hhGleich(d, () => this._hhRuf('offer_list', { household: d.h.id, ...was })).then(() => {
+        fueHaptik('success'); zu(); if (!d.ek || d.h.can_shop) fueOffline.hinweis(`${n} ${n.includes(' & ') ? 'bekommen' : 'bekommt'} eine Nachricht`, 5000);
       })), 'an'));
-      return [gross(`„${name}“ mit ${n} teilen`), stand];
+      return [gross(d.ek ? `Einkaufsliste mit ${n} teilen` : `„${name}“ mit ${n} teilen`), stand];
     }
     b.textContent = 'Haushalt einladen';
     stand.append(...ziele, this._hhZeile('mdi:home-assistant', 'Dort braucht es ein eigenes Home Assistant mit TodoBear.'));
     // Der Link entsteht erst beim ersten Tippen, danach bleibt er für weitere Wege derselbe
     const mitText = (f) => tun('Einen Moment …', async () => {
       if (!d.link) {
-        const r = await this._hhGleich(d, () => this._hhRuf('invite_household', { list: d.l, shared: d.geteilt }, true)); d.link = r.link; d.von = r.by;
+        const r = await this._hhGleich(d, () => this._hhRuf('invite_household', was, true)); d.link = r.link; d.von = r.by;
       }
+      if (d.ek) { await f(fueDe() ? `${d.von} teilt die Einkaufsliste mit dir. Tippe zum Annehmen auf den Link, er gilt 24 Stunden:\n${d.link}` : `${d.von} is sharing the shopping list with you. Tap the link to accept, it is valid for 24 hours:\n${d.link}`); return; }
       await f(fueDe() ? `${d.von} teilt die Liste „${name}“ mit dir. Tippe zum Annehmen auf den Link, er gilt 24 Stunden:\n${d.link}` : `${d.von} is sharing the list "${name}" with you. Tap the link to accept, it is valid for 24 hours:\n${d.link}`);
     });
     const raus = () => { fueHaptik('success'); sagen('Du bekommst eine Nachricht, sobald die Liste angenommen ist.'); };
@@ -147,7 +166,7 @@ const FUE_AG_HAUSHALTE = {
       reihe.append(kopieren, knopf('SMS', () => mitText(async (t) => { auf(`sms:?&body=${encodeURIComponent(t)}`); raus(); }), '', 'mdi:message-text-outline'),
         knopf('WhatsApp', () => mitText(async (t) => { auf(`https://wa.me/?text=${encodeURIComponent(t)}`); raus(); }), 'an', 'mdi:whatsapp'));
     }
-    return [gross(`„${name}“ mit einem anderen Haushalt teilen`), klein('Schick die Einladung per WhatsApp, SMS oder Mail. Wer sie antippt, kann die Liste annehmen. Sie gilt 24 Stunden und nur einmal.'), stand];
+    return [gross(d.ek ? 'Einkaufsliste mit einem anderen Haushalt teilen' : `„${name}“ mit einem anderen Haushalt teilen`), klein('Schick die Einladung per WhatsApp, SMS oder Mail. Wer sie antippt, kann die Liste annehmen. Sie gilt 24 Stunden und nur einmal.'), stand];
   },
   async _hhKopieren(t) {
     try { await navigator.clipboard.writeText(t); return; } catch (e) { /* ohne https oder ohne Erlaubnis: auf dem alten Weg */ }
@@ -155,12 +174,15 @@ const FUE_AG_HAUSHALTE = {
     const ok = document.execCommand('copy'); f.remove(); if (!ok) throw new Error('kopieren');
   },
   _hhOffen(d, { zu, b, reihe, knopf, tun, gross, klein }) {
-    const name = fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
-    b.textContent = d.h ? 'Liste angeboten' : 'Einladung offen';
-    const neu = d.h ? null : knopf('Neu senden', () => { this._grpDialog({ art: 'hh-einladen', l: d.l, geteilt: d.geteilt }); }, 'an', 'mdi:send-outline');
-    const zurueck = knopf('Zurückziehen', () => tun('Einen Moment …', () => (d.h ? this._hhRuf('leave_household_list', { list: d.geteilt ? d.l : this._kurz(d.l) }) : this._hhRuf('cancel_invite', { invite: d.inv.id })).then(zu)), 'rot');
+    const name = d.ek ? 'Einkaufsliste' : fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
+    const an = d.ek && d.h && d.h.shop && d.h.shop.on;
+    b.textContent = an ? 'Einkaufsliste geteilt' : d.h ? 'Liste angeboten' : 'Einladung offen';
+    const neu = d.h ? null : knopf('Neu senden', () => { this._grpDialog({ art: 'hh-einladen', l: d.l, geteilt: d.geteilt, ek: d.ek }); }, 'an', 'mdi:send-outline');
+    const zurueck = knopf(an ? 'Nicht mehr teilen' : 'Zurückziehen', () => tun('Einen Moment …', () => (d.ek && d.h ? this._hhRuf('leave_household_list', { shopping: d.h.shop.id }) : d.h ? this._hhRuf('leave_household_list', { list: d.geteilt ? d.l : this._kurz(d.l) }) : this._hhRuf('cancel_invite', { invite: d.inv.id })).then(zu)), 'rot');
     reihe.append(zurueck, fueText('span', 'sp', ''), ...(neu ? [neu] : [knopf('Schließen', zu)]));
     const bis = d.inv ? new Date(d.inv.until * 1000).toLocaleString(fueLoc(), { weekday: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+    if (an) return [gross(`${this._hhName(d.h)} sieht eure Einkaufsliste`), klein(this._hhStand(d.h))];
+    if (d.ek && d.h && !d.h.can_shop) return [gross(`${this._hhName(d.h)} braucht zuerst ein Update`), klein('Dort läuft noch eine ältere Version von TodoBear. Das Angebot kommt an, sobald sie aktualisiert ist.')];
     return [gross(d.h ? `${this._hhName(d.h)} hat „${name}“ noch nicht angenommen` : `Die Einladung zu „${name}“ ist noch nicht angenommen`),
       klein(d.h ? 'Du bekommst eine Nachricht, sobald es eine Antwort gibt.' : `Sie gilt bis ${bis}. Sendest du sie neu, gilt nur noch der neue Link.`)];
   },
@@ -191,8 +213,9 @@ const FUE_AG_HAUSHALTE = {
     const { h, o } = d; const wer = o.by || h.name; d.mit = d.mit || new Set();
     b.textContent = 'Einladung';
     const andere = this._bewohner().filter((y) => y !== this._person());
-    const teile = [gross(`${wer} teilt „${fueOhneEmoji(o.name)}“ mit dir`), klein(`${o.count === 1 ? '1 Aufgabe' : `${o.count} Aufgaben`} · Haushalt „${h.name}“`), this._hhZeile('mdi:format-list-checks', `${wer} sieht auch, was ihr in dieser Liste ändert.`)];
-    if (andere.length) {
+    const teile = o.shop ? [gross(`${wer} teilt die Einkaufsliste mit euch`), klein(`${o.count} Artikel · Haushalt „${h.name}“`), this._hhZeile('mdi:cart-outline', `Sie steht dann bei allen hier unter „Geteilt“ als „${o.name}“. Ihr könnt eintragen, abhaken und löschen.`), this._hhZeile('mdi:lock-outline', 'Eure eigene Einkaufsliste bleibt bei euch.')]
+      : [gross(`${wer} teilt „${fueOhneEmoji(o.name)}“ mit dir`), klein(`${o.count === 1 ? '1 Aufgabe' : `${o.count} Aufgaben`} · Haushalt „${h.name}“`), this._hhZeile('mdi:format-list-checks', `${wer} sieht auch, was ihr in dieser Liste ändert.`)];
+    if (andere.length && !o.shop) {
       const mw = this._mitWahl(andere, d.mit, () => mw.querySelectorAll('.pp').forEach((c, i) => c.classList.toggle('an', d.mit.has(andere[i]))), 'Wer soll die Liste außer dir sehen?');
       mw.classList.add('hhw'); teile.push(mw);
     }
@@ -200,7 +223,8 @@ const FUE_AG_HAUSHALTE = {
     const i = document.createElement('input'); i.placeholder = 'Name der Liste'; r.appendChild(i); teile.push(r);
     const antwort = (ja) => this._hhRuf('answer_offer', { household: h.id, offer: o.id, accept: ja, ...(ja ? { persons: [...d.mit], ...(r.hidden ? {} : { name: i.value.trim() }) } : {}) }, true);
     const annehmen = () => tun('Einen Moment …', () => antwort(true).then((a) => {
-      fueHaptik('success'); this._gNeuBis = Date.now() + 15000; this._sicht = 'g:' + a.list; zu(); setTimeout(fueOffline.wechseln, 0);
+      fueHaptik('success'); if (o.shop) { const k = `ek:${o.id}`; if (this._ekHaus(k)) this._sicht = k; else this._ekWunsch = k; zu(); setTimeout(fueOffline.wechseln, 0); return; }
+      this._gNeuBis = Date.now() + 15000; this._sicht = 'g:' + a.list; zu(); setTimeout(fueOffline.wechseln, 0);
     }, (e) => {
       if (e.translation_key !== 'list_exists') throw e;
       // Den Namen gibt es hier schon: unter einem anderen annehmen

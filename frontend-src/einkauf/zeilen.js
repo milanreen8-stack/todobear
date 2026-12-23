@@ -1,6 +1,11 @@
 // Zeilen der Einkaufsliste und ihre Mehrfachauswahl
 // Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_EK_ZEILEN = {
+  /** Wer es eingetragen hat: nur bei Artikeln, die aus einem anderen Haushalt kommen (cp, siehe household_shopping.py) */
+  _vonWem(m) {
+    if (!m.cp || (!this._config.haus && !m.cp.startsWith('h.'))) return '';
+    const st = this._hass.states[m.cp]; const n = (st && st.attributes.friendly_name) || m.cp.split('.')[1] || ''; return n && `${fueDe() ? 'von' : 'from'} ${n.split(' ')[0]}`;
+  },
   _zeile(x, laeden, reihe) {
     const { it, m } = x;
     const e = document.createElement('div');
@@ -13,7 +18,7 @@ const FUE_EK_ZEILEN = {
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = m.n;
     if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); nm.prepend(f); }
     if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; nm.appendChild(q); }
-    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
+    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', this._vonWem(m), m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
     if (sub || it.haengt) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.haengt) s.appendChild(fueWartet()); nm.appendChild(s); }
     if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
     e.append(cb, nm);

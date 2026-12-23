@@ -4,17 +4,17 @@ class FueEinkauf extends HTMLElement {
     this._config = { entity: '', konfig: '', historie: '', ...config };
     this._stat = false; this._statArt = 'monat'; this._statVers = 0; this._hItems = null;
     fueM3Schrift();
-    this._tab = fueMerk('fue-einkauf-tab'); this._gross = fueMerk('fue-einkauf-gross') === '1'; this._wagen = false; this._offen = null; this._items = []; this._abhaken = new Set();
+    this._tab = fueMerk(this._merk('tab')); this._gross = fueMerk(this._merk('gross')) === '1'; this._wagen = false; this._offen = null; this._items = []; this._abhaken = new Set();
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
       :host{display:block}
       ${FUE_EMO_CSS}
       ${FUE_VK_CSS}
-      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_M3_EINKAUF}${FUE_TITELTIPP_CSS}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}
+      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_M3_EINKAUF}${FUE_TITELTIPP_CSS}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}${FUE_TEI_CSS}${FUE_EK_HAUS_CSS}
     </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
       <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="opt"></div><div class="vk" hidden></div></div>
-      <div class="hint">Laden, Menge und Person werden aus dem Text erkannt, auch per Alexa</div></div>
+      <div class="hint">Laden, Menge und Person werden aus dem Text erkannt${this._config.haus ? '' : ', auch per Alexa'}</div></div>
       <div class="fil"></div><div class="liste"></div><div class="wagen"></div><div class="stk"></div><div class="st"></div></ha-card>`;
     const r = this.shadowRoot;
     this._el = { tabs: r.querySelector('.tabs'), eingabe: r.querySelector('.eingabe'), inp: r.querySelector('input'), fil: r.querySelector('.fil'), liste: r.querySelector('.liste'), wagen: r.querySelector('.wagen'), stk: r.querySelector('.stk'), st: r.querySelector('.st'), card: r.querySelector('ha-card'), modus: r.querySelector('#modus'), wahl: r.querySelector('#wahl') };
@@ -44,7 +44,8 @@ class FueEinkauf extends HTMLElement {
   set hass(hass) {
     fueSprache(hass); fueI18n(this.shadowRoot); fueNeueVersion.hass(hass);
     if (fueOhneApp(this, hass)) return;
-    const erst = !this._hass;
+    const erst = !this._hass; const echt = hass;
+    this._echt = hass; if (this._config.haus) hass = this._hausHass(hass);
     this._hass = hass;
     this._appAnwenden(hass);
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
@@ -58,7 +59,7 @@ class FueEinkauf extends HTMLElement {
       }
     }
     if (erst && this.isConnected) this._abo();
-    fueOffline.abbild(hass);
+    fueOffline.abbild(echt);
     // Historie für Vorschläge, Statistik und das Einordnen ohne Netz höchstens alle 12 Stunden neu merken
     if (!this._hUnsub && !this._hPlan && this._config.historie && fueOffline.verbunden() && fueOffline.alt(this._config.historie, 12 * 3600000)) {
       this._hPlan = setTimeout(() => { this._hPlan = null; if (this.isConnected && fueOffline.verbunden()) this._hAbo(); }, 5000);
@@ -78,7 +79,9 @@ class FueEinkauf extends HTMLElement {
     this._appId = app.id; const l = app.a.lists || {};
     this._config = { ...this._config, entity: l.shopping || '', konfig: app.id, historie: l.history || '', ...this._user };
   }
-  _wagenBis() { return Math.max(fueKA(this._hass.states[this._config.konfig]).wagen * 1000, fueOffline.wagen()); }
+  /** Merker dieses Geräts; die Listen anderer Haushalte haben eigene */
+  _merk(was) { return `fue-einkauf-${was}${this._config.haus ? '-haus' : ''}`; }
+  _wagenBis() { return this._config.haus ? 0 : Math.max(fueKA(this._hass.states[this._config.konfig]).wagen * 1000, fueOffline.wagen()); }
   _wagenAus() { return this._svc('todo_app', 'hide_cart', {}); }
   connectedCallback() {
     this._fbT = undefined;
@@ -87,13 +90,13 @@ class FueEinkauf extends HTMLElement {
     if (this._hass && !this._unsub) this._abo();
     fueZiehen(this, () => this._aktualisieren());
     if (this._gross) {
-      const z = +(fueMerk('fue-einkauf-zuletzt') || 0);
+      const z = +(fueMerk(this._merk('zuletzt')) || 0);
       if (z && Date.now() - z > 45 * 60000) this._modus(false); else { fueWach(true); this._beruehrt(); }
     }
     if (!this._sichtbar) {
       this._sichtbar = () => {
         if (document.hidden || !this._gross) return;
-        const z = +(fueMerk('fue-einkauf-zuletzt') || 0);
+        const z = +(fueMerk(this._merk('zuletzt')) || 0);
         if (z && Date.now() - z > 45 * 60000) this._modus(false);
       };
     }
@@ -101,16 +104,16 @@ class FueEinkauf extends HTMLElement {
   }
   _fuellen() { this._ladenRand(); }
   _modus(an, vonHand) {
-    this._gross = an; fueMerk('fue-einkauf-gross', an ? '1' : '0'); this._offen = null;
+    this._gross = an; fueMerk(this._merk('gross'), an ? '1' : '0'); this._offen = null;
     if (an && vonHand && this._tab === 'Alle') this._tab = this._meisterLaden() || this._tab;
     // Die anderen erfahren, dass hier jemand einkauft (die Integration entscheidet, ob und an wen)
-    if (an && vonHand && fueApp(this._hass)) this._hass.callService('todo_app', 'shopping_started', this._tab && this._tab !== 'Alle' ? { store: this._tab } : {}).catch(() => {});
+    if (an && vonHand && !this._config.haus && fueApp(this._hass)) this._hass.callService('todo_app', 'shopping_started', this._tab && this._tab !== 'Alle' ? { store: this._tab } : {}).catch(() => {});
     if (an) this._beruehrt(); else clearTimeout(this._modusUhr);
     fueWach(an && this.isConnected);
     if (this._hass) this._zeichnen();
   }
   _beruehrt() {
-    fueMerk('fue-einkauf-zuletzt', String(Date.now()));
+    fueMerk(this._merk('zuletzt'), String(Date.now()));
     clearTimeout(this._modusUhr);
     this._modusUhr = setTimeout(() => { if (this._gross) this._modus(false); }, 45 * 60000);
   }
@@ -132,7 +135,7 @@ class FueEinkauf extends HTMLElement {
     return Promise.all([fueNeuAbo(this, '_unsub', () => this._abo()), fueEingangAbrufen(this._hass)]).then(() => fuePause(3500));
   }
   _abo() {
-    fueOffline.anmelden(this._hass); fueOffline.konfig({ einkauf: this._config.entity, historie: this._config.historie || '' });
+    fueOffline.anmelden(this._echt); if (!this._config.haus) fueOffline.konfig({ einkauf: this._config.entity, historie: this._config.historie || '' });
     if (!this._offH) { this._offH = () => { this._items = fueOffline.sicht(this._config.entity); this._bald(); }; window.addEventListener('fue-offline', this._offH); }
     if (!(this._items && this._items.length)) { const c = fueOffline.sicht(this._config.entity); if (c.length) { this._items = c; this._zeichnen(); } }
     this._unsub = this._hass.connection.subscribeMessage((m) => { fueOffline.speichern(this._config.entity, (m && m.items) || []); this._items = fueOffline.sicht(this._config.entity); this._bald(); },
@@ -157,6 +160,7 @@ class FueEinkauf extends HTMLElement {
   }
   /** Beispiel im Eingabefeld mit dem Namen einer anderen Person aus der Konfiguration („für <Name>“), sonst ohne */
   _platzhalter() {
+    if (this._config.haus) { const d = this._hausDaten(); if (d) this._el.inp.placeholder = `Für ${d.h.name}, z. B. Milch 2×`; return; }
     const inp = this.shadowRoot && this.shadowRoot.querySelector('.eingabe input');
     if (!inp || this._platzhalterGesetzt) return;
     const ich = fueIch(this._hass);
@@ -165,13 +169,13 @@ class FueEinkauf extends HTMLElement {
     inp.placeholder = `Hafermilch 2× für ${andere.n.split(' ')[0]} bei dm`;
     this._platzhalterGesetzt = true;
   }
-  _farbe(id) { return (this._config.farben || {})[id] || fuePersonFarbe(this._hass, id); }
+  _farbe(id) { return (this._config.farben || {})[id] || fuePersonFarbe(this._echt, id); }
   _av(id) {
     const p = this._personen().find((x) => x.id === id);
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(id); a.style.color = fueAufFarbe(a.style.background);
     a.textContent = p ? p.k : '?'; a.title = p ? p.n : id; return a;
   }
-  _svc(d, s, data) { return fueOffline.svc(this._hass, d, s, data); }
+  _svc(d, s, data) { return fueOffline.svc(this._echt, d, s, this._config.haus && s === 'update_shopping_item' ? { ...data, list: this._config.entity } : data); }
   _lListe() {
     const k = this._hass && this._hass.states[this._config.konfig];
     const l = fueKA(k).liste;
@@ -230,7 +234,7 @@ class FueEinkauf extends HTMLElement {
     if (this._aw && this._aw.kopf.parentNode !== this._el.card) this._el.tabs.before(this._aw.kopf);
     if (this._lEdit && !this._gross) {
       [this._el.tabs, this._el.eingabe, this._el.fil, this._el.wagen, this._el.stk, this._el.st].forEach((x) => { x.style.display = 'none'; });
-      this._el.liste.replaceChildren(this._laedenEditor()); this._gleitAnsicht = null;
+      this._el.liste.replaceChildren(this._config.haus ? this._hausEditor() : this._laedenEditor()); this._gleitAnsicht = null;
       this.dispatchEvent(new CustomEvent('fue-ek'));
       return;
     }
@@ -245,12 +249,13 @@ class FueEinkauf extends HTMLElement {
       const n = alle.filter((x) => x.it.status === 'needs_action' && (this._tab === 'Alle' || x.m.l === this._tab)).length;
       const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Laden wechseln');
       tabs.forEach((t) => { const o = document.createElement('option'); o.value = t; o.textContent = t; if (t === this._tab) o.selected = true; sel.appendChild(o); });
-      sel.addEventListener('change', () => { this._tab = sel.value; fueMerk('fue-einkauf-tab', sel.value); this._zeichnen(); });
+      sel.addEventListener('change', () => { this._tab = sel.value; fueMerk(this._merk('tab'), sel.value); this._zeichnen(); });
       const zahl = document.createElement('span'); zahl.textContent = `${n} offen`;
       kopf.append(sel, zahl);
       this._el.tabs.replaceChildren(kopf);
     } else this._ladenReihe(tabs, (t) => alle.filter((x) => x.it.status === 'needs_action' && (t === 'Alle' || x.m.l === t)).length);
-    if (pers.length > 1) {
+    if (this._config.haus) this._hausLeute(pers);
+    else if (pers.length > 1) {
       const f = [document.createTextNode('Für:')];
       pers.forEach((p) => {
         const a = this._av(p.id); a.classList.toggle('an', this._pf.has(p.id)); fueTaste(a); a.setAttribute('aria-pressed', this._pf.has(p.id) ? 'true' : 'false'); a.setAttribute('aria-label', p.n);
@@ -259,7 +264,7 @@ class FueEinkauf extends HTMLElement {
       });
       this._el.fil.replaceChildren(...f);
     }
-    const sicht = alle.filter((x) => (this._tab === 'Alle' || x.m.l === this._tab) && this._pf.has(x.m.p || ''));
+    const sicht = alle.filter((x) => (this._tab === 'Alle' || x.m.l === this._tab) && (this._config.haus || this._pf.has(x.m.p || '')));
     const offen = sicht.filter((x) => x.it.status === 'needs_action');
     this._offenSicht = offen.map((x) => x.it.uid);
     const grenze = this._wagenBis();
@@ -283,7 +288,7 @@ class FueEinkauf extends HTMLElement {
       wk.appendChild(document.createTextNode(fertig.length ? 'Im Wagen' : 'Wagen leer'));
       if (fertig.length) { const z = document.createElement('span'); z.className = 'anz'; z.textContent = fertig.length; wk.appendChild(z); }
       const sp = document.createElement('span'); sp.className = 'sp'; wk.appendChild(sp);
-      if (fertig.length && !this._zeigAus) {
+      if (fertig.length && !this._zeigAus && !this._config.haus) {
         const b = document.createElement('button'); b.textContent = 'Wagen ausblenden';
         b.addEventListener('click', (e) => { e.stopPropagation(); fueHaptik('light'); fueAbschnittZu(wk, () => {}); this._wagen = false; this._wagenAus(); });
         wk.appendChild(b);
@@ -316,7 +321,7 @@ class FueEinkauf extends HTMLElement {
   getCardSize() { return 6; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueEinkauf.prototype, FUE_AUSWAHL, FUE_EK_LAEDEN, FUE_EK_VORSCHLAEGE, FUE_EK_MENGE, FUE_EK_ZIEHEN, FUE_EK_ZEILEN);
+Object.assign(FueEinkauf.prototype, FUE_AUSWAHL, FUE_EK_LAEDEN, FUE_EK_HAUS, FUE_EK_VORSCHLAEGE, FUE_EK_MENGE, FUE_EK_ZIEHEN, FUE_EK_ZEILEN);
 if (!customElements.get('todo-app-einkauf')) customElements.define('todo-app-einkauf', FueEinkauf);
 window.customCards.push({ type: 'todo-app-einkauf', name: fueT('TodoBear: Einkauf'), description: fueT('Einkaufsliste mit Läden, Abteilungen und Personen') });
 

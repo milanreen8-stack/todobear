@@ -31,7 +31,7 @@ const FUE_EK_LAEDEN = {
           const ziel = t === this._tab ? 'Alle' : t;
           if (ziel === this._tab || (ziel === 'Alle' && Date.now() - r.seit < 450)) return; // Doppeltipp wählt nicht gleich wieder ab
           r.seit = Date.now(); fueHaptik('light');
-          this._tab = ziel; fueMerk('fue-einkauf-tab', ziel); this._offen = null; this._ladenGleit = true; this._zeichnen();
+          this._tab = ziel; fueMerk(this._merk('tab'), ziel); this._offen = null; this._ladenGleit = true; this._zeichnen();
         });
         r.knoepfe.set(t, e);
       }
@@ -122,6 +122,8 @@ const FUE_EK_LAEDEN = {
     const na = cfg.name = cfg.name || this._listenName(cfg);
     const tippt = this.shadowRoot.activeElement === na.feld;
     na.umbau = true; ed.append(...na.teile); na.umbau = false; if (tippt) queueMicrotask(() => na.feld.focus());
+    // Kasten „Einkaufsliste teilen“, wenn die Karte in der App steht (aufgaben/haushalte.js)
+    const teilen = this._teilKasten && this._teilKasten(); if (teilen) ed.appendChild(teilen);
     ed.append(div('lbl', 'Läden'), div('hint', 'Ziehen = Reihenfolge · Stern = Standard-Laden · Antippen zum Bearbeiten'));
     const box = div('lliste');
     L.forEach((l, i) => {
@@ -216,9 +218,9 @@ const FUE_EK_LAEDEN = {
     el.stk.innerHTML = '';
     const ic = document.createElement('ha-icon'); ic.setAttribute('icon', 'mdi:chart-bar'); ic.style.setProperty('--mdc-icon-size', '18px');
     el.stk.append(ic, document.createTextNode(this._stat ? 'Statistik ausblenden' : 'Statistik'));
-    el.stk.style.display = this._gross ? 'none' : '';
+    el.stk.style.display = this._gross || this._config.haus ? 'none' : '';
     el.stk.onclick = () => { this._stat = !this._stat; if (this._stat) this._hAbo(); this._statZeichnen(); };
-    if (!this._stat || this._gross) { el.st.replaceChildren(); return; }
+    if (!this._stat || this._gross || this._config.haus) { el.st.replaceChildren(); return; }
     if (!this._hass.states[this._config.historie]) { el.st.innerHTML = '<div class="nix">Historie-Liste fehlt.</div>'; return; }
     const daten = this._statDaten();
     const jahr = this._statArt === 'jahr';

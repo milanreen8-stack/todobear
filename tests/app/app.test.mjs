@@ -564,6 +564,54 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   assert.deepEqual((await h.rufe()).pop(), ['todo_app.unshare_list', { list: 'Garten Peter', name: 'Garten Peter' }]);
 });
 
+mit('Einkaufsliste eines anderen Haushalts: freigeben, annehmen, benutzen (auch ohne Netz) und beenden', async (h) => {
+  const HH = `${R}.querySelector('.hh')`; const knopfIn = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
+  const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);
+  const setzen = async (f, x) => { await h.p.evaluate(([g, y]) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', 'x', g)(s, y); localStorage.setItem('test-ha', JSON.stringify(s)); }, [f, x]); await h.wert('document.querySelector("iframe#live").contentWindow.__bauen()'); };
+  const lid = 'ab'.repeat(8); const haus = { id: 'box1', name: 'Lindenhof', people: ['Peter', 'Maria'], on: true, seen: 1766480000, state: 'on', waiting: 0, lists: {}, asked: [], offers: [], can_shop: true };
+  await setzen("Object.assign(s.states['sensor.t'].attributes, { share: 2, persons: ['person.anna'], households: [x], invites: [], household_shop: 1 })", haus);
+  // Freigeben: Kasten in „Liste bearbeiten“ des Einkaufs
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.wert('__k()._ek._laedenUmschalten()');
+  await h.bis(`__ek().querySelector('.tei') && ${knopfIn('__ek()', 'Maria')} === undefined`); await h.wert(`${knopfIn('__ek()', 'Peter & Maria')}.click()`);
+  await h.bis(knopfIn(HH, 'Anbieten')); await h.wert(`${knopfIn(HH, 'Anbieten')}.click()`); await h.bis(`!${HH} && __k()._sicht === 'Einkauf'`);
+  assert.deepEqual(await rufe('offer_list'), [{ household: 'box1', shopping: true }]);
+  // Annehmen: Danach steht deren Liste da
+  await setzen("s.states['sensor.t'].attributes.households = [x]", { ...haus, offers: [{ id: lid, name: 'Einkauf Lindenhof', count: 2, by: 'Peter', shop: 1 }] });
+  await h.bis('__k()._hhAngebote().length === 1'); await h.wert('(() => { const k = __k(); k._grpDialog({ art: "hh-angebot", ...k._hhAngebote()[0] }); })()');
+  await h.bis(`${HH}.textContent.includes('Peter teilt die Einkaufsliste mit euch')`); await h.wert(`${knopfIn(HH, 'Annehmen')}.click()`); await h.bis(`!${HH}`);
+  assert.deepEqual(await rufe('answer_offer'), [{ household: 'box1', offer: lid, accept: true, persons: [] }]);
+  const theirs = { id: lid, list: 'todo.linde', name: 'Einkauf Lindenhof', who: ['Peter', 'Maria'], stores: [{ n: 'Hofladen', w: ['hof'], a: ['Obst', 'Brot'] }, { n: 'Drogerie', w: [], a: ['Bad'] }], default: 'Hofladen', emoji: '', other: 'Sonstiges' };
+  await setzen("s.states['sensor.t'].attributes.households = [x.h]; s.states['todo.linde'] = { entity_id: 'todo.linde', state: '0', attributes: { friendly_name: 'Einkauf Lindenhof' }, last_changed: '', last_updated: '' }; s.listen['todo.linde'] = x.l", { h: { ...haus, shop_theirs: theirs }, l: [['l1', 'Kartoffeln', 'Obst', 'Hofladen', { q: '2 kg' }], ['l2', 'Zitronen', 'Obst', 'Hofladen', { cp: 'person.anna', p: 'h.Peter' }], ['l3', 'Brot', 'Brot', 'Hofladen', {}], ['l4', 'Seife', 'Bad', 'Drogerie', {}]].map(([uid, n, a, l, m]) => ({ uid, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l, a, g: `${uid}`.padEnd(16, '0'), ...m }) })) });
+  await h.bis(`__k()._sicht === 'ek:${lid}' && __k()._ek.shadowRoot.querySelectorAll('.it').length === 3`, 'nach dem Annehmen öffnet sich die Liste');
+  const text = await h.wert(`__ek().querySelector('ha-card').innerText`);
+  for (const t of ['Geteilt mit', 'Hofladen', 'Drogerie', 'Kartoffeln', 'von Anna']) assert.ok(text.includes(t), `${t} steht da`);
+  assert.ok(!/Statistik|Äpfel|Markt/.test(text), 'nichts von der eigenen Liste, keine Statistik');
+  assert.equal(await h.wert(`${R}.querySelector('.lb.an').textContent.trim()`), 'Lindenhof');
+  await h.wert('__k()._menue.auf()'); await h.p.waitForTimeout(500);
+  assert.ok(await h.wert(`${zeile(`${R}.querySelector('.nav')`, '.li', 'Einkauf Lindenhof')}.classList.contains('an')`)); await h.wert('__k()._menue.fachZu()'); await h.p.waitForTimeout(500);
+  // Eintragen und ändern gehen an diese Liste, die eigene bleibt, wie sie ist
+  await h.wert("(() => { const e = __k()._ek; e._el.inp.value = 'Butter'; e._hinzu(); e._svc('todo_app', 'update_shopping_item', { item: 'l1', field: 'quantity', value: '3 kg' }); })()");
+  await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.linde'].some((i) => i.summary === 'Butter bei Hofladen')");
+  assert.deepEqual((await rufe('update_shopping_item')).pop(), { item: 'l1', field: 'quantity', value: '3 kg', list: 'todo.linde' }); assert.equal((await h.liste('todo.ek')).length, 3);
+  await h.wert('__k()._ek._modus(true, true)'); assert.deepEqual(await rufe('shopping_started'), [], 'die eigenen Leute hören davon nichts'); await h.wert('__k()._ek._modus(false)');
+  // Wechsel zur eigenen Liste und zurück: jede behält ihre Läden
+  await h.tipp(knopf('Einkauf')); await h.bis("__k()._sicht === 'Einkauf' && __ek().textContent.includes('Äpfel') && !__ek().textContent.includes('Kartoffeln')");
+  await h.wert(`__k()._zeige('ek:${lid}')`); await h.bis("__ek().textContent.includes('Kartoffeln')");
+  // Neu geöffnet ohne Netz: Der gemerkte Stand zeigt sie, Änderungen warten auf die Verbindung
+  await h.p.waitForTimeout(10500); const weg = /\/(todo-app|manifest\.json)(\?|$)/; await h.p.route(weg, (r) => r.fulfill({ status: 503, body: '' })); await h.oeffnen();
+  await h.bis("__wo() === 'gemerkt' && __ek().textContent.includes('Kartoffeln')", 'gemerkter Stand ohne Netz');
+  await h.wert("(() => { const e = __k()._ek; e._svc('todo_app', 'update_shopping_item', { item: 'l3', field: 'quantity', value: '2×' }); e._el.inp.value = 'Salz'; e._hinzu(); })()");
+  await h.bis("__ek().textContent.includes('Brot · 2×') && __ek().textContent.includes('Salz')");
+  await h.p.unroute(weg); await h.oeffnen(); await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.linde'].some((i) => i.summary.startsWith('Salz'))", 'kommt nach');
+  assert.equal((await h.liste('todo.ek')).length, 3); await h.bis("__wo() === 'live' && __ek().textContent.includes('Kartoffeln')"); await h.p.waitForTimeout(500);
+  // Nicht mehr anzeigen, mit Nachfrage
+  await h.wert('__k()._ek._laedenUmschalten()'); const nicht = "[...__ek().querySelectorAll('.led button')].pop()"; await h.bis(`${nicht}.textContent === 'Nicht mehr anzeigen'`);
+  await h.wert(`${nicht}.click()`); assert.deepEqual(await rufe('leave_household_list'), []); await h.wert(`${nicht}.click()`); await h.bis("JSON.parse(localStorage.getItem('test-rufe')).pop()[0] === 'todo_app.leave_household_list'");
+  assert.deepEqual(await rufe('leave_household_list'), [{ shopping: lid }]);
+  await setzen("s.states['sensor.t'].attributes.households = [x]; delete s.states['todo.linde']; delete s.listen['todo.linde']", { ...haus, shop: { id: 'cd'.repeat(8), on: true, who: ['Peter'] } });
+  await h.bis("__k()._sicht === 'Mein Tag'");
+});
+
 mit('Einladung zurückziehen, während die App noch die gemerkten Karten zeigt oder sich gerade verbindet; ohne Netz eine klare Meldung', async (h) => {
   const HH = `${R}.querySelector('.hh')`; const LE = `${R}.querySelector('.le')`; const knopf = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
   const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);
@@ -676,8 +724,9 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
     await h.tipp(`${R}.querySelector('.einst .en')`); await h.bis(`!!${NU} && !__k()._menue.offen`); await h.p.waitForTimeout(600);
   };
   await auf();
-  assert.equal(await h.wert(`!!${NU}.querySelector('.nua')`), false, 'ohne frühere Zusammenfassungen kein „Entdecke die letzten Updates“');
-  await h.tipp(`${NU}.querySelector('.nuf')`); await h.bis(`${NU}.querySelectorAll('.nud details').length > 15`, 'Details zeigen alle Versionen');
+  assert.equal(await h.wert(`${NU}.querySelector('.nua').hidden`), true, 'frühere Zusammenfassungen sind zugeklappt');
+  await h.tipp(`${NU}.querySelector('.nuf')`); await h.bis(`!${NU}.querySelector('.nua').hidden && ${NU}.querySelector('.nua').textContent.includes('Listen mit einem anderen Haushalt teilen')`);
+  await h.p.waitForTimeout(500); await h.tipp(`[...${NU}.querySelectorAll('.nuf')].pop()`); await h.bis(`${NU}.querySelectorAll('.nud details').length > 15`, 'Details zeigen alle Versionen');
   assert.equal(await h.wert(`${NU}.querySelectorAll('.nud details[open]').length`), 1, 'nur die neueste ist aufgeklappt');
   await h.wert('history.back()'); await h.bis(`${NU} && !${NU}.querySelector('.nud')`, 'Zurück führt von den Details zu den Neuerungen'); await h.p.waitForTimeout(600);
   await h.wert(`${NU}.scrollTop = 0`);

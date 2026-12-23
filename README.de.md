@@ -60,7 +60,7 @@ Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
 Eine Liste geht auch mit [einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt), der ein eigenes Home Assistant hat,
-zum Beispiel mit deinen Eltern.
+zum Beispiel mit deinen Eltern. Auch deren Einkaufsliste kann bei dir stehen, wenn sie sie freigeben.
 
 ### Die Einkaufsliste
 
@@ -268,7 +268,14 @@ Listen ohne Link anbieten.
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
-Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
+Haushalt. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
+
+Die Einkaufsliste könnt ihr ab Version 0.25 auch teilen. Tippe im Einkauf auf den Titel und bei **Einkaufsliste teilen** auf
+**Anbieten**, oder auf **Einladen**, wenn ihr noch nicht verbunden seid. Beim anderen Haushalt steht sie dann unter „Geteilt“
+als „Einkauf“ mit dem Namen deines Home Assistant, neben der eigenen Einkaufsliste. Die anderen sehen deine ganze Liste mit
+deinen Läden und Abteilungen, tragen ein, haken ab und löschen, auch ohne Netz. Bei dir steht unter dem Artikel, von wem er ist,
+und du bekommst einen Push, der alles Neue zusammenfasst. Läden bearbeiten, Statistik und „kauft gerade ein“ bleiben bei dir. Die Einkaufsliste
+der anderen siehst du nur, wenn sie sie dir ebenfalls anbieten. Endet das Teilen, verschwindet die Liste drüben und deine bleibt, wie sie ist.
 
 Die Änderungen laufen über einen zweiten kleinen Dienst, den ich betreibe (ein Cloudflare Worker in der EU, der Code liegt
 in [`cloud/sync/`](cloud/sync/)). So muss niemand einen Port öffnen. Alles ist von einem Home Assistant zum anderen
