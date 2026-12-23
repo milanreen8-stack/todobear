@@ -1,0 +1,41 @@
+# Mailbox between two households, a Worker of its own next to shared learning (../). See README.md.
+name = "todobear-sync"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Where the mailboxes run and are stored. Local tests need it empty: wrangler dev --var JURISDICTION:
+[vars]
+JURISDICTION = "eu"
+
+[[durable_objects.bindings]]
+name = "BOX"
+class_name = "Box"
+
+[[durable_objects.bindings]]
+name = "PLACE"
+class_name = "Place"
+
+[exports.Box]
+type = "durable-object"
+storage = "sqlite"
+
+[exports.Place]
+type = "durable-object"
+storage = "sqlite"
+
+# Per address and minute: invitations and codes, connections. Per mailbox and minute: messages.
+[[ratelimits]]
+name = "INVITES"
+namespace_id = "7101"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "CONNECTS"
+namespace_id = "7102"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "PUTS"
+namespace_id = "7103"
+simple = { limit = 300, period = 60 }

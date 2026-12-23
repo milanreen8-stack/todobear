@@ -83,4 +83,4 @@ jobs:
         with:
           node-version: "22"
       - name: Test the shared-learning worker
-        run: node --test "cloud/test/*.test.mjs"
+        run: node --test "cloud/**/test/*.test.mjs"
