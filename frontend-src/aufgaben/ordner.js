@@ -78,6 +78,7 @@ const FUE_AG_ORDNER = {
     return [...os, ...(eig && eig !== el ? [eig] : [])].find((o) => { const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const ty = parseFloat((/translateY\((-?[\d.]+)px/.exec(o.style.transform || '') || [])[1] || 0); return pt.clientY >= r.top - ty && pt.clientY <= r.bottom - ty && pt.clientX >= r.left - 20 && pt.clientX <= r.right + 20; }) || null;
   },
   _listenAendern(liste, map) {
+    this._ordUmbenennen(map);
     this._listenSpeichern([...new Set(liste)]);
     this._aufgaben().filter((x) => !x.k.startsWith('g:') && map[x.k]).forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }));
     if (map[this._sicht]) this._sichtHalten(map[this._sicht]);
@@ -322,6 +323,7 @@ const FUE_AG_ORDNER = {
       if (gIst) this._gListenSpeichern(gAlle.filter((l) => l.n !== gL.n));
       else this._listenSpeichern(listen.filter((l) => l !== sicht));
       teil.forEach((y) => this._svc('todo', 'remove_item', { entity_id: y.e, item: y.it.uid }));
+      this._ordUmbenennen({ [sicht]: null });
       this._sicht = 'Mein Tag'; this._sel = null;
       this._zeichnen();
     });
@@ -333,6 +335,7 @@ const FUE_AG_ORDNER = {
       if (gIst) {
         this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, n: neu } : l)));
         teil.forEach((y) => this._speichern(y.it, { ...y.m, l: neu }));
+        this._ordUmbenennen({ [sicht]: 'g:' + neu });
         this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + neu; this._zeichnen();
       } else if ((gruppe || null) !== (this._gruppe(sicht) || null)) this._listeVerschieben(sicht, gruppe, box._kurz);
       else this._listenAendern(listen.map((l) => (l === sicht ? neu : l)), { [sicht]: neu });
@@ -351,7 +354,7 @@ const FUE_AG_ORDNER = {
     box.inert = true; ok.textContent = 'Wird geteilt'; ok.disabled = true;
     this._halten = { s: sicht, bis: Infinity };
     fueOffline.svc(this._hass, 'todo_app', 'share_list', { list: sicht, name, persons: personen }).then(() => {
-      fueHaptik('success');
+      fueHaptik('success'); this._ordUmbenennen({ [sicht]: 'g:' + name });
       if (this._leEl === box) { this._listMenue = null; this._leEl = null; }
       if (this._sicht === sicht) { this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + name; }
     }, () => {

@@ -24,7 +24,8 @@ const bauen = () => {
     async callWS(m) {
       if (m.type === 'todo/item/list') return { items: items(m.entity_id) };
       if (m.type === 'get_config') return { state: 'RUNNING' };
-      return m.type === 'frontend/get_user_data' ? { value: null } : null;
+      if (m.type === 'frontend/set_user_data') localStorage.setItem('test-nutzer', JSON.stringify({ ...lies('test-nutzer'), [m.key]: m.value }));
+      return m.type === 'frontend/get_user_data' ? { value: (lies('test-nutzer') || {})[m.key] ?? null } : null;
     },
     async callService(bereich, dienst, d = {}) {
       localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [`${bereich}.${dienst}`, d]]));

@@ -69,6 +69,7 @@ aufgaben/leiste.js
 aufgaben/menue.js
 aufgaben/zeilen.js
 aufgaben/ziehen.js
+aufgaben/sortieren.js
 aufgaben/auswahl.js
 aufgaben/detail-gestaltung.js
 aufgaben/schritte.js

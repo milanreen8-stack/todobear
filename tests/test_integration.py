@@ -136,6 +136,8 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     await add(hass, "todo.einkauf", "Hafermilch für Anna", "source:alexa")
     await hass.async_block_till_done()
     got = {i["summary"]: meta(i) for i in await items(hass, "todo.einkauf")}
+    added = {n: m.pop("c") for n, m in got.items()}
+    assert all(abs(dt_util.utcnow() - dt_util.parse_datetime(c)) < timedelta(minutes=5) for c in added.values())
     assert got["Äpfel · 2 kg · Aldi/Netto"] == {"n": "Äpfel", "q": "2 kg", "l": "Aldi/Netto", "p": "", "a": "Obst & Gemüse", "u": 1, "s": "app"}
     milk = got["Hafermilch · Rewe/Edeka"]
     assert (milk["p"], milk["a"], milk["s"]) == ("person.anna", "Kühlregal", "alexa")
@@ -151,6 +153,7 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     await hass.async_block_till_done()
     milks = [i for i in await items(hass, "todo.einkauf") if i["summary"].startswith("Hafermilch")]
     assert [i["summary"] for i in milks] == ["Hafermilch · 3× · Rewe/Edeka"] and milks[0]["uid"] == uid
+    assert meta(milks[0])["c"] == added["Hafermilch · Rewe/Edeka"]  # still the first time
     # Learned department, in another store
     await add(hass, "todo.einkauf", "Hafermilch bei Aldi")
     await hass.async_block_till_done()

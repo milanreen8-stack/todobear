@@ -79,6 +79,7 @@ class Shopping(Push):
                     first, _, desc = desc.partition("\n")
                     src, desc = first.partition(":")[2].strip(), desc.strip()
                 d["s"] = src if src in ("alexa", "google") else "app"
+                d["c"] = dt_util.now().isoformat()
                 if desc:
                     # Note from the inbox, written in another app, or in a list from before TodoBear: the ⚙ block takes
                     # its place

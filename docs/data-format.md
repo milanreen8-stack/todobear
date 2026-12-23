@@ -63,6 +63,7 @@ it came from.
 | `l` | Store |
 | `p` | For whom (`person.…`), or `""` |
 | `u` | Urgent: 1 or 0 |
+| `c` | Added (ISO time); since 0.22.0, items from before do not have it. Adding the same item again keeps the first time |
 | `s` | Source: `app`, `alexa`, `google` |
 | `no` | Note (plain text) the item had before TodoBear sorted it in; missing if there is none |
 | `x`, `xt` | Checked off by and at, as for tasks |
@@ -107,7 +108,9 @@ of tasks are not in there; which task a file belongs to is only in the task's `f
 200 MB per task. Every night the integration looks for files that no task mentions any more and deletes those it found
 in two nights in a row. If a list cannot be read, it deletes nothing.
 
-Settings of a single device (open view, collapsed groups, bear on or off, offline copy) stay in that browser.
+Settings of a single device (open view, collapsed groups, bear on or off, offline copy) stay in that browser. How a
+person sorts their task lists is in Home Assistant's own user data (key `fue-listen-sortierung`): `{"Work": ["d", 0]}`,
+that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reversed.
 
 ## Rules for changes
 
@@ -140,3 +143,4 @@ Settings of a single device (open view, collapsed groups, bear on or off, offlin
 | 0.18.0 | Shopping items and history: `no` |
 | 0.20.0 | Storage 1.4: `bears_sent` |
 | 0.20.17 | Tasks: `tg` is no longer written (tasks that have it keep it) |
+| 0.22.0 | Shopping items: `c` |

@@ -55,7 +55,8 @@ My Day. Tasks can have steps, notes with formatting, files, a due date and a rem
 you can tick the task off or postpone it right there.
 
 You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
-when it is already full. Your own tasks stay
+when it is already full. Within a list you drag the tasks into your own order or have them sorted: by due date, by open
+steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 
 ### The shopping list

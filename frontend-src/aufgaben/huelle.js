@@ -22,6 +22,8 @@ const FUE_AG_HUELLE = {
     if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
     // Offene Aufgabe mitnehmen
     if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
+    // Dort eben anders sortiert: übernehmen und an Home Assistant schicken
+    if (this._ordNeu()) neu = true;
     // Ohne Übergang, zu sehen ist die Ansicht ja schon
     if (neu) { this._ohneBlende = true; try { this._zeichnen(); } finally { this._ohneBlende = false; } }
     // Laufende Mehrfachauswahl mitnehmen

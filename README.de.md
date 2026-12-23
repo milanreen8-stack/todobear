@@ -55,7 +55,8 @@ das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz m
 Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
-wenn sie schon voll ist. Was dir gehört,
+wenn sie schon voll ist. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
+Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
 ### Die Einkaufsliste

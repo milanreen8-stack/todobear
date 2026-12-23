@@ -7,7 +7,7 @@ class FueListen extends HTMLElement {
     try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_AG_SORT_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -27,7 +27,8 @@ class FueListen extends HTMLElement {
       window.addEventListener('popstate', (ev) => {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
         this._guard = false;
-        if (this._menue.offen) this._menue.fachZu();
+        if (this._ordOffen) this._ordZu();
+        else if (this._menue.offen) this._menue.fachZu();
         else if (this._notizVoll) { this._notizVoll(); }
         else if (this._awOffen()) { const w = this._awOffen(); if (!w._awMenueZu()) w._awEnde(); }
         else if (this._sel) { this._zurueck = true; this._blatt.schliessen(); }
@@ -45,7 +46,7 @@ class FueListen extends HTMLElement {
     this._hass = hass;
     if (location.search.includes('statistik=')) this._statLink();
     this._appAnwenden(hass);
-    fueOffline.abbild(hass);
+    fueOffline.abbild(hass); this._ordLaden();
     fueFarben(this, hass, [this, this._ek]);
     if (this._ek) this._ek.hass = hass;
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
@@ -194,6 +195,7 @@ class FueListen extends HTMLElement {
   _drueber() { return !!(this._suchAn || this._neuOffen || this._grpDlg || this._listMenue || (this._sicht === 'Einkauf' && this._ek && this._ek._lEdit)); }
   /** Das alles schließen */
   _drueberZu() {
+    this._ordZu();
     this._suchAn = false; this._suche = ''; this._neuOffen = false; this._grpDlg = null; this._grpEl = null; this._listMenue = null; this._leEl = null;
     if (this._ek && this._ek._lEdit) this._ek._laedenUmschalten();
   }
@@ -300,7 +302,7 @@ class FueListen extends HTMLElement {
   // (navigator.userActivation), nach einem Zurück per history.forward() auf den vorhandenen Wächter vorspringen.
   _wache(nachZurueck) {
     if (!this._el.card.classList.contains('app')) return;
-    const offen = this._menue.offen || this._sel || this._awOffen() || this._suchAn || this._neuOffen || this._grpDlg || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
+    const offen = this._ordOffen || this._menue.offen || this._sel || this._awOffen() || this._suchAn || this._neuOffen || this._grpDlg || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
     if (!offen || this._guard) return;
     if (nachZurueck) {
       this._guard = true; history.forward();
@@ -404,6 +406,8 @@ class FueListen extends HTMLElement {
     const su = document.createElement('button'); su.className = 'knopf'; su.title = 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
+    const ord = this._brett() ? null : this._ord();
+    if (!this._brett() && (ord || teil.some((x) => x.it.status === 'needs_action'))) kopf.appendChild(this._ordKnopf());
     if (teil.length && this._awGeht() && !this._brett()) {
       const wa = document.createElement('button'); wa.className = 'knopf'; wa.title = 'Auswählen'; wa.setAttribute('aria-label', 'Auswählen'); wa.appendChild(fueSym('mdi:checkbox-multiple-marked-outline'));
       wa.addEventListener('click', () => this._awStart());
@@ -460,7 +464,7 @@ class FueListen extends HTMLElement {
       });
       out.push(kb);
     } else {
-      const offen = teil.filter((x) => x.it.status === 'needs_action');
+      let offen = teil.filter((x) => x.it.status === 'needs_action');
       if (sicht === 'Mein Tag') {
         const mitternacht = new Date(); mitternacht.setHours(0, 0, 0, 0);
         const neu = (x) => (x.m.c && new Date(x.m.c) >= mitternacht ? x.m.c : '');
@@ -473,7 +477,9 @@ class FueListen extends HTMLElement {
       const fertig = teil.filter((x) => x.it.status === 'completed').sort(fueZuletztFertig);
       const fr = this._frisch && Date.now() - this._frisch.t < 15000 ? this._frisch : null;
       const fi = fr ? offen.findIndex((x) => x.it.summary === fr.n && x.m.c === fr.c) : -1;
-      if (fi > 0) offen.unshift(...offen.splice(fi, 1));
+      if (ord) offen = fueSortieren(offen, ...ord); // auch eine neue Aufgabe steht gleich an ihrem Platz
+      else if (fi > 0) offen.unshift(...offen.splice(fi, 1));
+      if (ord && offen.length) out.push(this._ordMarke());
       offen.forEach((x) => out.push(...this._zeile(x, sicht === 'Mein Tag' || grpIst, !grpIst)));
       if (!offen.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = sicht === 'Mein Tag' ? 'Nichts für heute geplant' : 'Alles erledigt'; out.push(l); }
       if (fertig.length) {
@@ -533,5 +539,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

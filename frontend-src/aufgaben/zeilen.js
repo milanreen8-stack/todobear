@@ -105,6 +105,7 @@ const FUE_AG_ZEILEN = {
     const mt = document.createElement('div'); mt.className = 'mt'; const h = this._heute();
     const add = (txt, cls, icon, titel) => { const s = document.createElement('span'); if (icon) s.appendChild(fueSym(icon)); if (txt) s.appendChild(document.createTextNode(txt)); if (cls) s.className = cls; if (titel) { s.title = titel; s.setAttribute('aria-label', titel); } mt.appendChild(s); };
     if (x.it.status === 'completed' && x.m.x) add(fueWer(this._hass, x.m));
+    if (x.it.status === 'needs_action' && x.m.c && (this._ord() || [])[0] === 'c') add(fueSeit(x.m.c), '', 'mdi:clock-plus-outline', 'Hinzugefügt');
     if (x.m.day === h) add('Mein Tag', '', 'mdi:white-balance-sunny');
     if (x.m.d) add(this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '', 'mdi:calendar-blank-outline');
     if (x.m.r) add(this._datum(x.m.r), '', 'mdi:bell-outline');
@@ -124,7 +125,7 @@ const FUE_AG_ZEILEN = {
     return mt;
   },
   _zeile(x, mitListe, sortierbar) {
-    const ziehbar = (sortierbar || !mitListe) && x.it.status === 'needs_action';
+    const ziehbar = (sortierbar || !mitListe) && !this._ord() && x.it.status === 'needs_action';
     const e = document.createElement('div'); e.className = 't' + (x.it.uid === this._sel ? ' sel' : '') + (x.it.status === 'completed' ? ' ok' : '');
     const cb = document.createElement('div'); cb.className = 'cb';
     const haken = '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';

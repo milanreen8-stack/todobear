@@ -413,3 +413,41 @@ mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte
   assert.deepEqual([...new Set(await sichten())], ['Aufgaben', 'g:Haus'], 'zwischendurch keine andere Ansicht');
   assert.deepEqual((await h.rufe()).filter(([n]) => n === 'todo_app.share_list').pop()[1], { list: 'Aufgaben', name: 'Haus', persons: ['person.ben'] });
 });
+
+mit('Aufgaben sortieren: wählen, umdrehen, aufheben; die Wahl bleibt je Liste und zieht beim Umbenennen mit', async (h) => {
+  const tag = (n) => new Date(Date.now() + n * 864e5).toISOString();
+  await h.p.evaluate(([alt, neu, d1, d2]) => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); const l = s.listen['todo.anna'];
+    const setze = (uid, o) => { const i = l.find((x) => x.uid === uid); i.description = '⚙ ' + JSON.stringify({ ...JSON.parse(i.description.slice(1)), ...o }); };
+    setze('b5', { c: alt, d: d2 }); setze('b9', { c: neu, d: d1 }); localStorage.setItem('test-ha', JSON.stringify(s));
+  }, [tag(-41), tag(0), tag(2).slice(0, 10), tag(9).slice(0, 10)]);
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  await h.wert("__k()._zeige('Aufgaben')"); await h.p.waitForTimeout(500);
+  const titel = `[...${R}.querySelectorAll('.haupt .wr:not(:has(.ok)) .tt')].map((t) => t.firstChild.textContent)`; const eigen = await h.wert(titel);
+  const wahl = `${R}.querySelector('.wahl')`; const punkt = (t) => `[...${wahl}.querySelectorAll('button')].find((b) => b.textContent.includes('${t}'))`;
+  const griffe = `${R}.querySelectorAll('.haupt .griff').length`; const marke = `${R}.querySelector('.ordz')`; const knopfS = `${R}.querySelector('.abk .ordk')`;
+  assert.ok(await h.wert(griffe) > 20); assert.equal(await h.wert(`!!${marke}`), false);
+  await h.tipp(knopfS); await h.bis(wahl); await h.p.waitForTimeout(400);
+  assert.equal(await h.wert('__k().belegt()'), true, 'die App-Hülle wechselt die Seite nicht unter der Auswahl weg');
+  await h.tipp(punkt('Fälligkeit')); await h.bis(marke);
+  assert.deepEqual((await h.wert(titel)).slice(0, 2), ['Eintrag 9', 'Eintrag 5']); assert.equal(await h.wert(griffe), 0, 'keine Griffe');
+  assert.deepEqual((await h.wert(titel)).slice(2), eigen.filter((t) => !['Eintrag 9', 'Eintrag 5'].includes(t)), 'der Rest in eigener Reihenfolge');
+  await h.tipp(punkt('Späteste zuerst')); await h.bis(`!${wahl}`); assert.deepEqual((await h.wert(titel)).slice(0, 2), ['Eintrag 5', 'Eintrag 9']);
+  await h.tipp(`${marke}.querySelector('.oa')`); await h.bis(wahl); await h.p.waitForTimeout(400);
+  await h.tipp(punkt('Hinzugefügt')); await h.bis(punkt('Älteste zuerst')); await h.p.waitForTimeout(100);
+  await h.tipp(punkt('Älteste zuerst')); await h.bis(`!${wahl}`);
+  assert.equal((await h.wert(titel))[0], 'Eintrag 5'); assert.ok(await h.wert(`${zeile(R, '.haupt .t', 'Eintrag 5')}.textContent.includes('seit 41 Tagen')`));
+  await h.tipp(`${marke}.querySelector('.oa')`); await h.bis(wahl); await h.p.waitForTimeout(400);
+  assert.equal(await h.wert(`${wahl}.querySelectorAll(':focus-visible').length`), 0, 'nach einem Tipp kein Rahmen');
+  // Zurück am Handy schließt nur die Auswahl
+  await h.wert('history.back()'); await h.bis(`!${wahl}`); assert.equal(await h.wert('__k()._sicht'), 'Aufgaben');
+  // Nur diese Liste, und nach dem Neuladen noch da, auch auf einem Gerät ohne Abbild
+  await h.wert("__k()._zeige('Mein Tag')"); await h.p.waitForTimeout(300); assert.equal(await h.wert(`!!${marke}`), false);
+  await h.wert("localStorage.removeItem('fue-listen-sortierung')"); await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  await h.wert("__k()._zeige('Aufgaben')"); await h.bis(marke); assert.equal((await h.wert(titel))[0], 'Eintrag 5');
+  await h.wert("__k()._listenAendern(['Haus'], { Aufgaben: 'Haus' })"); await h.p.waitForTimeout(800);
+  assert.equal(await h.wert('__k()._sicht'), 'Haus'); assert.equal((await h.wert(titel))[0], 'Eintrag 5');
+  await h.tipp(`${marke}.querySelector('.ow')`); await h.bis(`!${marke}`);
+  assert.deepEqual(await h.wert(titel), eigen, 'die eigene Reihenfolge ist unverändert'); assert.ok(await h.wert(griffe) > 20);
+  assert.deepEqual(await h.wert("JSON.parse(localStorage.getItem('test-nutzer'))['fue-listen-sortierung']"), {});
+});
