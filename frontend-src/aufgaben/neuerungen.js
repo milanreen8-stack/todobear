@@ -2,36 +2,47 @@
 // selbst, einmal je Person (gemerkt in den Nutzerdaten von Home Assistant), und lässt sich über das Profilbild immer öffnen.
 // Texte für Leute, die sich nicht für Technik interessieren: nur, was man beim Benutzen merkt, in ganzen Sätzen.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
-/** Nächste größere Version: das bisherige FUE_NEU vorn in FUE_NEU_FRUEHER legen, dann v und seit ändern, gross und punkte neu schreiben.
+/** Nächste größere Version: das bisherige FUE_NEU vorn in FUE_NEU_FRUEHER legen, dann v und seit ändern, gross und themen neu schreiben.
  *  seit = Tag, an dem sie erscheint: Nur wer davor schon Aufgaben hatte, bekommt das Blatt von selbst (nicht nach einer
  *  Neuinstallation). Ohne Tag kommt es bei niemandem von selbst: so, solange an der nächsten Zusammenfassung noch etwas
- *  fehlt. Ohne neues v kommt es bei einem Update nicht wieder. Bär = [Titel, Variante] aus FUE_TB. */
+ *  fehlt. Ohne neues v kommt es bei einem Update nicht wieder.
+ *  gross = [Titel, Text, Punkte], themen = [Bär, Titel, Punkte]: Was zusammengehört, steht in einem Kasten, damit man
+ *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus FUE_TB. */
 const FUE_NEU = {
-  v: '0.28.0', seit: '2026-12-24',
-  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Deine Eltern brauchen Kaffee? Setz ihn in deiner App auf ihre Liste. Dafür tippen sie im Einkauf auf den Titel und dann auf „Anbieten“ oder „Einladen“.'],
-  punkte: [
-    [['einkauf', 2], 'Anders als andere geteilte Listen', 'Sonst wählst du aus, wer eine Liste sieht. Die Einkaufsliste deiner Eltern sehen bei dir zu Hause alle. Einsortiert wird sie bei ihnen, und deine eigene bleibt getrennt.'],
-    [['fleiss', 0], 'Aufgaben, die wiederkommen', 'Zum Beispiel jeden Dienstag der Müll. Das stellst du neben der Erinnerung ein. Hakst du ab, steht die nächste schon da.'],
-    [['tempo', 1], 'Einstellungen in der App', 'Wer mitmacht, Nachrichten, Alexa und Google: Tippe dafür auf dein Profilbild.'],
-    [['fleiss', 1], 'Leichter dabei sein', 'Wer neu ist, tippt nur auf „Mitmachen“. Und in jeder Einladung steht, wer welche Liste teilt.'],
-    [['einkauf', 0], '„Kauft gerade ein“ kommt später', 'Im Einkaufsmodus erfahren es die anderen erst, wenn du den ersten Artikel abhakst.'],
-    [['fleiss', 2], 'Gruppen ohne Liste', 'Leg eine Gruppe an, wann du willst, und zieh die Listen später hinein.'],
-    [['einkauf', 1], 'Einen Haushalt trennen', 'Das geht in den Einstellungen. Gemeinsame Aufgabenlisten behalten dann beide, die Einkaufsliste nur, wem sie gehört.'],
-    [['tempo', 0], 'Aus „To Do“ wird TodoBear', 'Der neue Name steht jetzt in der Seitenleiste und auf der App.'],
+  v: '0.28.1', seit: '2026-12-24',
+  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Deine Eltern brauchen Kaffee? Setz ihn in deiner App auf ihre Liste.', [
+    ['So geht’s', 'Deine Eltern tippen im Einkauf auf den Titel und dann auf „Anbieten“ oder „Einladen“.'],
+    ['Anders als andere geteilte Listen', 'Sonst wählst du aus, wer eine Liste sieht. Die Einkaufsliste deiner Eltern sehen bei dir zu Hause alle. Deine eigene bleibt getrennt.'],
+    ['Klarere Einladung', 'Im Link steht jetzt, wer welche Liste teilt.'],
+    ['Wieder trennen', 'Das geht in den Einstellungen. Gemeinsame Aufgabenlisten behalten beide, die Einkaufsliste nur, wem sie gehört.'],
+  ]],
+  themen: [
+    [['fleiss', 0], 'Aufgaben', [
+      ['Aufgaben, die wiederkommen', 'Zum Beispiel jeden Dienstag der Müll. Das stellst du neben der Erinnerung ein.'],
+      ['Gruppen ohne Liste', 'Leg eine Gruppe an und zieh die Listen später hinein.'],
+    ]],
+    [['einkauf', 0], 'Einkaufen zu Hause', [
+      ['„Kauft gerade ein“ kommt später', 'Im Einkaufsmodus erfahren es die anderen erst, wenn du den ersten Artikel abhakst.'],
+    ]],
+    [['tempo', 1], 'Die App', [
+      ['Einstellungen in der App', 'Wer mitmacht, Nachrichten, Alexa und Google: Tippe dafür auf dein Profilbild.'],
+      ['Leichter dabei sein', 'Wer neu ist, tippt nur auf „Mitmachen“.'],
+      ['Aus „To Do“ wird TodoBear', 'Der neue Name steht in der Seitenleiste und auf der App.'],
+    ]],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
   {
     v: '0.24.0', seit: '2026-12-23',
-    gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.'],
-    punkte: [
-      [['einkauf', 0], 'Einkaufen', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht und antworten, was noch fehlt.'],
-      [['fleiss', 1], 'Aufgaben', 'Erinnerungen verschiebst du gleich in der Nachricht. Fotos und Dateien hängst du an die Aufgabe.'],
-      [['einkauf', 2], 'Zu Hause teilen', 'Eine Liste kannst du jetzt auch später noch teilen. Alles darin kommt mit.'],
-      [['tempo', 1], 'Auch ohne Netz', 'Im Supermarkt ohne Empfang hast du jetzt die ganze App dabei.'],
-      [['fleiss', 0], 'Bären des Monats', 'Wer war am fleißigsten? Am 1. kommen die Gewinner als Nachricht mit Bild.'],
-      [['fleiss', 2], 'Neues Aussehen', 'Alles ist runder und ruhiger. Den Balken in „Mein Tag“ schiebt manchmal ein Bär mit an.'],
+    gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.', []],
+    themen: [
+      [['einkauf', 0], 'Einkaufen', [['', 'Geht jemand einkaufen, bekommen die anderen eine Nachricht und antworten, was noch fehlt.']]],
+      [['fleiss', 1], 'Aufgaben', [['', 'Erinnerungen verschiebst du gleich in der Nachricht. Fotos und Dateien hängst du an die Aufgabe.']]],
+      [['einkauf', 2], 'Zu Hause teilen', [['', 'Eine Liste kannst du jetzt auch später noch teilen. Alles darin kommt mit.']]],
+      [['tempo', 1], 'Auch ohne Netz', [['', 'Im Supermarkt ohne Empfang hast du jetzt die ganze App dabei.']]],
+      [['fleiss', 0], 'Bären des Monats', [['', 'Wer war am fleißigsten? Am 1. kommen die Gewinner als Nachricht mit Bild.']]],
+      [['fleiss', 2], 'Neues Aussehen', [['', 'Alles ist runder und ruhiger. Den Balken in „Mein Tag“ schiebt manchmal ein Bär mit an.']]],
     ],
   },
 ];
@@ -46,19 +57,26 @@ const FUE_NEU_CSS = `
   .nu.mitte{inset:0;margin:auto;width:720px;max-width:calc(100% - 48px);height:fit-content;max-height:calc(100% - 48px);border-radius:28px;padding:26px 24px 0;animation:fue-m3-auf .22s cubic-bezier(.2,.9,.25,1)}
   .nu h2{margin:0;padding:4px 8px 14px;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-.01em}
   .nu.mitte h2{padding:0 0 16px}
-  .nug{background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:16px 18px}
-  .nug b{display:block;font-size:18px;line-height:23px;font-weight:700}
-  .nug span{display:block;margin-top:6px;font-size:14px;line-height:20px}
+  .nug,.nuth{border-radius:24px;padding:16px 18px}
+  .nug{background:var(--m-pc);color:var(--m-onpc)}
+  .nug > span{display:block;margin-top:6px;font-size:14px;line-height:20px}
+  .nu h3{margin:0;font-size:18px;line-height:23px;font-weight:700}
+  .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
+  .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
+  .nutk{display:flex;align-items:center;gap:12px}
+  .nupt{margin-top:12px}
+  .nupt b,.nuv .nupt b{display:block;margin:0;font-size:15px;line-height:20px;font-weight:650}
+  .nupt span{display:block;font-size:14px;line-height:20px}
+  .nuth .nupt span,.nuv .nupt span{color:var(--m-onv)}
+  .nu.mitte .nugp{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+  .nu.mitte .nuts{columns:2;column-gap:12px}
   .nub{position:relative;width:230px;max-width:100%;height:64px;margin:0 auto 12px}
   .nub > svg{position:absolute;inset:0;width:100%;height:100%}
   .nub > div{position:absolute;left:72px;top:-4px;width:84px;height:68px}
-  .nup{display:grid;gap:2px;margin-top:10px}
-  .nu.mitte .nup{grid-template-columns:1fr 1fr;column-gap:16px}
-  .nuz{display:flex;gap:14px;align-items:center;padding:8px 4px}
-  .nuk{flex:none;width:60px;height:60px;box-sizing:border-box;padding:6px;border-radius:18px}
-  .nuz b,.nuv b{display:block;font-size:16px;line-height:21px;font-weight:650}
-  .nuz span,.nuv span{display:block;font-size:14px;line-height:19px;color:var(--m-onv)}
-  .nuf{width:100%;min-height:52px;margin-top:10px;padding:0 16px;display:flex;align-items:center;gap:12px;border:none;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;--mdc-icon-size:22px}
+  .nuk{flex:none;width:48px;height:48px;box-sizing:border-box;padding:4px;border-radius:15px}
+  .nuv b{display:block;font-size:16px;line-height:21px;font-weight:650}
+  .nuv span{display:block;font-size:14px;line-height:19px;color:var(--m-onv)}
+  .nuf{width:100%;min-height:52px;margin-bottom:10px;padding:0 16px;display:flex;align-items:center;gap:12px;border:none;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;--mdc-icon-size:22px}
   .nuf span{flex:1}
   .nuf ha-icon{color:var(--m-onv)}
   .nuf ha-icon:last-child{transition:transform .2s}
@@ -68,7 +86,9 @@ const FUE_NEU_CSS = `
   .nuv{padding:12px 4px;border-top:1px solid var(--m-olv)}
   .nuv:first-child{border-top:none}
   .nuv small{display:block;font-size:12px;line-height:16px;color:var(--m-onv)}
-  .nuv b{margin-top:8px}
+  .nuv b{margin-top:12px}
+  .nuv .nupt{margin-top:6px}
+  .nuv > b + .nupt{margin-top:0}
   .nu [hidden]{display:none}
   .nudk{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -8px;padding:0 0 10px;background:var(--m-sfc)}
   .nu.mitte .nudk{top:-26px;margin-top:-10px;padding-top:10px}
@@ -107,6 +127,12 @@ const FUE_NEU_CSS = `
     .nuf ha-icon:last-child,.nud ha-icon{transition:none}
   }
 `;
+/** Ein Punkt innerhalb eines Themas, der Titel darf fehlen */
+const fueNeuPunkt = ([titel, text]) => {
+  const p = document.createElement('div'); p.className = 'nupt';
+  if (titel) p.appendChild(fueText('b', '', titel));
+  p.appendChild(fueText('span', '', text)); return p;
+};
 /** Sieht der Nutzer diese Seite gerade? In der App lädt sie erst verdeckt hinter dem gemerkten Stand (huelle-src/live.js). */
 const fueZuSehen = () => {
   if (document.visibilityState !== 'visible') return false;
@@ -177,15 +203,15 @@ const FUE_AG_NEUERUNGEN = {
     const buehne = document.createElement('div'); buehne.className = 'nub';
     const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
     buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${haus(4, '#ffb78f')}${haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
-    gross.append(buehne, fueText('b', '', FUE_NEU.gross[0]), fueText('span', '', FUE_NEU.gross[1]));
-    const punkte = document.createElement('div'); punkte.className = 'nup';
-    FUE_NEU.punkte.forEach(([b, titel, text]) => {
-      const z = document.createElement('div'); z.className = 'nuz';
+    gross.append(buehne, fueText('h3', '', FUE_NEU.gross[0]), fueText('span', '', FUE_NEU.gross[1]));
+    const dazu = document.createElement('div'); dazu.className = 'nugp'; dazu.append(...FUE_NEU.gross[2].map(fueNeuPunkt)); gross.appendChild(dazu);
+    const themen = document.createElement('div'); themen.className = 'nuts';
+    FUE_NEU.themen.forEach(([b, titel, punkte]) => {
+      const z = document.createElement('div'); z.className = 'nuth'; const kopf = document.createElement('div'); kopf.className = 'nutk';
       const k = document.createElement('div'); k.className = 'nuk'; k.style.background = `var(--nu-${b[0][0]})`; k.innerHTML = baer(b);
-      const t = document.createElement('div'); t.append(fueText('b', '', titel), fueText('span', '', text));
-      z.append(k, t); punkte.appendChild(z);
+      kopf.append(k, fueText('h3', '', titel)); z.append(kopf, ...punkte.map(fueNeuPunkt)); themen.appendChild(z);
     });
-    box.append(fueText('h2', '', 'Das ist neu'), gross, punkte, ...this._nuFrueher(), this._nuDetailsZeile(box));
+    box.append(fueText('h2', '', 'Das ist neu'), gross, fueText('h3', 'nux', 'Außerdem neu'), themen, ...this._nuFrueher(), this._nuDetailsZeile(box));
     const fuss = document.createElement('div'); fuss.className = 'nuo';
     // Kam es gerade erst unter dem Finger hervor, zählt der Tipp nicht: sonst wäre es ungelesen weg und käme nie wieder
     const t0 = Date.now(); const zu = () => { if (Date.now() - t0 > 500) this._nuZu(); };
@@ -204,10 +230,11 @@ const FUE_AG_NEUERUNGEN = {
     const auf = document.createElement('button'); auf.type = 'button'; auf.className = 'nuf'; auf.setAttribute('aria-expanded', 'false');
     auf.append(fueSym('mdi:history'), fueText('span', '', 'Entdecke die letzten Updates'), fueSym('mdi:chevron-down'));
     const alt = document.createElement('div'); alt.className = 'nua'; alt.hidden = true;
-    FUE_NEU_FRUEHER.forEach(({ v, seit, gross, punkte }) => {
+    FUE_NEU_FRUEHER.forEach(({ v, seit, gross, themen }) => {
       const z = document.createElement('div'); z.className = 'nuv';
       z.append(fueText('small', '', `${v} · ${new Date(`${seit}T12:00:00`).toLocaleDateString(fueLoc(), { day: 'numeric', month: 'long', year: 'numeric' })}`));
-      [gross, ...punkte.map((p) => p.slice(1))].forEach(([titel, text]) => z.append(fueText('b', '', titel), fueText('span', '', text)));
+      z.append(fueText('b', '', gross[0]), fueText('span', '', gross[1]), ...gross[2].map(fueNeuPunkt));
+      themen.forEach(([, titel, punkte]) => z.append(fueText('b', '', titel), ...punkte.map(fueNeuPunkt)));
       alt.appendChild(z);
     });
     auf.addEventListener('click', () => {
