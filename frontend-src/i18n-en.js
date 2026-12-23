@@ -255,6 +255,7 @@ const FUE_EN = {
   'Mehrfachauswahl': 'Select several',
   'Teilen zwischen zwei Haushalten (Beta)': 'Sharing between two households (beta)',
   'Zwei Home Assistants gleichen über einen Cloudflare Worker in der EU ab. Ende-zu-Ende verschlüsselt (X25519, ChaCha20-Poly1305), jede Seite hält eine volle Kopie. Speicher 1.6.': 'Two Home Assistants sync through a Cloudflare Worker in the EU. End-to-end encrypted (X25519, ChaCha20-Poly1305), each side keeps a full copy. Storage 1.6.',
+  'Sicherheit: präparierte Links in Notizen': 'Security: crafted links in notes',
   'Einladung per Link, 24 Stunden gültig, einmal nutzbar': 'Invitation by link, valid for 24 hours, works once',
   'Blatt „Das ist neu“, auch vor der Übernahme durch die Live-Seite': '"What\'s new" sheet, also before the live page takes over',
   'Teilen direkt in „Neue Liste“ und „Liste bearbeiten“': 'Share right in "New list" and "Edit list"',

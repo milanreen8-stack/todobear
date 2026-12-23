@@ -45,12 +45,14 @@ const fueNotizFormat = (s) => {
   return out.join('');
 };
 /** Eine Zeile Markdown → HTML. Escapes, Links und nackte Adressen (https://, www.) erst als Platzhalter, damit Sternchen
- *  in Adressen nichts formatieren; Satzzeichen und nicht geöffnete Klammern am Ende gehören nicht zur Adresse. */
+ *  in Adressen nichts formatieren; Satzzeichen und nicht geöffnete Klammern am Ende gehören nicht zur Adresse. Stehen die
+ *  Zeichen der Platzhalter schon in der Notiz, fallen sie weg: Notizen kommen auch von anderen, und ein Link in der Adresse
+ *  eines anderen Links bräche aus dem Attribut aus. */
 const fueNotizInline = (v) => {
   const teile = [];
   const platz = (html) => { teile.push(html); return `\uE000${teile.length - 1}\uE001`; };
   const a = (h, inhalt) => platz(`<a href="${fueNotizEsc(h)}" target="_blank" rel="noopener">${inhalt}</a>`);
-  const s = String(v || '')
+  const s = String(v || '').replace(/[\uE000\uE001]/g, '')
     .replace(/\\([!-/:-@[-`{-~])/g, (_, c) => platz(fueNotizEsc(c)))
     .replace(/\[([^\]]+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)\s*\)/g, (g, txt, u) => { const h = fueNotizZiel(u); return h ? a(h, fueNotizFormat(txt)) : g; })
     .replace(/\b(?:https?:\/\/|www\.)[^\s<>"\uE000\uE001]+/gi, (u) => {
