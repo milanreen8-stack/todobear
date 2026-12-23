@@ -37,6 +37,7 @@ const FUE_AW_CSS = `
   .awm{position:absolute;bottom:calc(100% + 8px);z-index:2;box-sizing:border-box;min-width:220px;max-width:320px;max-height:min(60vh,480px);overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:24px;background:var(--m-sfc);box-shadow:var(--m-sch2)}
   .awl .awm button{width:100%;justify-content:flex-start;gap:14px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:500}
   .awm button ha-icon{color:var(--m-onv);flex:none}
+  .awm button .emo{width:24px;--mdc-icon-size:24px}
   .awm button span{overflow:hidden;text-overflow:ellipsis}
   .awm .tr{height:1px;margin:4px 14px;background:var(--m-olv)}
   .awm .aut{display:none}
@@ -176,8 +177,8 @@ const FUE_AUSWAHL = {
     const h = document.createElement('div'); h.className = 'aut'; h.textContent = t.titel; m.appendChild(h);
     t.ziele.forEach((z) => {
       if (!z) { const tr = document.createElement('div'); tr.className = 'tr'; m.appendChild(tr); return; }
-      const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); const tx = document.createElement('span'); tx.textContent = z[1];
-      b.append(fueSym(z[0]), tx); b.addEventListener('click', () => { this._awMenueZu(); this._awTaten().ziehen(z[2]); }); m.appendChild(b);
+      const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); const tx = document.createElement('span'); tx.textContent = fueOhneEmoji(z[1]);
+      b.append(fueListenSym(z[1], z[0]), tx); b.addEventListener('click', () => { this._awMenueZu(); this._awTaten().ziehen(z[2]); }); m.appendChild(b);
     });
     m.style.left = `${knopf.offsetLeft}px`; l.append(s, m); knopf.setAttribute('aria-expanded', 'true'); fueHaptik('light');
   },

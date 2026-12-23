@@ -342,7 +342,7 @@ mit('Tipp auf den Namen: großer und kleiner Titel öffnen das Bearbeiten, Mein 
   assert.equal(await h.wert(`${FELD}.readOnly`), false);
   await h.wert(`(() => { ${FELD}.focus(); ${FELD}.select(); })()`); await h.p.keyboard.type('🐻 Bären');
   await h.wert('__k()._ek._zeichnen()'); await h.wert(gemalt); await h.p.keyboard.type('futter');
-  assert.equal(await h.wert(`${FELD}.value`), '🐻 Bärenfutter', 'Neuzeichnen beim Tippen stört nicht');
+  assert.equal(await h.wert(`${FELD}.value`), 'Bärenfutter', 'Neuzeichnen beim Tippen stört nicht');
   await h.p.keyboard.press('Enter'); await h.p.waitForTimeout(400);
   let r = await rufe(); assert.equal(r.length, 1); assert.equal(r[0].name, 'Bärenfutter'); assert.equal(r[0].emoji, '🐻'); assert.equal(r[0].stores[0].n, 'Markt');
   assert.ok((await h.wert(`${EK}.textContent`)).includes('Bärenfutter')); assert.ok((await h.wert(`${KLEIN}.textContent`)).includes('Bärenfutter'), 'Leiste oben');
@@ -357,13 +357,17 @@ mit('Tipp auf den Namen: großer und kleiner Titel öffnen das Bearbeiten, Mein 
 
 mit('Symbol für den Listennamen: Themen springen, Auswahl setzt das Emoji, beim nächsten Öffnen ist es markiert', async (h) => {
   await h.wert("(() => { const k = __k(); k._zeige('Aufgaben'); k._bearbeitbar('Aufgaben')(); })()"); await h.p.waitForTimeout(400);
-  const emok = `${R}.querySelector('.emok')`; const thema = `${R}.querySelector('.emot .an').title`; const themen = `${R}.querySelectorAll('.emot button')`; const zelle = (e) => `[...${R}.querySelectorAll('.emof span')].find((x) => x.title === '${e}')`;
+  const emok = `${R}.querySelector('.emok')`; const thema = `${R}.querySelector('.emot .an').title`; const themen = `${R}.querySelectorAll('.emot button')`; const zelle = (e) => `[...${R}.querySelectorAll('.emof span')].find((x) => x.getAttribute('aria-label') === '${e}')`;
   await h.tipp(emok); await h.p.waitForTimeout(400); assert.equal(await h.wert(thema), 'Zuhause');
   for (let i = await h.wert(`${themen}.length`) - 1; i >= 0; i--) { await h.tipp(`${themen}[${i}]`); await h.p.waitForTimeout(700); assert.equal(await h.wert(thema), await h.wert(`${themen}[${i}].title`)); }
   assert.deepEqual(await h.wert("(() => { const f = __k().shadowRoot.querySelectorAll('.emof span .emo-grau'); return f.length; })()"), 0, 'jedes Emoji hat ein Symbol');
-  await h.tipp(zelle('🍕')); await h.p.waitForTimeout(300); const name = `${R}.querySelector('.le input').value`; assert.equal(await h.wert(name), '🍕 Aufgaben');
-  await h.tipp(emok); await h.p.waitForTimeout(400); assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.emof span.an')].map((x) => x.title)`), ['🍕']); assert.equal(await h.wert(thema), 'Essen & Einkauf');
+  await h.tipp(zelle('🍕')); await h.p.waitForTimeout(300); const name = `${R}.querySelector('.le input').value`; assert.equal(await h.wert(name), 'Aufgaben', 'das Emoji steht nur auf dem Knopf');
+  await h.tipp(emok); await h.p.waitForTimeout(400); assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.emof span.an')].map((x) => x.getAttribute('aria-label'))`), ['🍕']); assert.equal(await h.wert(thema), 'Essen & Einkauf');
   await h.wert(`${themen}[0].click()`); await h.p.waitForTimeout(700); await h.tipp(zelle('ohne Emoji')); await h.p.waitForTimeout(300); assert.equal(await h.wert(name), 'Aufgaben');
+  assert.equal(await h.wert(`${R}.querySelector('.le .nlb.an').disabled`), true, 'unverändert: nichts zu speichern');
+  // vorn getipptes Emoji wandert auf den Knopf, gespeichert wird es im Namen
+  await h.wert(`(() => { const i = ${R}.querySelector('.le input'); i.value = '🎿' + i.value; i.dispatchEvent(new Event('input')); })()`); assert.equal(await h.wert(name), 'Aufgaben');
+  await h.wert(`${R}.querySelector('.le .nlb.an').click()`); await h.p.waitForTimeout(600); assert.equal(await h.wert('__k()._sicht'), '🎿 Aufgaben'); assert.ok(await h.wert("__k()._listen().includes('🎿 Aufgaben')"));
 });
 
 mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd getippt wird, kommt gleich an; danach übernimmt die Live-Seite dieselbe Ansicht', async (h) => {

@@ -290,7 +290,7 @@ const FUE_STATISTIK = {
     });
     const reihen = [...zeilen.values()].filter((r) => r.e || r.o || r.n).sort((a, b) => (b.e - a.e) || (b.o - a.o));
     const out = [];
-    const name = (k) => fueEmoji(this._titel(k)).rest || this._titel(k);
+    const name = (k) => fueOhneEmoji(this._titel(k));
     const einsicht = [];
     const wachs = reihen.filter((r) => r.n >= 3 && r.n > r.e).sort((a, b) => (b.n - b.e) - (a.n - a.e))[0];
     if (wachs) einsicht.push(`„${name(wachs.k)}“ wächst: ${wachs.n} neu, ${wachs.e} erledigt.`);
@@ -305,7 +305,7 @@ const FUE_STATISTIK = {
     const malen = (r, kind) => {
       const grp = r.k.startsWith('grp:'); const geteilt = r.k.startsWith('g:');
       const titel = fueTitelEl(this._titel(r.k), 20);
-      const ic = fueEmoji(this._titel(r.k)).e ? null : fueSym(grp ? 'mdi:folder-outline' : geteilt ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 22);
+      const ic = fueListenTeile(this._titel(r.k)).e ? null : fueSym(grp ? 'mdi:folder-outline' : geteilt ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 22);
       const kopf = fueStEl(grp ? 'button' : 'div', 'sx-lk', ic, fueStEl('span', 'sx-ln', titel, grp ? fueStEl('small', '', r.kinder.size === 1 ? '1 Liste' : `${r.kinder.size} Listen`) : null),
         grp ? fueSym(offenG.has(r.k) ? 'mdi:chevron-up' : 'mdi:chevron-down', 22) : null);
       if (grp) { kopf.setAttribute('aria-expanded', String(offenG.has(r.k))); kopf.addEventListener('click', () => { if (offenG.has(r.k)) offenG.delete(r.k); else offenG.add(r.k); this._zeichnen(); }); }

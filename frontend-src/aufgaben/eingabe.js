@@ -44,8 +44,8 @@ const FUE_AG_EINGABE = {
       menue.replaceChildren(...eintraege.map((e) => {
         if (e === '-') { const h = document.createElement('div'); h.className = 'otr'; return h; }
         const z = document.createElement('div'); z.className = 'oit' + (e.an ? ' an' : '');
-        const i = document.createElement('ha-icon'); i.setAttribute('icon', e.icon);
-        const t = document.createElement('span'); t.textContent = e.text;
+        const i = e.liste ? fueListenSym(e.liste, e.icon) : fueSym(e.icon);
+        const t = document.createElement('span'); t.textContent = e.liste ? fueOhneEmoji(e.liste) : e.text;
         z.append(i, t);
         tippen(z, () => { zu(); e.fn(); });
         return z;
@@ -67,9 +67,9 @@ const FUE_AG_EINGABE = {
     tippen(cl.c, () => {
       if (menue.style.display === 'block' && menue._art === 'l') { zu(); return; }
       const ziel = this._addZiel();
-      const eig = this._listen().map((l) => ({ icon: 'mdi:format-list-bulleted', text: l, an: l === ziel, fn: () => { this._addListe = { sicht: this._sicht, k: l }; this._addOptZeichnen(); } }));
-      const gl = this._geteilt().map((l) => ({ icon: 'mdi:account-multiple-outline', text: l.n, an: 'g:' + l.n === ziel, fn: () => { this._addListe = { sicht: this._sicht, k: 'g:' + l.n }; this._addOptZeichnen(); } }));
-      const ek = { icon: 'mdi:cart-outline', text: this._ekName(), an: ziel === 'Einkauf', fn: () => { this._addListe = { sicht: this._sicht, k: 'Einkauf' }; this._addOptZeichnen(); } };
+      const eig = this._listen().map((l) => ({ icon: 'mdi:format-list-bulleted', liste: l, an: l === ziel, fn: () => { this._addListe = { sicht: this._sicht, k: l }; this._addOptZeichnen(); } }));
+      const gl = this._geteilt().map((l) => ({ icon: 'mdi:account-multiple-outline', liste: l.n, an: 'g:' + l.n === ziel, fn: () => { this._addListe = { sicht: this._sicht, k: 'g:' + l.n }; this._addOptZeichnen(); } }));
+      const ek = { icon: 'mdi:cart-outline', liste: this._ekName(), an: ziel === 'Einkauf', fn: () => { this._addListe = { sicht: this._sicht, k: 'Einkauf' }; this._addOptZeichnen(); } };
       zeigen(cl.c, [...eig, ...(gl.length ? ['-', ...gl] : []), '-', ek]); menue._art = 'l';
     });
     tippen(cd.c, () => {

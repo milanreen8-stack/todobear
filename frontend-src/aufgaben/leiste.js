@@ -53,7 +53,7 @@ const FUE_AG_LEISTE = {
   _leisteZeigen() {
     if (this._sicht === 'Einkauf' || !this._sel) this._blatt.sperren(false);
     const s = this._sicht || 'Mein Tag'; const an = s === 'Mein Tag' || s === 'Einkauf' ? s : 'listen';
-    let name = 'Listen'; try { if (an === 'listen') name = fueEmoji(this._titel(s)).rest || 'Listen'; } catch (e) { /* egal */ }
+    let name = 'Listen'; try { if (an === 'listen') name = fueListenTeile(this._titel(s)).rest || 'Listen'; } catch (e) { /* egal */ }
     this._leiste.zeigen(an, [['mdi:white-balance-sunny', 'Mein Tag', 'Mein Tag'], [s === 'Statistik' ? 'mdi:chart-box-outline' : 'mdi:format-list-bulleted', name, 'Listen'], ['mdi:cart-outline', 'Einkauf', 'Einkauf']],
       s === 'Statistik' ? null : s === 'Einkauf' ? 'Neuer Artikel' : 'Neue Aufgabe', this._ohneBlende);
   },

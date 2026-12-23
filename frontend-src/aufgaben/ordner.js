@@ -5,7 +5,7 @@ const FUE_AG_ORDNER = {
     const w = document.createElement('div'); w.className = 'ogr sort' + (offen ? '' : ' zu'); w.dataset.key = 'grp:' + g; w.dataset.g = g;
     const k = document.createElement('div'); k.className = 'li ordner';
     const ic = document.createElement('ha-icon'); ic.setAttribute('icon', offen ? 'mdi:folder-open-outline' : 'mdi:folder-outline');
-    const s = document.createElement('span'); s.textContent = fueEmoji(g).rest || g;
+    const s = document.createElement('span'); s.textContent = fueOhneEmoji(g);
     const z = document.createElement('i'); const n = kinder.reduce((a, x) => a + this._zaehl(x), 0); z.textContent = n || '';
     const mk = document.createElement('button'); mk.className = 'omk' + (this._oMenue === g ? ' an' : ''); mk.title = 'Gruppe bearbeiten'; mk.setAttribute('aria-label', 'Gruppe bearbeiten'); mk.innerHTML = '<ha-icon icon="mdi:dots-horizontal"></ha-icon>';
     const pf = document.createElement('ha-icon'); pf.className = 'pf'; pf.setAttribute('icon', 'mdi:chevron-down');
@@ -127,25 +127,25 @@ const FUE_AG_ORDNER = {
       const ew = fueEmojiWahl(i, () => pruef());
       r.append(ew.knopf, i); box.append(r, ew.raster);
       i.addEventListener('input', () => pruef()); i.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') zu(); });
-      return i;
+      i._wert = ew.wert; return i;
     };
     const ig = feld('Name der Gruppe', d.art === 'um' ? d.g : '');
     const il = d.art === 'neu' ? feld('Name der ersten Liste', '') : null;
     const hin = document.createElement('div'); hin.className = 'nlh';
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = d.art === 'um' ? 'Speichern' : 'Anlegen';
-    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${this._kurz(d.l)}“ kommt in die neue Gruppe.` : 'Eine Gruppe braucht mindestens eine Liste, die legst du gleich mit an.';
+    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${fueOhneEmoji(this._kurz(d.l))}“ kommt in die neue Gruppe.` : 'Eine Gruppe braucht mindestens eine Liste, die legst du gleich mit an.';
     const pruef = () => {
-      const g = sauber(ig.value); const l = il ? sauber(il.value) : 'x';
+      const g = sauber(ig._wert()); const l = il ? il.value.trim() : 'x';
       let f = '';
-      if (g && g !== d.g && gruppen.includes(g)) f = `Die Gruppe „${g}“ gibt es schon.`;
+      if (g && g !== d.g && gruppen.includes(g)) f = `Die Gruppe „${fueOhneEmoji(g)}“ gibt es schon.`;
       else if (g && (g === 'Mein Tag' || g === 'Einkauf' || g === 'Statistik')) f = 'Dieser Name ist reserviert.';
       hin.textContent = f || grundText; hin.style.color = f ? 'var(--error-color,#db4437)' : '';
-      ok.disabled = !!f || !g || !l || (d.art === 'um' && g === d.g);
+      ok.disabled = !!f || !ig.value.trim() || !l || (d.art === 'um' && g === d.g);
     };
     ok.addEventListener('click', () => {
       if (ok.disabled) return;
-      const g = sauber(ig.value);
+      const g = sauber(ig._wert());
       this._grpDlg = null; this._grpEl = null;
       let zl = []; try { zl = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zl = []; }
       fueMerk('fue-listen-zu', JSON.stringify(zl.filter((y) => y !== g && y !== d.g)));
@@ -154,7 +154,7 @@ const FUE_AG_ORDNER = {
         this._listenAendern(listen.map((l) => map[l] || l), map); return;
       }
       if (d.art === 'liste') { this._listeVerschieben(d.l, g); return; }
-      const n = `${g} / ${sauber(il.value)}`;
+      const n = `${g} / ${sauber(il._wert())}`;
       this._listenSpeichern([...listen, n]); this._sichtHalten(n); this._zeichnen();
     });
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
@@ -185,14 +185,14 @@ const FUE_AG_ORDNER = {
     kopf.append(b, x);
     const r = document.createElement('div'); r.className = 'add nlf';
     const ni = fueGross(document.createElement('input')); ni.placeholder = 'Name der Liste'; ni.value = this._neuName || '';
-    const nEw = fueEmojiWahl(ni, () => { this._neuName = ni.value; pruef(); });
+    const nEw = fueEmojiWahl(ni, () => { this._neuName = nEw.wert(); pruef(); });
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Anlegen';
-    const pruef = () => { const v = ni.value.trim(); ok.disabled = !v || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
-    ni.addEventListener('input', () => { this._neuName = ni.value; pruef(); });
+    const pruef = () => { const v = nEw.wert().trim(); ok.disabled = !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
+    ni.addEventListener('input', () => { this._neuName = nEw.wert(); pruef(); });
     const anlegen = () => {
-      const n = ni.value.trim(); const mit = [...this._neuMit]; const ich = this._person();
-      if (!n || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
+      const n = nEw.wert().trim(); const mit = [...this._neuMit]; const ich = this._person();
+      if (!ni.value.trim() || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
       this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._sel = null;
       const gAlle = this._gAlle();
       if (mit.length && this._gEnt) {
@@ -209,7 +209,7 @@ const FUE_AG_ORDNER = {
     setTimeout(() => ni.focus(), 0);
     r.append(nEw.knopf, ni); box.append(kopf, r, nEw.raster);
     const andere = this._bewohner().filter((y) => y !== this._person());
-    if (this._gEnt && andere.length) box.appendChild(this._mitWahl(andere, this._neuMit, () => { this._neuName = ni.value; this._zeichnen(); }, this._neuMit.size ? 'Geteilt mit' : 'Teilen mit'));
+    if (this._gEnt && andere.length) box.appendChild(this._mitWahl(andere, this._neuMit, () => { this._neuName = nEw.wert(); this._zeichnen(); }, this._neuMit.size ? 'Geteilt mit' : 'Teilen mit'));
     const hin = document.createElement('div'); hin.className = 'nlh';
     hin.textContent = this._neuMit.size ? 'Die Liste sehen alle, mit denen du sie teilst.' : 'Die Liste siehst nur du. Zum Teilen oben Personen antippen.';
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
@@ -245,8 +245,8 @@ const FUE_AG_ORDNER = {
       const chip = (wert, text) => {
         const c = document.createElement('span'); c.className = 'pp' + (wert === gruppe ? ' an' : ''); fueTaste(c, 'button');
         const ja = fueSym('mdi:check'); ja.classList.add('ja'); c.appendChild(ja);
-        if (wert) { const nein = fueSym('mdi:folder-outline'); nein.classList.add('nein'); c.appendChild(nein); }
-        c.appendChild(document.createTextNode(text));
+        if (wert) { const nein = fueListenSym(wert, 'mdi:folder-outline', 18); nein.classList.add('nein'); c.appendChild(nein); }
+        c.appendChild(document.createTextNode(fueOhneEmoji(text)));
         c.addEventListener('mousedown', (e) => e.preventDefault());
         c.addEventListener('click', () => { gruppe = wert; w.querySelectorAll('.pp').forEach((y) => y.classList.toggle('an', y === c)); pruef(); });
         return c;
@@ -276,14 +276,14 @@ const FUE_AG_ORDNER = {
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Speichern';
     const fehler = 'var(--m-err)';
     const pruef = () => {
-      const kurz = sauber(ni.value);
-      const neu = gIst ? ni.value.trim() : (gruppe ? `${gruppe} / ${kurz}` : kurz);
+      const kurz = sauber(ew.wert());
+      const neu = gIst ? ew.wert().trim() : (gruppe ? `${gruppe} / ${kurz}` : kurz);
       const alt = gIst ? this._titel(sicht) : sicht;
       let f = '';
       if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik')) f = 'Dieser Name ist reserviert.';
-      else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${kurz}“ gibt es ${gruppe ? `in „${gruppe}“ ` : ''}schon.`;
+      else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es ${gruppe ? `in „${fueOhneEmoji(gruppe)}“ ` : ''}schon.`;
       if (!los.classList.contains('an')) { hin.textContent = f; hin.style.color = f ? fehler : ''; }
-      ok.disabled = !!f || !kurz || neu === alt;
+      ok.disabled = !!f || !kurz || (!ni.value.trim() && !!fueEmoji(titel).rest) || neu === alt;
       box._neu = neu; box._kurz = kurz;
     };
     ni.addEventListener('input', pruef);
@@ -291,7 +291,7 @@ const FUE_AG_ORDNER = {
     los.addEventListener('click', () => {
       if (!los.classList.contains('an')) {
         los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
-        hin.textContent = teil.length ? `Löscht „${titel}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${titel}“.`;
+        hin.textContent = teil.length ? `Löscht „${fueOhneEmoji(titel)}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${fueOhneEmoji(titel)}“.`;
         hin.style.color = fehler;
         clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, 3000);
         return;

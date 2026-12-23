@@ -17,6 +17,8 @@ const FUE_AG_KURZ_CSS = `
   .km .kmb:active{background:rgba(255,255,255,.06)}
   .km .kmb ha-icon{--mdc-icon-size:21px;color:var(--m-onv,#c4c6d0);flex:none}
   .km .kmb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .km .kmb .emo{flex:none;width:21px;color:var(--m-onv,#c4c6d0)}
+  .km .kmb .emo-grau{color:transparent}
   .km .kmb .pf{--mdc-icon-size:18px;transition:transform .2s}
   .km .kmb.offen .pf{transform:rotate(90deg)}
   .km .kmb.rot,.km .kmb.rot ha-icon{color:var(--m-err,#ffb4ab)}

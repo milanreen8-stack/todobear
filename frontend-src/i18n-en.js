@@ -257,6 +257,7 @@ const FUE_EN = {
   'Unterwegs': 'On the go',
   'Freizeit': 'Leisure',
   'ohne Emoji': 'no emoji',
+  'Symbol wählen': 'Choose icon',
   'ohne Laden': 'no store',
   'per Alexa': 'via Alexa',
   'per Gemini': 'via Gemini',

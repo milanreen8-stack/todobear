@@ -148,7 +148,7 @@ const FUE_AG_MENUE = {
     }
     const eintrag = (sicht, icon, zahl, mit) => {
       const e = document.createElement('div'); e.className = 'li' + (sicht === this._sicht && !this._neuOffen ? ' an' : '');
-      const em = fueEmoji(this._titel(sicht));
+      const em = fueListenTeile(this._titel(sicht));
       let i;
       if (em.e) { i = fueEmoEl(em.e); } else { i = document.createElement('ha-icon'); i.setAttribute('icon', icon); }
       const s = document.createElement('span'); s.textContent = em.e ? em.rest : this._titel(sicht);

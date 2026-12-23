@@ -90,9 +90,9 @@ const FUE_EK_LAEDEN = {
     const feld = document.createElement('input'); feld.readOnly = !kann; feld.placeholder = 'Name der Liste'; feld.setAttribute('aria-label', 'Name der Liste');
     let war = name(); feld.value = `${cfg.emoji ? cfg.emoji + ' ' : ''}${war}`;
     const speichern = () => {
-      const f = fueEmoji(feld.value); const neu = f.rest.trim();
+      const f = fueEmoji(wahl.wert()); const neu = feld.value.trim();
       const daten = { stores: cfg.liste, default: cfg.standard || '', emoji: f.e };
-      if (!neu) feld.value = `${f.e ? f.e + ' ' : ''}${war}`; else if (kann && neu !== war) { daten.name = neu; war = neu; }
+      if (!neu) feld.value = war; else if (kann && neu !== war) { daten.name = neu; war = neu; }
       if (!daten.name && f.e === cfg.emoji) return;
       cfg.emoji = f.e; this._svc('todo_app', 'set_stores', daten);
     };

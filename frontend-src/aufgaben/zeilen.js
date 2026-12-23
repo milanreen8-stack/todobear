@@ -291,7 +291,7 @@ const FUE_AG_ZEILEN = {
     const frei = (ev) => { ev.stopPropagation(); if (this._kmSperre) { ev.preventDefault(); return false; } return true; };
     const knopf = (icon, text, f, cls = '') => {
       const b = document.createElement('button'); b.className = 'kmb ' + cls; b.setAttribute('role', 'menuitem');
-      b.innerHTML = `<ha-icon icon="${icon}"></ha-icon><span></span>`; b.querySelector('span').textContent = text;
+      const s = document.createElement('span'); s.textContent = text; b.append(typeof icon === 'string' ? fueSym(icon) : icon, s);
       b.addEventListener('click', (ev) => { if (frei(ev)) f(b); }); return b;
     };
     const zeigen = () => {
@@ -332,7 +332,7 @@ const FUE_AG_ZEILEN = {
     const ll = [...this._listen().map((l) => [l, l]), ...this._geteilt().map((l) => ['g:' + l.n, l.n + ' (geteilt)']), ...(this._config.einkauf && offen ? [['@einkauf', '🛒 Einkaufsliste']] : [])];
     const uw = document.createElement('div'); uw.className = 'kmu'; uw.hidden = true;
     ll.forEach(([v, t]) => {
-      const b = knopf(v === x.k ? 'mdi:check' : 'mdi:format-list-bulleted', t, () => { zu(); if (v !== x.k) { this._rausKlappen(x, x.m, v); this._umziehen(x, this._kopie(x.m), v); } }, v === x.k ? 'akt' : '');
+      const b = knopf(v === x.k ? 'mdi:check' : fueListenSym(t, 'mdi:format-list-bulleted'), fueOhneEmoji(t), () => { zu(); if (v !== x.k) { this._rausKlappen(x, x.m, v); this._umziehen(x, this._kopie(x.m), v); } }, v === x.k ? 'akt' : '');
       uw.appendChild(b);
     });
     const vb = knopf('mdi:folder-move-outline', 'Verschieben nach …', (b) => { uw.hidden = !uw.hidden; b.classList.toggle('offen', !uw.hidden); this._kontextLage(rect, mn, kl); });
