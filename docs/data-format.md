@@ -87,7 +87,8 @@ it was bought.
 
 A completed item with the summary `⚙ Listen` holds the list names; its description is plain JSON without ⚙:
 
-- in a person's task list: the names of the lists, in order, e.g. `["Home", "Work / Reports", "Work / Travel"]`
+- in a person's task list: the names of the lists, in order, e.g. `["Home", "Work / Reports", "Work / Travel"]`.
+  A group without lists is an entry with nothing after the slash, `"Work / "`; it is not a list
 - in the shared task list: the shared lists and who sees them, `[{"n": "Holiday", "p": ["person.anna", "person.ben"]}]`.
   A list shared with another household also has `h`, its id, which is the same in both households
 
@@ -161,3 +162,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.23.0 | Storage 1.5: `shares` |
 | 0.24.0 | Storage 1.6: `households`, `invites`. Tasks: `g`, `fh`, and `h.Name` in `x` and `cp`. List entries: `h` |
 | 0.25.0 | Storage 1.7: shopping lists in `households` (`shop`, `conf`, `eid`, `entry`). Shopping items: `cp`, `g`, `raw` |
+| 0.27.0 | Item "⚙ Listen": empty groups (`"Work / "`) |

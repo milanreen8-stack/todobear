@@ -21,6 +21,9 @@ const FUE_AG_MENUE_CSS = `
   }
   .okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}
   .ogr.zu .okids{max-height:0}
+  .oleer{margin:4px 10px 6px 7px;padding:10px 12px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv)}
+  .ogr.drop .oleer{border-color:var(--primary-color);color:transparent}
+  .nav .li,.nav .ogr{user-select:none;-webkit-user-select:none}
   .okids:has(.zieht){overflow:visible}
   .ogr:has(.okids .zieht){z-index:3;position:relative}
   .ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22);outline:1px dashed var(--primary-color);outline-offset:-1px}
@@ -160,7 +163,7 @@ const FUE_AG_MENUE = {
       const tr = document.createElement('div'); tr.className = 'trenn'; nav.push(tr);
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
       const gesehen = new Set();
-      listen.forEach((l) => {
+      this._listenRoh().forEach((l) => {
         const g = this._gruppe(l);
         if (!g) { const e = eintrag(l, 'mdi:format-list-bulleted', this._zaehl(l)); e.classList.add('sort'); e.dataset.key = l; nav.push(e); return; }
         if (gesehen.has(g)) return; gesehen.add(g);

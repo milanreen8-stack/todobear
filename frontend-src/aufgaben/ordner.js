@@ -18,6 +18,7 @@ const FUE_AG_ORDNER = {
       e.replaceChild(i2, e.firstChild); e.children[1].textContent = em.e ? em.rest : this._kurz(x);
       kids.appendChild(e);
     });
+    if (!kinder.length) kids.appendChild(fueText('div', 'oleer', 'Listen hierher ziehen'));
     if (offen) kids.style.maxHeight = 'none';
     const menue = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this._zieht) return; this._oMenue = this._oMenue === g ? null : g; this._zeichnen(); };
     mk.addEventListener('click', menue);
@@ -47,7 +48,7 @@ const FUE_AG_ORDNER = {
     const auf = knopf('mdi:folder-remove-outline', 'Gruppe auflösen', () => {
       const map = {}; const belegt = new Set(listen.filter((l) => !kinder.includes(l)));
       kinder.forEach((x) => { let v = this._kurz(x); if (belegt.has(v)) v = `${v} (${g})`; belegt.add(v); map[x] = v; });
-      this._oMenue = null; this._listenAendern(listen.map((l) => map[l] || l), map);
+      this._oMenue = null; this._listenAendern(listen.map((l) => map[l] || l), map, g);
     });
     const weg = knopf('mdi:trash-can-outline', 'Gruppe löschen', (b) => {
       const alle = this._aufgaben().filter((x) => kinder.includes(x.k));
@@ -58,14 +59,14 @@ const FUE_AG_ORDNER = {
         // wie überall: rote Rückfrage, nach 3 s wieder zu
         b.dataset.sicher = '1'; b.classList.add('sicher'); fueHaptik('warning');
         clearTimeout(b._t); b._t = setTimeout(() => { b.dataset.sicher = ''; b.classList.remove('sicher'); sp.textContent = 'Gruppe löschen'; }, 3000);
-        sp.textContent = `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
+        sp.textContent = !kinder.length ? 'Sicher?' : `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
       clearTimeout(b._t); this._oMenue = null;
       if (kinder.includes(this._sicht)) this._sicht = 'Mein Tag';
-      this._listenSpeichern(listen.filter((l) => !kinder.includes(l)));
+      this._listenSpeichern(listen.filter((l) => !kinder.includes(l)), g);
       alle.forEach((x) => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
       this._zeichnen();
     }, true);
-    m.append(um, auf, weg);
+    m.append(...(kinder.length ? [um, auf, weg] : [um, weg]));
     setTimeout(() => {
       const raus = (ev) => { if (ev.composedPath().includes(m) || ev.composedPath().some((el) => el.classList && el.classList.contains('omk'))) return; document.removeEventListener('pointerdown', raus, true); if (this._oMenue === g) zu(); };
       document.addEventListener('pointerdown', raus, true);
@@ -75,11 +76,11 @@ const FUE_AG_ORDNER = {
   _ordnerUnter(pt, el) {
     const os = [...this._el.nav.querySelectorAll(':scope > .ogr')].filter((o) => o !== el && !o.contains(el));
     const eig = el.closest('.ogr');
-    return [...os, ...(eig && eig !== el ? [eig] : [])].find((o) => { const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const ty = parseFloat((/translateY\((-?[\d.]+)px/.exec(o.style.transform || '') || [])[1] || 0); return pt.clientY >= r.top - ty && pt.clientY <= r.bottom - ty && pt.clientX >= r.left - 20 && pt.clientX <= r.right + 20; }) || null;
+    return [...os, ...(eig && eig !== el ? [eig] : [])].find((o) => { const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const lr = o.querySelector('.oleer'); const unten = lr && !o.classList.contains('zu') ? lr.getBoundingClientRect().bottom : r.bottom; const ty = parseFloat((/translateY\((-?[\d.]+)px/.exec(o.style.transform || '') || [])[1] || 0); return pt.clientY >= r.top - ty && pt.clientY <= unten - ty && pt.clientX >= r.left - 20 && pt.clientX <= r.right + 20; }) || null;
   },
-  _listenAendern(liste, map) {
+  _listenAendern(liste, map, weg) {
     this._ordUmbenennen(map);
-    this._listenSpeichern([...new Set(liste)]);
+    this._listenSpeichern([...new Set(liste)], weg);
     this._aufgaben().filter((x) => !x.k.startsWith('g:') && map[x.k]).forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }));
     if (map[this._sicht]) this._sichtHalten(map[this._sicht]);
     this._zeichnen();
@@ -87,13 +88,19 @@ const FUE_AG_ORDNER = {
   // Eine eben angelegte oder umbenannte Liste ist erst nach der Antwort von HA in der Listenliste; bis dahin (höchstens
   // 8 s) bleibt die Ansicht trotzdem auf ihr, statt auf „Mein Tag“ zurückzufallen.
   _sichtHalten(s) { this._sicht = s; this._halten = { s, bis: Date.now() + 8000 }; setTimeout(() => this._zeichnen(), 8100); },
+  /** Mehrere Listen in eine neue Gruppe, ohne Listen bleibt sie leer */
+  _gruppeAnlegen(g, ls) {
+    const roh = this._listenRoh(); const map = {}; const belegt = new Set();
+    ls.forEach((l) => { let n = `${g} / ${this._kurz(l)}`; if (belegt.has(n)) n = `${n} (${this._gruppe(l) || 'neu'})`; belegt.add(n); map[l] = n; });
+    this._listenAendern([...roh.filter((l) => !map[l]), ...(ls.length ? ls.map((l) => map[l]) : [`${g} / `])], map);
+  },
   _listeVerschieben(l, g, kurz) {
     const listen = this._listen(); if (!listen.includes(l)) return;
     const k = kurz || this._kurz(l);
     let neu = g ? `${g} / ${k}` : k;
     if (neu === l) return;
     if (listen.includes(neu)) neu = g ? `${neu} (${this._gruppe(l) || 'neu'})` : `${neu} (${this._gruppe(l)})`;
-    const alt = listen.indexOf(l); const rest = listen.filter((x) => x !== l);
+    const roh = this._listenRoh(); const alt = roh.indexOf(l); const rest = roh.filter((x) => x !== l);
     const letzte = rest.map((x) => this._gruppe(x)).lastIndexOf(g || this._gruppe(l));
     const pos = g ? (letzte < 0 ? alt : letzte + 1) : Math.max(alt, letzte + 1);
     rest.splice(pos, 0, neu);
@@ -101,7 +108,7 @@ const FUE_AG_ORDNER = {
     this._listenAendern(rest, { [l]: neu });
   },
   _gruppeSort(g, keys) {
-    const ls = this._listen(); let drin = false;
+    const ls = this._listenRoh(); let drin = false;
     const neu = ls.flatMap((x) => { if (this._gruppe(x) !== g) return [x]; if (drin) return []; drin = true; return keys; });
     this._listenSpeichern(neu);
   },
@@ -118,7 +125,7 @@ const FUE_AG_ORDNER = {
     if (seite) { this._grpEl = this[seite](d); return this._grpEl; }
     const zu = () => { this._grpDlg = null; this._grpEl = null; this._zeichnen(); };
     const sauber = (v) => v.trim().replace(/ \/ /g, ' ');
-    const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
+    const gruppen = this._gruppen();
     const box = document.createElement('div'); box.className = 'nl'; box._d = d;
     const kopf = document.createElement('div'); kopf.className = 'kopf';
     const b = document.createElement('b'); b.textContent = d.art === 'um' ? 'Gruppe umbenennen' : 'Neue Gruppe';
@@ -133,18 +140,30 @@ const FUE_AG_ORDNER = {
       i._wert = ew.wert; return i;
     };
     const ig = feld('Name der Gruppe', d.art === 'um' ? d.g : '');
-    const il = d.art === 'neu' ? feld('Name der ersten Liste', '') : null;
+    const mit = new Set();
+    if (d.art === 'neu' && listen.length) {
+      const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Bestehende Listen aufnehmen'));
+      listen.forEach((l) => {
+        const c = document.createElement('span'); c.className = 'pp'; fueTaste(c, 'button');
+        const ja = fueSym('mdi:check'); ja.classList.add('ja'); const nein = fueListenSym(this._kurz(l), 'mdi:format-list-bulleted', 18); nein.classList.add('nein');
+        c.append(ja, nein, document.createTextNode([this._gruppe(l), this._kurz(l)].filter(Boolean).map(fueOhneEmoji).join(' / ')));
+        c.addEventListener('mousedown', (e) => e.preventDefault());
+        c.addEventListener('click', () => { if (!mit.delete(l)) mit.add(l); c.classList.toggle('an', mit.has(l)); });
+        w.appendChild(c);
+      });
+      box.appendChild(w);
+    }
     const hin = document.createElement('div'); hin.className = 'nlh';
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = d.art === 'um' ? 'Speichern' : 'Anlegen';
-    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${fueOhneEmoji(this._kurz(d.l))}“ kommt in die neue Gruppe.` : 'Eine Gruppe braucht mindestens eine Liste, die legst du gleich mit an.';
+    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${fueOhneEmoji(this._kurz(d.l))}“ kommt in die neue Gruppe.` : 'Du kannst die Gruppe auch leer anlegen und Listen später im Menü hineinziehen.';
     const pruef = () => {
-      const g = sauber(ig._wert()); const l = il ? il.value.trim() : 'x';
+      const g = sauber(ig._wert());
       let f = '';
       if (g && g !== d.g && gruppen.includes(g)) f = `Die Gruppe „${fueOhneEmoji(g)}“ gibt es schon.`;
       else if (g && (g === 'Mein Tag' || g === 'Einkauf' || g === 'Statistik')) f = 'Dieser Name ist reserviert.';
       hin.textContent = f || grundText; hin.style.color = f ? 'var(--error-color,#db4437)' : '';
-      ok.disabled = !!f || !ig.value.trim() || !l || (d.art === 'um' && g === d.g);
+      ok.disabled = !!f || !ig.value.trim() || (d.art === 'um' && g === d.g);
     };
     ok.addEventListener('click', () => {
       if (ok.disabled) return;
@@ -154,17 +173,31 @@ const FUE_AG_ORDNER = {
       fueMerk('fue-listen-zu', JSON.stringify(zl.filter((y) => y !== g && y !== d.g)));
       if (d.art === 'um') {
         const map = {}; listen.filter((l) => this._gruppe(l) === d.g).forEach((l) => { map[l] = `${g} / ${this._kurz(l)}`; });
-        this._listenAendern(listen.map((l) => map[l] || l), map); return;
+        this._listenAendern(this._listenRoh().map((l) => map[l] || (l === `${d.g} / ` ? `${g} / ` : l)), map, d.g); return;
       }
       if (d.art === 'liste') { this._listeVerschieben(d.l, g); return; }
-      const n = `${g} / ${sauber(il._wert())}`;
-      this._listenSpeichern([...listen, n]); this._sichtHalten(n); this._zeichnen();
+      this._gruppeAnlegen(g, listen.filter((l) => mit.has(l)));
+      if (matchMedia('(max-width:720px)').matches) this._menue.auf();
     });
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
     box.append(hin, knoepfe);
     pruef(); setTimeout(() => { ig.focus(); if (d.art === 'um') ig.select(); }, 0);
     this._grpEl = box;
     return box;
+  },
+  /** Gruppe als Chips, für „Neue Liste“ und „Liste bearbeiten“ */
+  _gruppenWahl(gewaehlt, waehlen) {
+    const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Gruppe'));
+    [null, ...this._gruppen()].forEach((g) => {
+      const c = document.createElement('span'); c.className = 'pp' + (g === gewaehlt ? ' an' : ''); fueTaste(c, 'button');
+      const ja = fueSym('mdi:check'); ja.classList.add('ja'); c.appendChild(ja);
+      if (g) { const nein = fueListenSym(g, 'mdi:folder-outline', 18); nein.classList.add('nein'); c.appendChild(nein); }
+      c.appendChild(document.createTextNode(g ? fueOhneEmoji(g) : 'Keine'));
+      c.addEventListener('mousedown', (e) => e.preventDefault());
+      c.addEventListener('click', () => { waehlen(g); w.querySelectorAll('.pp').forEach((y) => y.classList.toggle('an', y === c)); });
+      w.appendChild(c);
+    });
+    return w;
   },
   _gruppe(l) { const i = (l || '').indexOf(' / '); return i > 0 ? l.slice(0, i) : null; },
   _neuListe(listen, offen) {
@@ -179,7 +212,7 @@ const FUE_AG_ORDNER = {
       n.addEventListener('click', () => { this._grpDlg = null; if (this._neuOffen) return; this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._zeichnen(); });
       return n;
     }
-    const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._neuHh = null; if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
+    const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuGruppe = null; this._neuMit = new Set(); this._neuHh = null; if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
     const box = document.createElement('div'); box.className = 'nl';
     const kopf = document.createElement('div'); kopf.className = 'kopf';
     const b = document.createElement('b'); b.textContent = 'Neue Liste';
@@ -194,16 +227,17 @@ const FUE_AG_ORDNER = {
     const pruef = () => { const v = nEw.wert().trim(); ok.disabled = !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
     ni.addEventListener('input', () => { this._neuName = nEw.wert(); pruef(); });
     const anlegen = () => {
-      const n = nEw.wert().trim(); const mit = [...this._neuMit]; const hh = this._neuHh; const ich = this._person();
+      const n = nEw.wert().trim(); const mit = [...this._neuMit]; const hh = this._neuHh; const ich = this._person(); const gruppe = mit.length || hh ? null : this._neuGruppe;
       if (!ni.value.trim() || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
-      this._neuOffen = false; this._neuName = ''; this._neuMit = new Set(); this._neuHh = null; this._sel = null;
+      this._neuOffen = false; this._neuName = ''; this._neuGruppe = null; this._neuMit = new Set(); this._neuHh = null; this._sel = null;
       const gAlle = this._gAlle();
       if (mit.length && this._gEnt) {
         if (!gAlle.some((l) => l.n === n)) { this._gNeuBis = Date.now() + 4000; this._gListenSpeichern([...gAlle, { n, p: [ich, ...mit] }]); }
         this._sicht = 'g:' + n;
       } else {
-        if (!listen.includes(n)) this._listenSpeichern([...listen, n]);
-        this._sichtHalten(n);
+        const voll = gruppe ? `${gruppe} / ${n.replace(/ \/ /g, ' ')}` : n;
+        if (!listen.includes(voll)) this._listenSpeichern([...this._listenRoh(), voll]);
+        this._sichtHalten(voll);
       }
       if (hh) this._grpDialog({ art: 'hh-einladen', h: hh === 'neu' ? undefined : (this._hh() || []).find((x) => x.id === hh), l: n, geteilt: !!(mit.length && this._gEnt), neu: true });
       else this._zeichnen();
@@ -212,11 +246,13 @@ const FUE_AG_ORDNER = {
     ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); if (e.key === 'Escape') zu(); });
     setTimeout(() => ni.focus(), 0);
     r.append(nEw.knopf, ni); box.append(kopf, r, nEw.raster);
+    const grw = this._gruppen().length ? this._gruppenWahl(this._neuGruppe || null, (g) => { this._neuGruppe = g; }) : null;
+    if (grw) box.appendChild(grw);
     const andere = this._bewohner().filter((y) => y !== this._person());
     const zeilen = this._gEnt ? [...this._teilPersonen(andere, this._neuMit), ...this._hhNeueListe()] : [];
     if (zeilen.length) {
       const namen = () => [...[...this._neuMit].map((p) => this._teilName(p)), ...(!this._neuHh ? [] : this._neuHh === 'neu' ? [this._teilEinem()] : (this._hh() || []).filter((x) => x.id === this._neuHh).map((x) => this._hhName(x)))];
-      const text = () => { ok.textContent = !this._neuHh ? 'Anlegen' : this._neuHh === 'neu' ? 'Anlegen und einladen' : 'Anlegen und anbieten'; };
+      const text = () => { ok.textContent = !this._neuHh ? 'Anlegen' : this._neuHh === 'neu' ? 'Anlegen und einladen' : 'Anlegen und anbieten'; if (grw) { const aus = this._neuMit.size > 0 || !!this._neuHh; grw.classList.toggle('aus', aus); grw.inert = aus; } };
       box.appendChild(this._teilKasten(zeilen, () => this._teilStand(namen(), false), text)); text();
     }
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
@@ -249,18 +285,7 @@ const FUE_AG_ORDNER = {
     // teilen: Personen, mit denen eine eigene Liste geteilt werden soll; gew: Personen einer geteilten Liste
     const teilen = new Set(); let gew = null; let vorher = []; let zeilen = []; let grw = null;
     if (!gIst) {
-      const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
-      const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Gruppe'));
-      const chip = (wert, text) => {
-        const c = document.createElement('span'); c.className = 'pp' + (wert === gruppe ? ' an' : ''); fueTaste(c, 'button');
-        const ja = fueSym('mdi:check'); ja.classList.add('ja'); c.appendChild(ja);
-        if (wert) { const nein = fueListenSym(wert, 'mdi:folder-outline', 18); nein.classList.add('nein'); c.appendChild(nein); }
-        c.appendChild(document.createTextNode(fueOhneEmoji(text)));
-        c.addEventListener('mousedown', (e) => e.preventDefault());
-        c.addEventListener('click', () => { gruppe = wert; w.querySelectorAll('.pp').forEach((y) => y.classList.toggle('an', y === c)); pruef(); });
-        return c;
-      };
-      w.append(chip(null, 'Keine'), ...gruppen.map((g) => chip(g, g)));
+      const w = this._gruppenWahl(gruppe, (g) => { gruppe = g; pruef(); });
       const ng = document.createElement('span'); ng.className = 'pp gneu'; fueTaste(ng, 'button'); ng.append(fueSym('mdi:plus'), document.createTextNode('Neue Gruppe'));
       ng.addEventListener('click', () => { this._listMenue = null; this._leEl = null; this._grpDialog({ art: 'liste', l: sicht }); });
       w.appendChild(ng); box.appendChild(w);

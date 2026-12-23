@@ -74,7 +74,8 @@ async def test_moves_everything(hass: HomeAssistant, anna) -> None:
     assert await share("Hof / Garten", "Garten") == 3
 
     own, shared = await items(hass, ANNA), await items(hass, SHARED)
-    assert names(own) == ["Haus"] and [i["summary"] for i in tasks(own)] == ["Steuer"]
+    # The group stays, without a list
+    assert names(own) == ["Haus", "Hof / "] and [i["summary"] for i in tasks(own)] == ["Steuer"]
     assert names(shared) == [{"n": "Urlaub", "p": ["person.anna", "person.ben"]}, {"n": "Garten", "p": ["person.anna", "person.ben"]}]
     assert [(i["summary"], i["status"]) for i in tasks(shared)] == [
         ("Koffer", "needs_action"), ("Zaun", "needs_action"), ("Hecke", "needs_action"), ("Rasen", "completed")]
@@ -103,6 +104,20 @@ async def test_first_list_takes_tasks_without_list(hass: HomeAssistant, anna) ->
     assert [(i["summary"], meta(i)) for i in tasks(await items(hass, SHARED))] == [
         ("Getippt", {"no": "beim Baumarkt", "l": "Haus"}), ("Ohne Liste", {"l": "Haus"})]
     assert names(await items(hass, ANNA)) == ["Hof / Garten"]
+
+
+async def test_empty_group_is_not_a_list(hass: HomeAssistant, anna) -> None:
+    """ "Leer / " in front: tasks without a list still belong to the first real one, and the group stays."""
+    _, share, _ = anna
+    await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": "⚙ Listen", "description": json.dumps(["Leer / ", "Haus"])}, blocking=True)
+    await add(hass, ANNA, "Getippt", "beim Baumarkt")
+    with pytest.raises(ServiceValidationError):
+        await share("Leer / ", "Leer")
+    assert await share("Haus") == 1
+    assert names(await items(hass, ANNA)) == ["Leer / "]
+    # Only groups left: tasks without a list keep their first list
+    await share.back("Haus", "Garten")
+    assert names(await items(hass, ANNA)) == ["Aufgaben", "Leer / ", "Garten"]
 
 
 async def test_empty_list_and_new_shared_names(hass: HomeAssistant, anna) -> None:
@@ -232,7 +247,7 @@ async def test_there_and_back(hass: HomeAssistant, anna) -> None:
     assert await share.back("Garten", "Hof") == 2
     own, rest = await items(hass, ANNA), await items(hass, SHARED)
     assert names(rest) == [{"n": "Urlaub", "p": ["person.anna", "person.ben"]}] and tasks(rest) == []
-    assert names(own) == ["Haus", "Hof"]
+    assert names(own) == ["Haus", "Hof / ", "Hof"]
     assert [(i["summary"], i["status"]) for i in tasks(own)] == [("Zaun", "needs_action"), ("Rasen", "completed")]
     assert meta(tasks(own)[0]) == {**block, "l": "Hof"}
     assert meta((await items(hass, BEN))[0])["nach"] == [f"{ANNA}|{tasks(own)[0]['uid']}"]

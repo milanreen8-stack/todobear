@@ -37,7 +37,7 @@ from .const import DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
 from .lexicon import lex
 from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, SHOP, Record, digest, merge, stamp_ok
-from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _shared_entries, _tasks
+from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
 from .tasks import DONE_BY_HA, FEATURE_DUE_DATE
@@ -197,7 +197,7 @@ class Households(Moving):
                 raise _error("household_already")
             there, called = [i for i in _tasks(common) if _list_of(i) == name], name
         else:
-            names = _names(own)
+            names = _own_lists(own)
             first = next(iter(names), FIRST_LIST)
             there, called = [i for i in _tasks(own) if (_list_of(i) or first) == name], name.rsplit(" / ", 1)[-1]
             if not there and name not in (names or [FIRST_LIST]):

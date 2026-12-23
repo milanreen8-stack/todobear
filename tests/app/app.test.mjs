@@ -403,6 +403,38 @@ mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd ge
   assert.ok(await h.wert(`${R}.querySelectorAll('.haupt .t .mt .emo').length`) > 0, 'sondern das Symbol');
 });
 
+mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste gleich in die Gruppe, löschen', async (h) => {
+  const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen')?.description || '[]')";
+  const taste = (t) => `[...${R}.querySelectorAll('.nl .nlb')].find((b) => b.textContent === '${t}')`;
+  const gruppe = `${R}.querySelector('.nav .ogr[data-g="Projekte"]')`;
+  await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
+  await h.tipp(`${R}.querySelector('.li.neu .ng')`); await h.bis(`!!${R}.querySelector('.nl input')`); await h.p.waitForTimeout(400);
+  assert.equal(await h.wert(`${R}.querySelectorAll('.nl input').length`), 1, 'nur der Name der Gruppe');
+  await h.wert(`${R}.querySelector('.nl input').focus()`); await h.p.keyboard.type('Projekte'); await h.tipp(taste('Anlegen'));
+  await h.bis(`__k()._menue.offen && !!${gruppe}?.querySelector('.oleer')`, 'Menü offen, leere Gruppe mit Ablagefeld');
+  await h.bis(`${merker}.includes('Projekte / ')`, 'in Home Assistant gespeichert');
+  // Den ersten Merker hakt die Karte kurz nach dem Anlegen ab und zeichnet dabei das Menü neu
+  await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen').status === 'completed'"); await h.p.waitForTimeout(500);
+  const l = await h.wert(`${R}.querySelector('.nav > .li.sort').dataset.key`);
+  const [a, b] = [await h.wert(`__ort(${R}.querySelector('.nav > .li.sort'))`), await h.wert(`__ort(${gruppe}.querySelector('.oleer'))`)];
+  const c = await h.p.context().newCDPSession(h.p); const y0 = (a.y + a.unten) / 2; const y1 = (b.y + b.unten) / 2;
+  const finger = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
+  await finger('touchStart', y0); await h.bis('__k()._zieht === true', 'langer Druck nimmt die Liste auf');
+  for (let i = 1; i <= 10; i++) await finger('touchMove', y0 + ((y1 - y0) * i) / 10);
+  await h.bis(`${gruppe}.classList.contains('drop')`, 'das Ablagefeld nimmt sie an'); await finger('touchEnd');
+  await h.bis(`${merker}.includes('Projekte / ${l}') && !${merker}.includes('Projekte / ')`, 'Liste ist in der Gruppe');
+  await h.bis('!__k()._zieht'); await h.wert(`__k()._listeVerschieben('Projekte / ${l}', null)`);
+  await h.bis(`${merker}.includes('${l}') && !!${gruppe}?.querySelector('.oleer')`, 'die Gruppe bleibt, wenn die letzte Liste geht');
+  await h.wert("__k()._neuOffen = true; __k()._zeichnen()"); await h.bis(`!!${zeile(R, '.nl .grw .pp', 'Projekte')}`);
+  await h.wert('__k()._menue.zu()'); await h.p.waitForTimeout(500);
+  await h.wert(`${R}.querySelector('.nl input').focus()`); await h.p.keyboard.type('Dach'); await h.tipp(zeile(R, '.nl .grw .pp', 'Projekte')); await h.tipp(taste('Anlegen'));
+  await h.bis(`${merker}.includes('Projekte / Dach') && __k()._sicht === 'Projekte / Dach'`);
+  await h.wert(`__k()._listeVerschieben('Projekte / Dach', null)`); await h.bis(`!!${gruppe}?.querySelector('.oleer')`);
+  await h.wert('__k()._oMenue = "Projekte"; __k()._menue.auf(); __k()._zeichnen()'); await h.p.waitForTimeout(500);
+  const rot = `${gruppe}.querySelector('.omen .rot')`; await h.tipp(rot); await h.bis(`${rot}.textContent.includes('Sicher?')`); await h.tipp(rot);
+  await h.bis(`!${gruppe} && !${merker}.some((x) => x.startsWith('Projekte'))`, 'gelöscht');
+});
+
 mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte Liste ist offen', async (h) => {
   const LE = `${R}.querySelector('.le')`; const person = `${LE}.querySelector('.teiz input')`; const speichern = `[...${LE}.querySelectorAll('.nlk .nlb')].pop()`;
   const oeffnen = async () => { await h.wert("__k()._sicht = 'Aufgaben', __k()._listMenue = 'Aufgaben', __k()._zeichnen()"); await h.bis(LE); };

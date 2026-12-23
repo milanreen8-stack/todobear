@@ -24,6 +24,7 @@ _LOGGER = logging.getLogger(__name__)
 # Item that holds the names of the lists (data-format.md), and the list the cards show when there is none yet
 LISTS_ITEM = "⚙ Listen"
 FIRST_LIST = "Aufgaben"
+GROUP_SEP = " / "
 
 Item = dict[str, Any]
 
@@ -51,6 +52,20 @@ def _names(items: list[Item]) -> list[Any]:
     except ValueError:
         return []
     return names if isinstance(names, list) else []
+
+
+def _own_lists(items: list[Item]) -> list[str]:
+    """Names of a person's lists. "Garden / " is an empty group, not a list."""
+    return [n for n in _names(items) if isinstance(n, str) and not n.endswith(GROUP_SEP)]
+
+
+def _without(names: list[Any], old: str) -> list[Any]:
+    """The names without this list. A group stays, even when its last list goes."""
+    group, sep, _ = old.partition(GROUP_SEP)
+    rest = [n for n in names if n != old]
+    if not sep or any(isinstance(n, str) and n.startswith(group + sep) for n in rest):
+        return rest
+    return [group + sep if n == old else n for n in names]
 
 
 def _shared_entries(items: list[Item]) -> list[dict[str, Any]]:
@@ -155,7 +170,7 @@ class Moving(Tasks):
         async with self._reminder_lock:
             source, target = self._both_lists(person)
             own, shared = await self._items(source), await self._items(target)
-            names = _names(own)
+            names = _own_lists(own)
             first = next(iter(names), FIRST_LIST)
             moving = [i for i in _tasks(own) if (_list_of(i) or first) == old]
             if not moving and old not in (names or [FIRST_LIST]):
@@ -165,7 +180,7 @@ class Moving(Tasks):
             await self._move(source, target, moving, lambda i: shared_meta(i, name, person), entry)
             left = await self._items(source)
             if _marker(left):
-                await self._write_names(source, left, [n for n in _names(left) if n != old])
+                await self._write_names(source, left, _without(_names(left), old))
         return len(moving)
 
     async def async_unshare_list(self, user_id: str | None, old: str, name: str) -> int:
@@ -179,7 +194,7 @@ class Moving(Tasks):
             own, shared = await self._items(target), await self._items(source)
             if not any(e.get("n") == old and person in (e.get("p") or []) for e in _shared_entries(shared)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_missing")
-            if name in (_names(own) or [FIRST_LIST]) or any(_list_of(i) == name for i in _tasks(own)):
+            if name in (_own_lists(own) or [FIRST_LIST]) or any(_list_of(i) == name for i in _tasks(own)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists_own", translation_placeholders={"name": name})
             moving = [i for i in _tasks(shared) if _list_of(i) == old]
             await self._move(source, target, moving, lambda i: own_meta(i, name, person), name)
@@ -208,7 +223,9 @@ class Moving(Tasks):
             refs = {f"{source}|{a}": f"{target}|{b}" for a, b in copies.items()}
             await self._rewrite_refs(target, refs, set(copies.values()))
             there = await self._items(target)
-            names = _names(there) or ([FIRST_LIST] if isinstance(entry, str) else [])
+            names = _names(there)
+            if isinstance(entry, str) and not _own_lists(there):
+                names = [FIRST_LIST, *names]
             await self._write_names(target, there, [*names, entry])
         except BaseException:
             # The list stays as it was

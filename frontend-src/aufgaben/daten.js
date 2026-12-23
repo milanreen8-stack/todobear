@@ -40,13 +40,19 @@ const FUE_AG_DATEN = {
     return mm;
   },
   _merker() { return this._items.find((i) => i.summary === '⚙ Listen'); },
-  _listen() {
+  /** Eine leere Gruppe steht als „Haus / “ (ohne Namen dahinter) zwischen den Listen */
+  _leereGruppe(l) { return l.endsWith(' / ') ? l.slice(0, -3) : null; },
+  /** Listen und leere Gruppen in ihrer Reihenfolge (für das Menü) */
+  _listenRoh() {
     const mk = this._merker(); let l = [];
     if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } }
     const aus = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l).filter(Boolean);
-    l = [...new Set([...(l.length ? l : ['Aufgaben']), ...aus])];
-    return l;
+    l = [...new Set([...(l.some((x) => !this._leereGruppe(x)) ? [] : ['Aufgaben']), ...l, ...aus])];
+    const voll = new Set(l.filter((x) => !this._leereGruppe(x)).map((x) => this._gruppe(x)).filter(Boolean));
+    return l.filter((x) => !voll.has(this._leereGruppe(x)));
   },
+  _listen() { return this._listenRoh().filter((x) => !this._leereGruppe(x)); },
+  _gruppen() { return [...new Set(this._listenRoh().map((x) => this._gruppe(x)).filter(Boolean))]; },
   _gMerker() { return this._gItems.find((i) => i.summary === '⚙ Listen'); },
   _gAlle() {
     const mk = this._gMerker(); let l = [];
@@ -62,8 +68,7 @@ const FUE_AG_DATEN = {
       .then(() => setTimeout(() => { const m = this._gMerker(); if (m) this._svc('todo', 'update_item', { entity_id: this._gEnt, item: m.uid, status: 'completed' }); }, 800));
   },
   _sortSpeichern(keys) {
-    const ls = this._listen();
-    const eig = keys.filter((k) => !k.startsWith('g:')).flatMap((k) => (k.startsWith('grp:') ? ls.filter((x) => this._gruppe(x) === k.slice(4)) : [k]));
+    const eig = keys.filter((k) => !k.startsWith('g:')).flatMap((k) => (k.startsWith('grp:') ? this._listenRoh().filter((x) => this._gruppe(x) === k.slice(4)) : [k]));
     const g = keys.filter((k) => k.startsWith('g:')).map((k) => k.slice(2));
     if (eig.length) this._listenSpeichern(eig);
     if (g.length) {
@@ -160,7 +165,14 @@ const FUE_AG_DATEN = {
     return this._svc('todo', 'add_item', { entity_id: ent, ...neu })
       .then(() => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
   },
-  _listenSpeichern(l) {
+  /** weg: Gruppe, die verschwinden soll. Jede andere bleibt stehen, auch wenn ihre letzte Liste geht. */
+  _listenSpeichern(l, weg) {
+    const roh = this._listenRoh();
+    l = l.filter((x) => { const g = this._leereGruppe(x); return !g || !l.some((y) => y !== x && this._gruppe(y) === g); });
+    this._gruppen().filter((g) => g !== weg && !l.some((x) => this._gruppe(x) === g)).forEach((g) => {
+      const vor = roh.slice(0, roh.findIndex((x) => this._gruppe(x) === g)).reverse().find((x) => l.includes(x));
+      l.splice(vor === undefined ? 0 : l.indexOf(vor) + 1, 0, `${g} / `);
+    });
     const mk = this._merker();
     if (mk) return this._svc('todo', 'update_item', { entity_id: this._ent, item: mk.uid, description: JSON.stringify(l) });
     return this._svc('todo', 'add_item', { entity_id: this._ent, item: '⚙ Listen', description: JSON.stringify(l) })
