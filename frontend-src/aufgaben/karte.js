@@ -27,7 +27,7 @@ class FueListen extends HTMLElement {
       window.addEventListener('popstate', (ev) => {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
         this._guard = false;
-        if (this._nuOffen) this._nuZu();
+        if (this._nuOffen) this._nuZurueck();
         else if (this._ordOffen) this._ordZu();
         else if (this._menue.offen) this._menue.fachZu();
         else if (this._notizVoll) { this._notizVoll(); }

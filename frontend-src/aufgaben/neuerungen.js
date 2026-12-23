@@ -53,6 +53,28 @@ const FUE_NEU_CSS = `
   .nuv:first-child{border-top:none}
   .nuv small{display:block;font-size:12px;line-height:16px;color:var(--m-onv)}
   .nuv b{margin-top:8px}
+  .nu [hidden]{display:none}
+  .nudk{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -8px;padding:0 0 10px;background:var(--m-sfc)}
+  .nu.mitte .nudk{top:-26px;margin-top:-10px;padding-top:10px}
+  .nu .nudk h2{padding:0}
+  .nudk button{flex:none;width:48px;height:48px;border:none;border-radius:24px;background:none;color:var(--m-on);cursor:pointer;--mdc-icon-size:24px}
+  .nud{display:grid;gap:2px}
+  .nud details{background:var(--m-sfh);border-radius:6px;overflow:hidden}
+  .nud details:first-child{border-radius:20px 20px 6px 6px}
+  .nud details:last-child{border-radius:6px 6px 20px 20px}
+  .nud summary{display:flex;align-items:center;gap:12px;min-height:56px;box-sizing:border-box;padding:8px 14px 8px 16px;list-style:none;cursor:pointer;--mdc-icon-size:22px}
+  .nud summary::-webkit-details-marker{display:none}
+  .nud summary:focus-visible{outline:2px solid var(--m-p);outline-offset:-3px;border-radius:12px}
+  .nud i{flex:none;width:42px;font-style:normal;font-size:16px;font-weight:750;color:var(--m-p)}
+  .nud summary span{flex:1;min-width:0}
+  .nud summary b{display:block;font-size:15px;line-height:20px;font-weight:650}
+  .nud small{display:block;font-size:12px;line-height:16px;color:var(--m-onv)}
+  .nud ha-icon{color:var(--m-onv);transition:transform .2s}
+  .nud details[open] ha-icon{transform:rotate(180deg)}
+  .nud p{margin:0;padding:0 16px 10px;font-size:14px;line-height:20px}
+  .nud p.n{color:var(--m-onv);padding-bottom:8px}
+  .nud p.n b{display:block;font-size:12px;line-height:16px;font-weight:650;color:var(--m-p)}
+  .nud details>p:last-child{padding-bottom:16px}
   .nuo{position:sticky;bottom:0;z-index:1;margin:0 -16px;padding:12px 16px calc(18px + env(safe-area-inset-bottom, 0px));background:linear-gradient(to top,var(--m-sfc) calc(100% - 12px),transparent)}
   .nu.mitte .nuo{margin:0 -24px;padding:16px 24px 22px;display:flex;justify-content:flex-end}
   .nuo button{width:100%;height:52px;border:none;border-radius:26px;background:var(--m-p);color:var(--m-onp);font:inherit;font-size:16px;font-weight:650;cursor:pointer}
@@ -66,7 +88,7 @@ const FUE_NEU_CSS = `
   .einst .en:focus-visible{outline:2px solid var(--m-p);outline-offset:2px;border-radius:8px}
   @media (prefers-reduced-motion: reduce){
     .nu.unten,.nu.mitte{animation:none}
-    .nuf ha-icon:last-child{transition:none}
+    .nuf ha-icon:last-child,.nud ha-icon{transition:none}
   }
 `;
 /** Sieht der Nutzer diese Seite gerade? In der App lädt sie erst verdeckt hinter dem gemerkten Stand (huelle-src/live.js). */
@@ -147,15 +169,15 @@ const FUE_AG_NEUERUNGEN = {
       const t = document.createElement('div'); t.append(fueText('b', '', titel), fueText('span', '', text));
       z.append(k, t); punkte.appendChild(z);
     });
-    box.append(fueText('h2', '', 'Das ist neu'), gross, punkte, ...this._nuFrueher());
+    box.append(fueText('h2', '', 'Das ist neu'), gross, punkte, ...this._nuFrueher(), this._nuDetailsZeile(box));
     const fuss = document.createElement('div'); fuss.className = 'nuo';
     // Kam es gerade erst unter dem Finger hervor, zählt der Tipp nicht: sonst wäre es ungelesen weg und käme nie wieder
     const t0 = Date.now(); const zu = () => { if (Date.now() - t0 > 500) this._nuZu(); };
     const ok = fueText('button', '', 'Alles klar'); ok.type = 'button'; ok.addEventListener('click', zu); fuss.appendChild(ok); box.appendChild(fuss);
-    const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); this._nuZu(); } };
+    const esc = (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); this._nuZurueck(); } };
     // Die Bären bewegen sich 5 s lang, wie in der Statistik
     let uhr = 0; if (!fueBaerAus() && !fueRuhig()) { box.classList.add('an'); uhr = setTimeout(() => box.classList.remove('an'), 5000); }
-    this._nuOffen = () => { clearTimeout(uhr); document.removeEventListener('keydown', esc, true); sch.remove(); box.remove(); };
+    this._nuOffen = () => { clearTimeout(uhr); document.removeEventListener('keydown', esc, true); sch.remove(); box.remove(); this._nuDetails = null; };
     sch.addEventListener('click', zu); document.addEventListener('keydown', esc, true);
     this.shadowRoot.append(sch, box); if (handy) fueWegziehen(box, sch, () => this._nuZu());
     box.focus({ preventScroll: true }); this._wache();
@@ -177,6 +199,36 @@ const FUE_AG_NEUERUNGEN = {
       if (!alt.hidden) alt.scrollIntoView({ block: 'start', behavior: fueRuhig() ? 'auto' : 'smooth' });
     });
     return [auf, alt];
+  },
+  _nuDetailsZeile(box) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nuf';
+    b.append(fueSym('mdi:format-list-bulleted'), fueText('span', '', 'Details'), fueSym('mdi:chevron-right'));
+    b.addEventListener('click', () => this._nuDetailsAuf(box));
+    return b;
+  },
+  /** „Details“: alle Versionen im selben Blatt statt der Neuerungen, je Hauptversion ein Abschnitt zum Aufklappen */
+  _nuDetailsAuf(box) {
+    const rolle = box.scrollTop; const hoehe = box.clientHeight;
+    const weg = [...box.children].filter((k) => !k.matches('.wgriff, .nuo'));
+    const kopf = document.createElement('div'); kopf.className = 'nudk';
+    const zur = document.createElement('button'); zur.type = 'button'; zur.append(fueSym('mdi:arrow-left')); zur.setAttribute('aria-label', fueT('Zu den Neuerungen'));
+    zur.addEventListener('click', () => this._nuZurueck()); kopf.append(zur, fueText('h2', '', 'Details'));
+    const liste = document.createElement('div'); liste.className = 'nud';
+    FUE_VERSIONEN.forEach(([v, tag, titel, text, neben], i) => {
+      const d = document.createElement('details'); d.open = !i;
+      const s = document.createElement('summary'); const t = document.createElement('span');
+      t.append(fueText('b', '', titel), fueText('small', '', new Date(`${tag}T12:00:00`).toLocaleDateString(fueLoc(), { day: 'numeric', month: 'long' })));
+      s.append(fueText('i', '', v), t, fueSym('mdi:chevron-down')); d.append(s, fueText('p', '', text));
+      neben.forEach(([nr, was]) => { const p = document.createElement('p'); p.className = 'n'; p.append(fueText('b', '', nr), fueText('span', '', was)); d.appendChild(p); });
+      liste.appendChild(d);
+    });
+    weg.forEach((k) => { k.hidden = true; }); box.lastElementChild.before(kopf, liste);
+    box.style.minHeight = `${hoehe}px`; box.scrollTop = 0; box.focus({ preventScroll: true });
+    this._nuDetails = () => { kopf.remove(); liste.remove(); weg.forEach((k) => { k.hidden = k.classList.contains('nua'); }); box.style.minHeight = ''; box.scrollTop = rolle; box.focus({ preventScroll: true }); };
+  },
+  /** Zurück und Escape: von den Details zu den Neuerungen, von dort schließen */
+  _nuZurueck() {
+    if (this._nuDetails) { this._nuDetails(); this._nuDetails = null; } else this._nuZu();
   },
   _nuZu() {
     if (!this._nuOffen) return;

@@ -17,7 +17,7 @@ const QUELLEN = fs.readFileSync(path.join(DIR, 'reihenfolge.txt'), 'utf8').split
 const AUSNAHMEN = new Set([
   '(prefers-reduced-motion: reduce)', '(pointer: coarse)', '(pointer: fine)', '(display-mode: standalone)',
   '(display-mode: minimal-ui)', 'Roboto Flex', 'TodoBear: Bären-Szene', 'M3 10', 'T00:00:00',
-  'Home Assistant',
+  'Home Assistant', 'Material 3 Expressive',
 ]);
 
 const { FUE_EN, FUE_EN_RX } = new Function(`${fs.readFileSync(DICT, 'utf8')}; return { FUE_EN, FUE_EN_RX };`)();

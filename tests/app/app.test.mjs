@@ -673,7 +673,11 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
     await h.tipp(`${R}.querySelector('.einst .en')`); await h.bis(`!!${NU} && !__k()._menue.offen`); await h.p.waitForTimeout(600);
   };
   await auf();
-  assert.equal(await h.wert(`!!${NU}.querySelector('.nuf')`), false, 'ohne frühere Zusammenfassungen kein „Entdecke die letzten Updates“');
+  assert.equal(await h.wert(`!!${NU}.querySelector('.nua')`), false, 'ohne frühere Zusammenfassungen kein „Entdecke die letzten Updates“');
+  await h.tipp(`${NU}.querySelector('.nuf')`); await h.bis(`${NU}.querySelectorAll('.nud details').length > 15`, 'Details zeigen alle Versionen');
+  assert.equal(await h.wert(`${NU}.querySelectorAll('.nud details[open]').length`), 1, 'nur die neueste ist aufgeklappt');
+  await h.wert('history.back()'); await h.bis(`${NU} && !${NU}.querySelector('.nud')`, 'Zurück führt von den Details zu den Neuerungen'); await h.p.waitForTimeout(600);
+  await h.wert(`${NU}.scrollTop = 0`);
   await h.ziehen(`${NU}.querySelector('h2')`, 300); await h.bis(`!${NU}`, 'Wegwischen schließt');
-  await auf(); await h.p.goBack().catch(() => {}); await h.bis(`!${NU}`, 'Zurück schließt nur das Blatt'); assert.equal(await h.wert(`__k()._sicht`), 'Mein Tag');
+  await auf(); await h.wert('history.back()'); await h.bis(`!${NU}`, 'Zurück schließt nur das Blatt'); assert.equal(await h.wert(`__k()._sicht`), 'Mein Tag');
 }, { nutzer: {}, daten: { listen: { 'todo.anna': [{ uid: 'neu', summary: 'Neue Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2099-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } } });
