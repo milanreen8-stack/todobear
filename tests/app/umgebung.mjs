@@ -11,6 +11,8 @@ const HIER = fileURLToPath(new URL('.', import.meta.url));
 const INTEGRATION = process.env.TODOBEAR_DIR || fileURLToPath(new URL('../../custom_components/todo_app/', import.meta.url)); // andere Fassung prüfen
 const ARTEN = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 export const TASTATUR = 340;
+/** Version, deren Neuerungen das Blatt „Das ist neu“ zeigt */
+export const NEU = /v: '([\d.]+)', seit:/.exec(await readFile(new URL('../../frontend-src/aufgaben/neuerungen.js', import.meta.url), 'utf8'))[1];
 
 const antworten = async (q, r) => {
   const pfad = new URL(q.url, 'http://x').pathname;
@@ -47,10 +49,11 @@ const testdaten = () => {
 
 // Läuft in jeder Seite vor allem anderen. In der Hülle: __k() ist die gerade sichtbare Karte, __ort(el) ihre Lage auf dem
 // Schirm, __bilder schreibt je Bild mit, was mitschreiben() verlangt.
-const vorab = ({ daten, tastatur, zoom }) => {
+const vorab = ({ daten, tastatur, zoom, nutzer }) => {
   if (!localStorage.getItem('test-ha')) {
     localStorage.setItem('test-ha', JSON.stringify(daten)); localStorage.setItem('hassTokens', JSON.stringify({ access_token: 'x', refresh_token: 'x', expires: Date.now() + 9e6 }));
     localStorage.setItem('selectedLanguage', '"de"'); localStorage.setItem('fue-baer-aus', '1');
+    localStorage.setItem('test-nutzer', JSON.stringify(nutzer));
   }
   if (window.top !== window) return;
   if (zoom !== 1) Object.defineProperty(window, 'outerWidth', { get: () => 412, configurable: true });
@@ -70,10 +73,11 @@ export const starten = async () => {
   const schliessen = async () => { await browser.close(); server.closeAllConnections(); server.close(); };
 
   /** Neues Handy mit frischen Daten; App ist offen und auf der Live-Seite. zoom = 1.2: Chrome hängt nach dem
-   *  Desktopmodus auf 120 % (siehe Anfang von app/index.html): weniger CSS-Pixel als das Fenster, Tastatur geteilt */
-  const handy = async ({ zoom = 1 } = {}) => {
+   *  Desktopmodus auf 120 % (siehe Anfang von app/index.html): weniger CSS-Pixel als das Fenster, Tastatur geteilt.
+   *  nutzer: Nutzerdaten in Home Assistant, ohne Angabe kennt die Person die Neuerungen schon */
+  const handy = async ({ zoom = 1, daten = {}, nutzer = { 'fue-neuerungen': NEU } } = {}) => {
     const kontext = await browser.newContext({ viewport: { width: Math.round(412 / zoom), height: Math.round(870 / zoom) }, screen: { width: 412, height: 870 }, hasTouch: true, isMobile: true, colorScheme: 'dark', locale: 'de-DE', serviceWorkers: 'block' });
-    await kontext.addInitScript(vorab, { daten: testdaten(), tastatur: Math.floor(TASTATUR / zoom), zoom });
+    await kontext.addInitScript(vorab, { daten: { ...testdaten(), ...daten }, tastatur: Math.floor(TASTATUR / zoom), zoom, nutzer });
     const p = await kontext.newPage(); const cdp = await kontext.newCDPSession(p); const fehler = [];
     p.on('pageerror', (e) => fehler.push(e.message));
     p.on('console', (m) => { if (m.text().startsWith('TodoBear:')) fehler.push(m.text()); });

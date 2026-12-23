@@ -138,7 +138,7 @@ const FUE_AG_MENUE = {
       const me = document.createElement('div'); me.className = 'me';
       const mt = document.createElement('span'); mt.className = 'met'; mt.textContent = `${name} · nur für dich`;
       const nz = document.createElement('span'); nz.className = 'netz'; nz.setAttribute('role', 'status'); nz.hidden = true;
-      const av = this._avatar(p); av.classList.add('einstk'); av.setAttribute('role', 'button'); av.tabIndex = 0; av.title = 'Einstellungen für dieses Gerät';
+      const av = this._avatar(p); av.classList.add('einstk'); av.setAttribute('role', 'button'); av.tabIndex = 0; av.title = 'Einstellungen und Neuerungen';
       av.addEventListener('click', (ev) => { ev.stopPropagation(); this._einstOffen = !this._einstOffen; this._zeichnen(); });
       // Statistik: runder Knopf rechts neben dem Profil (Milans Wunsch 20.12.2026)
       const sk = document.createElement('button'); sk.className = 'knopf stk' + (this._sicht === 'Statistik' && !this._neuOffen ? ' an' : '');
