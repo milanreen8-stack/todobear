@@ -13,16 +13,18 @@ The integration encrypts every message, the service has no key. Stored are the e
 household has them (30 days at most), a random mailbox ID, the SHA-256 of both access tokens and some dates. No IP
 addresses: Cloudflare counts requests per address for a minute, the service does not store them.
 
-An invitation is a code of nine digits. The first three name one of 1000 places and are all the service gets to see.
-The other six never leave the two households; they are the password of a SPAKE2 key exchange, so the service could only
-guess them, once per try and three times per code.
+An invitation is a link, sent by any messenger: `/e#` followed by the mailbox ID and a secret. A browser does not send
+what follows the `#`, so the service never gets the secret. The page behind the link (`page.js`) only opens the
+Home Assistant app or copies the link, and its Content-Security-Policy forbids every connection. Whoever runs the
+service could change that page, which is why its code is public. When the invitation is accepted, the two households agree on new
+keys (X25519) and a new access token, so the link in the chat is worthless afterwards.
 
-Both kinds of Durable Objects run and store their data in the EU (`JURISDICTION` in `wrangler.toml`).
+The Durable Objects run and store their data in the EU (`JURISDICTION` in `wrangler.toml`).
 
 ## Limits
 
-An invitation lasts an hour. Per message 256 KB; per household 5000 waiting messages or 8 MB, after that the two
-compare their lists in full. Per address and minute 10 invitations or codes and 60 connections, per mailbox and minute
+An invitation lasts a day. Per message 256 KB; per household 5000 waiting messages or 8 MB, after that the two
+compare their lists in full. Per address and minute 10 invitations and 60 connections, per mailbox and minute
 300 messages. A mailbox nobody connects to for 180 days is deleted.
 
 ## Test

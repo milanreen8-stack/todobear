@@ -20,8 +20,9 @@ globalThis.Response = class extends NodeResponse {
   }
 };
 
-const source = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace(/^import .*'cloudflare:workers';$/m, '');
-const { default: worker, Box, Place, LIMITS } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const source = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').replace(/^import .*'cloudflare:workers';$/m, '')
+  .replace("'./page.js'", `'${new URL('../page.js', import.meta.url)}'`);
+const { default: worker, Box, LIMITS } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 export { LIMITS };
 
 class Storage {
@@ -63,7 +64,7 @@ export const service = () => {
     };
     return { objects, jurisdiction: (j) => { if (j !== 'eu') throw new Error(j); return { idFromName: (n) => n, get }; } };
   };
-  env.BOX = namespace(Box); env.PLACE = namespace(Place);
+  env.BOX = namespace(Box);
   const call = (path, init) => worker.fetch(new Request(`https://x${path}`, init), env);
   return {
     env, all, call,

@@ -4,14 +4,16 @@
 // messages on and keeps them while the other household is off. The messages are encrypted by the integration; this
 // service has no key and cannot read lists, tasks or names.
 //
-// POST /v1/invite  {h}         → {place, box, until}   new mailbox and a place (3 digits), the first part of the code
-// POST /v1/join    {place, h}  → {box}                 the other household found the place
-// GET  /v1/box/<box>           WebSocket, "Authorization: Bearer <token>"; h above is the SHA-256 of that token
+// GET  /e                     page behind an invitation link; what follows the # stays in the browser (page.js)
+// POST /v1/invite  {a, b}     → {box, until}   new mailbox: SHA-256 of the access tokens of the inviting household and
+//                             of the one that has the link
+// GET  /v1/box/<box>          WebSocket, "Authorization: Bearer <token>"
 //
 // Messages on the WebSocket (JSON), from a household:
 //   {t:'put', n, d}   keep d (base64) for the other one; answered with {t:'ok', n} or {t:'err', n, e}
 //   {t:'ack', s}      message s arrived and is stored, it can go
-//   {t:'pair'}        (from the inviting one) the other household knew the code: keep this mailbox
+//   {t:'pair', h}     (from the inviting one) the other household accepted: keep this mailbox. h is the hash of the
+//                     token it uses from now on, so the link in the chat does not open the mailbox any more
 //   {t:'end'}         stop sharing; what is waiting for the other household is still delivered
 // and to it:
 //   {t:'msg', s, d}   a message of the other household
@@ -19,6 +21,7 @@
 //   {t:'gap'}         messages were dropped (too old or too many): compare the lists in full
 //   {t:'ended'}       the other household stopped sharing; everything it sent has been delivered
 import { DurableObject } from 'cloudflare:workers';
+import { page } from './page.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -30,13 +33,11 @@ export const LIMITS = {
   before: 20, // the same before the two are paired
   beforeSize: 64 * 1024,
   keep: 30 * DAY,
-  invite: 60 * MINUTE,
+  invite: DAY,
   idle: 180 * DAY, // mailbox nobody connected to
-  places: 12, // tries to find a free place
 };
 
 const HASH = /^[0-9a-f]{64}$/;
-const PLACE = /^\d{3}$/;
 const BOX = /^[0-9a-f]{32}$/;
 
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
@@ -48,31 +49,6 @@ const other = (role) => (role === 'a' ? 'b' : 'a');
 
 /** Object that runs and stores its data only where JURISDICTION says (EU). Empty for local tests: workerd has none. */
 const object = (env, ns, name) => { const sub = env.JURISDICTION ? ns.jurisdiction(env.JURISDICTION) : ns; return sub.get(sub.idFromName(name)); };
-
-/** One of the 1000 places: which mailbox the first three digits of a code lead to, for an hour. */
-export class Place extends DurableObject {
-  async take(box, until) {
-    const now = await this.ctx.storage.get('box');
-    if (now && now.until > Date.now()) return false;
-    await this.ctx.storage.put('box', { box, until });
-    await this.ctx.storage.setAlarm(until);
-    return true;
-  }
-
-  async find() {
-    const now = await this.ctx.storage.get('box');
-    return now && now.until > Date.now() ? now.box : null;
-  }
-
-  async free(box) {
-    if ((await this.ctx.storage.get('box'))?.box === box) await this.alarm();
-  }
-
-  async alarm() {
-    await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
-  }
-}
 
 /** Mailbox of two households: a invited, b joined. */
 export class Box extends DurableObject {
@@ -114,26 +90,13 @@ export class Box extends DurableObject {
     this.load = null;
   }
 
-  async open(box, place, until, h) {
-    if (this.meta.a) return false;
+  async open(box, until, a, b) {
     this.sql.exec('CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE msg (s INTEGER PRIMARY KEY, role TEXT NOT NULL, at INTEGER NOT NULL, d TEXT NOT NULL)');
     this.set('box', box);
-    this.set('place', place);
-    this.set('until', until);
-    this.set('a', h);
+    this.set('a', a);
+    this.set('b', b);
     await this.ctx.storage.setAlarm(until);
-    return true;
-  }
-
-  /** The other household found the place. Until the two are paired, a later one takes over (a wrong code before it). */
-  join(h) {
-    if (!this.meta.a || this.meta.paired || this.meta.until <= Date.now()) return false;
-    for (const ws of this.ctx.getWebSockets('b')) ws.close(4409, 'replaced');
-    this.sql.exec('DELETE FROM msg');
-    this.load = null;
-    this.set('b', h);
-    return true;
   }
 
   async fetch(request) {
@@ -145,6 +108,8 @@ export class Box extends DurableObject {
     if (this.meta.ended === role) return json({ error: 'ended' }, 410);
 
     for (const ws of this.ctx.getWebSockets(role)) ws.close(4409, 'replaced');
+    // A new attempt with the link: answers to the last one are of no use
+    if (role === 'b' && !this.meta.paired) { this.sql.exec("DELETE FROM msg WHERE role = 'b'"); this.load = null; }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server, [role]);
     // Once a day is enough to know that a mailbox is in use
@@ -175,7 +140,7 @@ export class Box extends DurableObject {
     try { m = JSON.parse(raw); } catch { m = null; }
     if (m?.t === 'put') await this.put(ws, role, m);
     else if (m?.t === 'ack' && Number.isInteger(m.s)) await this.ack(role, m.s);
-    else if (m?.t === 'pair' && role === 'a' && this.meta.b && !this.meta.paired) await this.pair();
+    else if (m?.t === 'pair' && role === 'a' && HASH.test(m.h ?? '') && !this.meta.paired) await this.pair(m.h);
     else if (m?.t === 'end') await this.end(role);
   }
 
@@ -213,21 +178,17 @@ export class Box extends DurableObject {
     if (this.meta.ended === other(role) && !this.waiting(role)[0]) await this.over(role);
   }
 
-  async pair() {
+  async pair(h) {
+    this.set('b', h);
     this.set('paired', 1);
     this.set('seen', Date.now());
     await this.ctx.storage.setAlarm(Date.now() + LIMITS.idle);
-    await object(this.env, this.env.PLACE, this.meta.place).free(this.meta.box);
   }
 
   async end(role) {
-    // Ended before anyone joined, or by both: nothing left to deliver
-    if (!this.meta.paired || this.meta.ended === other(role)) {
-      if (!this.meta.paired && role === 'b') { this.set('b', ''); return; }
-      if (!this.meta.paired) await object(this.env, this.env.PLACE, this.meta.place).free(this.meta.box);
-      await this.wipe();
-      return;
-    }
+    if (!this.meta.paired && role === 'b') return;
+    // An invitation withdrawn, or ended by both: nothing left to deliver
+    if (!this.meta.paired || this.meta.ended === other(role)) { await this.wipe(); return; }
     if (this.meta.ended) return;
     this.set('ended', role);
     const to = other(role);
@@ -272,33 +233,20 @@ const body = async (request) => {
 
 async function invite(request, env) {
   const b = await body(request);
-  if (!HASH.test(b?.h ?? '')) return json({ error: 'bad_request' }, 400);
+  if (!HASH.test(b?.a ?? '') || !HASH.test(b?.b ?? '') || b.a === b.b) return json({ error: 'bad_request' }, 400);
   const box = hex(crypto.getRandomValues(new Uint8Array(16)));
   const until = Date.now() + LIMITS.invite;
-  for (let i = 0; i < LIMITS.places; i++) {
-    const place = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000).padStart(3, '0');
-    if (await object(env, env.PLACE, place).take(box, until)) {
-      await object(env, env.BOX, box).open(box, place, until, b.h);
-      return json({ place, box, until });
-    }
-  }
-  return json({ error: 'busy' }, 503, { 'retry-after': '600' });
-}
-
-async function join(request, env) {
-  const b = await body(request);
-  if (!PLACE.test(b?.place ?? '') || !HASH.test(b?.h ?? '')) return json({ error: 'bad_request' }, 400);
-  const box = await object(env, env.PLACE, b.place).find();
-  if (!box || !(await object(env, env.BOX, box).join(b.h))) return json({ error: 'not_found' }, 404);
-  return json({ box });
+  await object(env, env.BOX, box).open(box, until, b.a, b.b);
+  return json({ box, until });
 }
 
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    const post = pathname === '/v1/invite' ? invite : pathname === '/v1/join' ? join : null;
+    const post = pathname === '/v1/invite' ? invite : null;
     const box = /^\/v1\/box\/([0-9a-f]+)$/.exec(pathname)?.[1];
     if (pathname === '/') return new Response('TodoBear household sharing. https://github.com/milanreen8-stack/todobear\n');
+    if (pathname === '/e') return page(request);
     if (!post && !box) return json({ error: 'not_found' }, 404);
     if (post && request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'POST' });
     // Per address and minute, counted by Cloudflare, nothing is stored here

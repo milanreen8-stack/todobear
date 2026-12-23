@@ -7,45 +7,48 @@ const DAY = 86_400_000;
 const hash = (t) => createHash('sha256').update(t).digest('hex');
 const A = 'token-of-household-a'; const B = 'token-of-household-b'; const C = 'token-of-somebody-else';
 
-const invited = async () => { const s = service(); return { s, i: await s.post('/v1/invite', { h: hash(A) }) }; };
+const LINK = 'token-from-the-link';
+const invited = async () => { const s = service(); return { s, i: await s.post('/v1/invite', { a: hash(A), b: hash(LINK) }) }; };
 const paired = async () => {
   const { s, i } = await invited();
   const a = await s.connect(i.box, A);
-  await s.post('/v1/join', { place: i.place, h: hash(B) });
+  const link = await s.connect(i.box, LINK);
+  await a.say({ t: 'pair', h: hash(B) });
+  link.leave();
   const b = await s.connect(i.box, B);
-  await a.say({ t: 'pair' });
   a.take(); b.take();
   return { s, i, a, b };
 };
 
-test('invite, join, talk', async () => {
+test('invite, open the link, talk', async () => {
   const { s, i } = await invited();
-  assert.match(i.place, /^\d{3}$/);
   const a = await s.connect(i.box, A);
   assert.deepEqual(a.take(), [{ t: 'peer', on: 0 }]);
   assert.equal(await s.connect(i.box, B), 403);
-  assert.deepEqual(await s.post('/v1/join', { place: i.place, h: hash(B) }), { status: 200, box: i.box });
-  const b = await s.connect(i.box, B);
+  const b = await s.connect(i.box, LINK);
   assert.deepEqual([a.take(), b.take()], [[{ t: 'peer', on: 1 }], [{ t: 'peer', on: 1 }]]);
   await b.say({ t: 'put', n: 7, d: 'aGk=' });
   assert.deepEqual([a.take(), b.take()], [[{ t: 'msg', s: 1, d: 'aGk=' }], [{ t: 'ok', n: 7 }]]);
 });
 
-test('the place is free again once the two are paired, and nobody else gets in', async () => {
-  const { s, i } = await paired();
-  assert.equal((await s.post('/v1/join', { place: i.place, h: hash(C) })).status, 404);
+test('once the two are paired, the link does not open the mailbox any more', async () => {
+  const { s, i, b } = await paired();
+  assert.equal(await s.connect(i.box, LINK), 403);
+  await b.say({ t: 'pair', h: hash(C) });
   assert.equal(await s.connect(i.box, C), 403);
 });
 
-test('only the inviting household pairs; before that a new attempt replaces the last one', async () => {
+test('only the inviting household pairs; a new attempt with the link starts afresh', async () => {
   const { s, i } = await invited();
-  await s.post('/v1/join', { place: i.place, h: hash(C) });
-  const c = await s.connect(i.box, C);
-  await c.say({ t: 'pair' });
-  await s.post('/v1/join', { place: i.place, h: hash(B) });
-  assert.equal(c.ws.code, 4409);
-  assert.equal(await s.connect(i.box, C), 403);
-  assert.notEqual(await s.connect(i.box, B), 403);
+  const a = await s.connect(i.box, A);
+  const b = await s.connect(i.box, LINK);
+  await b.say({ t: 'pair', h: hash(B) });
+  await a.say({ t: 'pair' });
+  assert.equal(await s.connect(i.box, B), 403);
+  await a.say({ t: 'put', n: 1, d: 'eA==' });
+  const again = await s.connect(i.box, LINK);
+  assert.equal(b.ws.code, 4409);
+  assert.deepEqual(again.take(), [{ t: 'peer', on: 1 }]);
 });
 
 test('messages wait in order until they are acknowledged', async () => {
@@ -61,12 +64,12 @@ test('messages wait in order until they are acknowledged', async () => {
   assert.deepEqual(again.take().slice(1), [{ t: 'msg', s: 2, d: 'eQ==' }]);
 });
 
-test('an invitation runs out after an hour and leaves nothing', async () => {
+test('an invitation runs out after a day and leaves nothing', async () => {
   const { s, i } = await invited();
   const a = await s.connect(i.box, A);
-  await s.pass(61 * 60_000);
+  await s.pass(DAY + 60_000);
   assert.equal(a.ws.code, 4404);
-  assert.equal((await s.post('/v1/join', { place: i.place, h: hash(B) })).status, 404);
+  assert.equal(await s.connect(i.box, LINK), 404);
   assert.equal(await s.connect(i.box, A), 404);
 });
 
@@ -117,10 +120,11 @@ test('ending: what waits still arrives, then the mailbox is gone', async () => {
   assert.equal(await s.connect(i.box, B), 404);
 });
 
-test('ending an invitation frees its place at once', async () => {
+test('a withdrawn invitation is gone at once, but only the inviting household can do that', async () => {
   const { s, i } = await invited();
+  await (await s.connect(i.box, LINK)).say({ t: 'end' });
   await (await s.connect(i.box, A)).say({ t: 'end' });
-  assert.equal((await s.post('/v1/join', { place: i.place, h: hash(B) })).status, 404);
+  assert.equal(await s.connect(i.box, LINK), 404);
   assert.equal(await s.connect(i.box, A), 404);
 });
 
@@ -136,7 +140,7 @@ test('a mailbox in use stays, one nobody connects to goes after half a year', as
 
 test('bad requests', async () => {
   const s = service();
-  for (const [path, data] of [['/v1/invite', {}], ['/v1/invite', { h: 'x' }], ['/v1/join', { place: '12', h: hash(B) }], ['/v1/join', null]]) {
+  for (const [path, data] of [['/v1/invite', {}], ['/v1/invite', { a: 'x', b: hash(B) }], ['/v1/invite', { a: hash(A), b: hash(A) }], ['/v1/invite', null]]) {
     assert.equal((await s.post(path, data)).status, 400, path);
   }
   assert.equal((await s.call('/v1/invite')).status, 405);
@@ -144,4 +148,12 @@ test('bad requests', async () => {
   assert.equal((await s.call(`/v1/box/${'0'.repeat(32)}`)).status, 426);
   assert.equal(await s.connect('0'.repeat(32), A), 404);
   assert.equal(s.env.BOX.objects.get('0'.repeat(32)).storage.db.prepare('SELECT COUNT(*) AS n FROM sqlite_master').get().n, 0);
+});
+
+test('page of the link: in the language of the browser, without any connection', async () => {
+  const s = service();
+  const de = await s.call('/e', { headers: { 'accept-language': 'de-DE,de;q=0.9' } });
+  assert.match(await de.text(), /Eine Liste wird mit dir geteilt/);
+  assert.match(de.headers.get('content-security-policy'), /^default-src 'none'; script-src 'sha256-/);
+  assert.match(await (await s.call('/e')).text(), /Someone is sharing a list with you/);
 });

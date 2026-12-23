@@ -12,19 +12,11 @@ JURISDICTION = "eu"
 name = "BOX"
 class_name = "Box"
 
-[[durable_objects.bindings]]
-name = "PLACE"
-class_name = "Place"
-
 [exports.Box]
 type = "durable-object"
 storage = "sqlite"
 
-[exports.Place]
-type = "durable-object"
-storage = "sqlite"
-
-# Per address and minute: invitations and codes, connections. Per mailbox and minute: messages.
+# Per address and minute: invitations, connections. Per mailbox and minute: messages.
 [[ratelimits]]
 name = "INVITES"
 namespace_id = "7101"
