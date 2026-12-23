@@ -31,8 +31,7 @@ class FueListen extends HTMLElement {
         else if (this._notizVoll) { this._notizVoll(); }
         else if (this._awOffen()) { const w = this._awOffen(); if (!w._awMenueZu()) w._awEnde(); }
         else if (this._sel) { this._zurueck = true; this._blatt.schliessen(); }
-        else if (this._neuOffen) { this._neuOffen = false; this._zurueck = true; this._zeichnen(); }
-        else if (this._listMenue) { this._listMenue = null; this._leEl = null; this._zurueck = true; this._zeichnen(); }
+        else if (this._drueber()) { this._drueberZu(); this._zurueck = true; this._zeichnen(); }
         else if (this._verlauf.length) { this._sicht = this._verlauf.pop(); this._zurueck = true; this._zeichnen(); }
         else if (this._sicht && this._sicht !== 'Mein Tag') { this._sicht = 'Mein Tag'; this._zurueck = true; this._zeichnen(); }
         this._wache(true);
@@ -191,6 +190,15 @@ class FueListen extends HTMLElement {
     if (this._sicht === 'Einkauf') this._titelleiste.ziel((this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) || null, null);
     else this._titelleiste.ziel(this._el.haupt.querySelector(':scope > .kopf:not(.awk) b'), this._el.haupt.querySelector(':scope > .datum'));
   }
+  /** Verdeckt etwas die Ansicht? Suche, neue Liste, Ordner, Liste bearbeiten */
+  _drueber() { return !!(this._suchAn || this._neuOffen || this._grpDlg || this._listMenue || (this._sicht === 'Einkauf' && this._ek && this._ek._lEdit)); }
+  /** Das alles schließen */
+  _drueberZu() {
+    this._suchAn = false; this._suche = ''; this._neuOffen = false; this._grpDlg = null; this._grpEl = null; this._listMenue = null; this._leEl = null;
+    if (this._ek && this._ek._lEdit) this._ek._laedenUmschalten();
+  }
+  /** Der Nutzer wählt eine Ansicht (Leiste, Menü, Schiene, Chips): Er sieht immer sie selbst, auch wenn er schon dort ist */
+  _zeige(sicht) { this._drueberZu(); this._sicht = sicht; this._sel = null; this._zeichnen(); }
   // Neuzeichnen aus Abo, Speichern und Netz im nächsten Bild bündeln: kommen Antwort und Abo-Update kurz nacheinander,
   // wird die Liste einmal statt zwei- bis dreimal neu gebaut (jeder Neubau kostet auf dem Handy spürbar Zeit)
   _bald() { if (!this._baldR) this._baldR = requestAnimationFrame(() => { this._baldR = 0; this._zeichnen(); }); }
@@ -292,7 +300,7 @@ class FueListen extends HTMLElement {
   // (navigator.userActivation), nach einem Zurück per history.forward() auf den vorhandenen Wächter vorspringen.
   _wache(nachZurueck) {
     if (!this._el.card.classList.contains('app')) return;
-    const offen = this._menue.offen || this._sel || this._awOffen() || this._neuOffen || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
+    const offen = this._menue.offen || this._sel || this._awOffen() || this._suchAn || this._neuOffen || this._grpDlg || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
     if (!offen || this._guard) return;
     if (nachZurueck) {
       this._guard = true; history.forward();

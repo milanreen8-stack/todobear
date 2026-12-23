@@ -141,7 +141,7 @@ const FUE_AG_MENUE = {
       // Statistik: runder Knopf rechts neben dem Profil (Milans Wunsch 20.12.2026)
       const sk = document.createElement('button'); sk.className = 'knopf stk' + (this._sicht === 'Statistik' && !this._neuOffen ? ' an' : '');
       sk.title = 'Statistik'; sk.setAttribute('aria-label', 'Statistik'); sk.appendChild(fueSym('mdi:chart-box-outline', 22));
-      sk.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._grpDlg = null; this._sicht = 'Statistik'; this._sel = null; this._neuOffen = false; this._einstOffen = false; this._zeichnen(); this._menue.gleichZu(); });
+      sk.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._einstOffen = false; this._zeige('Statistik'); this._menue.gleichZu(); });
       me.append(av, mt, nz, sk);
       if (this._einstOffen) me.appendChild(this._einstellungen());
       nav.push(me); this._netzMalen(me);
@@ -153,7 +153,7 @@ const FUE_AG_MENUE = {
       if (em.e) { i = fueEmoEl(em.e); } else { i = document.createElement('ha-icon'); i.setAttribute('icon', icon); }
       const s = document.createElement('span'); s.textContent = em.e ? em.rest : this._titel(sicht);
       const z = document.createElement('i'); z.textContent = zahl || '';
-      e.append(i, s); if (mit) e.appendChild(this._minis(mit)); e.appendChild(z); e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._grpDlg = null; this._sicht = sicht; this._sel = null; this._neuOffen = false; this._zeichnen(); });
+      e.append(i, s); if (mit) e.appendChild(this._minis(mit)); e.appendChild(z); e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._zeige(sicht); });
       return e;
     };
     if (eig) nav.push(eintrag('Mein Tag', 'mdi:white-balance-sunny', this._zaehl('Mein Tag')));
@@ -207,7 +207,7 @@ const FUE_AG_MENUE = {
       if (l === '+') c.textContent = '+ Liste';
       else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(fueSym('mdi:account-multiple-outline', 16), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
       if (listen.includes(l) || gk.includes(l)) { c.classList.add('sort'); c.dataset.key = l; }
-      c.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; if (l === '+') { if (!this._neuOffen) this._neuVon = this._sicht; this._neuOffen = true; this._sicht = this._sicht === 'Einkauf' ? 'Mein Tag' : this._sicht; } else { this._sicht = l; this._neuOffen = false; } this._sel = null; this._zeichnen(); });
+      c.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; if (l !== '+') { this._zeige(l); return; } if (!this._neuOffen) this._neuVon = this._sicht; this._neuOffen = true; this._sicht = this._sicht === 'Einkauf' ? 'Mein Tag' : this._sicht; this._sel = null; this._zeichnen(); });
       return c;
     }));
     this._ziehbar(this._el.chips, 'x', false, (keys) => this._sortSpeichern(keys));

@@ -43,8 +43,7 @@ const FUE_AG_LEISTE = {
       if (z === 'listen') { this._menue.auf(); if (this._wache) this._wache(); return; }
       if (this._feld) this._feld.zu();
       if (this._ek) this._ek._feld.zu();
-      if (this._sicht === z) return;
-      this._sicht = z; this._sel = null; this._neuOffen = false; this._zeichnen();
+      if (this._sicht !== z || this._drueber()) this._zeige(z);
     }, () => {
       const f = this._sicht === 'Einkauf' ? this._ek && this._ek._feld : this._feld;
       if (f) f.auf(this._leiste.el);

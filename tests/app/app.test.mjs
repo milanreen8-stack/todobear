@@ -88,6 +88,22 @@ mit('Wechsel über die Leiste: nie leer, kein Zurückspringen, auch mit spätem 
   await h.p.waitForTimeout(700); assert.equal(await h.wert('__k()._sicht'), 'Einkauf'); assert.equal(await h.wert(`+getComputedStyle(${R}.querySelector('.haupt')).opacity`), 1);
 });
 
+mit('Ansicht wählen schließt, was darüber liegt: Suche, neue Liste, Ordner, Liste bearbeiten; Zurück schließt es zuerst', async (h) => {
+  const SUCHE = `${R}.querySelector('.abk [aria-label="Suchen"]')`; const zeig = (s) => h.wert(`__k()._zeige('${s}')`);
+  const frei = async (sicht, was) => { await h.p.waitForTimeout(400); assert.deepEqual(await h.wert(`[__k()._sicht, __k()._drueber(), !!${R}.querySelector('.haupt > .sk, .haupt > .nl')]`), [sicht, false, false], was); };
+  const suchen = async () => { await h.tipp(SUCHE); await h.bis(`${R}.querySelector('.haupt > .sk')`, 'Suche ist offen'); await h.p.waitForTimeout(200); };
+  await zeig('Aufgaben'); await h.p.waitForTimeout(400); await suchen();
+  await h.tipp(knopf('Einkauf')); await h.p.waitForTimeout(500); await h.tipp(knopf('Mein Tag')); await frei('Mein Tag', 'Suche, Einkauf, Mein Tag');
+  await suchen(); await h.tipp(knopf('Mein Tag')); await frei('Mein Tag', 'schon in Mein Tag');
+  await zeig('Aufgaben'); await h.p.waitForTimeout(400); await suchen(); await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
+  await h.tipp(zeile(`${R}.querySelector('.nav')`, '.li', 'Aufgaben')); await frei('Aufgaben', 'dieselbe Liste im Menü'); await h.p.waitForTimeout(300);
+  await suchen(); await h.wert('history.back()'); await frei('Aufgaben', 'Zurück schließt die Suche und bleibt in der Liste');
+  for (const auf of ["__k()._bearbeitbar('Aufgaben')()", "__k()._grpDialog({ art: 'neu' })", '(() => { const k = __k(); k._neuVon = k._sicht; k._neuOffen = true; k._zeichnen(); })()']) {
+    await zeig('Aufgaben'); await h.wert(auf); await h.p.waitForTimeout(300); assert.equal(await h.wert('__k()._drueber()'), true);
+    await h.tipp(knopf('Mein Tag')); await frei('Mein Tag', auf); await zeig('Aufgaben'); await frei('Aufgaben', `${auf}, wieder zurück`);
+  }
+});
+
 mit('Abhaken: in Mein Tag und im Einkauf, Balken und Listen in Home Assistant ziehen mit', async (h) => {
   await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.cb')`);
   await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.uid === 'a2').status === 'completed'", 'Aufgabe ist in Home Assistant erledigt');

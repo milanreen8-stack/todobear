@@ -22,7 +22,7 @@ const FUE_STATISTIK = {
     q.delete('statistik'); q.delete('monat');
     try { history.replaceState(history.state, '', location.pathname + (String(q) ? `?${q}` : '') + location.hash); } catch (e) { /* Adresse bleibt */ }
     if (!['ich', 'listen', 'haushalt'].includes(tab)) return;
-    this._sicht = 'Statistik'; this._stTab = tab; this._sel = null; this._neuOffen = false; this._einstOffen = false; this._grpDlg = null;
+    this._drueberZu(); this._sicht = 'Statistik'; this._stTab = tab; this._sel = null; this._einstOffen = false;
     if (m) {
       const h = new Date();
       this._stArt = 'monat'; this._stVers = Math.min(0, Number(m[1]) * 12 + Number(m[2]) - 1 - (h.getFullYear() * 12 + h.getMonth()));
