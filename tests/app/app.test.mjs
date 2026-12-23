@@ -609,7 +609,7 @@ mit('Haushalt trennen: Einstellungen, zweites Tippen, danach ist er weg', async 
   }, x);
   const see = { id: 'box1', name: 'Haus am See', people: ['Peter', 'Monika'], on: true, seen: 1766480000, since: 1766480000, state: 'on', waiting: 0, who: { abababababababab: ['Peter'] }, lists: { abababababababab: 'Garten', cdcdcdcdcdcdcdcd: 'Geheim' }, asked: [], offers: [], can_shop: true, shop: { id: 'ef'.repeat(8), on: true, who: ['Peter'] } };
   await setzen([see, { ...see, id: 'box2', name: 'Oma', people: ['Oma'], state: 'lost', on: false, lists: {}, who: {}, shop: undefined }]);
-  await h.p.goto(seite); await h.bis(`${karte} && ${karte}._hh && ${karte}._hh()`);
+  await h.p.goto(seite); await h.bis(`${karte} && ${karte}._geteilt && ${karte}._hh() && ${karte}._geteilt().length`, 'geteilte Liste geladen');
   await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(`${zeile('Peter & Monika')}.textContent.includes('Verbunden · 3 Listen') && ${zeile('Oma')}.textContent.includes('Verbindung beendet')`);
   await klick('Peter & Monika'); await titel('Peter & Monika');
   const text = await h.wert(`${G}.textContent`);
