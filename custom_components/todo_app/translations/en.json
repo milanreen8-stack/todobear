@@ -15,7 +15,7 @@
           "persons": "Each chosen person gets their own task list. Someone removed later keeps their list.",
           "person_label": "Takes the place of the choice above: everyone with this label uses the app, also people added later.",
           "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty.",
-          "shopping_push": "When someone switches on shopping mode or checks off more than three items within 5 minutes, the others get a push and can add what is missing right in it.",
+          "shopping_push": "When someone checks off the first item in shopping mode or more than three items within 5 minutes, the others get a push and can add what is missing right in it.",
           "bears_push": "On the 1st of each month at 6 pm everyone gets the busy bear, shopping bear and speedy bear of the past month, with a picture."
         }
       },
@@ -82,7 +82,7 @@
           "persons": "Each chosen person gets their own task list. Someone removed later keeps their list.",
           "person_label": "Takes the place of the choice above: everyone with this label uses the app, also people added later.",
           "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty.",
-          "shopping_push": "When someone switches on shopping mode or checks off more than three items within 5 minutes, the others get a push and can add what is missing right in it.",
+          "shopping_push": "When someone checks off the first item in shopping mode or more than three items within 5 minutes, the others get a push and can add what is missing right in it.",
           "bears_push": "On the 1st of each month at 6 pm everyone gets the busy bear, shopping bear and speedy bear of the past month, with a picture."
         },
         "description": "Choose who uses TodoBear. Each chosen person gets their own task list and only sees their own tasks in the app; everyone sees the shopping list and shared lists.\n\n- **People:** Preselected is everyone with a phone running the Home Assistant app assigned to them (Settings → People → device tracker). Leave out accounts that are not a real person, such as one for a wall tablet.\n- **Or a label:** To have new housemates join automatically, give the people a label and choose it here. The label then takes the place of the choice.\n- **Push prefix:** Reminders arrive as push notifications on the person's phone. The prefix is put in front, handy with several homes.\n- **Push when someone goes shopping:** The others learn who is out shopping and can add what is missing right in the notification.\n- **Push \"Bears of the month\":** On the 1st of each month at 6 pm everyone learns who did the most, shopped the most and was quickest.\n\nAn existing shopping list with the same name is continued by TodoBear: items get a store and department, checked-off ones move to the history at night. Notes stay.\n\nTodoBear creates the to-do lists it needs (shopping, history, shared tasks and one per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README). Afterwards the cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" are available in every dashboard."
@@ -426,7 +426,7 @@
     },
     "shopping_started": {
       "name": "Shopping started",
-      "description": "Tells the others that you are out shopping (as when switching on shopping mode in the app). At most once in 2 hours per person.",
+      "description": "Tells the others that you are out shopping (as when checking off the first item in the app's shopping mode). At most once in 2 hours per person.",
       "fields": {
         "store": {
           "name": "Store",

@@ -106,11 +106,17 @@ class FueEinkauf extends HTMLElement {
   _modus(an, vonHand) {
     this._gross = an; fueMerk(this._merk('gross'), an ? '1' : '0'); this._offen = null;
     if (an && vonHand && this._tab === 'Alle') this._tab = this._meisterLaden() || this._tab;
-    // Die anderen erfahren, dass hier jemand einkauft (die Integration entscheidet, ob und an wen)
-    if (an && vonHand && !this._config.haus && fueApp(this._hass)) this._hass.callService('todo_app', 'shopping_started', this._tab && this._tab !== 'Alle' ? { store: this._tab } : {}).catch(() => {});
+    if (an && vonHand) fueMerk(this._merk('gemeldet'), '0');
     if (an) this._beruehrt(); else clearTimeout(this._modusUhr);
     fueWach(an && this.isConnected);
     if (this._hass) this._zeichnen();
+  }
+  /** Im Einkaufsmodus abgehakt: Beim ersten Artikel erfahren die anderen, dass hier jemand einkauft (die Integration
+   *  entscheidet, ob und an wen). Einschalten allein meldet nichts. Ohne Netz meldet es der nächste Artikel. */
+  _einkaufMelden(laden) {
+    if (this._config.haus || !fueApp(this._hass) || fueMerk(this._merk('gemeldet')) === '1') return;
+    fueMerk(this._merk('gemeldet'), '1');
+    this._hass.callService('todo_app', 'shopping_started', laden ? { store: laden } : {}).catch(() => fueMerk(this._merk('gemeldet'), '0'));
   }
   _beruehrt() {
     fueMerk(this._merk('zuletzt'), String(Date.now()));
