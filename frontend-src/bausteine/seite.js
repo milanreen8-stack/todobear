@@ -23,6 +23,7 @@ const FUE_SEITE_CSS = `
   .gz .gzu{display:flex;flex-direction:column;gap:8px;margin-top:20px}
   .gz .gzu .nlb{position:relative;justify-content:center;height:56px;border-radius:28px;font-size:16px;text-decoration:none}
   .gz .gzu .nlb.rand{border:1px solid var(--m-ol)}
+  .gz .gzu .nlb.warn{color:var(--m-err)}
   .gz .gzu .nlb.rot{color:#fff;background:#dc2626}
   .gz .add.nlf{height:56px;box-sizing:border-box;margin:0;padding:0 20px;border-radius:28px;background:var(--m-sfh);display:flex;align-items:center}
   .gz .add.nlf[hidden]{display:none}

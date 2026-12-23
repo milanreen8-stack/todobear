@@ -205,6 +205,15 @@ async def test_both_directions_and_only_once(shop) -> None:
     assert set(await names(a, eid)) == {"Geheim"} and set(await together(shop)) == {"Milch", "Schrauben"}
 
 
+async def test_link_again(shop) -> None:
+    """The shopping list is there already: a second link does not bring it a second time."""
+    a, b = shop.a, shop.b
+    got = await b.call("open_invitation", link=(await a.call("invite_household", shopping=True))["link"])
+    assert got["offers"] == [] and got["household"] == theirs(b)["id"]
+    assert all(len(h.app.data["households"]) == 1 and not h.app.data["invites"] for h in (a, b))
+    assert len(b.app.mirrors()) == 1 and set(await together(shop)) == {"Milch", "Schrauben"}
+
+
 async def test_other_side_is_updated_later(two) -> None:  # noqa: F811
     """An older version does not say what it can do: the offer waits here until it is updated."""
     a, b = two.a, two.b

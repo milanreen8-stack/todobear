@@ -599,6 +599,28 @@ mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später da
   await h.bis(`!${G} && ${karte}._person() === 'person.carla'`); assert.deepEqual((await rufe('todo_app/join')).pop(), { person: 'person.carla' });
 });
 
+mit('Haushalt trennen: Einstellungen, zweites Tippen, danach ist er weg', async (h) => {
+  const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
+  const G = `${karte}.shadowRoot.querySelector('.gz')`; const zeile = (t) => `[...${G}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
+  const titel = (t) => h.bis(`${G} && ${G}.querySelector('h1').textContent === '${t}'`); const klick = (t) => h.wert(`${zeile(t)}.click()`);
+  const setzen = (x) => h.p.evaluate((y) => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); Object.assign(s.states['sensor.t'].attributes, { share: 2, persons: ['person.anna'], invites: [], household_shop: 1, households: y });
+    s.listen['todo.geteilt'] = [{ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Garten', p: ['person.anna'], h: 'abababababababab' }]) }]; localStorage.setItem('test-ha', JSON.stringify(s));
+  }, x);
+  const see = { id: 'box1', name: 'Haus am See', people: ['Peter', 'Monika'], on: true, seen: 1766480000, since: 1766480000, state: 'on', waiting: 0, who: { abababababababab: ['Peter'] }, lists: { abababababababab: 'Garten', cdcdcdcdcdcdcdcd: 'Geheim' }, asked: [], offers: [], can_shop: true, shop: { id: 'ef'.repeat(8), on: true, who: ['Peter'] } };
+  await setzen([see, { ...see, id: 'box2', name: 'Oma', people: ['Oma'], state: 'lost', on: false, lists: {}, who: {}, shop: undefined }]);
+  await h.p.goto(seite); await h.bis(`${karte} && ${karte}._hh && ${karte}._hh()`);
+  await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(`${zeile('Peter & Monika')}.textContent.includes('Verbunden · 3 Listen') && ${zeile('Oma')}.textContent.includes('Verbindung beendet')`);
+  await klick('Peter & Monika'); await titel('Peter & Monika');
+  const text = await h.wert(`${G}.textContent`);
+  for (const t of ['Haushalt „Haus am See“', '2025', 'Mit Peter', '1 weitere Liste', 'Peter & Monika können eintragen', 'Eure Einkaufsliste verschwindet drüben.']) assert.ok(text.includes(t), t);
+  assert.ok(!text.includes('Geheim'), 'Listen der anderen hier stehen ohne Namen da');
+  const rufe = async () => (await h.rufe()).filter(([x]) => x === 'todo_app.disconnect_household').map(([, d]) => d);
+  await klick('Verbindung trennen'); await h.bis(zeile('Sicher? Verbindung trennen')); assert.deepEqual(await rufe(), []);
+  await h.bis(zeile('Verbindung trennen'), 'ohne zweites Tippen nach 3 s wieder ruhig');
+  await klick('Verbindung trennen'); await klick('Sicher? Verbindung trennen'); await titel('Einstellungen'); assert.deepEqual(await rufe(), [{ household: 'box1' }]);
+  await klick('Oma'); await h.bis(zeile('Haushalt entfernen'));
+});
 mit('Einkaufsliste eines anderen Haushalts: freigeben, annehmen, benutzen (auch ohne Netz) und beenden', async (h) => {
   const HH = `${R}.querySelector('.hh')`; const knopfIn = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
   const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);

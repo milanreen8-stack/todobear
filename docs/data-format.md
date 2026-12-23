@@ -109,7 +109,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `app_color` | Surface of the phone app in dark mode, as the app reported it (`#rrggbb`), for the manifest; empty = not reported yet |
 | `bears_sent` | Month (`YYYY-MM`) whose bears the push on the 1st has announced; empty = none yet |
 | `shares` | Shared lists and their people as last seen, `{"Holiday": ["person.anna", "person.ben"]}`, to send a push to people who are new to one; `null` = not looked yet |
-| `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones. A shopping list has `shop` (`own` or `guest`) and `conf` (its stores), and as `guest` also `eid` and `entry` (the to-do list that mirrors it) |
+| `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones. A shopping list has `shop` (`own` or `guest`) and `conf` (its stores), and as `guest` also `eid` and `entry` (the to-do list that mirrors it). `via`: links that led to this household again, `via_offer`: the list of the last one. Deleted ones are forgotten after a year (shopping: 90 days) |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
 
 `households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.

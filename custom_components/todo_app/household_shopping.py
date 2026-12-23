@@ -26,7 +26,7 @@ from .const import PANEL_URL
 from .core import available
 from .households import Households, Item, _error, _first_names, _list_name, _short
 from .lexicon import lex
-from .merge import GID, SHOP, Record
+from .merge import GID, MAX_TITLE, SHOP, Record
 from .parser import MARKER, display, parse_item, read_meta, same_item, write_meta
 from .shopping import Shopping
 
@@ -106,7 +106,7 @@ class HouseholdShopping(Shopping, Households):
     async def async_offer_shopping(self, user_id: str | None, hid: str) -> None:
         """Offer the shopping list to a household that is already connected."""
         person, h = self._person(user_id), self._household(hid)
-        if any(x.get("shop") == "own" and x["state"] == "on" for x in h["lists"].values()):
+        if self._shares_shopping(h):
             raise _error("household_already")
         self._offer_to(h, await self._shopping_offer(person))
 
@@ -395,7 +395,7 @@ class HouseholdShopping(Shopping, Households):
         """The fields of merge.SHOP of an item."""
         done = item.get("status") == "completed"
         return {
-            "name": str(m.get("n") or item.get("summary") or ""),
+            "name": str(m.get("n") or item.get("summary") or "")[:MAX_TITLE].rstrip(),
             "qty": str(m.get("q") or ""),
             "store": str(m.get("l") or ""),
             "dept": str(m.get("a") or ""),

@@ -1,7 +1,7 @@
 // Einstellungen in der App: wer mitmacht, Nachrichten aufs Handy, Sprache, App, andere Haushalte. Erreichbar über das
 // Profilbild. Jede Änderung gilt sofort. Personen, Nachrichten und Sprache ändert nur ein Administrator von Home Assistant.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
-// Seiten: { art: 'ei-start' | 'ei-weg' | 'ei-fehlt' | 'ei-sprache' | 'ei-liste' | 'ei-app' | 'ei-teilen', ganz: true, von }
+// Seiten: { art: 'ei-start' | 'ei-weg' | 'ei-fehlt' | 'ei-sprache' | 'ei-liste' | 'ei-app' | 'ei-teilen' | 'ei-haus', ganz: true, von }
 const FUE_SPRACHE = {
   alexa_devices: { name: 'Alexa', icon: 'mdi:microphone-outline' },
   google_tasks: { name: 'Google Tasks', icon: 'mdi:google' },
@@ -19,8 +19,8 @@ const FUE_AG_EINST = {
   },
   _einSeite(d) {
     const zurueck = () => { if (d.von === 'zu') this._einZu(); else if (d.von === 'st-wer') this._startAuf('st-wer'); else this._einAuf({ art: d.von, von: d.von === 'ei-start' ? 'zu' : 'ei-start' }); };
-    const teile = { 'ei-start': '_eiStart', 'ei-weg': '_eiWeg', 'ei-fehlt': '_eiFehlt', 'ei-sprache': '_eiSprache', 'ei-liste': '_eiListe', 'ei-app': '_eiApp', 'ei-teilen': '_eiTeilen' };
-    const titel = { 'ei-start': 'Einstellungen', 'ei-fehlt': 'Jemand fehlt?', 'ei-sprache': 'Sprache', 'ei-liste': (FUE_SPRACHE[d.was] || {}).name, 'ei-app': 'Als eigene App', 'ei-teilen': 'Mit anderen teilen', 'ei-weg': d.p && this._einWegTitel(d.p) }[d.art];
+    const teile = { 'ei-start': '_eiStart', 'ei-weg': '_eiWeg', 'ei-fehlt': '_eiFehlt', 'ei-sprache': '_eiSprache', 'ei-liste': '_eiListe', 'ei-app': '_eiApp', 'ei-teilen': '_eiTeilen', 'ei-haus': '_eiHaus' };
+    const titel = { 'ei-start': 'Einstellungen', 'ei-fehlt': 'Jemand fehlt?', 'ei-sprache': 'Sprache', 'ei-liste': (FUE_SPRACHE[d.was] || {}).name, 'ei-app': 'Als eigene App', 'ei-teilen': 'Mit anderen teilen', 'ei-weg': d.p && this._einWegTitel(d.p), 'ei-haus': d.h && this._hhName(d.h) }[d.art];
     // Am PC steht das Menü daneben, zurück braucht es dort nur auf den Unterseiten
     const seite = fueSeite({ titel, zurueck: this.clientWidth <= 720 || d.von !== 'zu' ? zurueck : null });
     const inhalt = document.createElement('div'); seite.el._d = d; seite.el.append(inhalt, seite.hin);
@@ -54,7 +54,7 @@ const FUE_AG_EINST = {
     // Eine Zeile je verbundenem Haushalt, darunter der Weg zu neuen
     if (this._hh()) {
       out.push(lb('Andere Haushalte'), fueKasten([
-        ...hh.map((h) => ({ bild: fueKreis('mdi:home-outline'), name: this._hhName(h), klein: h.name })),
+        ...hh.map((h) => ({ bild: fueKreis('mdi:home-outline'), name: this._hhName(h), klein: this._einHausStand(h), tun: () => this._einAuf({ art: 'ei-haus', h }) })),
         { bild: fueKreis('mdi:account-multiple-plus-outline'), name: 'Liste teilen', klein: hh.length ? '' : 'Noch keiner verbunden', knopf: 'Einladen', tun: () => this._einAuf({ art: 'ei-teilen' }) },
         { bild: fueKreis('mdi:email-open-outline'), name: 'Einladung annehmen', tun: () => this._hhAnnehmen() },
       ]));
@@ -140,6 +140,50 @@ const FUE_AG_EINST = {
       ...gl.map((l) => ({ bild: fueKreis('mdi:account-multiple-outline'), name: fueOhneEmoji(l.n), klein: 'Schon geteilt', tun: auf('g:' + l.n) })),
       app && app.a.household_shop ? { bild: fueKreis('mdi:cart-outline'), name: 'Einkaufsliste', klein: 'Mit einem anderen Haushalt', tun: auf('Einkauf') } : null,
     ])];
+  },
+  /** Listen, die mit diesem Haushalt geteilt sind: eigene mit Namen, die der anderen hier nur als Zahl */
+  _einHausListen(h) {
+    const meine = this._geteilt().filter((l) => l.h in h.lists);
+    return { meine, fremd: Object.keys(h.lists).length - meine.length, shop: !!(h.shop && h.shop.on), ihre: h.shop_theirs || null };
+  },
+  _einHausStand(h) {
+    if (h.state === 'lost') return 'Verbindung beendet';
+    const n = Object.keys(h.lists).length + (h.shop && h.shop.on ? 1 : 0) + (h.shop_theirs ? 1 : 0);
+    if (fueDe()) return `${h.on ? `Verbunden` : `Gerade nicht erreichbar`} · ${n === 1 ? '1 Liste' : `${n} Listen`}`;
+    return `${h.on ? `Connected` : `Not reachable right now`} · ${n === 1 ? '1 list' : `${n} lists`}`;
+  },
+  /** Ein verbundener Haushalt: was geteilt ist, und alles auf einmal beenden */
+  _eiHaus(d, s, { sagen, zurueck }) {
+    const h = (this._hh() || []).find((x) => x.id === d.h.id) || d.h; const de = fueDe(); const weg = h.state === 'lost';
+    const { meine, fremd, shop, ihre } = this._einHausListen(h); const wer = this._hhName(h);
+    const seit = h.since ? new Date(h.since * 1000).toLocaleDateString(fueLoc(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    const out = [weg ? fueText('p', 'kl', 'Die Verbindung ist beendet. Eure Listen sind noch da, werden aber nicht mehr abgeglichen.')
+      : fueText('p', 'kl', de ? `Haushalt „${h.name}“${seit ? ` · verbunden seit ${seit}` : ''}` : `Household "${h.name}"${seit ? ` · connected since ${seit}` : ''}`)];
+    const zeilen = [
+      ...meine.map((l) => ({ bild: fueKreis('mdi:format-list-bulleted'), name: fueOhneEmoji(l.n), klein: de ? `Mit ${this._hhName(h, l)}` : `With ${this._hhName(h, l)}` })),
+      fremd ? { bild: fueKreis('mdi:format-list-bulleted'), name: de ? (fremd === 1 ? '1 weitere Liste' : `${fremd} weitere Listen`) : (fremd === 1 ? '1 more list' : `${fremd} more lists`), klein: 'Von anderen bei euch, du siehst sie nicht' } : null,
+      shop ? { bild: fueKreis('mdi:cart-outline'), name: 'Eure Einkaufsliste', klein: de ? `${wer} ${wer.includes(' & ') ? `können` : `kann`} eintragen und abhaken` : `${wer} can add and check off` } : null,
+      ihre ? { bild: fueKreis('mdi:cart-outline'), name: ihre.name, klein: 'Die Einkaufsliste des anderen Haushalts' } : null,
+    ].filter(Boolean);
+    if (zeilen.length) out.push(fueText('div', 'ab', weg ? 'Das habt ihr geteilt' : 'Das teilt ihr'), fueKasten(zeilen));
+    const text = weg ? 'Haushalt entfernen' : 'Verbindung trennen';
+    const b = document.createElement('button'); b.className = 'nlb rand warn'; b.textContent = text;
+    const ruhig = () => { clearTimeout(b._zeit); b._sicher = false; b.className = 'nlb rand warn'; b.textContent = text; };
+    b.addEventListener('click', () => {
+      if (!b._sicher) { b._sicher = true; b.className = 'nlb rot'; b.textContent = `Sicher? ${text}`; fueHaptik('warning'); b._zeit = setTimeout(ruhig, 3000); return; }
+      clearTimeout(b._zeit); b.disabled = true; sagen('Einen Moment …');
+      this._hhRuf('disconnect_household', { household: h.id }).then(() => {
+        fueHaptik('success'); fueOffline.hinweis('Die Verbindung ist getrennt', 4000); if (this._grpDlg === d) zurueck();
+      }, (e) => { b.disabled = false; ruhig(); sagen(this._hhFehler(e), true); fueHaptik('warning'); });
+    });
+    const u = document.createElement('div'); u.className = 'gzu'; u.append(b); out.push(u);
+    const folgen = [];
+    if (!weg) folgen.push(de ? `Danach teilt ihr nichts mehr.` : `After that you no longer share anything.`);
+    if (meine.length + fremd) folgen.push(de ? `Gemeinsame Listen behalten beide Haushalte als eigene Kopie.` : `Both households keep the shared lists as copies of their own.`);
+    if (shop && !weg) folgen.push(de ? `Eure Einkaufsliste verschwindet drüben.` : `Your shopping list disappears from theirs.`);
+    if (ihre) folgen.push(de ? `„${ihre.name}“ verschwindet bei euch.` : `"${ihre.name}" disappears here.`);
+    if (weg) folgen.push(de ? `Zum Erneuern danach eine neue Einladung schicken.` : `To reconnect, send a new invitation afterwards.`);
+    out.push(fueText('p', 'kl', folgen.join(' '))); return out;
   },
   _abtTun(sicht) { const f = this._bearbeitbar(sicht); if (f) f(); },
 

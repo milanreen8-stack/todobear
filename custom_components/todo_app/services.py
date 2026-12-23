@@ -152,7 +152,7 @@ def async_register(hass: HomeAssistant) -> None:
         return await _app(hass).async_invite_household(call.context.user_id, call.data["list"], call.data["shared"], call.data["shopping"])
 
     async def cancel_invite(call: ServiceCall) -> None:
-        await _app(hass).async_cancel_invite(call.data["invite"])
+        await _app(hass).async_withdraw_invite(call.context.user_id, call.data["invite"])
 
     async def open_invitation(call: ServiceCall) -> ServiceResponse:
         return await _app(hass).async_open_invitation(call.context.user_id, call.data["link"])

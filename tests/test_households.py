@@ -438,6 +438,148 @@ async def test_disconnect(shared) -> None:
     assert set(await a.tasks()) == set(await b.tasks()) == {"Hecke", "Rasen"}
 
 
+async def second_list(two) -> None:
+    """Fest, shared by the first household over the connection that is there."""
+    a, b = two.a, two.b
+    await add(a.hass, ANNA, "Kuchen", '⚙ {"l":"Fest"}')
+    marker = next(i for i in await items(a.hass, ANNA) if i["summary"] == "⚙ Listen")
+    await a.hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": marker["uid"], "description": json.dumps(["Haus", "Fest"])}, blocking=True)
+    hid = two.offer["household"]
+    await a.call("offer_list", household=hid, list="Fest")
+    offers = lambda: b.app.data["households"][hid]["offers"]  # noqa: E731
+    await soon(offers)
+    await b.call("answer_offer", household=hid, offer=next(iter(offers())), accept=True)
+    await until(two, lambda t: t["b"]["Fest"] == {"Kuchen"})
+
+
+async def until(two, check) -> None:
+    """Until the lists of both look like this, and still do after a few more comparisons."""
+    calm = 0
+    for _ in range(400):
+        await look(two)
+        await asyncio.sleep(0.02)
+        there = {n: {lst: set(await h.tasks(lst)) for lst in ("Garten", "Fest")} for n, h in (("a", two.a), ("b", two.b))}
+        calm = calm + 1 if check(there) and not any(h["out"] for x in (two.a, two.b) for h in x.app.data["households"].values()) else 0
+        if calm == 5:
+            return
+    raise AssertionError(f"did not happen: {there}")
+
+
+@pytest.mark.parametrize("away", [False, True])
+async def test_moved_between_two_shared_lists(shared, away) -> None:
+    """Whichever of the lists was shared first: the task is in the new one in both households, with what only one of them knows."""
+    await second_list(shared)
+    own = {"r": "2027-05-01T09:00:00", "rp": "person.anna", "dy": {"anna": "2027-01-02"}}
+    await shared.b.update("Rasen", meta=own)
+    title, old = "Rasen", "Garten"
+    for mover, new in ((shared.a, "Fest"), (shared.b, "Garten"), (shared.a, "Fest")):
+        shared.service.off(away)
+        item = (await mover.tasks(old))[title]
+        await mover.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": item["uid"], "description": "⚙ " + json.dumps({**meta(item), "l": new})}, blocking=True)
+        await look(shared)
+        shared.service.off(False)
+        want = {"Garten": {"Hecke"}, "Fest": {"Kuchen"}}
+        want[new] = want[new] | {title}
+        await until(shared, lambda t, want=want: t["a"] == t["b"] == want)
+        if mover is shared.a and new == "Fest" and own:
+            assert own.items() <= meta((await shared.b.tasks("Fest"))[title]).items()
+            own = {}  # back in a list it was in before, it gets a new id
+        old = new
+
+
+async def test_clock_was_ahead(shared) -> None:
+    a, b = shared.a, shared.b
+    with patch.object(b.app, "_now", lambda: int(time.time() * 1000) + 3 * 86_400_000):
+        await b.update("Rasen", rename="Rasen neu")
+        await add(b.hass, SHARED, "Beet", '⚙ {"l":"Garten"}')
+        await look(shared)
+        await soon(lambda: not next(iter(b.app.data["households"].values()))["out"])
+        assert set(await a.tasks()) == {"Hecke", "Rasen"}
+    await b.update("Hecke", rename="Hecke neu")
+    shared.service.off()
+    shared.service.off(False)
+    await until(shared, lambda t: t["a"]["Garten"] == t["b"]["Garten"] == {"Hecke neu", "Rasen neu", "Beet"})
+    assert b.record()["last"] < time.time() * 1000 + 60_000
+    await a.update("Rasen neu", rename="Rasen")
+    await settle(shared)
+    assert set(await b.tasks()) == {"Hecke neu", "Rasen", "Beet"}
+
+
+async def test_very_long_title(shared) -> None:
+    await add(shared.a.hass, SHARED, "X" * 1200, '⚙ {"l":"Garten"}')
+    await settle(shared)
+    assert "X" * 1000 in await shared.b.tasks() and "X" * 1200 in await shared.a.tasks()
+
+
+@pytest.mark.parametrize("inviter", ["a", "b"])
+async def test_link_to_a_connected_household(shared, inviter) -> None:
+    """Another link between the same two: the list comes over the connection that is there."""
+    one, other = (shared.a, shared.b) if inviter == "a" else (shared.b, shared.a)
+    hid = shared.offer["household"]
+    await one.hass.services.async_call("todo", "add_item", {"entity_id": ANNA, "item": "Kuchen", "description": '⚙ {"l":"Fest"}'}, blocking=True)
+    link = (await one.call("invite_household", list="Fest"))["link"]
+    for _ in range(2):  # a link is often tapped twice
+        got = await other.call("open_invitation", link=link)
+        assert got["household"] == hid and [o["name"] for o in got["offers"]] == ["Fest"]
+    await other.call("answer_offer", household=hid, offer=got["offers"][0]["id"], accept=True)
+    await until(shared, lambda t: t["a"]["Fest"] == t["b"]["Fest"] == {"Kuchen"})
+    assert all(list(h.app.data["households"]) == [hid] and not h.app.data["invites"] for h in (one, other))
+    assert list(shared.service.boxes) == [hid]
+
+
+async def test_link_after_the_connection_was_lost(shared) -> None:
+    a, b = shared.a, shared.b
+    old = shared.offer["household"]
+    await add(a.hass, ANNA, "Kuchen", '⚙ {"l":"Fest"}')
+    shared.service.boxes.pop(old)
+    for h in (a, b):
+        link = h.app._links[old]
+        link.box = None
+        link.state = "lost"
+    got = await b.call("open_invitation", link=(await a.call("invite_household", list="Fest"))["link"])
+    assert got["household"] != old and len(b.app.data["households"]) == 2
+
+
+async def test_only_who_has_the_list_may_end_it(shared) -> None:
+    a = shared.a
+    user = await a.hass.auth.async_create_user("Ben")
+    guest = await a.hass.auth.async_create_user("Gast")
+    state = a.hass.states.get("person.ben")
+    a.hass.states.async_set("person.ben", state.state, {**state.attributes, "user_id": user.id})
+    ben, stranger = Home(a.hass, a.app, user.id, []), Home(a.hass, a.app, guest.id, [])
+    await ben.call("leave_household_list", list="Garten")
+    assert a.record()["state"] == "on"
+    invite = (await a.call("invite_household", list="Haus"))["id"]
+    for who in (ben, stranger):
+        with pytest.raises(ServiceValidationError):
+            await who.call("cancel_invite", invite=invite)
+    assert invite in a.app.data["invites"]
+    await a.call("cancel_invite", invite=invite)
+    assert not a.app.data["invites"]
+
+
+async def test_deleted_tasks_are_forgotten_after_a_year(shared) -> None:
+    a, b = shared.a, shared.b
+    await a.remove("Rasen")
+    await settle(shared)
+    x = a.record()
+    gid = next(iter(x["gone"]))
+    x["gone"][gid] = [int(time.time() * 1000) - households.KEEP_DELETED - 1000, "a"]
+    await look(shared)
+    assert not x["gone"] and gid in b.record()["gone"]
+    shared.service.seen.clear()
+    shared.service.off()
+    shared.service.off(False)
+    h = next(iter(a.app.data["households"].values()))
+    await soon(lambda: shared.service.seen and not h["out"])
+    await asyncio.sleep(0.2)
+    # Both count as the same, and nothing comes back
+    assert households.Households._digest(h, x) == households.Households._digest(h, b.record())
+    assert not x["gone"] and set(await a.tasks()) == set(await b.tasks()) == {"Hecke"}
+    # An older version still counts them
+    assert households.Households._digest({"can": []}, x) != households.Households._digest({"can": []}, b.record())
+
+
 def test_link_and_keys() -> None:
     box, secret = secrets.token_hex(16), new_secret()
     code = link_code(box, secret)
