@@ -374,8 +374,9 @@ mit('Lange in den Karten der Hülle: Icon der Liste ändern, während dauernd ge
   const wartet = "JSON.parse(localStorage.getItem('fue-off-queue') || '[]').length";
   await h.p.addInitScript(() => { if (window.top === window) window.__finger = setInterval(() => document.dispatchEvent(new Event('pointerdown')), 300); });
   await h.oeffnen(); await h.bis("__wo() === 'gemerkt' && __k() && __k().shadowRoot.querySelectorAll('.haupt .t').length > 0"); await h.p.waitForTimeout(2500);
-  // 46 s später, immer noch in den Karten der Hülle
-  await h.wert('(() => { const n = Date.now.bind(Date); Date.now = () => n() + 46000; })()'); await h.p.waitForTimeout(3200);
+  // 46 s später, immer noch in den Karten der Hülle. Gleich mit einer Berührung, sonst gilt der Finger durch den Sprung der
+  // Uhr als 46 s weg, und die Hülle übergibt, bevor die nächste kommt
+  await h.wert('(() => { const n = Date.now.bind(Date); Date.now = () => n() + 46000; document.dispatchEvent(new Event("pointerdown")); })()'); await h.p.waitForTimeout(3200);
   assert.equal(await h.wert('__wo()'), 'gemerkt');
   await h.wert("(() => { const k = __k(); k._zeige('Aufgaben'); k._listenAendern(['📜 Aufgaben'], { Aufgaben: '📜 Aufgaben' }); })()");
   assert.ok(await h.wert(wartet) > 20, 'jede Aufgabe der Liste wartet einzeln');
