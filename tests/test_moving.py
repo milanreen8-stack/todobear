@@ -30,6 +30,14 @@ async def anna(hass: HomeAssistant, tmp_path):
         )
         return res["moved"]
 
+    async def unshare(old, name=None):
+        res = await hass.services.async_call(
+            "todo_app", "unshare_list", {"list": old, **({"name": name} if name else {})},
+            blocking=True, return_response=True, context=Context(user_id=user.id),
+        )
+        return res["moved"]
+
+    share.back = unshare
     return app, share, pushes
 
 
@@ -140,13 +148,115 @@ async def test_change_during_the_move_is_kept(hass: HomeAssistant, anna) -> None
     app, share, _ = anna
     await add(hass, ANNA, "Zaun", '⚙ {"l":"Hof / Garten"}')
     await add(hass, ANNA, "Hecke", '⚙ {"l":"Hof / Garten"}')
-    real = app._add_shared_name
+    real = app._write_names
 
     async def meanwhile(*args):
         await real(*args)
         await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": "Zaun", "description": '⚙ {"l":"Hof / Garten","no":"neu"}'}, blocking=True)
 
-    with patch.object(app, "_add_shared_name", meanwhile):
+    with patch.object(app, "_write_names", meanwhile):
         await share("Hof / Garten", "Garten")
     assert [(i["summary"], meta(i).get("no")) for i in tasks(await items(hass, ANNA))] == [("Zaun", "neu")]
     assert [i["summary"] for i in tasks(await items(hass, SHARED))] == ["Zaun", "Hecke"]
+
+
+async def shared_lists(hass, lists) -> None:
+    await hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": "⚙ Listen", "description": json.dumps(
+        [{"n": n, "p": [f"person.{p}" for p in people]} for n, people in lists.items()], ensure_ascii=False)}, blocking=True)
+
+
+async def test_push_when_a_list_is_shared(hass: HomeAssistant, anna) -> None:
+    """Anna has a phone, Ben none. Lists that were there before stay silent."""
+    app, _, pushes = anna
+    app.data["shares"] = None
+    await app.async_check_shares()
+    assert pushes == [] and app.data["shares"] == {"Urlaub": ["person.anna", "person.ben"]}
+
+    async def after(lists):
+        pushes.clear()
+        await shared_lists(hass, lists)
+        await app.async_check_shares()
+        await app.async_check_shares()
+        await hass.async_block_till_done()
+        return [(p.data["title"], p.data["message"], p.data["data"]["url"]) for p in pushes]
+
+    old = {"Urlaub": ["anna", "ben"]}
+    await add(hass, SHARED, "Zaun", '⚙ {"l":"Haus & Hof"}')
+    assert await after({**old, "Haus & Hof": ["ben", "anna"]}) == [
+        ("FÜ: Ben teilt „Haus & Hof“ mit dir", "1 offene Aufgabe", "/todo-app?liste=Haus%20%26%20Hof")]
+    # Renamed, reordered, or changed by Anna herself: nothing new for her
+    assert await after({"Hof": ["ben", "anna"], **old}) == []
+    assert await after({"Hof": ["anna", "ben"], **old, "Garten": ["anna", "ben"]}) == []
+    # Taken out: silent; added again: push
+    assert await after({"Hof": ["ben"], **old}) == []
+    assert await after({"Hof": ["ben", "anna"], **old}) == [("FÜ: Ben teilt „Hof“ mit dir", "Noch keine offenen Aufgaben", "/todo-app?liste=Hof")]
+    # The names are missing for a moment: not everything is new afterwards
+    await hass.services.async_call("todo", "remove_item", {"entity_id": SHARED, "item": "⚙ Listen"}, blocking=True)
+    await app.async_check_shares()
+    await add(hass, SHARED, "⚙ Listen", "[]")
+    assert await after({"Hof": ["ben", "anna"], **old}) == []
+
+
+async def test_push_after_sharing_an_existing_list(hass: HomeAssistant, anna) -> None:
+    app, share, _ = anna
+    await app.async_check_shares()
+    await add(hass, ANNA, "Zaun", '⚙ {"l":"Hof / Garten"}')
+    await add(hass, ANNA, "Hecke", '⚙ {"l":"Hof / Garten"}')
+    await share("Hof / Garten", "Garten")
+    sent = []
+
+    async def push(pid, title, message, *args, **kwargs):
+        sent.append((pid, title, message))
+
+    with patch.object(app, "async_push", push):
+        await app.async_check_shares()
+    assert sent == [("person.ben", "Anna teilt „Garten“ mit dir", "2 offene Aufgaben")]
+
+
+async def test_there_and_back(hass: HomeAssistant, anna) -> None:
+    """Not shared any more: everything comes back, reminders and My Day are the person's own again."""
+    _, share, _ = anna
+    block = {"l": "Hof / Garten", "day": "2026-12-23", "mo": {"d": "2026-12-23", "p": 2}, "r": "2027-01-05T09:00:00", "rn": 0, "no": "Farbe"}
+    await add(hass, ANNA, "Zaun", "⚙ " + json.dumps(block))
+    await add(hass, ANNA, "Rasen", '⚙ {"l":"Hof / Garten","xt":"2026-05-01T10:00:00.000Z"}')
+    await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": "Rasen", "status": "completed"}, blocking=True)
+    zaun = next(i for i in await items(hass, ANNA) if i["summary"] == "Zaun")["uid"]
+    await add(hass, BEN, "Pinsel", "⚙ " + json.dumps({"nach": [f"{ANNA}|{zaun}"]}))
+    await share("Hof / Garten", "Garten")
+    # Ben plans it for his day, too
+    shared = next(i for i in await items(hass, SHARED) if i["summary"] == "Zaun")
+    m = meta(shared)
+    m["dy"]["ben"] = "2026-12-24"
+    await hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": shared["uid"], "description": "⚙ " + json.dumps(m)}, blocking=True)
+
+    assert await share.back("Garten", "Hof") == 2
+    own, rest = await items(hass, ANNA), await items(hass, SHARED)
+    assert names(rest) == [{"n": "Urlaub", "p": ["person.anna", "person.ben"]}] and tasks(rest) == []
+    assert names(own) == ["Haus", "Hof"]
+    assert [(i["summary"], i["status"]) for i in tasks(own)] == [("Zaun", "needs_action"), ("Rasen", "completed")]
+    assert meta(tasks(own)[0]) == {**block, "l": "Hof"}
+    assert meta((await items(hass, BEN))[0])["nach"] == [f"{ANNA}|{tasks(own)[0]['uid']}"]
+
+
+async def test_unshare_refused_or_changed_meanwhile(hass: HomeAssistant, anna) -> None:
+    app, share, _ = anna
+    await add(hass, SHARED, "Koffer", '⚙ {"l":"Urlaub"}')
+    await add(hass, SHARED, "Pass", '⚙ {"l":"Urlaub"}')
+    await shared_lists(hass, {"Urlaub": ["anna", "ben"], "Bens": ["ben"]})
+    before = await items(hass, ANNA), await items(hass, SHARED)
+    for args in (("Bens",), ("Gibtsnicht",), ("Urlaub", "Haus")):
+        with pytest.raises(ServiceValidationError):
+            await share.back(*args)
+    assert (await items(hass, ANNA), await items(hass, SHARED)) == before
+    real = app._write_names
+
+    async def meanwhile(eid, *args):
+        await real(eid, *args)
+        if eid == ANNA:
+            await hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": "Pass", "description": '⚙ {"l":"Urlaub","no":"neu"}'}, blocking=True)
+
+    with patch.object(app, "_write_names", meanwhile):
+        await share.back("Urlaub")
+    # The changed task stays, and so does the name, so everyone still sees it
+    rest = await items(hass, SHARED)
+    assert [meta(i).get("no") for i in tasks(rest)] == ["neu"] and [e["n"] for e in names(rest)] == ["Urlaub", "Bens"]

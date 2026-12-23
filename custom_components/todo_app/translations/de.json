@@ -149,6 +149,9 @@
     },
     "list_exists": {
       "message": "Eine geteilte Liste „{name}“ gibt es schon."
+    },
+    "list_exists_own": {
+      "message": "Du hast schon eine Liste „{name}“."
     }
   },
   "selector": {
@@ -268,6 +271,20 @@
         "persons": {
           "name": "Personen",
           "description": "Wer die Liste außer dir sieht."
+        }
+      }
+    },
+    "unshare_list": {
+      "name": "Liste nicht mehr teilen",
+      "description": "Verschiebt eine geteilte Liste mit allen Aufgaben zu deinen eigenen Listen. Die anderen sehen sie dann nicht mehr. Geht nur für eine Person, die die Liste teilt.",
+      "fields": {
+        "list": {
+          "name": "Liste",
+          "description": "Name der geteilten Liste."
+        },
+        "name": {
+          "name": "Neuer Name",
+          "description": "Name unter deinen eigenen Listen. Leer: wie bisher."
         }
       }
     },

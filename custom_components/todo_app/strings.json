@@ -149,6 +149,9 @@
     },
     "list_exists": {
       "message": "A shared list \"{name}\" already exists."
+    },
+    "list_exists_own": {
+      "message": "You already have a list \"{name}\"."
     }
   },
   "selector": {
@@ -268,6 +271,20 @@
         "persons": {
           "name": "People",
           "description": "Who sees the list besides you."
+        }
+      }
+    },
+    "unshare_list": {
+      "name": "Stop sharing list",
+      "description": "Moves a shared list with all its tasks to your own lists. The others no longer see it. Only works for a person who shares the list.",
+      "fields": {
+        "list": {
+          "name": "List",
+          "description": "Name of the shared list."
+        },
+        "name": {
+          "name": "New name",
+          "description": "Name among your own lists. Empty: as before."
         }
       }
     },

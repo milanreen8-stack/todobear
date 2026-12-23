@@ -55,7 +55,7 @@ das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz m
 Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
-wenn sie schon voll ist. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
+wenn sie schon voll ist, und das Teilen wieder beenden. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
 Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
@@ -182,6 +182,8 @@ Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, d
 | Listen für Aufgaben | Alexa- oder Google-Listen, die zur genannten Person oder in die geteilte Liste („für uns“) wandern. |
 | Person für Aufgaben ohne Namen | Bekommt Eingangsaufgaben, in denen niemand genannt ist. |
 | Labels statt Auswahl | To-do-Listen mit diesen Labels wandern auch, auch später hinzukommende. |
+
+Teilt jemand eine Liste mit dir, bekommst du innerhalb einer Minute einen Push. Ein Tipp darauf öffnet die Liste.
 
 Push-Meldungen gehen an die Handys der Person (Companion-App, der Person als Geräte-Tracker zugeordnet). Hat eine
 Person kein solches Handy oder ist eine Sprachliste seit einer Stunde nicht lesbar, meldet TodoBear das unter

@@ -55,7 +55,7 @@ My Day. Tasks can have steps, notes with formatting, files, a due date and a rem
 you can tick the task off or postpone it right there.
 
 You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
-when it is already full. Within a list you drag the tasks into your own order or have them sorted: by due date, by open
+when it is already full, and stop sharing it again. Within a list you drag the tasks into your own order or have them sorted: by due date, by open
 steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 
@@ -175,6 +175,8 @@ Settings → Devices & services → TodoBear → Configure opens a menu: **Peopl
 | Lists for tasks | Alexa or Google lists moved to the person named in the text, or to the shared list ("for us"). |
 | Person for unnamed tasks | Gets inbox tasks that name nobody. |
 | Labels instead of choosing | To-do lists with these labels are moved as well, also ones added later. |
+
+When someone shares a list with you, you get a push within a minute. Tapping it opens the list.
 
 Push notifications go to the phones of a person (Companion app, assigned to the person as device tracker). If a
 person has no such phone, or a voice list cannot be read for an hour, TodoBear says so under Settings → System →

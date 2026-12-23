@@ -240,7 +240,8 @@ const FUE_AG_ORDNER = {
     const ew = fueEmojiWahl(ni, () => pruef());
     r.append(ew.knopf, ni); box.append(kopf, r, ew.raster);
     let gruppe = gIst ? null : this._gruppe(sicht);
-    const teilen = new Set();
+    // teilen: Personen, mit denen eine eigene Liste geteilt werden soll; gew: Personen einer geteilten Liste
+    const teilen = new Set(); let gew = null; let vorher = [];
     if (!gIst) {
       const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
       const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Gruppe'));
@@ -271,11 +272,11 @@ const FUE_AG_ORDNER = {
     }
     if (gL) {
       const ich = this._person(); const andere = this._bewohner().filter((y) => y !== ich);
-      const gew = new Set((gL.p || []).filter((y) => y !== ich));
+      vorher = (gL.p || []).filter((y) => y !== ich); gew = new Set(vorher);
       const mw = this._mitWahl(andere, gew, () => {
         mw.querySelectorAll('.pp').forEach((c, i) => c.classList.toggle('an', gew.has(andere[i])));
-        this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, p: [ich, ...andere.filter((y) => gew.has(y))] } : l)));
-      }, 'Geteilt mit');
+        mw.querySelector('.lbl').textContent = gew.size ? 'Geteilt mit' : 'Teilen mit'; pruef();
+      }, gew.size ? 'Geteilt mit' : 'Teilen mit');
       box.appendChild(mw);
     }
     const teil = this._aufgaben().filter((y) => y.k === sicht);
@@ -288,9 +289,17 @@ const FUE_AG_ORDNER = {
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Speichern';
     const fehler = 'var(--m-err)';
+    // Geteilte Liste ohne weitere Personen: Sie wird wieder eine eigene (ab share 2, davor nur mit sich selbst geteilt)
+    const allein = () => !!gew && !gew.size && fueApp(this._hass).a.share >= 2;
+    const wechsel = () => !!gew && (allein() || gew.size !== vorher.length || vorher.some((y) => !gew.has(y)));
+    const sehen = (ps) => {
+      const namen = ps.map((y) => this._hass.states[y]?.attributes.friendly_name || y);
+      return namen.length > 1 ? `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]} sehen` : `${namen[0]} sieht`;
+    };
+    const zurueck = () => [vorher.length ? `${sehen(vorher)} diese Liste nach dem Speichern nicht mehr.` : 'Diese Liste siehst nur du.',
+      teil.length ? `Die Liste zieht mit ${anzahl} zu deinen eigenen Listen um.` : 'Die Liste kommt zu deinen eigenen Listen.'].flatMap((s) => [fueText('span', '', s), ' ']);
     const umzug = () => {
-      const namen = [...teilen].map((y) => this._hass.states[y]?.attributes.friendly_name || y);
-      const wer = namen.length > 1 ? `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]} sehen` : `${namen[0]} sieht`;
+      const wer = sehen([...teilen]);
       // Je Satz ein eigener Text, so werden sie einzeln übersetzt
       return [`${wer} nach dem Speichern alles in dieser Liste${teil.length ? ', auch Notizen und Dateien' : ''}.`,
         teil.length ? `Die Liste zieht mit ${anzahl} zu den geteilten Listen um.` : '',
@@ -304,8 +313,9 @@ const FUE_AG_ORDNER = {
       if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik')) f = 'Dieser Name ist reserviert.';
       else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es ${gruppe ? `in „${fueOhneEmoji(gruppe)}“ ` : ''}schon.`;
       else if (teilen.size && gAlle.some((l) => l.n === kurz)) f = `Eine geteilte Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
-      if (!los.classList.contains('an')) { hin.replaceChildren(...(f ? [f] : teilen.size ? umzug() : [])); hin.style.color = f ? fehler : ''; }
-      ok.disabled = !!f || !kurz || (!ni.value.trim() && !!fueEmoji(titel).rest) || (neu === alt && !teilen.size);
+      else if (allein() && listen.includes(kurz)) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
+      if (!los.classList.contains('an')) { hin.replaceChildren(...(f ? [f] : teilen.size ? umzug() : allein() ? zurueck() : [])); hin.style.color = f ? fehler : ''; }
+      ok.disabled = !!f || !kurz || (!ni.value.trim() && !!fueEmoji(titel).rest) || (neu === alt && !teilen.size && !wechsel());
       box._neu = neu; box._kurz = kurz;
     };
     ni.addEventListener('input', pruef);
@@ -329,12 +339,15 @@ const FUE_AG_ORDNER = {
     });
     ok.addEventListener('click', () => {
       if (ok.disabled) return;
-      const neu = box._neu;
-      if (teilen.size) { this._listeTeilen(box, sicht, box._kurz, [...teilen]); return; }
+      const neu = box._neu; const alt = gIst ? gL.n : sicht;
+      if (teilen.size) { this._listeUmziehen(box, sicht, 'g:' + box._kurz, 'share_list', { list: sicht, name: box._kurz, persons: [...teilen] }); return; }
+      if (allein()) { this._listeUmziehen(box, sicht, box._kurz, 'unshare_list', { list: gL.n, name: box._kurz }); return; }
       this._listMenue = null; this._leEl = null;
       if (gIst) {
-        this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, n: neu } : l)));
-        teil.forEach((y) => this._speichern(y.it, { ...y.m, l: neu }));
+        // Wer die Personen ändert, steht vorn (die Integration nennt ihn im Push an neue Personen)
+        const p = wechsel() ? [this._person(), ...gew] : gL.p;
+        this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, n: neu, p } : l)));
+        if (neu !== alt) teil.forEach((y) => this._speichern(y.it, { ...y.m, l: neu }));
         this._ordUmbenennen({ [sicht]: 'g:' + neu });
         this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + neu; this._zeichnen();
       } else if ((gruppe || null) !== (this._gruppe(sicht) || null)) this._listeVerschieben(sicht, gruppe, box._kurz);
@@ -346,20 +359,31 @@ const FUE_AG_ORDNER = {
     this._leEl = box;
     return box;
   },
+  /** Link aus dem Push „… teilt … mit dir“: ?liste=Garten öffnet die geteilte Liste. Danach verschwindet die Angabe aus der
+   *  Adresse. Der gemerkte Stand kennt die Liste oft noch nicht, darum bleibt die Ansicht kurz auf ihr stehen (_gNeuBis). */
+  _listenLink() {
+    const q = new URLSearchParams(location.search); const n = q.get('liste'); q.delete('liste');
+    try { history.replaceState(history.state, '', location.pathname + (String(q) ? `?${q}` : '') + location.hash); } catch (e) { /* Adresse bleibt */ }
+    if (!n) return;
+    this._drueberZu(); this._sicht = 'g:' + n; this._sel = null; this._gNeuBis = Date.now() + 8000;
+    this._zeichnen();
+  },
   // Den Umzug macht die Integration am Stück (moving.py): Sie kennt die neuen Kennungen und passt „Wartet auf“ mit an.
   // Bis sie fertig ist, bleibt die Seite gesperrt stehen, auch wenn die eigene Liste schon weg ist.
-  _listeTeilen(box, sicht, name, personen) {
+  _listeUmziehen(box, sicht, ziel, dienst, daten) {
     if (fueOffline.verbunden() && fueOffline.wartend()) { fueOffline.hinweis('Letzte Änderungen werden noch gespeichert, gleich noch einmal versuchen', 5000); fueOffline.leeren(); return; }
     const ok = box.querySelector('.nlb.an:not(.rot)');
-    box.inert = true; ok.textContent = 'Wird geteilt'; ok.disabled = true;
-    this._halten = { s: sicht, bis: Infinity };
-    fueOffline.svc(this._hass, 'todo_app', 'share_list', { list: sicht, name, persons: personen }).then(() => {
-      fueHaptik('success'); this._ordUmbenennen({ [sicht]: 'g:' + name });
+    box.inert = true; ok.textContent = 'Zieht um'; ok.disabled = true;
+    this._halten = { s: sicht, bis: Infinity }; this._gNeuBis = Infinity;
+    const fertig = () => { this._halten = null; this._gNeuBis = Date.now() + 4000; };
+    fueOffline.svc(this._hass, 'todo_app', dienst, daten).then(() => {
+      fertig(); fueHaptik('success'); this._ordUmbenennen({ [sicht]: ziel });
       if (this._leEl === box) { this._listMenue = null; this._leEl = null; }
-      if (this._sicht === sicht) { this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + name; }
+      if (this._sicht === sicht) { if (ziel.startsWith('g:')) this._sicht = ziel; else this._sichtHalten(ziel); }
     }, () => {
-      if (fueOffline.verbunden()) fueOffline.hinweis('Teilen hat nicht geklappt, bitte noch einmal versuchen', 6000);
+      fertig();
+      if (fueOffline.verbunden()) fueOffline.hinweis('Hat nicht geklappt, bitte noch einmal versuchen', 6000);
       box.inert = false; ok.textContent = 'Speichern'; ok.disabled = false;
-    }).finally(() => { this._halten = null; this._zeichnen(); });
+    }).finally(() => this._zeichnen());
   },
 };

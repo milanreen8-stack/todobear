@@ -92,6 +92,16 @@ share_list:
           domain: person
           multiple: true
 
+unshare_list:
+  fields:
+    list:
+      required: true
+      selector:
+        text:
+    name:
+      selector:
+        text:
+
 fetch_inbox:
 shopping_started:
   fields:

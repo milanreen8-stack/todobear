@@ -755,7 +755,7 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     assert hass_storage[DOMAIN]["minor_version"] == STORAGE_MINOR
     assert app.data["learned"] == {"hafermilch": "Kühlregal"} and app.data["format"] == ITEM_FORMAT
     assert app.data["app_color"] == "" and app.app_color == ""
-    assert app.data["bears_sent"] == ""
+    assert app.data["bears_sent"] == "" and app.data["shares"] == {}
     tasks = {i["summary"]: meta(i) for i in await items(hass, "todo.aufgaben_anna") if i["summary"] != "⚙ Listen"}
     expected = {k: v for k, v in old.items() if k != "st"}
     # (dn: the due date is put on the item itself as usual)

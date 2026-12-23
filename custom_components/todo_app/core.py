@@ -68,6 +68,9 @@ class AppStore(Store[dict[str, Any]]):
         if old_minor < 4:
             # 1.4: month ("YYYY-MM") whose bears the push on the 1st has already announced
             data.setdefault("bears_sent", "")
+        if old_minor < 5:
+            # 1.5: who shares which list, as last seen (push to people who are new to one); None = not looked yet
+            data.setdefault("shares", None)
         return data
 
 
@@ -154,6 +157,7 @@ class Core:
             "format": 1,
             "app_color": "",
             "bears_sent": "",
+            "shares": None,
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

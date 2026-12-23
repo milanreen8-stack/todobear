@@ -108,6 +108,17 @@ const fueFarben = (el, hass, ziele) => {
   }
   return cs;
 };
+/** Farbe einer Person (Profilbild, Balken in der Statistik): Töne wie die übrige Palette, der Farbton je Person in festem
+ *  Abstand zur Akzentfarbe. Jede der ersten sechs Personen hat so eine eigene, in Aufgaben und Einkauf dieselbe. */
+const FUE_PERSON_TOENE = [75, -90, 165, 0, -130, 120];
+const fuePersonFarben = new Map();
+const fuePersonFarbe = (hass, id) => {
+  const app = fueApp(hass); const i = Math.max(0, [...((app && app.a.persons) || [])].sort().indexOf(id)) % FUE_PERSON_TOENE.length;
+  const dunkel = !(hass && hass.themes && hass.themes.darkMode === false);
+  const seed = fueFarbeLesen(fueMerk('fue-farbe')) || '#0b57d0'; const key = `${seed}|${dunkel}|${i}`;
+  if (!fuePersonFarben.has(key)) fuePersonFarben.set(key, fueHct.ton((fueHct.aus(seed).h + FUE_PERSON_TOENE[i] + 360) % 360, 32, dunkel ? 80 : 40));
+  return fuePersonFarben.get(key);
+};
 /** Fläche im dunklen Modus auch an die Integration melden: Android färbt die Gestenleiste unten der installierten App
  *  aus dem Manifest (theme_color), nicht aus der Seite. Die Integration merkt sich die Farbe und schreibt sie dort
  *  hinein. Einmal je Farbe; schlägt es fehl (z. B. Integration vor dem Neustart noch ohne den Befehl), frühestens nach

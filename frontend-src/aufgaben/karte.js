@@ -45,6 +45,7 @@ class FueListen extends HTMLElement {
     if (fueOhneApp(this, hass)) return;
     this._hass = hass;
     if (location.search.includes('statistik=')) this._statLink();
+    if (/[?&]liste=/.test(location.search)) this._listenLink();
     this._appAnwenden(hass);
     fueOffline.abbild(hass); this._ordLaden();
     fueFarben(this, hass, [this, this._ek]);
@@ -145,13 +146,7 @@ class FueListen extends HTMLElement {
     this._appId = app.id; const l = app.a.lists || {};
     this._config = { ...this._config, einkauf: l.shopping || '', konfig: app.id, geteilt: l.shared || '', ...this._user };
   }
-  _farbe(p) {
-    const fest = (this._config.farben || {})[p];
-    if (fest) return fest;
-    const f = ['#2e7d32', '#6a1b9a', '#bf360c', '#00695c', '#5d4037']; let h = 0;
-    for (const c of p) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return f[h % f.length];
-  }
+  _farbe(p) { return (this._config.farben || {})[p] || fuePersonFarbe(this._hass, p); }
   _avatar(p) {
     const st = this._hass.states[p]; const n = (st && st.attributes.friendly_name) || p.split('.')[1];
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(p); a.style.color = fueAufFarbe(a.style.background); a.textContent = n.slice(0, 1).toUpperCase(); a.title = n;

@@ -39,6 +39,13 @@ const bauen = () => {
         const n = stand(); if (d.name) n.states['todo.ek'].attributes.friendly_name = d.name;
         if ('emoji' in d) n.states['sensor.t'].attributes = { ...n.states['sensor.t'].attributes, emoji: d.emoji }; sichern(n); bauen(); return;
       }
+      if (dienst === 'unshare_list') {
+        const n = stand(); const von = n.listen['todo.geteilt']; const m = (i) => JSON.parse(i.description.slice(1));
+        const zieht = von.filter((i) => i.summary !== '⚙ Listen' && m(i).l === d.list); n.listen['todo.geteilt'] = von.filter((i) => !zieht.includes(i));
+        const mk = n.listen['todo.geteilt'].find((i) => i.summary === '⚙ Listen'); mk.description = JSON.stringify(JSON.parse(mk.description).filter((l) => l.n !== d.list));
+        n.listen['todo.anna'].push(...zieht.map((i) => ({ ...i, uid: `a${i.uid}`, description: '⚙ ' + JSON.stringify({ ...m(i), l: d.name }) })));
+        sichern(n); bauen(); abos.forEach((x) => x.cb({ items: items(x.e) })); await new Promise((r) => setTimeout(r, 200)); return;
+      }
       if (dienst === 'share_list') { // wie moving.py, nur das Nötigste
         await new Promise((r) => setTimeout(r, 300));
         const n = stand(); const von = n.listen['todo.anna']; const nach = n.listen['todo.geteilt']; const m = (i) => JSON.parse(i.description.slice(1));

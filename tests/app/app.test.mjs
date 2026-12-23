@@ -396,7 +396,7 @@ mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte
   await oeffnen();
   assert.equal(await h.wert(`!!${person}`), false, 'ohne den Dienst (Integration noch nicht neu gestartet) kein „Teilen mit“');
   await h.p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.share = true; a.persons = ['person.anna', 'person.ben'];
+    const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.share = 2; a.persons = ['person.anna', 'person.ben'];
     s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' }, last_changed: '', last_updated: '' }; localStorage.setItem('test-ha', JSON.stringify(s));
   });
   await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
@@ -413,6 +413,17 @@ mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte
   await h.bis(`!${LE} && __k()._sicht === 'g:Haus' && ${zeile(`${R}`, '.haupt .wr', 'Reifen wechseln')}`);
   assert.deepEqual([...new Set(await sichten())], ['Aufgaben', 'g:Haus'], 'zwischendurch keine andere Ansicht');
   assert.deepEqual((await h.rufe()).filter(([n]) => n === 'todo_app.share_list').pop()[1], { list: 'Aufgaben', name: 'Haus', persons: ['person.ben'] });
+  // Und zurück: Ben abwählen gilt erst mit „Speichern“, dann ist es wieder eine eigene Liste
+  await h.wert("__k()._listMenue = 'g:Haus', __k()._zeichnen()"); await h.bis(LE);
+  const vorher = (await h.rufe()).length;
+  await h.tipp(`${LE}.querySelector('.mit .pp')`);
+  await h.bis(`!${speichern}.disabled && ${LE}.querySelector('.nlh').textContent.includes('Ben sieht diese Liste nach dem Speichern nicht mehr')`);
+  assert.equal((await h.rufe()).length, vorher, 'noch nichts gespeichert');
+  const zurueck = await h.mitschreiben('__k()._sicht');
+  await h.tipp(speichern);
+  await h.bis(`!${LE} && __k()._sicht === 'Haus' && ${zeile(`${R}`, '.haupt .wr', 'Reifen wechseln')}`);
+  assert.deepEqual([...new Set(await zurueck())], ['g:Haus', 'Haus']);
+  assert.deepEqual((await h.rufe()).pop(), ['todo_app.unshare_list', { list: 'Haus', name: 'Haus' }]);
 });
 
 mit('Aufgaben sortieren: wählen, umdrehen, aufheben; die Wahl bleibt je Liste und zieht beim Umbenennen mit', async (h) => {
@@ -508,4 +519,17 @@ mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Versch
   if (process.env.BILD) await h.p.screenshot({ path: process.env.BILD });
   await h.ziehen("__ek().querySelector('.awm')", 200); await h.bis("!__ek().querySelector('.awm')");
   assert.equal(await h.wert(kreis('__ek()')), 0);
+});
+
+mit('Push „teilt mit dir“ angetippt: die geteilte Liste ist offen, auch wenn sie erst danach eintrifft', async (h) => {
+  const haus = (l) => ({ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) });
+  const setzen = (l) => h.p.evaluate((x) => { const s = JSON.parse(localStorage.getItem('test-ha')); s.listen['todo.geteilt'] = x; localStorage.setItem('test-ha', JSON.stringify(s)); }, l);
+  const urlaub = { n: 'Urlaub', p: ['person.anna'] }; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
+  await setzen([haus([urlaub])]);
+  const seite = new URL('/todo-app', h.p.url()).href;
+  await h.p.goto(seite); await h.p.waitForTimeout(800); // merkt sich die alten geteilten Listen
+  await setzen([haus([urlaub, { n: 'Haus & Hof', p: ['person.ben', 'person.anna'] }]), { uid: 'g1', summary: 'Zaun streichen', status: 'needs_action', description: '⚙ {"l":"Haus & Hof"}' }]);
+  await h.p.goto(`${seite}?liste=Haus%20%26%20Hof`);
+  await h.bis(`${karte}._sicht === 'g:Haus & Hof' && ${karte}.shadowRoot.querySelector('.haupt').textContent.includes('Zaun streichen')`);
+  assert.equal(await h.wert('location.search'), '', 'Neuladen springt nicht wieder zu dieser Liste');
 });

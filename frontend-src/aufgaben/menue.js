@@ -36,6 +36,8 @@ const FUE_AG_MENUE_CSS = `
   }
   .mini{display:inline-flex;margin-left:auto}
   .mini .av{width:20px;height:20px;font-size:11px;margin-left:-5px;border:2px solid var(--secondary-background-color)}
+  .mini .av:first-child{margin-left:0}
+  .li .mini{flex:none;overflow:visible}
   .li .mini + i{margin-left:6px}
   .kopf .mini .av{width:24px;height:24px;font-size:11px;border-color:var(--card-background-color)}
   @media (max-width:720px){

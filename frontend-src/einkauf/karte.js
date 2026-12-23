@@ -165,13 +165,7 @@ class FueEinkauf extends HTMLElement {
     inp.placeholder = `Hafermilch 2× für ${andere.n.split(' ')[0]} bei dm`;
     this._platzhalterGesetzt = true;
   }
-  _farbe(id) {
-    const fest = (this._config.farben || {})[id];
-    if (fest) return fest;
-    const f = ['#1565c0', '#ad1457', '#2e7d32', '#bf360c', '#6a1b9a', '#00695c'];
-    const ids = this._personen().map((p) => p.id); const i = ids.indexOf(id);
-    return f[(i < 0 ? 0 : i) % f.length];
-  }
+  _farbe(id) { return (this._config.farben || {})[id] || fuePersonFarbe(this._hass, id); }
   _av(id) {
     const p = this._personen().find((x) => x.id === id);
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(id); a.style.color = fueAufFarbe(a.style.background);

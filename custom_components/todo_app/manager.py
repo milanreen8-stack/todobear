@@ -73,6 +73,7 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
         self._check_issues()
         await self._myday_catch_up()
         await self._migrate_items()
+        await self.async_check_shares()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -102,6 +103,7 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
     @callback
     def _minute(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
+        self.hass.async_create_task(self.async_check_shares(), eager_start=True)
         self._check_issues()
         if self._ready and self.data["myday_since"] and self.data["myday_at"] < (dt_util.now().date() - timedelta(days=1)).isoformat():
             # A list was missing at midnight
@@ -184,6 +186,6 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
             "files": {"file": MAX_FILE, "task": MAX_TASK},
             # set_stores takes a name for the shopping list. The cards let people change it only if this is here.
             "rename": self.can_rename(),
-            # There is share_list. The cards offer to share an existing list only if this is here.
-            "share": True,
+            # There is share_list (from 2 on also unshare_list). The cards offer what is there.
+            "share": 2,
         }

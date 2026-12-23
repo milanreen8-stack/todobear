@@ -87,6 +87,10 @@ def async_register(hass: HomeAssistant) -> None:
         )
         return {"moved": moved}
 
+    async def unshare_list(call: ServiceCall) -> ServiceResponse:
+        moved = await _app(hass).async_unshare_list(call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"])
+        return {"moved": moved}
+
     async def fetch_inbox(call: ServiceCall) -> None:
         await _app(hass).async_fetch_inbox()
 
@@ -135,6 +139,11 @@ def async_register(hass: HomeAssistant) -> None:
             vol.Optional("name"): vol.Any(cv.string, None),
             vol.Required("persons"): vol.All(cv.ensure_list, [cv.entity_id]),
         }),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, "unshare_list", unshare_list,
+        schema=vol.Schema({vol.Required("list"): cv.string, vol.Optional("name"): vol.Any(cv.string, None)}),
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, "fetch_inbox", fetch_inbox)

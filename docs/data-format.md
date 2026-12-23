@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.4** (TodoBear 0.20.0).
+Current versions: **⚙ format 2**, **storage 1.5** (TodoBear 0.23.0).
 
 ## Lists
 
@@ -84,7 +84,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.4**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.5**:
 
 | Key | Meaning |
 |---|---|
@@ -99,6 +99,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `format` | ⚙ format the lists are in |
 | `app_color` | Surface of the phone app in dark mode, as the app reported it (`#rrggbb`), for the manifest; empty = not reported yet |
 | `bears_sent` | Month (`YYYY-MM`) whose bears the push on the 1st has announced; empty = none yet |
+| `shares` | Shared lists and their people as last seen, `{"Holiday": ["person.anna", "person.ben"]}`, to send a push to people who are new to one; `null` = not looked yet |
 
 ## Attached files
 
@@ -144,3 +145,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.20.0 | Storage 1.4: `bears_sent` |
 | 0.20.17 | Tasks: `tg` is no longer written (tasks that have it keep it) |
 | 0.22.0 | Shopping items: `c` |
+| 0.23.0 | Storage 1.5: `shares` |
