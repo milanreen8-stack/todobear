@@ -435,6 +435,34 @@ mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste 
   await h.bis(`!${gruppe} && !${merker}.some((x) => x.startsWith('Projekte'))`, 'gelöscht');
 });
 
+mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zwischen den eigenen Listen', async (h) => {
+  const alle = [{ n: 'Fremd', p: ['person.ben'] }, { n: 'Haus', p: ['person.anna', 'person.ben'] }, { n: 'Garten', p: ['person.anna'], h: 'ab'.repeat(8) }, { n: 'Urlaub', p: ['person.anna'] }];
+  await h.p.evaluate((l) => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); s.listen['todo.geteilt'] = [{ uid: 'g0', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) }];
+    s.listen['todo.anna'].push({ uid: 'm0', summary: '⚙ Listen', status: 'completed', description: '["Aufgaben","Projekte"]' }); localStorage.setItem('test-ha', JSON.stringify(s));
+  }, alle);
+  await h.oeffnen(); await h.live();
+  const merker = (e) => `JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['${e}'].find((i) => i.summary === '⚙ Listen').description)`;
+  const zeileVon = (k) => `[...${R}.querySelectorAll('.nav > .li.sort')].find((x) => x.dataset.key === '${k}')`;
+  await h.bis(`!!${zeileVon('g:Urlaub')} && !!${zeileVon('Projekte')}`); await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
+  const c = await h.p.context().newCDPSession(h.p);
+  const zieh = async (von, nach) => {
+    const mitte = async (k) => { const o = await h.wert(`__ort(${zeileVon(k)})`); return (o.y + o.unten) / 2; };
+    const y0 = await mitte(von); const y1 = await mitte(nach) + (await mitte(nach) < y0 ? -12 : 12);
+    const finger = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
+    await finger('touchStart', y0); await h.bis('__k()._zieht === true');
+    for (let i = 1; i <= 10; i++) await finger('touchMove', y0 + ((y1 - y0) * i) / 10);
+    await finger('touchEnd'); await h.bis('!__k()._zieht');
+  };
+  const namen = `${merker('todo.geteilt')}.map((l) => l && l.n).join()`;
+  // Eine eigene Liste ziehen lässt die geteilten, wie sie sind
+  await zieh('Aufgaben', 'Projekte'); await h.bis(`${merker('todo.anna')}.join() === 'Projekte,Aufgaben'`); assert.deepEqual(await h.wert(merker('todo.geteilt')), alle);
+  // Eine geteilte zwischen die eigenen: Sie bleibt geteilt und steht dort vorn
+  await zieh('g:Urlaub', 'Aufgaben'); await h.bis(`${namen} === 'Fremd,Urlaub,Haus,Garten'`, 'nur die Plätze getauscht');
+  assert.deepEqual(await h.wert(merker('todo.geteilt')), [alle[0], alle[3], alle[1], alle[2]]);
+  await h.bis(`[...${R}.querySelectorAll('.nav > .li.sort')].map((x) => x.dataset.key).join() === 'Projekte,Aufgaben,g:Urlaub,g:Haus,g:Garten'`);
+});
+
 mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte Liste ist offen', async (h) => {
   const LE = `${R}.querySelector('.le')`; const person = `${LE}.querySelector('.teiz input')`; const speichern = `[...${LE}.querySelectorAll('.nlk .nlb')].pop()`;
   const oeffnen = async () => { await h.wert("__k()._sicht = 'Aufgaben', __k()._listMenue = 'Aufgaben', __k()._zeichnen()"); await h.bis(LE); };

@@ -72,8 +72,10 @@ const FUE_AG_DATEN = {
     const g = keys.filter((k) => k.startsWith('g:')).map((k) => k.slice(2));
     if (eig.length) this._listenSpeichern(eig);
     if (g.length) {
-      const alle = this._gAlle(); const sicht = new Set(g); let i = 0;
-      const neu = alle.map((l) => (sicht.has(l.n) ? alle.find((y) => y.n === g[i++]) : l));
+      // Nur Plätze tauschen: Jede Liste aus dem Merker bleibt genau einmal darin, auch wenn das Menü eine nicht (mehr) zeigt
+      const alle = this._gAlle(); const rang = new Map(g.map((n, i) => [n, i]));
+      const gezeigt = alle.filter((l) => rang.has(l.n)).sort((x, y) => rang.get(x.n) - rang.get(y.n));
+      const neu = alle.map((l) => (rang.has(l.n) ? gezeigt.shift() : l));
       if (neu.some((l, j) => l !== alle[j])) this._gListenSpeichern(neu);
     }
   },
