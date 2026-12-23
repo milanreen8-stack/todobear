@@ -33,6 +33,7 @@ const FUE_EK_ZEILEN = {
       fueHaptik('success');
       const rest = (this._offenSicht || []).filter((u) => u !== it.uid && !this._abhaken.has(u));
       if (it.status === 'needs_action' && rest.length === 0) { setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450); if (this._gross) setTimeout(() => { if (this._gross) this._modus(false); }, 4000); }
+      const imModus = this._gross;
       this._abhaken.add(it.uid);
       e.classList.add('ok', 'tick'); cb.innerHTML = haken;
       const zst = (z) => { (this._abZ = this._abZ || new Map()).set(it.uid, z); };
@@ -41,6 +42,7 @@ const FUE_EK_ZEILEN = {
       setTimeout(() => {
         zst('zu'); fueKopfZu(akt(), 'grp');
         fueZuklappen(akt()).then(() => this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'completed', ...mitWer(fueIch(this._hass), new Date().toISOString()) })
+          .then(() => { if (imModus) this._einkaufMelden(roh ? this._laden(roh.l) : ''); })
           .finally(() => { this._abhaken.delete(it.uid); this._abZ.delete(it.uid); if (this._abW) this._abW.delete(it.uid); this._bald(); }));
       }, 260);
     };

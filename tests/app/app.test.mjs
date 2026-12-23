@@ -116,6 +116,19 @@ mit('Abhaken: in Mein Tag und im Einkauf, Balken und Listen in Home Assistant zi
   assert.equal((await h.liste('todo.ek')).filter((i) => i.status === 'completed').length, 1);
 });
 
+mit('„Kauft gerade ein“: Einschalten des Einkaufsmodus meldet nichts, erst der erste abgehakte Artikel, und nur einmal', async (h) => {
+  const rufe = async () => (await h.rufe()).filter(([x]) => x === 'todo_app.shopping_started').map(([, d]) => d);
+  const ab = async (name, uid) => { await h.tipp(`${zeile('__ek()', '.it', name)}.querySelector('.cb')`); await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === '${uid}').status === 'completed'`); await h.p.waitForTimeout(300); };
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3");
+  await h.wert('(() => { const e = __k()._ek; e._modus(true, true); e._modus(false, true); e._modus(true, true); })()'); await h.p.waitForTimeout(300);
+  assert.deepEqual(await rufe(), [], 'Einschalten allein meldet nichts');
+  const uids = await h.wert("__k()._ek._items.filter((i) => i.status === 'needs_action').map((i) => [i.uid, __k()._ek._meta(i).n, __k()._ek._laden(__k()._ek._meta(i).l)])");
+  const sicht = []; for (const u of uids) if (await h.wert(`!!${zeile('__ek()', '.it', u[1])}`)) sicht.push(u);
+  assert.ok(sicht.length >= 2, 'zwei Artikel im Laden');
+  await ab(sicht[0][1], sicht[0][0]); assert.deepEqual(await rufe(), [{ store: sicht[0][2] }]);
+  await ab(sicht[1][1], sicht[1][0]); assert.equal((await rufe()).length, 1, 'nicht bei jedem Artikel');
+});
+
 mit('Erledigte: zuletzt Abgehaktes steht oben, in Mein Tag, in der Suche, im Board und im Wagen', async (h) => {
   const texte = (wurzel, art, namen) => `[...${wurzel}.querySelectorAll('${art}')].map((z) => ${JSON.stringify(namen)}.find((n) => z.textContent.includes(n))).filter(Boolean)`;
   const fertig = async (ent, uid) => { await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['${ent}'].find((i) => i.uid === '${uid}').status === 'completed'`); await h.p.waitForTimeout(500); };
@@ -650,7 +663,7 @@ mit('Einkaufsliste eines anderen Haushalts: freigeben, annehmen, benutzen (auch 
   await h.wert("(() => { const e = __k()._ek; e._el.inp.value = 'Butter'; e._hinzu(); e._svc('todo_app', 'update_shopping_item', { item: 'l1', field: 'quantity', value: '3 kg' }); })()");
   await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.linde'].some((i) => i.summary === 'Butter bei Hofladen')");
   assert.deepEqual((await rufe('update_shopping_item')).pop(), { item: 'l1', field: 'quantity', value: '3 kg', list: 'todo.linde' }); assert.equal((await h.liste('todo.ek')).length, 3);
-  await h.wert('__k()._ek._modus(true, true)'); assert.deepEqual(await rufe('shopping_started'), [], 'die eigenen Leute hören davon nichts'); await h.wert('__k()._ek._modus(false)');
+  await h.wert("(() => { const e = __k()._ek; e._modus(true, true); e._einkaufMelden('Hofladen'); })()"); assert.deepEqual(await rufe('shopping_started'), [], 'die eigenen Leute hören davon nichts'); await h.wert('__k()._ek._modus(false)');
   // Wechsel zur eigenen Liste und zurück: jede behält ihre Läden
   await h.tipp(knopf('Einkauf')); await h.bis("__k()._sicht === 'Einkauf' && __ek().textContent.includes('Äpfel') && !__ek().textContent.includes('Kartoffeln')");
   await h.wert(`__k()._zeige('ek:${lid}')`); await h.bis("__ek().textContent.includes('Kartoffeln')");

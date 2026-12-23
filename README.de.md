@@ -189,7 +189,7 @@ Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, d
 | Personen | Wer die App nutzt; jede Person bekommt eine eigene Aufgabenliste. Wer herausgenommen wird, behält seine Liste. |
 | Oder: Personen mit diesem Label | Ersetzt die Auswahl darüber: Personen, die das Label später bekommen, kommen automatisch dazu. |
 | Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
-| Push, wenn jemand einkaufen geht | Ab Werk an. Einkaufsmodus in der App einschalten oder mehr als drei Artikel in 5 Minuten abhaken sagt es den anderen (je Person höchstens einmal in 2 Stunden). Sie können direkt in der Benachrichtigung eintippen, was fehlt. |
+| Push, wenn jemand einkaufen geht | Ab Werk an. Im Einkaufsmodus der App den ersten Artikel abhaken oder sonst mehr als drei in 5 Minuten sagt es den anderen (je Person höchstens einmal in 2 Stunden). Sie können direkt in der Benachrichtigung eintippen, was fehlt. |
 | Push „Bären des Monats“ | Ab Werk an. Am 1. jedes Monats um 18 Uhr bekommen alle den Fleißbären, Einkaufsbären und Speed-Bären des Vormonats, mit Bild der Bären. Antippen öffnet die Haushalt-Statistik dieses Monats. Braucht mindestens zwei Personen. |
 | Listen für Einkauf | Alexa- oder Google-Listen, die alle 2 Minuten auf die Einkaufsliste wandern. |
 | Listen für Aufgaben | Alexa- oder Google-Listen, die zur genannten Person oder in die geteilte Liste („für uns“) wandern. |
@@ -253,7 +253,7 @@ data:
 Der Sensor „Erinnerungen fällig“ zählt Erinnerungen, deren Zeit gekommen ist. Die Fälligkeit einer Aufgabe ist auch
 das Fälligkeitsdatum des To-do-Eintrags, damit die To-do-Ansicht von Home Assistant, Kalender und Automationen sie
 sehen; ein dort geändertes Datum kommt in die App zurück. `todo_app.shopping_started` (optional `store`) sagt den
-anderen, dass du gerade einkaufst, wie der Einkaufsmodus.
+anderen, dass du gerade einkaufst, wie der erste abgehakte Artikel im Einkaufsmodus.
 
 ## Dashboard-Karten
 

@@ -37,6 +37,7 @@ const FUE_EN = {
   'Sicher? Verbindung trennen': 'Sure? Disconnect',
   'Die Verbindung ist getrennt': 'The household is disconnected',
   'Teilen zwischen Haushalten: Verschieben zwischen geteilten Listen, falsch gehende Uhr, doppelte Verbindung. Haushalt trennen in den Einstellungen': 'Sharing between households: moving between shared lists, wrong clock, duplicate connection. Disconnect a household in the settings',
+  '„Kauft gerade ein“ erst beim ersten Abhaken im Einkaufsmodus': '“Is out shopping” only with the first item checked off in shopping mode',
   // Einrichten und Einstellungen in der App
   'Eine Seite zurück': 'Go back',
   'Wer sieht die Liste bei euch?': 'Who sees the list in your household?',

@@ -181,7 +181,7 @@ Settings → Devices & services → TodoBear → Configure opens a menu: **Peopl
 | People | Who uses the app; each person gets their own task list. Removing someone keeps their list. |
 | Or: people with this label | Takes the place of the choice above: people who get the label later join automatically. |
 | Push prefix | Put in front of every notification, e.g. the name of the home. |
-| Push when someone goes shopping | On by default. Switching on shopping mode in the app, or checking off more than three items within 5 minutes, tells the others (at most once in 2 hours per person). They can type what is missing right into the notification. |
+| Push when someone goes shopping | On by default. Checking off the first item in the app's shopping mode, or more than three items within 5 minutes, tells the others (at most once in 2 hours per person). They can type what is missing right into the notification. |
 | Push "Bears of the month" | On by default. On the 1st of each month at 6 pm everyone gets the busy bear, shopping bear and speedy bear of the past month, with a picture of the bears. Tapping it opens the household statistics of that month. Needs two people or more. |
 | Lists for shopping | Alexa or Google lists moved to the shopping list every 2 minutes. |
 | Lists for tasks | Alexa or Google lists moved to the person named in the text, or to the shared list ("for us"). |
@@ -243,7 +243,7 @@ data:
 
 The sensor "Reminders due" counts reminders whose time has come. A task's due date is also the to-do item's own due
 date, so the to-do view of Home Assistant, calendars and automations see it; a date changed there comes back into the
-app. `todo_app.shopping_started` (optional `store`) tells the others that you are out shopping, as shopping mode does.
+app. `todo_app.shopping_started` (optional `store`) tells the others that you are out shopping, as the first item checked off in shopping mode does.
 
 ## Dashboard cards
 
