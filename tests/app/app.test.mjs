@@ -116,6 +116,25 @@ mit('Abhaken: in Mein Tag und im Einkauf, Balken und Listen in Home Assistant zi
   assert.equal((await h.liste('todo.ek')).filter((i) => i.status === 'completed').length, 1);
 });
 
+mit('Erledigte: zuletzt Abgehaktes steht oben, in Mein Tag, in der Suche, im Board und im Wagen', async (h) => {
+  const texte = (wurzel, art, namen) => `[...${wurzel}.querySelectorAll('${art}')].map((z) => ${JSON.stringify(namen)}.find((n) => z.textContent.includes(n))).filter(Boolean)`;
+  const fertig = async (ent, uid) => { await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['${ent}'].find((i) => i.uid === '${uid}').status === 'completed'`); await h.p.waitForTimeout(500); };
+  // Abgehakt in umgekehrter Reihenfolge der Liste, a4 (Steuer) hat keine Zeit und steht ganz unten
+  for (const [n, uid] of [['Geschenk', 'a3'], ['Reifen', 'a1'], ['Heizung', 'a2']]) { await h.tipp(`${zeile(R, '.haupt .t', n)}.querySelector('.cb')`); await fertig('todo.anna', uid); }
+  const soll = ['Heizung', 'Reifen', 'Geschenk', 'Steuer'];
+  await h.tipp(`${R}.querySelector('.haupt > .zw')`); await h.p.waitForTimeout(600);
+  assert.deepEqual(await h.wert(texte(R, '.haupt .t.ok', soll)), soll, 'Mein Tag');
+  await h.wert("(() => { const k = __k(); k._suchAn = true; k._suche = 'e'; k._zeichnen(); })()"); await h.p.waitForTimeout(300);
+  assert.deepEqual(await h.wert(texte(R, '.haupt .t.ok', soll)), soll, 'Suche');
+  await h.p.setViewportSize({ width: 1100, height: 800 }); await h.wert("(() => { const k = __k(); k._board = true; k._zeige('Aufgaben'); })()"); await h.p.waitForTimeout(400);
+  assert.deepEqual(await h.wert(texte(`[...${R}.querySelectorAll('.kb .col')].at(-1)`, '.kc', soll)), soll, 'Board');
+  await h.p.setViewportSize({ width: 412, height: 870 }); await h.p.waitForTimeout(400);
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  for (const [n, uid] of [['Joghurt', 'e3'], ['Äpfel', 'e1'], ['Milch', 'e2']]) { await h.tipp(`${zeile('__ek()', '.it', n)}.querySelector('.cb')`); await fertig('todo.ek', uid); }
+  await h.wert('(() => { const e = __k()._ek; e._wagen = true; e._zeichnen(); })()'); await h.p.waitForTimeout(400);
+  assert.deepEqual(await h.wert(texte('__ek()', '.it.ok', ['Milch', 'Äpfel', 'Joghurt'])), ['Milch', 'Äpfel', 'Joghurt'], 'Wagen');
+});
+
 mit('Detailblatt: fährt herein, Schritt und Notiz da, Zurück schließt es', async (h) => {
   await h.tipp(`${zeile(R, '.haupt .t', 'Reifen')}.querySelector('.tt')`); await h.bis(`${R}.querySelector('.det')`); await h.p.waitForTimeout(700);
   const t = await h.wert(`${R}.querySelector('.det').textContent + [...${R}.querySelectorAll('.det textarea, .det input')].map((x) => x.value).join('|')`);

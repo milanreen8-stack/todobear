@@ -269,9 +269,8 @@ class FueEinkauf extends HTMLElement {
     const offen = sicht.filter((x) => x.it.status === 'needs_action');
     this._offenSicht = offen.map((x) => x.it.uid);
     const grenze = this._wagenBis();
-    const zeit = (x) => { const d = Date.parse(x.m.xt || x.it.completed || ''); return isNaN(d) ? 0 : d; };
-    const fertigAlle = sicht.filter((x) => x.it.status === 'completed');
-    const versteckt = fertigAlle.filter((x) => grenze && zeit(x) <= grenze);
+    const fertigAlle = sicht.filter((x) => x.it.status === 'completed').sort(fueZuletztFertig);
+    const versteckt = fertigAlle.filter((x) => grenze && fueFertigZeit(x) <= grenze);
     const fertig = this._zeigAus ? fertigAlle : fertigAlle.filter((x) => !versteckt.includes(x));
     const reihe = this._tab === 'Alle' ? [...new Set(Object.values(laeden).flat())] : (laeden[this._tab] || []);
     const gruppen = [...reihe, ...new Set(offen.map((x) => x.m.a).filter((a) => !reihe.includes(a)))];

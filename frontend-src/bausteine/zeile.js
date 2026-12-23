@@ -12,3 +12,7 @@ const FUE_ZEILE_CSS = `
   @keyframes fue-ek-grau{from{color:var(--primary-text-color)}to{color:var(--secondary-text-color)}}
   @keyframes fue-ek-pop{0%{transform:scale(.7)}55%{transform:scale(1.25)}100%{transform:scale(1)}}
 `;
+/** Wann abgehakt (ms), 0 wenn unbekannt; x: { it, m } */
+const fueFertigZeit = (x) => Date.parse(x.m.xt || x.it.completed || '') || 0;
+/** Reihenfolge der Erledigten in beiden Listen: zuletzt Abgehaktes oben, ohne Zeit ganz unten */
+const fueZuletztFertig = (a, b) => fueFertigZeit(b) - fueFertigZeit(a);

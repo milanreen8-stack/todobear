@@ -69,7 +69,7 @@ const FUE_AG_ZEILEN = {
           tt.appendChild(z);
         });
       };
-      const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action');
+      const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action').sort(fueZuletztFertig);
       const mark = (wr) => {
         const tt = wr.querySelector('.tt'); const tn = tt && tt.firstChild; if (!tn || tn.nodeType !== 3) return;
         const t = tn.textContent; const i = t.toLowerCase().indexOf(q); if (i < 0) return;

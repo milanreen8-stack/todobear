@@ -439,7 +439,7 @@ class FueListen extends HTMLElement {
       const kb = document.createElement('div'); kb.className = 'kb';
       ['Offen', 'In Arbeit', 'Warten', 'Erledigt'].forEach((c) => {
         const col = document.createElement('div'); col.className = 'col';
-        const z = teil.filter((x) => (x.it.status === 'completed' ? 'Erledigt' : (x.m.s && x.m.s !== 'Erledigt' ? x.m.s : 'Offen')) === c).sort(sort);
+        const z = teil.filter((x) => (x.it.status === 'completed' ? 'Erledigt' : (x.m.s && x.m.s !== 'Erledigt' ? x.m.s : 'Offen')) === c).sort(c === 'Erledigt' ? fueZuletztFertig : sort);
         const ch = document.createElement('div'); ch.className = 'ch'; ch.innerHTML = '<span></span><span></span>';
         ch.children[0].textContent = c; ch.children[1].textContent = z.length; col.appendChild(ch);
         z.forEach((x) => {
@@ -470,7 +470,7 @@ class FueListen extends HTMLElement {
       }
       const lr = this._lokalReihe && this._lokalReihe.bis > Date.now() ? this._lokalReihe.keys : null;
       if (lr) { const ix = (x) => { const i = lr.indexOf(x.it.uid); return i < 0 ? 1e6 : i; }; offen.sort((a, b2) => ix(a) - ix(b2)); }
-      const fertig = teil.filter((x) => x.it.status === 'completed');
+      const fertig = teil.filter((x) => x.it.status === 'completed').sort(fueZuletztFertig);
       const fr = this._frisch && Date.now() - this._frisch.t < 15000 ? this._frisch : null;
       const fi = fr ? offen.findIndex((x) => x.it.summary === fr.n && x.m.c === fr.c) : -1;
       if (fi > 0) offen.unshift(...offen.splice(fi, 1));
