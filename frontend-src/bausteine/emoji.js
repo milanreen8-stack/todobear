@@ -1,22 +1,64 @@
 const fueEmojiRx = /^((?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u20E3|\p{Emoji_Modifier}|\u200D(?:\p{Extended_Pictographic}|\p{Regional_Indicator}))*)\s*/u;
 const fueEmoji = (t) => { const m = String(t || '').match(fueEmojiRx); return m ? { e: m[1], rest: String(t).slice(m[0].length) } : { e: '', rest: String(t || '') }; };
+// Symbole für Listennamen: Im Namen steht das Emoji, gezeigt wird das MDI-Symbol dahinter. Nach Themen geordnet wie in der
+// Auswahl. Emojis nie entfernen, bestehende Listen benutzen sie.
 const FUE_EMO_MDI = {
-  '📋': 'clipboard-text-outline', '✅': 'check-circle-outline', '⭐': 'star-outline', '🏠': 'home-outline', '🛠️': 'tools', '🧹': 'broom',
-  '🧺': 'basket-outline', '🛒': 'cart-outline', '🐻': 'teddy-bear', '🍞': 'bread-slice-outline', '🍎': 'food-apple-outline', '🍷': 'glass-wine',
-  '☕': 'coffee-outline', '🎁': 'gift-outline', '🎄': 'pine-tree', '🎂': 'cake-variant-outline', '🙏': 'hands-pray', '❤️': 'heart-outline',
-  '👶': 'baby-face-outline', '🐶': 'dog', '🌱': 'sprout-outline', '🌸': 'flower-outline', '💡': 'lightbulb-outline', '📦': 'package-variant-closed',
-  '📬': 'email-outline', '💼': 'briefcase-outline', '💰': 'cash', '📚': 'book-open-variant', '🎓': 'school-outline', '✈️': 'airplane',
-  '🚗': 'car-outline', '🏖️': 'beach', '⛰️': 'image-filter-hdr', '🎮': 'controller', '🎬': 'movie-open-outline', '🎵': 'music',
-  '🏋️': 'dumbbell', '🩺': 'stethoscope', '🧾': 'receipt-text-outline', '📅': 'calendar-month-outline',
-  '🔧': 'wrench-outline', '🔨': 'hammer', '🧰': 'toolbox-outline', '🔥': 'fire', '📱': 'cellphone', '💻': 'laptop', '🖥️': 'monitor',
-  '🛡️': 'shield-outline', '🔒': 'lock-outline', '🔑': 'key-outline', '📷': 'camera-outline', '🌿': 'leaf', '🪴': 'flower-outline',
-  '🔌': 'power-plug-outline', '🔋': 'battery-outline', '⚡': 'lightning-bolt-outline', '💧': 'water-outline', '🌡️': 'thermometer',
-  '🚿': 'shower', '🛏️': 'bed-outline', '🔔': 'bell-outline', '📝': 'note-edit-outline', '📌': 'pin-outline', '🏡': 'home-variant-outline',
-  '🏢': 'office-building-outline', '🐾': 'paw-outline', '🐱': 'cat', '👕': 'tshirt-crew-outline', '💊': 'pill', '🍽️': 'silverware-fork-knife',
-  '🎉': 'party-popper', '📞': 'phone-outline', '✉️': 'email-outline', '🧠': 'head-lightbulb-outline', '💬': 'chat-outline', '🌍': 'earth',
-  '🚲': 'bicycle', '⚽': 'soccer', '🎨': 'palette-outline', '📖': 'book-open-page-variant-outline', '🗑️': 'trash-can-outline'
+  // Zuhause
+  '🏠': 'home-outline', '🏡': 'home-variant-outline', '🛋️': 'sofa-outline', '🛏️': 'bed-outline', '🚿': 'shower', '🛁': 'bathtub-outline', '🚽': 'toilet',
+  '🚪': 'door', '🪟': 'window-closed-variant', '🪑': 'chair-rolling', '🍽️': 'silverware-fork-knife', '🧹': 'broom', '🧽': 'spray-bottle',
+  '🧺': 'basket-outline', '👕': 'tshirt-crew-outline', '🗑️': 'trash-can-outline', '♻️': 'recycle', '🔑': 'key-outline', '🔒': 'lock-outline',
+  '🛡️': 'shield-outline', '📦': 'package-variant-closed', '💡': 'lightbulb-outline', '🔌': 'power-plug-outline', '🔋': 'battery-outline',
+  '⚡': 'lightning-bolt-outline', '💧': 'water-outline', '🌡️': 'thermometer', '🔥': 'fire', '🔆': 'solar-power-variant-outline',
+  '🏢': 'office-building-outline', '🔔': 'bell-outline', '🕯️': 'candle',
+  // Werken & Garten
+  '🛠️': 'tools', '🔧': 'wrench-outline', '🔨': 'hammer', '🪛': 'screwdriver', '🪚': 'hand-saw', '🪜': 'ladder', '🧰': 'toolbox-outline',
+  '🖌️': 'brush-outline', '🎨': 'palette-outline', '📏': 'ruler', '🧱': 'wall', '🏗️': 'crane', '🌱': 'sprout-outline', '🌸': 'flower-outline',
+  '🌷': 'flower-tulip-outline', '🌿': 'leaf', '🌳': 'tree-outline', '🌵': 'cactus', '🍄': 'mushroom-outline', '🚜': 'tractor', '🪣': 'pail-outline',
+  '⛏️': 'shovel', '🍖': 'grill-outline',
+  // Essen & Einkauf
+  '🛒': 'cart-outline', '🛍️': 'shopping-outline', '🏪': 'storefront-outline', '🍞': 'bread-slice-outline', '🥐': 'food-croissant',
+  '🍎': 'food-apple-outline', '🍒': 'fruit-cherries', '🍇': 'fruit-grapes-outline', '🍋': 'fruit-citrus', '🥕': 'carrot', '🌽': 'corn',
+  '🌶️': 'chili-mild-outline', '🥚': 'egg-outline', '🧀': 'cheese', '🥩': 'food-steak', '🍗': 'food-drumstick-outline', '🐟': 'fish', '🍕': 'pizza',
+  '🍔': 'hamburger', '🌭': 'food-hot-dog', '🍜': 'noodles', '🍲': 'pot-steam-outline', '🍚': 'rice', '🍦': 'ice-cream', '🧁': 'cupcake',
+  '🍪': 'cookie-outline', '🍬': 'candy-outline', '🥛': 'cup-outline', '☕': 'coffee-outline', '🍵': 'tea-outline', '🥤': 'bottle-soda-outline',
+  '🍺': 'glass-mug-variant', '🍷': 'glass-wine', '🍸': 'glass-cocktail', '🧊': 'fridge-outline', '👩‍🍳': 'chef-hat',
+  // Familie & Tiere
+  '🐻': 'teddy-bear', '❤️': 'heart-outline', '👶': 'baby-face-outline', '🍼': 'baby-bottle-outline', '🧸': 'toy-brick-outline',
+  '👪': 'account-group-outline', '👤': 'account-outline', '👵': 'human-cane', '💍': 'ring', '🎂': 'cake-variant-outline', '🎁': 'gift-outline',
+  '🎉': 'party-popper', '🎈': 'balloon', '🎄': 'pine-tree', '⛄': 'snowman', '🐣': 'egg-easter', '🎃': 'halloween', '🙏': 'hands-pray',
+  '⛪': 'church-outline', '🐶': 'dog', '🐱': 'cat', '🐾': 'paw-outline', '🐰': 'rabbit', '🐴': 'horse-variant', '🐦': 'bird', '🐠': 'fishbowl-outline',
+  '🐢': 'turtle', '🐝': 'bee', '🐑': 'sheep', '🐮': 'cow', '🦋': 'butterfly-outline',
+  // Gesundheit
+  '🩺': 'stethoscope', '💊': 'pill', '🩹': 'bandage', '💉': 'needle', '🦷': 'tooth-outline', '👓': 'glasses', '🏥': 'hospital-building',
+  '🧠': 'head-lightbulb-outline', '🏋️': 'dumbbell', '🧘': 'yoga', '🏃': 'run', '🚶': 'walk', '🏊': 'swim', '😴': 'sleep', '💄': 'lipstick',
+  '💇': 'hair-dryer-outline', '✂️': 'content-cut',
+  // Arbeit & Schule
+  '💼': 'briefcase-outline', '📋': 'clipboard-text-outline', '✅': 'check-circle-outline', '📝': 'note-edit-outline', '📌': 'pin-outline',
+  '⭐': 'star-outline', '🚩': 'flag-outline', '🎯': 'target', '📅': 'calendar-month-outline', '⏰': 'alarm', '⏳': 'timer-sand', '📁': 'folder-outline',
+  '📎': 'paperclip', '🖨️': 'printer-outline', '📬': 'email-outline', '📞': 'phone-outline', '💬': 'chat-outline', '👥': 'account-multiple-outline',
+  '🤝': 'handshake-outline', '📊': 'chart-bar', '🚀': 'rocket-launch-outline', '🎓': 'school-outline', '📚': 'book-open-variant',
+  '📖': 'book-open-page-variant-outline', '🎒': 'bag-personal-outline', '✏️': 'pencil-outline', '🧮': 'calculator-variant-outline', '🔬': 'microscope',
+  '🧪': 'flask-outline', '🗣️': 'translate', '💻': 'laptop', '🖥️': 'monitor', '📱': 'cellphone', '🌐': 'web', '🤖': 'robot-outline', '🐛': 'bug-outline',
+  // Geld & Verträge
+  '💰': 'cash', '💶': 'currency-eur', '💳': 'credit-card-outline', '🐷': 'piggy-bank-outline', '🏦': 'bank-outline', '🧾': 'receipt-text-outline',
+  '📈': 'trending-up', '🛂': 'passport', '📜': 'script-text-outline', '✍️': 'draw', '⚖️': 'scale-balance', '🏷️': 'tag-outline',
+  '☂️': 'umbrella-outline',
+  // Unterwegs
+  '🚗': 'car-outline', '🚐': 'van-utility', '🚲': 'bicycle', '🏍️': 'motorbike', '🛴': 'scooter', '🚌': 'bus', '🚆': 'train', '🚢': 'ferry',
+  '⛵': 'sail-boat', '✈️': 'airplane', '⛽': 'gas-station-outline', '🅿️': 'parking', '🧳': 'bag-suitcase-outline', '🏨': 'bed-king-outline',
+  '🗺️': 'map-outline', '📍': 'map-marker-outline', '🧭': 'compass-outline', '🌍': 'earth', '🏖️': 'beach', '🌴': 'palm-tree', '⛰️': 'image-filter-hdr',
+  '🥾': 'hiking', '🏕️': 'tent', '⛷️': 'ski', '❄️': 'snowflake', '☀️': 'white-balance-sunny', '🏰': 'castle',
+  // Freizeit
+  '🎮': 'controller', '🎲': 'dice-multiple-outline', '🧩': 'puzzle-outline', '♟️': 'chess-knight', '🃏': 'cards-playing-outline',
+  '🎬': 'movie-open-outline', '🍿': 'popcorn', '📺': 'television', '🎵': 'music', '🎸': 'guitar-acoustic', '🎹': 'piano', '🎧': 'headphones',
+  '🎤': 'microphone-outline', '🎭': 'drama-masks', '🎟️': 'ticket-outline', '📷': 'camera-outline', '⚽': 'soccer', '🏀': 'basketball', '🎾': 'tennis',
+  '🏐': 'volleyball', '🏈': 'football', '⛳': 'golf', '🎣': 'hook', '🎳': 'bowling', '🏆': 'trophy-outline', '🚁': 'quadcopter', '✨': 'creation-outline',
+  // nicht in der Auswahl (gleiches Symbol wie ein anderes)
+  '🪴': 'flower-outline', '✉️': 'email-outline',
 };
-const FUE_EMOJIS = Object.keys(FUE_EMO_MDI);
+// Thema, sein erstes Emoji und das Symbol auf dem Knopf dafür
+const FUE_EMO_THEMEN = [['Zuhause', '🏠', 'mdi:home-outline'], ['Werken & Garten', '🛠️', 'mdi:tools'], ['Essen & Einkauf', '🛒', 'mdi:cart-outline'], ['Familie & Tiere', '🐻', 'mdi:paw-outline'], ['Gesundheit', '🩺', 'mdi:stethoscope'], ['Arbeit & Schule', '💼', 'mdi:briefcase-outline'], ['Geld & Verträge', '💰', 'mdi:cash'], ['Unterwegs', '🚗', 'mdi:car-outline'], ['Freizeit', '🎮', 'mdi:controller']];
+const FUE_EMOJIS = Object.keys(FUE_EMO_MDI).slice(0, -2);
 const fueEmoMdi = (e) => { if (!e) return null; const k = Object.keys(FUE_EMO_MDI).find((x) => x.replace(/\uFE0F/g, '') === e.replace(/\uFE0F/g, '')); return k ? 'mdi:' + FUE_EMO_MDI[k] : null; };
 const fueEmoEl = (e, groesse) => {
   const m = fueEmoMdi(e);
@@ -35,25 +77,48 @@ const fueEmojiWahl = (inp, aufNeu) => {
     const e = fueEmoji(inp.value).e; b.replaceChildren();
     if (e) b.appendChild(fueEmoEl(e, 20)); else { const i = document.createElement('ha-icon'); i.setAttribute('icon', 'mdi:emoticon-outline'); b.appendChild(i); }
   };
-  FUE_EMOJIS.forEach((em) => {
-    const x = document.createElement('span'); x.title = em; x.appendChild(fueEmoEl(em, 22));
-    x.addEventListener('mousedown', (e) => e.preventDefault());
-    x.addEventListener('click', () => { inp.value = `${em} ${fueEmoji(inp.value).rest}`; g.style.display = 'none'; zeigen(); if (aufNeu) aufNeu(); inp.focus(); });
-    g.appendChild(x);
-  });
-  const ohne = document.createElement('span'); ohne.appendChild(fueSym('mdi:close', 22)); ohne.title = 'ohne Emoji';
-  ohne.addEventListener('click', () => { inp.value = fueEmoji(inp.value).rest; g.style.display = 'none'; zeigen(); if (aufNeu) aufNeu(); inp.focus(); });
-  g.appendChild(ohne);
+  const waehlen = (em) => { inp.value = em ? `${em} ${fueEmoji(inp.value).rest}` : fueEmoji(inp.value).rest; g.style.display = 'none'; zeigen(); if (aufNeu) aufNeu(); inp.focus(); };
+  // Erst beim ersten Öffnen: gut 200 Symbole. Oben die Themen, darunter alle Symbole zum Rollen
+  const bauen = () => {
+    const leiste = document.createElement('div'); leiste.className = 'emot'; const feld = document.createElement('div'); feld.className = 'emof'; const koepfe = [];
+    const zelle = (el, titel, em) => { const x = document.createElement('span'); x.title = titel; x.appendChild(el); x._em = em; fueTaste(x); x.addEventListener('click', () => waehlen(em)); feld.appendChild(x); };
+    const markieren = () => { const ende = feld.scrollTop > 0 && feld.scrollTop + feld.clientHeight >= feld.scrollHeight - 2; const i = ende ? koepfe.length - 1 : koepfe.findLastIndex((k) => k.offsetTop <= feld.scrollTop + 24); [...leiste.children].forEach((t, j) => t.classList.toggle('an', j === Math.max(0, i))); };
+    FUE_EMOJIS.forEach((em) => {
+      const thema = FUE_EMO_THEMEN.find((t) => t[1] === em);
+      if (thema) {
+        const k = document.createElement('div'); k.className = 'emoh'; k.textContent = thema[0]; feld.appendChild(k); koepfe.push(k);
+        const t = document.createElement('button'); t.type = 'button'; t.title = thema[0]; t.setAttribute('aria-label', thema[0]); t.appendChild(fueSym(thema[2], 20));
+        t.addEventListener('click', () => feld.scrollTo({ top: k.offsetTop, behavior: fueRuhig() ? 'auto' : 'smooth' })); leiste.appendChild(t);
+        if (koepfe.length === 1) zelle(fueSym('mdi:close', 22), 'ohne Emoji', '');
+      }
+      zelle(fueEmoEl(em, 22), em, em);
+    });
+    feld.addEventListener('scroll', markieren, { passive: true }); g.addEventListener('mousedown', (e) => { if (e.target !== feld) e.preventDefault(); }); // Rollbalken geht weiter
+    g.append(leiste, feld); g._auf = () => {
+      const e = fueEmoji(inp.value).e.replace(/\uFE0F/g, ''); let da = null;
+      feld.querySelectorAll('span').forEach((x) => { const an = !!e && x._em !== undefined && x._em.replace(/\uFE0F/g, '') === e; x.classList.toggle('an', an); if (an) da = x; });
+      feld.scrollTop = da ? da.offsetTop - 80 : 0; markieren();
+    };
+  };
   b.addEventListener('mousedown', (e) => e.preventDefault());
-  b.addEventListener('click', () => { g.style.display = g.style.display === 'none' ? 'grid' : 'none'; });
+  b.addEventListener('click', () => {
+    const auf = g.style.display === 'none'; if (auf && !g.firstChild) bauen();
+    g.style.display = auf ? '' : 'none'; if (auf) g._auf();
+  });
   inp.addEventListener('input', zeigen);
   zeigen();
   return { knopf: b, raster: g };
 };
 const FUE_EMO_CSS = `
   .emok{flex:none;width:34px;height:34px;border-radius:6px;border:1px solid var(--divider-color);background:var(--card-background-color);font-size:18px;cursor:pointer;padding:0;line-height:1}
-  .emog{grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:2px;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:8px;padding:6px;margin:4px 0 8px}
-  .emog span{font-size:20px;text-align:center;padding:4px 0;border-radius:6px;cursor:pointer;user-select:none}
+  .emog{background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:16px;margin:4px 0 8px;overflow:hidden}
+  .emot{display:flex;justify-content:space-between;gap:2px;padding:6px;border-bottom:1px solid var(--divider-color)}
+  .emot button{flex:1 1 0;min-width:0;max-width:48px;height:36px;padding:0;border:none;border-radius:18px;background:none;color:var(--secondary-text-color);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background-color .2s}
+  .emot button.an{background:var(--m-sc,rgba(var(--rgb-primary-color),.18));color:var(--m-onsc,var(--primary-text-color))}
+  .emof{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px;height:264px;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 6px}
+  .emoh{grid-column:1/-1;padding:10px 6px 4px;font-size:12px;font-weight:600;color:var(--secondary-text-color)}
+  .emog span{height:40px;border-radius:12px;cursor:pointer;user-select:none}
+  .emog span.an{background:var(--m-sc,rgba(var(--rgb-primary-color),.18))}
   .emog span:active{background:rgba(var(--rgb-primary-color),.15)}
   .emo{width:20px;text-align:center;font-size:16px;flex:none;line-height:1;--mdc-icon-size:20px;color:var(--secondary-text-color)}
   .emo-grau{color:transparent;text-shadow:0 0 0 var(--secondary-text-color)}
