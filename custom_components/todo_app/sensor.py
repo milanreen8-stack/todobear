@@ -44,7 +44,7 @@ class ShoppingSensor(_Base):
     """Open shopping items; attributes are the configuration the cards use (stores, people, lists)."""
 
     _attr_icon = "mdi:cart-outline"
-    _unrecorded_attributes = frozenset({"stores", "shops", "default", "emoji", "persons", "no_push", "lists", "cart_hidden_until", "other", "inbox", "panel", "files", "rename", "share"})
+    _unrecorded_attributes = frozenset({"stores", "shops", "default", "emoji", "persons", "no_push", "lists", "cart_hidden_until", "other", "inbox", "panel", "files", "rename", "share", "households", "invites"})
 
     def __init__(self, app: ToDoApp) -> None:
         super().__init__(app, "shopping")

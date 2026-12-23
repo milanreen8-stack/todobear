@@ -1,0 +1,950 @@
+"""Sharing lists with another household that has a Home Assistant of its own.
+
+Each household keeps the list in its own shared to-do list and works on that alone. This part notices what changed
+there, tells the other household, and writes down what changed at theirs. How two changes to the same task go together
+is in merge.py, the invitation link and the encryption in pairing.py, the service in between in connection.py and cloud/sync.
+
+Stored per household (data["households"], key is the mailbox): how to reach it, what is waiting to be sent, and per list
+"tasks" (every task as last agreed: field → [value, stamp]) and "gone" (deleted ones). A task has the same id "g" in
+the ⚙ blocks of both households. Invitations nobody accepted yet are in data["invites"], by mailbox as well.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from contextlib import suppress
+from dataclasses import dataclass, field
+import json
+import logging
+import random
+import re
+import secrets
+import time
+from typing import Any
+from urllib.parse import quote
+
+import aiohttp
+
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import Event, callback
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.event import async_call_later
+
+from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
+from .const import DOMAIN, PANEL_URL, SYNC_URL
+from .core import available
+from .lexicon import lex
+from .merge import FIELDS, GID, Record, digest, merge, stamp_ok
+from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _shared_entries, _tasks
+from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
+from .parser import read_meta, write_meta
+from .tasks import DONE_BY_HA, FEATURE_DUE_DATE
+
+_LOGGER = logging.getLogger(__name__)
+
+MAX_INVITES = 10
+ANSWER = 25  # seconds the other household has to answer while someone waits for it
+SETTLE = 1.5  # seconds after a change until the list is compared: a card often writes several times in a row
+RETRY = (5, 15, 60, 300, 900)  # seconds until the next try to connect
+CHUNK = 60_000  # characters of tasks in one message
+CHUNK_GONE = 1000  # deleted tasks in one message
+MAX_WAITING = 400  # messages waiting here; beyond that the lists are compared in full on the next connection
+MAX_LISTS, MAX_TASKS = 50, 5000
+
+HASH = re.compile(r"[0-9a-f]{64}")
+
+Item = dict[str, Any]
+
+
+def _error(key: str, **placeholders: str) -> ServiceValidationError:
+    return ServiceValidationError(translation_domain=DOMAIN, translation_key=key, translation_placeholders=placeholders or None)
+
+
+def _short(value: Any, limit: int = 60) -> str:
+    """A name from the other household: one line, not too long."""
+    return " ".join(value.split())[:limit] if isinstance(value, str) else ""
+
+
+def _list_name(value: Any) -> str:
+    # " / " separates group and list
+    return _short(value, 100).replace(" / ", " ").strip()
+
+
+@dataclass
+class Link:
+    """What is only known while Home Assistant runs."""
+
+    task: asyncio.Task[None] | None = None
+    box: Mailbox | None = None
+    there: bool = False  # the other household is connected
+    state: str = "connecting"
+    news: asyncio.Event = field(default_factory=asyncio.Event)
+    sent: set[int] = field(default_factory=set)
+
+
+class Households(Moving):
+    """Sharing lists with another household that has a Home Assistant of its own."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        self._waiting: dict[str, asyncio.Task[None]] = {}
+        self._links: dict[str, Link] = {}
+        self._settle: Callable[[], None] | None = None
+        self._sync_lock = asyncio.Lock()
+
+    # Start and stop
+
+    @callback
+    def async_start_households(self) -> None:
+        self._unsubs.append(self.hass.bus.async_listen(EVENT_CALL_SERVICE, self._on_todo_call, event_filter=self._todo_call_filter))
+        for hid in self.data["households"]:
+            self._link(hid)
+        for box in self.data["invites"]:
+            self._wait(box)
+
+    @callback
+    def async_stop_households(self) -> None:
+        if self._settle:
+            self._settle()
+            self._settle = None
+        for task in self._waiting.values():
+            task.cancel()
+        self._waiting = {}
+        for link in self._links.values():
+            if link.task:
+                link.task.cancel()
+        self._links = {}
+
+    @callback
+    def _link(self, hid: str) -> None:
+        link = self._links[hid] = Link()
+        link.task = self.hass.async_create_background_task(self._stay_connected(hid, link), f"todo_app household {hid[:6]}")
+
+    async def _save_now(self) -> None:
+        """What was received may only be acknowledged once it is stored."""
+        await self._store.async_save(self.data)
+
+    # What the cards show
+
+    def households_attribute(self) -> list[dict[str, Any]]:
+        out = []
+        for hid, h in self.data["households"].items():
+            link = self._links.get(hid)
+            out.append({
+                "id": hid, "name": h["name"], "people": h["people"], "on": bool(link and link.there), "seen": h["seen"],
+                "state": link.state if link else "off", "waiting": len(h["out"]),
+                "lists": {lid: x["name"] for lid, x in h["lists"].items() if x["state"] == "on"},
+                "asked": [x["name"] for x in h["lists"].values() if x["state"] == "asked"],
+                "offers": self._offers(h),
+            })
+        return out
+
+    @staticmethod
+    def _offers(h: dict[str, Any]) -> list[dict[str, Any]]:
+        return [{"id": lid, "name": o["name"], "count": o["count"], "by": o["by"]} for lid, o in h["offers"].items()]
+
+    def invites_attribute(self) -> list[dict[str, Any]]:
+        """Invitations on their way. Not the links: whoever reads the state could accept them."""
+        return [{"id": box, "list": i["offer"]["list"], "shared": i["offer"]["shared"], "until": int(i["until"])} for box, i in self.data["invites"].items()]
+
+    # Inviting
+
+    async def _offer(self, person: str, name: str, shared: bool) -> dict[str, Any]:
+        """The person's list as it can be offered to another household."""
+        source, target = self._both_lists(person)
+        own, common = await self._items(source), await self._items(target)
+        entries = _shared_entries(common)
+        if shared:
+            entry = next((e for e in entries if e.get("n") == name and person in (e.get("p") or [])), None)
+            if not entry:
+                raise _error("list_missing")
+            if entry.get("h"):
+                raise _error("household_already")
+            there, called = [i for i in _tasks(common) if _list_of(i) == name], name
+        else:
+            names = _names(own)
+            first = next(iter(names), FIRST_LIST)
+            there, called = [i for i in _tasks(own) if (_list_of(i) or first) == name], name.rsplit(" / ", 1)[-1]
+            if not there and name not in (names or [FIRST_LIST]):
+                raise _error("list_missing")
+            if any(e.get("n") == called for e in entries):
+                raise _error("list_exists", name=called)
+        return {"id": secrets.token_hex(8), "person": person, "list": name, "shared": shared, "name": called,
+                "count": sum(1 for i in there if i.get("status") == "needs_action")}
+
+    def _person(self, user_id: str | None) -> str:
+        person = self.person_of_user(user_id)
+        if person not in self.persons():
+            raise _error("cannot_share")
+        return person
+
+    async def async_invite_household(self, user_id: str | None, name: str, shared: bool) -> dict[str, Any]:
+        """Link for another household to share this list, good for a day and one household."""
+        person = self._person(user_id)
+        offer = await self._offer(person, name, shared)
+        invites = self.data["invites"]
+        # One link per list, and not without end
+        for box in [b for b, i in invites.items() if (i["offer"]["list"], i["offer"]["shared"]) == (name, shared)] + list(invites)[: max(0, len(invites) - MAX_INVITES + 1)]:
+            await self.async_cancel_invite(box)
+        token, secret = new_token(), new_secret()
+        try:
+            got = await async_invite(self.hass, token, link_token(secret))
+            box, until = str(got["box"]), got["until"] / 1000
+            link = f"{SYNC_URL}/e#{link_code(box, secret)}"
+        except (aiohttp.ClientError, TimeoutError, Refused, KeyError, TypeError, ValueError) as err:
+            raise _error("household_unreachable") from err
+        invites[box] = {"token": token, "secret": secret.hex(), "until": until, "offer": offer}
+        await self._save_now()
+        self._wait(box)
+        self._changed()
+        return {"id": box, "link": link, "until": int(until), "by": self.first_name(person)}
+
+    async def async_cancel_invite(self, box: str) -> None:
+        """The link does not count any more."""
+        inv = self.data["invites"].pop(box, None)
+        if task := self._waiting.pop(box, None):
+            task.cancel()
+        if not inv:
+            return
+        self._save()
+        self._changed()
+        await self._end_mailbox(box, inv["token"])
+
+    async def _end_mailbox(self, box: str, token: str) -> None:
+        # If the service cannot be reached, the mailbox runs out by itself, and the other household sees nobody there
+        with suppress(aiohttp.ClientError, TimeoutError, Refused, ConnectionError):
+            async with async_open(self.hass, box, token) as mailbox:
+                await mailbox.say(t="end")
+
+    @callback
+    def _wait(self, box: str) -> None:
+        self._waiting[box] = self.hass.async_create_background_task(self._wait_for_guest(box), f"todo_app invitation {box[:6]}")
+
+    async def _wait_for_guest(self, box: str) -> None:
+        inv = self.data["invites"][box]
+        failed = 0
+        while time.time() < inv["until"]:
+            try:
+                async with async_open(self.hass, box, inv["token"]) as mailbox:
+                    failed = 0
+                    if await self._greet(box, inv, mailbox):
+                        return
+            except Refused as err:
+                if err.reason in ("not_found", "forbidden", "ended"):
+                    break
+            except (aiohttp.ClientError, TimeoutError, ConnectionError):
+                pass
+            failed += 1
+            await asyncio.sleep(RETRY[min(failed, len(RETRY)) - 1])
+        self.data["invites"].pop(box, None)
+        self._waiting.pop(box, None)
+        self._save()
+        self._changed()
+
+    async def _greet(self, box: str, inv: dict[str, Any], mailbox: Mailbox) -> bool:
+        """Answer whoever has the link, see _knock. True once a household is connected."""
+        secret = bytes.fromhex(inv["secret"])
+        first = Cipher(INVITER, box, link_key(box, secret))
+        guest: dict[str, Any] | None = None
+        while (m := await mailbox.hear()) is not None:
+            if m.get("t") != "msg":
+                continue
+            data = first.open(m.get("d")) or {}
+            if "p" in data:
+                run = Exchange(box, secret)
+                key = run.key(data["p"])
+                if key and HASH.fullmatch(str(data.get("h"))):
+                    guest = {"key": key, "h": data["h"]}
+                    offer = inv["offer"]
+                    hello = {**self._hello(), "offer": {"id": offer["id"], **self._offer_message(offer)}}
+                    await mailbox.say(t="put", n=0, d=first.seal({"p": run.public, "re": data["p"], "m": Cipher(INVITER, box, key).seal(hello)}))
+            elif "m" in data and guest and (hello := Cipher(INVITER, box, guest["key"]).open(data["m"])):
+                # It has the lasting key: keep it. The connection then tells the service (see "pair" in _talk)
+                h = self._new_household(box, INVITER, inv["token"], guest["key"], hello)
+                h["pair"] = guest["h"]
+                h["lists"][inv["offer"]["id"]] = self._asked(inv["offer"])
+                self.data["invites"].pop(box, None)
+                self._waiting.pop(box, None)
+                await self._save_now()
+                self._link(box)
+                self._changed()
+                return True
+            await mailbox.say(t="ack", s=m["s"])
+        return False
+
+    def _hello(self) -> dict[str, Any]:
+        return {"t": "hello", "v": 1, "name": self.hass.config.location_name, "people": [self.first_name(p) for p in self.persons()][:20]}
+
+    def _new_household(self, box: str, role: str, token: str, key: str, hello: dict[str, Any]) -> dict[str, Any]:
+        h = self.data["households"][box] = self._household_data(role, token, key, hello)
+        return h
+
+    def _household_data(self, role: str, token: str, key: str, hello: dict[str, Any]) -> dict[str, Any]:
+        h = {
+            "role": role, "token": token, "key": key, "name": "", "people": [], "since": int(time.time()), "seen": int(time.time()),
+            "n": 0, "out": [], "lists": {}, "offers": {},
+        }
+        self._introduce(h, hello)
+        return h
+
+    @staticmethod
+    def _introduce(h: dict[str, Any], hello: dict[str, Any]) -> None:
+        people = hello.get("people")
+        h["name"] = _short(hello.get("name")) or "Home"
+        h["people"] = [n for p in people[:20] if (n := _short(p))] if isinstance(people, list) else []
+
+    # Accepting an invitation
+
+    async def async_open_invitation(self, user_id: str | None, text: str) -> dict[str, Any]:
+        """Connect with the household that sent this link. Returns it and the list it offers."""
+        self._person(user_id)
+        parts = split_link(text)
+        if not parts:
+            raise _error("invitation_invalid")
+        box, secret = parts
+        if box in self.data["invites"]:
+            raise _error("invitation_own")
+        if not (h := self.data["households"].get(box)):
+            try:
+                async with asyncio.timeout(ANSWER), async_open(self.hass, box, link_token(secret)) as mailbox:
+                    h = await self._knock(box, secret, mailbox)
+            except Refused as err:
+                raise _error("invitation_invalid" if err.reason in ("not_found", "forbidden", "ended") else "household_unreachable") from err
+            except TimeoutError as err:
+                raise _error("household_silent") from err
+            except (aiohttp.ClientError, ConnectionError) as err:
+                raise _error("household_unreachable") from err
+            self.data["households"][box] = h
+            await self._save_now()
+            self._link(box)
+            self._changed()
+        return {"household": box, "name": h["name"], "offers": self._offers(h)}
+
+    async def _knock(self, box: str, secret: bytes, mailbox: Mailbox) -> dict[str, Any]:
+        """Agree on a key with the household that sent the link:
+        1. p, h: public key of this run and the hash of the access token to use later (sealed with the link's key)
+        2. p, re, m: the other one's public key, which run it answers, and its name and offer (m: sealed with the new key)
+        3. m: name and people of this household, sealed with the new key: proves that it is there
+        Then its first ordinary message shows that it kept this household. That one is not acknowledged, so it comes
+        again on the new connection."""
+        first = Cipher(JOINER, box, link_key(box, secret))
+        run, token = Exchange(box, secret), new_token()
+        await mailbox.say(t="put", n=0, d=first.seal({"p": run.public, "h": token_hash(token)}))
+        h: dict[str, Any] | None = None
+        while (m := await mailbox.hear()) is not None:
+            if m.get("t") != "msg":
+                continue
+            if h and Cipher(JOINER, box, h["key"]).open(m.get("d")):
+                return h
+            data = first.open(m.get("d")) or {}
+            if not h and data.get("re") == run.public and (key := run.key(data.get("p"))):
+                cipher = Cipher(JOINER, box, key)
+                if hello := cipher.open(data.get("m")):
+                    h = self._household_data(JOINER, token, key, hello)
+                    self._add_offer(h, hello.get("offer") or {}, (hello.get("offer") or {}).get("id"))
+                    await mailbox.say(t="put", n=0, d=first.seal({"m": cipher.seal(self._hello())}))
+            await mailbox.say(t="ack", s=m["s"])
+        raise ConnectionError
+
+    # Offering, accepting and ending lists
+
+    def _household(self, hid: str) -> dict[str, Any]:
+        h = self.data["households"].get(hid)
+        if not h:
+            raise _error("household_missing")
+        return h
+
+    @staticmethod
+    def _asked(offer: dict[str, Any]) -> dict[str, Any]:
+        return {"state": "asked", "name": offer["name"], "from": offer, "tasks": {}, "gone": {}, "apply": {}, "last": 0}
+
+    def _offer_message(self, offer: dict[str, Any]) -> dict[str, Any]:
+        return {"name": offer["name"], "count": offer["count"], "by": self.first_name(offer["person"])}
+
+    @staticmethod
+    def _add_offer(h: dict[str, Any], m: dict[str, Any], lid: Any) -> bool:
+        """Keep a list the other household offers. False if it is not a proper one or already here."""
+        name, count = _list_name(m.get("name")), m.get("count")
+        if not isinstance(lid, str) or not GID.match(lid) or lid in h["lists"] or not name or len(h["offers"]) >= MAX_LISTS:
+            return False
+        new = lid not in h["offers"]
+        h["offers"][lid] = {"name": name, "count": count if isinstance(count, int) else 0, "by": _short(m.get("by"))}
+        return new
+
+    async def async_offer_list(self, user_id: str | None, hid: str, name: str, shared: bool) -> None:
+        """Offer another list to a household that is already connected."""
+        person, h = self._person(user_id), self._household(hid)
+        offer = await self._offer(person, name, shared)
+        for lid in [k for k, x in h["lists"].items() if x["state"] == "asked" and x["from"]["list"] == name and x["from"]["shared"] == shared]:
+            self._send(h, {"t": "leave", "l": lid})
+            del h["lists"][lid]
+        h["lists"][offer["id"]] = self._asked(offer)
+        self._send(h, {"t": "offer", "l": offer["id"], **self._offer_message(offer)})
+        self._save()
+        self._changed()
+
+    async def async_answer_offer(self, user_id: str | None, hid: str, lid: str, accept: bool, others: list[str], name: str = "") -> str:
+        """Accept (for the calling person and others) or decline a list. Returns the name it has here."""
+        person, h = self._person(user_id), self._household(hid)
+        offer = h["offers"].get(lid)
+        if not offer:
+            raise _error("list_missing")
+        called = ""
+        if accept:
+            called = _list_name(name) or offer["name"]
+            people = [person, *(p for p in dict.fromkeys(others) if p in self.persons() and p != person)]
+            async with self._sync_lock, self._reminder_lock:
+                _, target = self._both_lists(person)
+                items = await self._items(target)
+                names = _names(items)
+                if any(isinstance(e, dict) and e.get("n") == called for e in names):
+                    raise _error("list_exists", name=called)
+                await self._write_names(target, items, [*names, {"n": called, "p": people, "h": lid}])
+                h["lists"][lid] = {"state": "on", "name": called, "tasks": {}, "gone": {}, "apply": {}, "last": 0}
+        h["offers"].pop(lid, None)
+        self._send(h, {"t": "accept" if accept else "leave", "l": lid, "by": self.first_name(person)})
+        await self._save_now()
+        self._changed()
+        return called
+
+    async def async_leave_list(self, user_id: str | None, name: str) -> None:
+        """Stop sharing a list with the other household. Both keep it."""
+        person = self._person(user_id)
+        for h in self.data["households"].values():
+            for lid, x in list(h["lists"].items()):
+                if x["name"] == name and (x["state"] == "on" or x["from"]["person"] == person):
+                    await self._forget(h, lid)
+                    self._send(h, {"t": "leave", "l": lid, "by": self.first_name(person)})
+        self._save()
+        self._changed()
+
+    async def async_disconnect_household(self, user_id: str | None, hid: str) -> None:
+        """End everything with a household. Both keep the lists."""
+        self._person(user_id)
+        h = self._household(hid)
+        for lid in list(h["lists"]):
+            await self._forget(h, lid)
+        h["offers"] = {}
+        h["out"] = []
+        link = self._links.pop(hid, None)
+        if link and link.task:
+            link.task.cancel()
+        del self.data["households"][hid]
+        self._save()
+        self._changed()
+        await self._end_mailbox(hid, h["token"])
+
+    async def _forget(self, h: dict[str, Any], lid: str) -> list[str]:
+        """The list is only this household's again: it stays, without the mark. Returns who has it here."""
+        people: list[str] = []
+        async with self._sync_lock, self._reminder_lock:
+            h["lists"].pop(lid, None)
+            eid = self.list_id("shared")
+            if eid and available(self.hass.states.get(eid)):
+                items = await self._items(eid)
+                names = _names(items)
+                if entry := next((e for e in names if isinstance(e, dict) and e.get("h") == lid), None):
+                    people = [p for p in entry.get("p") or [] if p in self.persons()]
+                    await self._write_names(eid, items, [{k: v for k, v in e.items() if k != "h"} if isinstance(e, dict) and e.get("h") == lid else e for e in names])
+
+        return people
+
+    async def _tell(self, people: list[str], key: str, h: dict[str, Any], lid: str, name: str, by: Any = "", url: str = "") -> None:
+        lx = lex(self.language)
+        who = _short(by) or h["name"]
+        for pid in people:
+            await self.async_push(
+                pid, lx[key].format(name=who, home=h["name"], list=name), lx[f"{key}_text"].format(name=who, home=h["name"]),
+                f"todo_app_household_{lid}", [], "active", url=url or f"/{PANEL_URL}?liste={quote(name, safe='')}",
+            )
+
+    # The connection
+
+    @callback
+    def _send(self, h: dict[str, Any], message: dict[str, Any]) -> None:
+        """Send as soon as there is a connection; it waits in the storage until the service has it."""
+        h["n"] += 1
+        h["out"].append([h["n"], message])
+        if len(h["out"]) > MAX_WAITING:
+            # Away for long: the changes themselves are not needed, the lists are compared when it is back
+            h["out"] = [o for o in h["out"] if o[1]["t"] != "tasks"]
+        for hid, household in self.data["households"].items():
+            if household is h and hid in self._links:
+                self._links[hid].news.set()
+
+    async def _stay_connected(self, hid: str, link: Link) -> None:
+        failed = 0
+        while h := self.data["households"].get(hid):
+            begun = time.monotonic()
+            try:
+                async with async_open(self.hass, hid, h["token"]) as mailbox:
+                    link.box, link.state = mailbox, "on"
+                    link.sent.clear()
+                    self._changed()
+                    if await self._talk(hid, h, link, mailbox):
+                        return
+            except Refused as err:
+                # Gone at the service. The lists stay, and people decide whether to connect again
+                link.state = "lost" if err.reason in ("not_found", "forbidden", "ended") else "off"
+            except (aiohttp.ClientError, TimeoutError):
+                link.state = "off"
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Connection to another household failed")
+                link.state = "off"
+            else:
+                link.state = "off"
+            link.box, link.there = None, False
+            self._changed()
+            failed = 1 if time.monotonic() - begun > 120 else failed + 1
+            wait = RETRY[-1] * 4 if link.state == "lost" else RETRY[min(failed, len(RETRY)) - 1]
+            link.news.clear()
+            await asyncio.sleep(RETRY[0])
+            with suppress(TimeoutError):
+                # A change is worth a try at once
+                await asyncio.wait_for(link.news.wait(), wait * random.uniform(0.8, 1.2))
+
+    async def _talk(self, hid: str, h: dict[str, Any], link: Link, mailbox: Mailbox) -> bool:
+        """Until the connection breaks. True if the other household ended everything."""
+        cipher = Cipher(h["role"], hid, h["key"])
+        if h.get("pair"):
+            await mailbox.say(t="pair", h=h["pair"])
+        await self.async_sync_lists(h)
+        self._say_state(h)
+        link.news.set()
+        sender = self.hass.async_create_background_task(self._deliver(h, link, mailbox, cipher), "todo_app household send")
+        try:
+            while (m := await mailbox.hear()) is not None:
+                kind = m.get("t")
+                if kind == "msg":
+                    if (data := cipher.open(m.get("d"))) is not None:
+                        h.pop("pair", None)
+                        try:
+                            await self._receive(h, data)
+                        except Exception:  # noqa: BLE001 - the same message again would fail again; the next comparison repairs it
+                            _LOGGER.exception("Message of another household failed")
+                        await self._save_now()
+                        if hid not in self.data["households"]:
+                            return True
+                    await mailbox.say(t="ack", s=m["s"])
+                elif kind == "ok":
+                    h["out"] = [o for o in h["out"] if o[0] != m.get("n")]
+                    link.sent.discard(m.get("n"))
+                    self._save()
+                    if not h["out"]:
+                        self._changed()
+                elif kind == "err":
+                    if m.get("e") == "bad":
+                        _LOGGER.warning("The service between the households refused a message")
+                        h["out"] = [o for o in h["out"] if o[0] != m.get("n")]
+                    # Too fast: again with the next connection
+                    elif m.get("e") == "slow":
+                        await asyncio.sleep(30)
+                        return False
+                elif kind == "peer":
+                    link.there = bool(m.get("on"))
+                    h["seen"] = int(time.time()) if link.there or h["seen"] is None else h["seen"]
+                    self._changed()
+                elif kind == "gap":
+                    self._say_state(h)
+                elif kind == "ended":
+                    await self._ended(hid, h)
+                    return True
+        finally:
+            sender.cancel()
+        return False
+
+    async def _deliver(self, h: dict[str, Any], link: Link, mailbox: Mailbox, cipher: Cipher) -> None:
+        with suppress(aiohttp.ClientError, ConnectionError):
+            while True:
+                await link.news.wait()
+                link.news.clear()
+                for n, message in list(h["out"]):
+                    if n not in link.sent:
+                        link.sent.add(n)
+                        await mailbox.say(t="put", n=n, d=cipher.seal(message))
+
+    async def _ended(self, hid: str, h: dict[str, Any]) -> None:
+        lists = [(lid, x["name"], x["state"]) for lid, x in h["lists"].items()]
+        told = [(await self._forget(h, lid), lid, name) for lid, name, state in lists if state == "on"]
+        self.data["households"].pop(hid, None)
+        self._links.pop(hid, None)
+        self._save()
+        self._changed()
+        for people, lid, name in told:
+            await self._tell(people, "household_left", h, lid, name)
+
+    # Messages
+
+    async def _receive(self, h: dict[str, Any], m: dict[str, Any]) -> None:
+        kind, lid = m.get("t"), m.get("l")
+        if kind == "hello":
+            self._introduce(h, m)
+        elif kind == "state":
+            await self._compare(h, m)
+        elif not isinstance(lid, str) or not GID.match(lid):
+            return
+        elif kind == "offer":
+            if self._add_offer(h, m, lid):
+                self._changed()
+                await self._tell(self.persons(), "household_offer", h, lid, h["offers"][lid]["name"], m.get("by"), f"/{PANEL_URL}?einladung={lid}")
+        elif kind == "accept":
+            await self._accepted(h, lid, m.get("by"))
+        elif kind == "leave":
+            h["offers"].pop(lid, None)
+            await self._left(h, lid, m.get("by"))
+            self._changed()
+        elif kind == "tasks" and h["lists"].get(lid, {}).get("state") == "on":
+            await self._take(h, lid, m)
+
+    async def _left(self, h: dict[str, Any], lid: str, by: Any = "") -> None:
+        """The other household declined a list or does not share it any more."""
+        if not (x := h["lists"].get(lid)):
+            return
+        if x["state"] == "on":
+            await self._tell(await self._forget(h, lid), "household_left", h, lid, x["name"], by)
+            return
+        del h["lists"][lid]
+        await self._tell([x["from"]["person"]], "household_declined", h, lid, x["name"], by)
+        if not h["lists"] and not h["offers"]:
+            # It only came for this list
+            hid = next(k for k, v in self.data["households"].items() if v is h)
+            del self.data["households"][hid]
+            self._links.pop(hid, None)
+            self.hass.async_create_task(self._end_mailbox(hid, h["token"]))
+
+    async def _accepted(self, h: dict[str, Any], lid: str, by: Any = "") -> None:
+        """The other household takes the list: now it becomes a shared one here, if it was not, and goes over."""
+        x = h["lists"].get(lid)
+        if not x or x["state"] != "asked":
+            return
+        offer = x["from"]
+        try:
+            if offer["shared"]:
+                async with self._reminder_lock:
+                    _, target = self._both_lists(offer["person"])
+                    items = await self._items(target)
+                    names = _names(items)
+                    entry = next((e for e in names if isinstance(e, dict) and e.get("n") == offer["list"]), None)
+                    if not entry or entry.get("h"):
+                        raise _error("list_missing")
+                    entry["h"] = lid
+                    await self._write_names(target, items, names)
+            else:
+                await self._share(offer["person"], offer["list"], {"n": offer["name"], "p": [offer["person"]], "h": lid})
+        except ServiceValidationError:
+            # Deleted or renamed since it was offered
+            del h["lists"][lid]
+            self._send(h, {"t": "leave", "l": lid})
+            return
+        x["state"] = "on"
+        x.pop("from")
+        self._changed()
+        await self.async_sync_lists(h)
+        await self._tell([offer["person"]], "household_accepted", h, lid, offer["name"], by)
+
+    @callback
+    def _say_state(self, h: dict[str, Any], answer: bool = False) -> None:
+        h["out"] = [o for o in h["out"] if o[1]["t"] != "state"]
+        self._send(h, {"t": "state", "v": 1, "a": int(answer), "l": {lid: digest(x["tasks"], x["gone"]) for lid, x in h["lists"].items() if x["state"] == "on"}})
+
+    async def _compare(self, h: dict[str, Any], m: dict[str, Any]) -> None:
+        """What the other household has, as one number per list. Where it differs, send everything."""
+        theirs = m.get("l")
+        if not isinstance(theirs, dict):
+            return
+        h["seen"] = int(time.time())
+        for lid in theirs:
+            if h["lists"].get(lid, {}).get("state") == "asked":
+                await self._accepted(h, lid)
+            elif lid not in h["lists"]:
+                self._send(h, {"t": "leave", "l": lid})
+        await self.async_sync_lists(h)
+        differs = False
+        for lid, x in list(h["lists"].items()):
+            if x["state"] != "on":
+                continue
+            if lid not in theirs:
+                if x.get("met"):
+                    await self._left(h, lid)
+                continue
+            x["met"] = 1
+            if theirs[lid] != digest(x["tasks"], x["gone"]):
+                differs = True
+                self._send_tasks(h, lid, {g: {f: list(v) for f, v in r.items()} for g, r in x["tasks"].items()}, x["gone"])
+        if differs and not m.get("a"):
+            self._say_state(h, answer=True)
+
+    @callback
+    def _send_tasks(self, h: dict[str, Any], lid: str, tasks: dict[str, Any], gone: dict[str, Any]) -> None:
+        """In parts, as a message has a limit."""
+        part: dict[str, Any] = {}
+        size = 0
+        for gid, fields in tasks.items():
+            for name, value in fields.items():
+                length = len(json.dumps(value, ensure_ascii=False).encode())
+                if length > MAX_MESSAGE * 0.7:
+                    value = value[:2]  # both values of a very long note: the new one is enough
+                if part and size + length > CHUNK:
+                    self._send(h, {"t": "tasks", "l": lid, "x": part, "g": {}})
+                    part, size = {}, 0
+                part.setdefault(gid, {})[name] = value
+                size += length + 30
+        if part:
+            self._send(h, {"t": "tasks", "l": lid, "x": part, "g": {}})
+        deleted = list(gone.items())
+        for i in range(0, len(deleted), CHUNK_GONE):
+            self._send(h, {"t": "tasks", "l": lid, "x": {}, "g": dict(deleted[i : i + CHUNK_GONE])})
+
+    # The lists
+
+    @staticmethod
+    def _now() -> int:
+        return int(time.time() * 1000)
+
+    def _stamp(self, h: dict[str, Any], x: dict[str, Any]) -> list[Any]:
+        """Later than everything known of this list, even if a clock is slow."""
+        x["last"] = max(self._now(), x["last"] + 1)
+        return [x["last"], h["role"]]
+
+    @callback
+    def _todo_call_filter(self, data: Any) -> bool:
+        if data["domain"] != "todo" or data["service"] == "get_items" or not self.data["households"]:
+            return False
+        eid = data["service_data"].get("entity_id")
+        return self.list_id("shared") in (eid if isinstance(eid, list) else [eid])
+
+    @callback
+    def _on_todo_call(self, _event: Event) -> None:
+        """Someone (or this part) writes to the shared list: compare it once it is quiet."""
+        if self._settle:
+            self._settle()
+        self._settle = async_call_later(self.hass, SETTLE, self._settled)
+
+    async def _settled(self, _now: Any) -> None:
+        self._settle = None
+        await self.async_sync_all()
+
+    async def async_sync_all(self) -> None:
+        for h in list(self.data["households"].values()):
+            await self.async_sync_lists(h)
+
+    async def async_sync_lists(self, h: dict[str, Any]) -> None:
+        """Compare the shared to-do list with what the two households last agreed on, both ways."""
+        if not self._ready or not any(x["state"] == "on" for x in h["lists"].values()):
+            return
+        async with self._sync_lock, self._reminder_lock:
+            if (items := await self._shared_items()) is None:
+                return
+            for lid in list(h["lists"]):
+                if h["lists"][lid]["state"] == "on":
+                    await self._look(h, lid, items)
+                    if h["lists"].get(lid, {}).get("apply"):
+                        await self._write(h, lid)
+
+    async def _shared_items(self) -> list[Item] | None:
+        """The shared to-do list, None if it cannot be read (an empty answer must not look like deleted tasks)."""
+        eid = self.list_id("shared")
+        if not eid or not available(self.hass.states.get(eid)):
+            return None
+        try:
+            items = await self._items(eid)
+        except Exception:  # noqa: BLE001 - next time
+            return None
+        return items if _marker(items) else None
+
+    async def _look(self, h: dict[str, Any], lid: str, items: list[Item]) -> None:
+        """Changes made here since the last time: into the record and to the other household."""
+        x = h["lists"][lid]
+        entries = _shared_entries(items)
+        entry = next((e for e in entries if e.get("h") == lid), None)
+        if not entry and (entry := next((e for e in entries if e.get("n") == x["name"] and not e.get("h")), None)):
+            # Something wrote the names without the mark
+            entry["h"] = lid
+            fresh = await self._items(self.list_id("shared"))
+            await self._write_names(self.list_id("shared"), fresh, [{**e, "h": lid} if isinstance(e, dict) and e.get("n") == x["name"] else e for e in _names(fresh)])
+        if not entry:
+            if any(_list_of(i) == x["name"] for i in _tasks(items)):
+                return  # names are being written, or an old copy of them came back
+            # Deleted here, or made a person's own list: the other household keeps it
+            del h["lists"][lid]
+            self._send(h, {"t": "leave", "l": lid})
+            self._save()
+            return
+        # While a list is renamed, tasks still have the old name for a moment
+        names = {entry["n"], x["name"]} - {e.get("n") for e in entries if e is not entry}
+        mine = [i for i in _tasks(items) if _list_of(i) in names]
+        if not any(_list_of(i) == x["name"] for i in mine) or x["name"] == entry["n"]:
+            x["name"] = entry["n"]
+        eid = self.list_id("shared")
+        by_gid: dict[str, Item] = {}
+        for i in mine:
+            m = read_meta(i.get("description")) or {}
+            gid = m.get("g")
+            if not isinstance(gid, str) or not GID.match(gid) or gid in by_gid or (gid in x["gone"] and gid not in x["apply"]):
+                gid = m["g"] = secrets.token_hex(8)
+                await self._todo("update_item", eid, item=i["uid"], description=write_meta(m))
+                i["description"] = write_meta(m)
+            by_gid[gid] = i
+        gids = {i["uid"]: g for g, i in by_gid.items()}
+        news: dict[str, Any] = {}
+        for gid, i in by_gid.items():
+            if gid in x["gone"]:
+                continue
+            rec: Record = x["tasks"].setdefault(gid, {})
+            for name, value in self._shared_part(i, gids).items():
+                have = rec.get(name)
+                if name == "wait" and have and sorted(g for g in have[0] if g in by_gid) == value:
+                    continue  # the others are still on their way
+                if (have and have[0] == value) or name in x["apply"].get(gid, []) or not FIELDS[name](value):
+                    continue
+                rec[name] = [value, self._stamp(h, x)]
+                news.setdefault(gid, {})[name] = [*rec[name], have[0]] if have else list(rec[name])
+        gone = {}
+        for gid in [g for g in x["tasks"] if g not in by_gid and g not in x["apply"]]:
+            del x["tasks"][gid]
+            gone[gid] = x["gone"][gid] = self._stamp(h, x)
+        if news or gone:
+            self._send_tasks(h, lid, news, gone)
+            self._save()
+
+    def _shared_part(self, item: Item, gids: dict[str, str]) -> dict[str, Any]:
+        """The fields of merge.FIELDS of an item."""
+        m = read_meta(item.get("description")) or {}
+        done = item.get("status") == "completed"
+        status = m.get("s") if m.get("s") in ("Offen", "In Arbeit", "Warten") else "Offen"
+        eid = self.list_id("shared")
+        refs = [str(r).split("|", 1) for r in m.get("nach") or []]
+        return {
+            "title": item.get("summary") or "",
+            "done": [1, "Erledigt", self._name_out(m.get("x")), str(m.get("xt") or "")] if done else [0, status, "", ""],
+            "due": str(m.get("d") or "")[:10],
+            "steps": [[str(s[0]), 1 if s[1] else 0] for s in m.get("sub") or [] if isinstance(s, list) and len(s) > 1],
+            "note": str(m.get("no") or ""),
+            "wait": sorted({gids[r[1]] for r in refs if len(r) == 2 and r[0] == eid and r[1] in gids}),
+            "made": [self._name_out(m.get("cp")), str(m.get("c") or "")],
+            "files": min(len(m.get("f") or []) + int(m.get("fh") or 0), 1000),
+        }
+
+    def _name_out(self, person: Any) -> str:
+        """Who did it, as the other household sees it: a first name, no entity."""
+        person = str(person or "")
+        if person == DONE_BY_HA or not person:
+            return person
+        if person.startswith("person."):
+            return self.first_name(person)[:60]
+        return person.split(".", 1)[-1][:60]
+
+    def _name_in(self, h: dict[str, Any], name: str, side: str) -> str:
+        """The other way round. "h." marks people of the other household (they have no person here)."""
+        if not name or name == DONE_BY_HA:
+            return name
+        if side == h["role"]:
+            own = next((p for p in self.persons() if self.first_name(p) == name), None)
+            if own:
+                return own
+        return f"h.{_short(name).replace('.', ' ')}"
+
+    async def _take(self, h: dict[str, Any], lid: str, m: dict[str, Any]) -> None:
+        """Changes of the other household: into the record, then into the list."""
+        # First what was changed here meanwhile, so that it takes part
+        await self.async_sync_lists(h)
+        x = h["lists"].get(lid)
+        if not x or x["state"] != "on":
+            return
+        now = self._now()
+        tasks, gone = m.get("x"), m.get("g")
+        h["seen"] = int(time.time())
+        again: dict[str, Any] = {}
+        for gid, t in (gone.items() if isinstance(gone, dict) else ()):
+            if GID.match(gid) and stamp_ok(t, now) and gid not in x["gone"]:
+                x["gone"][gid] = t
+                x["last"] = max(x["last"], t[0])
+                if x["tasks"].pop(gid, None) is not None:
+                    x["apply"][gid] = []
+        for gid, fields in (tasks.items() if isinstance(tasks, dict) else ()):
+            # Deleting wins: the task was finished with on one side
+            if not GID.match(gid) or gid in x["gone"] or not isinstance(fields, dict) or (gid not in x["tasks"] and len(x["tasks"]) >= MAX_TASKS):
+                continue
+            rec = x["tasks"].get(gid, {})
+            changed, joined = merge(rec, fields, now)
+            if not rec:
+                continue
+            if gid not in x["tasks"]:
+                # Those that wait for the new one can say so now
+                for g, other_rec in x["tasks"].items():
+                    if gid in other_rec.get("wait", [[]])[0]:
+                        x["apply"][g] = sorted({*x["apply"].get(g, []), "wait"})
+            x["tasks"][gid] = rec
+            x["last"] = max([x["last"], *(v[1][0] for v in rec.values())])
+            if changed:
+                x["apply"][gid] = sorted({*x["apply"].get(gid, []), *changed})
+            if joined and h["role"] == INVITER:
+                for name in joined:
+                    rec[name] = [rec[name][0], self._stamp(h, x)]
+                    again.setdefault(gid, {})[name] = list(rec[name])
+        if again:
+            self._send_tasks(h, lid, again, {})
+        await self.async_sync_lists(h)
+
+    async def _write(self, h: dict[str, Any], lid: str) -> None:
+        """Bring the to-do list to the record, for the tasks in "apply". What fails stays there for the next time."""
+        x, eid = h["lists"][lid], self.list_id("shared")
+        items = {m["g"]: i for i in _tasks(await self._items(eid)) if (m := read_meta(i.get("description")) or {}).get("g")}
+        dates = bool(int(self.hass.states.get(eid).attributes.get("supported_features") or 0) & FEATURE_DUE_DATE)
+        # New ones first, so that others can wait for them
+        for gid in sorted(x["apply"], key=lambda g: g in items):
+            rec, item = x["tasks"].get(gid), items.get(gid)
+            try:
+                if rec is None:
+                    if item:
+                        await self._remove(eid, [item["uid"]])
+                elif not item:
+                    if "title" not in rec:
+                        continue  # the rest of it is still on its way
+                    uid = await self._add(eid, rec["title"][0], write_meta({"l": x["name"], "s": "Offen", "sub": [], "g": gid}))
+                    items[gid] = {"uid": uid, "summary": rec["title"][0], "status": "needs_action", "description": write_meta({"l": x["name"], "s": "Offen", "sub": [], "g": gid})}
+                    await self._write_task(h, eid, items[gid], rec, list(rec), items, dates)
+                else:
+                    await self._write_task(h, eid, item, rec, x["apply"][gid], items, dates)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Could not write a task of another household", exc_info=True)
+                continue
+            del x["apply"][gid]
+        self._save()
+
+    async def _write_task(self, h: dict[str, Any], eid: str, item: Item, rec: Record, fields: list[str], items: dict[str, Item], dates: bool) -> None:
+        m = read_meta(item.get("description")) or {}
+        data: dict[str, Any] = {}
+        for name in fields:
+            if name not in rec:
+                continue
+            value, stamp = rec[name]
+            if name == "title" and value != item.get("summary"):
+                data["rename"] = value
+            elif name == "done":
+                m["s"] = value[1]
+                if value[0]:
+                    m.update({k: v for k, v in (("x", self._name_in(h, value[2], stamp[1])), ("xt", value[3])) if v})
+                else:
+                    m.pop("x", None)
+                    m.pop("xt", None)
+                data["status"] = "completed" if value[0] else "needs_action"
+            elif name == "due":
+                m["d"] = value
+                if dates and value != str(item.get("due") or "")[:10]:
+                    m["dn"] = value
+                    data["due_date"] = value or None
+            elif name == "steps":
+                m["sub"] = [list(s) for s in value]
+            elif name == "note":
+                m["no"] = value
+            elif name == "wait":
+                own = {i["uid"] for i in items.values()}
+                rest = [r for r in m.get("nach") or [] if not (str(r).startswith(f"{eid}|") and str(r).split("|", 1)[1] in own)]
+                m["nach"] = rest + [f"{eid}|{items[g]['uid']}" for g in value if g in items]
+            elif name == "made":
+                m.update({k: v for k, v in (("cp", self._name_in(h, value[0], stamp[1])), ("c", value[1])) if v})
+            elif name == "files":
+                m["fh"] = max(0, value - len(m.get("f") or []))
+        await self._todo("update_item", eid, item=item["uid"], description=write_meta(m), **data)

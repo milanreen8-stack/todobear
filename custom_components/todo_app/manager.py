@@ -1,6 +1,6 @@
 """Runtime of To Do: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
-The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, inbox.py, notices.py and statistics.py. Each builds
+The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, inbox.py, notices.py and statistics.py. Each builds
 only on the ones it names as its base.
 
 All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
@@ -27,11 +27,11 @@ from .const import (
     PANEL_URL,
 )
 from .files import MAX_FILE, MAX_TASK, TaskFiles
+from .households import Households
 from .lexicon import lex
 from .shared import shareable
 from .core import Rerun, available
 from .inbox import INBOX_LISTS
-from .moving import Moving
 from .notices import Notices
 from .shopping import Shopping
 from .statistics import Statistics
@@ -39,7 +39,7 @@ from .statistics import Statistics
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(Shopping, Notices, Statistics, Moving):
+class ToDoApp(Shopping, Notices, Statistics, Households):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -74,6 +74,7 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
         await self._myday_catch_up()
         await self._migrate_items()
         await self.async_check_shares()
+        self.async_start_households()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -92,6 +93,7 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
+        self.async_stop_households()
         # Repair notices are checked again after the next start
         for iid in self._issues:
             ir.async_delete_issue(self.hass, DOMAIN, iid)
@@ -104,6 +106,9 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
     def _minute(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
         self.hass.async_create_task(self.async_check_shares(), eager_start=True)
+        if self.data["households"]:
+            # Changes are noticed at once (households.py), this is for what came another way
+            self.hass.async_create_task(self.async_sync_all(), eager_start=True)
         self._check_issues()
         if self._ready and self.data["myday_since"] and self.data["myday_at"] < (dt_util.now().date() - timedelta(days=1)).isoformat():
             # A list was missing at midnight
@@ -188,4 +193,7 @@ class ToDoApp(Shopping, Notices, Statistics, Moving):
             "rename": self.can_rename(),
             # There is share_list (from 2 on also unshare_list). The cards offer what is there.
             "share": 2,
+            # Lists shared with other households. The cards offer it only if these are here.
+            "households": self.households_attribute(),
+            "invites": self.invites_attribute(),
         }

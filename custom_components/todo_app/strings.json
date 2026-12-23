@@ -152,6 +152,24 @@
     },
     "list_exists_own": {
       "message": "You already have a list \"{name}\"."
+    },
+    "household_unreachable": {
+      "message": "The service that connects the households cannot be reached. Please try again later."
+    },
+    "household_silent": {
+      "message": "The other household is not answering. Its Home Assistant has to be running, please try again later."
+    },
+    "invitation_invalid": {
+      "message": "This invitation is not valid any more. It lasts 24 hours and works once, please ask for a new one."
+    },
+    "invitation_own": {
+      "message": "This is your own invitation. The other household has to open it."
+    },
+    "household_missing": {
+      "message": "There is no connection with this household any more."
+    },
+    "household_already": {
+      "message": "This list is already shared with another household."
     }
   },
   "selector": {
@@ -285,6 +303,104 @@
         "name": {
           "name": "New name",
           "description": "Name among your own lists. Empty: as before."
+        }
+      }
+    },
+    "invite_household": {
+      "name": "Invite another household",
+      "description": "Creates an invitation link with which another household that has TodoBear can share a list with you. It lasts 24 hours and works once.",
+      "fields": {
+        "list": {
+          "name": "List",
+          "description": "Name of the list."
+        },
+        "shared": {
+          "name": "Shared list",
+          "description": "On if the list is already shared at home, off for one of your own."
+        }
+      }
+    },
+    "cancel_invite": {
+      "name": "Withdraw invitation",
+      "description": "The invitation link no longer works.",
+      "fields": {
+        "invite": {
+          "name": "Invitation",
+          "description": "ID of the invitation, attribute \"invites\" of the TodoBear sensor."
+        }
+      }
+    },
+    "open_invitation": {
+      "name": "Open invitation",
+      "description": "Connects with the household that sent the link and returns the list it offers. Accept it with \"Answer offered list\".",
+      "fields": {
+        "link": {
+          "name": "Link",
+          "description": "The invitation link. The whole message works too."
+        }
+      }
+    },
+    "offer_list": {
+      "name": "Offer list to a household",
+      "description": "Offers one more list to a household you are already connected with.",
+      "fields": {
+        "household": {
+          "name": "Household",
+          "description": "ID of the household, attribute \"households\" of the TodoBear sensor."
+        },
+        "list": {
+          "name": "List",
+          "description": "Name of the list."
+        },
+        "shared": {
+          "name": "Shared list",
+          "description": "On if the list is already shared at home, off for one of your own."
+        }
+      }
+    },
+    "answer_offer": {
+      "name": "Answer offered list",
+      "description": "Accepts or declines a list another household offers.",
+      "fields": {
+        "household": {
+          "name": "Household",
+          "description": "ID of the household, attribute \"households\" of the TodoBear sensor."
+        },
+        "offer": {
+          "name": "Offer",
+          "description": "ID of the offered list."
+        },
+        "accept": {
+          "name": "Accept",
+          "description": "On to accept, off to decline."
+        },
+        "persons": {
+          "name": "People",
+          "description": "Who sees the list here besides you."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the list here. Empty: as offered."
+        }
+      }
+    },
+    "leave_household_list": {
+      "name": "Stop sharing with the other household",
+      "description": "Both households keep their copy of the list.",
+      "fields": {
+        "list": {
+          "name": "List",
+          "description": "Name of the shared list."
+        }
+      }
+    },
+    "disconnect_household": {
+      "name": "Disconnect household",
+      "description": "Ends all lists shared with this household. Both keep their copies.",
+      "fields": {
+        "household": {
+          "name": "Household",
+          "description": "ID of the household, attribute \"households\" of the TodoBear sensor."
         }
       }
     },

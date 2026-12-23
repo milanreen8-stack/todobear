@@ -152,6 +152,24 @@
     },
     "list_exists_own": {
       "message": "Du hast schon eine Liste „{name}“."
+    },
+    "household_unreachable": {
+      "message": "Der Dienst, der die Haushalte verbindet, ist nicht erreichbar. Bitte versuch es später noch einmal."
+    },
+    "household_silent": {
+      "message": "Der andere Haushalt antwortet nicht. Sein Home Assistant muss laufen, bitte versuch es später noch einmal."
+    },
+    "invitation_invalid": {
+      "message": "Diese Einladung gilt nicht mehr. Sie gilt 24 Stunden und nur einmal, bitte lass dir eine neue schicken."
+    },
+    "invitation_own": {
+      "message": "Das ist deine eigene Einladung. Öffnen muss sie der andere Haushalt."
+    },
+    "household_missing": {
+      "message": "Mit diesem Haushalt besteht keine Verbindung mehr."
+    },
+    "household_already": {
+      "message": "Diese Liste ist schon mit einem anderen Haushalt geteilt."
     }
   },
   "selector": {
@@ -285,6 +303,104 @@
         "name": {
           "name": "Neuer Name",
           "description": "Name unter deinen eigenen Listen. Leer: wie bisher."
+        }
+      }
+    },
+    "invite_household": {
+      "name": "Anderen Haushalt einladen",
+      "description": "Erstellt einen Einladungslink, mit dem ein anderer Haushalt mit TodoBear eine Liste mit dir teilt. Er gilt 24 Stunden und nur einmal.",
+      "fields": {
+        "list": {
+          "name": "Liste",
+          "description": "Name der Liste."
+        },
+        "shared": {
+          "name": "Geteilte Liste",
+          "description": "An, wenn die Liste zu Hause schon geteilt ist, aus bei einer eigenen."
+        }
+      }
+    },
+    "cancel_invite": {
+      "name": "Einladung zurückziehen",
+      "description": "Der Einladungslink gilt nicht mehr.",
+      "fields": {
+        "invite": {
+          "name": "Einladung",
+          "description": "Kennung der Einladung, Attribut „invites“ des TodoBear-Sensors."
+        }
+      }
+    },
+    "open_invitation": {
+      "name": "Einladung öffnen",
+      "description": "Verbindet mit dem Haushalt, der den Link geschickt hat, und nennt die angebotene Liste. Annehmen mit „Angebotene Liste beantworten“.",
+      "fields": {
+        "link": {
+          "name": "Link",
+          "description": "Der Einladungslink. Die ganze Nachricht geht auch."
+        }
+      }
+    },
+    "offer_list": {
+      "name": "Haushalt eine Liste anbieten",
+      "description": "Bietet einem schon verbundenen Haushalt eine weitere Liste an.",
+      "fields": {
+        "household": {
+          "name": "Haushalt",
+          "description": "Kennung des Haushalts, Attribut „households“ des TodoBear-Sensors."
+        },
+        "list": {
+          "name": "Liste",
+          "description": "Name der Liste."
+        },
+        "shared": {
+          "name": "Geteilte Liste",
+          "description": "An, wenn die Liste zu Hause schon geteilt ist, aus bei einer eigenen."
+        }
+      }
+    },
+    "answer_offer": {
+      "name": "Angebotene Liste beantworten",
+      "description": "Nimmt eine Liste an, die ein anderer Haushalt anbietet, oder lehnt sie ab.",
+      "fields": {
+        "household": {
+          "name": "Haushalt",
+          "description": "Kennung des Haushalts, Attribut „households“ des TodoBear-Sensors."
+        },
+        "offer": {
+          "name": "Angebot",
+          "description": "Kennung der angebotenen Liste."
+        },
+        "accept": {
+          "name": "Annehmen",
+          "description": "An zum Annehmen, aus zum Ablehnen."
+        },
+        "persons": {
+          "name": "Personen",
+          "description": "Wer die Liste hier außer dir sieht."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name der Liste hier. Leer: wie angeboten."
+        }
+      }
+    },
+    "leave_household_list": {
+      "name": "Nicht mehr mit dem anderen Haushalt teilen",
+      "description": "Beide Haushalte behalten ihre Kopie der Liste.",
+      "fields": {
+        "list": {
+          "name": "Liste",
+          "description": "Name der geteilten Liste."
+        }
+      }
+    },
+    "disconnect_household": {
+      "name": "Haushalt trennen",
+      "description": "Beendet alle mit diesem Haushalt geteilten Listen. Beide behalten ihre Kopien.",
+      "fields": {
+        "household": {
+          "name": "Haushalt",
+          "description": "Kennung des Haushalts, Attribut „households“ des TodoBear-Sensors."
         }
       }
     },

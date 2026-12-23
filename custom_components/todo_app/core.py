@@ -71,6 +71,10 @@ class AppStore(Store[dict[str, Any]]):
         if old_minor < 5:
             # 1.5: who shares which list, as last seen (push to people who are new to one); None = not looked yet
             data.setdefault("shares", None)
+        if old_minor < 6:
+            # 1.6: households this one shares lists with (households.py)
+            data.setdefault("households", {})
+            data.setdefault("invites", {})
         return data
 
 
@@ -158,6 +162,8 @@ class Core:
             "app_color": "",
             "bears_sent": "",
             "shares": None,
+            "households": {},
+            "invites": {},
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

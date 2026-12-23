@@ -44,11 +44,13 @@ ACTION_ADD = "TODO_APP_ADD"
 # Data format (docs/data-format.md). Stored data of the integration: additions raise STORAGE_MINOR (older versions
 # keep reading it), changes they could not read raise STORAGE_VERSION.
 STORAGE_VERSION = 1
-STORAGE_MINOR = 5
+STORAGE_MINOR = 6
 # Version of the ⚙ blocks in the lists; core.ITEM_STEPS brings older blocks up to it once
 ITEM_FORMAT = 2
 # Shared learning service (cloud/worker.js)
 CLOUD_URL = "https://todobear.flat-cloud-04fd.workers.dev"
+# Mailboxes between households that share lists (cloud/sync/worker.js)
+SYNC_URL = "https://todobear-sync.flat-cloud-04fd.workers.dev"
 STORAGE_KEY = DOMAIN
 
 # Service fields of update_shopping_item → keys in the item's ⚙ block

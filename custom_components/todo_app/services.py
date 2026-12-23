@@ -91,6 +91,28 @@ def async_register(hass: HomeAssistant) -> None:
         moved = await _app(hass).async_unshare_list(call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"])
         return {"moved": moved}
 
+    async def invite_household(call: ServiceCall) -> ServiceResponse:
+        return await _app(hass).async_invite_household(call.context.user_id, call.data["list"], call.data["shared"])
+
+    async def cancel_invite(call: ServiceCall) -> None:
+        await _app(hass).async_cancel_invite(call.data["invite"])
+
+    async def open_invitation(call: ServiceCall) -> ServiceResponse:
+        return await _app(hass).async_open_invitation(call.context.user_id, call.data["link"])
+
+    async def offer_list(call: ServiceCall) -> None:
+        await _app(hass).async_offer_list(call.context.user_id, call.data["household"], call.data["list"], call.data["shared"])
+
+    async def answer_offer(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        return {"list": await _app(hass).async_answer_offer(call.context.user_id, d["household"], d["offer"], d["accept"], d["persons"], d.get("name") or "")}
+
+    async def leave_household_list(call: ServiceCall) -> None:
+        await _app(hass).async_leave_list(call.context.user_id, call.data["list"])
+
+    async def disconnect_household(call: ServiceCall) -> None:
+        await _app(hass).async_disconnect_household(call.context.user_id, call.data["household"])
+
     async def fetch_inbox(call: ServiceCall) -> None:
         await _app(hass).async_fetch_inbox()
 
@@ -146,6 +168,29 @@ def async_register(hass: HomeAssistant) -> None:
         schema=vol.Schema({vol.Required("list"): cv.string, vol.Optional("name"): vol.Any(cv.string, None)}),
         supports_response=SupportsResponse.OPTIONAL,
     )
+    a_list = {vol.Required("list"): cv.string, vol.Optional("shared", default=False): cv.boolean}
+    hass.services.async_register(
+        DOMAIN, "invite_household", invite_household, schema=vol.Schema(a_list), supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(DOMAIN, "cancel_invite", cancel_invite, schema=vol.Schema({vol.Required("invite"): cv.string}))
+    hass.services.async_register(
+        DOMAIN, "open_invitation", open_invitation, schema=vol.Schema({vol.Required("link"): cv.string}),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(DOMAIN, "offer_list", offer_list, schema=vol.Schema({vol.Required("household"): cv.string, **a_list}))
+    hass.services.async_register(
+        DOMAIN, "answer_offer", answer_offer,
+        schema=vol.Schema({
+            vol.Required("household"): cv.string,
+            vol.Required("offer"): cv.string,
+            vol.Required("accept"): cv.boolean,
+            vol.Optional("persons", default=[]): vol.All(cv.ensure_list, [cv.entity_id]),
+            vol.Optional("name"): vol.Any(cv.string, None),
+        }),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(DOMAIN, "leave_household_list", leave_household_list, schema=vol.Schema({vol.Required("list"): cv.string}))
+    hass.services.async_register(DOMAIN, "disconnect_household", disconnect_household, schema=vol.Schema({vol.Required("household"): cv.string}))
     hass.services.async_register(DOMAIN, "fetch_inbox", fetch_inbox)
     hass.services.async_register(
         DOMAIN, "shopping_started", shopping_started,

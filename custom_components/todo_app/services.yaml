@@ -102,6 +102,81 @@ unshare_list:
       selector:
         text:
 
+invite_household:
+  fields:
+    list:
+      required: true
+      selector:
+        text:
+    shared:
+      selector:
+        boolean:
+
+cancel_invite:
+  fields:
+    invite:
+      required: true
+      selector:
+        text:
+
+open_invitation:
+  fields:
+    link:
+      required: true
+      selector:
+        text:
+
+offer_list:
+  fields:
+    household:
+      required: true
+      selector:
+        text:
+    list:
+      required: true
+      selector:
+        text:
+    shared:
+      selector:
+        boolean:
+
+answer_offer:
+  fields:
+    household:
+      required: true
+      selector:
+        text:
+    offer:
+      required: true
+      selector:
+        text:
+    accept:
+      required: true
+      selector:
+        boolean:
+    persons:
+      selector:
+        entity:
+          domain: person
+          multiple: true
+    name:
+      selector:
+        text:
+
+leave_household_list:
+  fields:
+    list:
+      required: true
+      selector:
+        text:
+
+disconnect_household:
+  fields:
+    household:
+      required: true
+      selector:
+        text:
+
 fetch_inbox:
 shopping_started:
   fields:

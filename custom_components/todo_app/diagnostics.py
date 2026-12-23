@@ -58,5 +58,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "data_format": data.get("format"),
         "myday_since": data.get("myday_since") or None,
         "myday_days": sum(len(days) for days in data.get("myday", {}).values()),
+        "households": [
+            {"role": h["role"], "state": a["state"], "there": a["on"], "waiting": a["waiting"], "offers": len(h["offers"]),
+             "lists": [{"state": x["state"], "tasks": len(x["tasks"]), "deleted": len(x["gone"]), "to_write": len(x["apply"])} for x in h["lists"].values()]}
+            for h, a in zip(data["households"].values(), app.households_attribute(), strict=True)
+        ],
+        "invites": len(data["invites"]),
         "issues": issues,
     }

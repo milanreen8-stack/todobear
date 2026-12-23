@@ -146,7 +146,11 @@ class Moving(Tasks):
         with_whom = [p for p in dict.fromkeys(others) if p in self.persons() and p != person]
         if person not in self.persons() or not with_whom or not name.strip():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="cannot_share")
-        name = name.strip()
+        return await self._share(person, old, {"n": name.strip(), "p": [person, *with_whom]})
+
+    async def _share(self, person: str, old: str, entry: dict[str, Any]) -> int:
+        """Move the person's list "old" to the shared lists, there with this entry in the names."""
+        name = entry["n"]
         # Reminders wait: they write to the same tasks and would see some twice
         async with self._reminder_lock:
             source, target = self._both_lists(person)
@@ -158,7 +162,7 @@ class Moving(Tasks):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_missing")
             if any(e.get("n") == name for e in _shared_entries(shared)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists", translation_placeholders={"name": name})
-            await self._move(source, target, moving, lambda i: shared_meta(i, name, person), {"n": name, "p": [person, *with_whom]})
+            await self._move(source, target, moving, lambda i: shared_meta(i, name, person), entry)
             left = await self._items(source)
             if _marker(left):
                 await self._write_names(source, left, [n for n in _names(left) if n != old])
