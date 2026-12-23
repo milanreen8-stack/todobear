@@ -15,6 +15,7 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant_custom_component.common import async_test_home_assistant
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.loader import DATA_CUSTOM_COMPONENTS
@@ -151,6 +152,10 @@ async def two(hass: HomeAssistant, tmp_path):
             yield SimpleNamespace(a=one, b=two_, service=service)
             for h in (one, two_):
                 h.app.async_stop_households()
+            # As the harness does for the first one: unload everything, or timers are left over
+            for entry in second.config_entries.async_entries():
+                if entry.state is ConfigEntryState.LOADED:
+                    await second.config_entries.async_unload(entry.entry_id)
             await second.async_stop(force=True)
 
 
