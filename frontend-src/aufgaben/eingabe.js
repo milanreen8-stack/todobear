@@ -4,11 +4,13 @@ const FUE_AG_EINGABE_CSS = `
   .add{margin-bottom:18px}
   @media (min-width:721px){
     .add{margin-bottom:12px}
+    .add .omen{margin:0}
     .add > button{--mdc-icon-size:26px}
   }
   .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
   .add .omen::-webkit-scrollbar{display:none}
   .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+  .add .oit > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .add .oit ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
   .add .oit.an{color:var(--primary-color)}
   .add .oit.an ha-icon{color:var(--primary-color)}
@@ -50,8 +52,8 @@ const FUE_AG_EINGABE = {
         tippen(z, () => { zu(); e.fn(); });
         return z;
       }));
-      menue.style.display = 'block';
-      menue.style.left = `${Math.max(0, unter.offsetLeft)}px`;
+      menue.style.display = 'block'; menue.style.left = '0'; // links messen, sonst ist es am Rand schmaler
+      menue.style.left = `${Math.max(0, Math.min(unter.offsetLeft, add.clientWidth - menue.offsetWidth - 4))}px`;
     };
     document.addEventListener('click', (e) => { if (!e.composedPath().includes(add)) zu(); });
     document.addEventListener('touchstart', (e) => { if (!e.composedPath().includes(add)) zu(); }, { passive: true });

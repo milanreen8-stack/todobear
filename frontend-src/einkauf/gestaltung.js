@@ -3,6 +3,10 @@ const FUE_EK_GRUND_CSS = `
   :host([eingebettet]) ha-card{padding:0;background:transparent;border:none;box-shadow:none}
   .knopf{font:inherit;border:none;cursor:pointer}
   .hint{color:var(--secondary-text-color);font-size:var(--m-bs);padding:4px 8px 10px}
+  @media (min-width:721px){
+    .eingabe{margin-bottom:10px}
+    .eingabe:not(:focus-within) .hint{display:none}
+  }
   .fil .av.an{opacity:1}
   .wbg{position:absolute;display:flex;align-items:center;justify-content:space-between;padding:0 0 0 16px;color:#fff;background:transparent;inset:0;border-radius:inherit;font-size:var(--m-ll)}
   .wr > .it{position:relative;margin:0;touch-action:pan-y;border-radius:inherit}
@@ -23,7 +27,8 @@ const FUE_EK_GRUND_CSS = `
   }
   .it.dr{border-left-color:var(--red-color,#f44336)}
   .cb::after{content:'';position:absolute;inset:-10px}
-  .it.ok .nm{text-decoration:line-through;color:var(--secondary-text-color)}
+  .it.ok .tz{text-decoration:line-through}
+  .it.ok .nm{color:var(--secondary-text-color)}
   .nm{flex:1;min-width:0;line-height:1.25}
   .av{width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:none}
   .wr.auf{border-radius:13px 13px 0 0;border-bottom-left-radius:0 !important;border-bottom-right-radius:0 !important;margin-bottom:0}

@@ -438,6 +438,23 @@ mit('Menü am Profilbild: in der schmalen Schiene am PC ganz zu sehen', async (h
   assert.ok(await h.wert(`${R}.querySelectorAll('.einst .en').length`) > 0);
 });
 
+mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Eingabefeld in einer Zeile, Statistik nur in der breiten Leiste', async (h) => {
+  const da = (s) => h.wert(`(() => { const e = ${R}.querySelector('${s}'); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`);
+  const nav = () => h.wert(`Math.round(${R}.querySelector('.nav').getBoundingClientRect().width)`);
+  await h.p.setViewportSize({ width: 1072, height: 800 }); await h.wert("__k()._zeige('Aufgaben')"); await h.bis(`${R}.querySelector('.nav').getBoundingClientRect().width > 300`);
+  assert.equal(await da('.stk'), true); assert.ok(await h.wert(`${R}.querySelector('.haupt .add').offsetHeight`) <= 52, 'eine Zeile');
+  // Das Menü der Listen steht jetzt rechts und bleibt im Feld
+  await h.wert(`${R}.querySelector('.add .och').click()`);
+  assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.add').getBoundingClientRect(); const m = ${R}.querySelector('.add .omen').getBoundingClientRect(); return m.width > 0 && m.right <= a.right + 1 && m.left >= a.left; })()`));
+  await h.wert(`${R}.querySelector('.add .och').click()`);
+  await h.wert(`${zeile(R, '.haupt .t', 'Reifen')}.click()`); await h.bis(`${R}.querySelector('.w > .det')`);
+  assert.ok(await nav() < 110, 'schmale Schiene neben der offenen Aufgabe'); assert.equal(await da('.stk'), false); assert.equal(await da('.haupt .t'), true, 'die Liste ist noch zu sehen');
+  assert.ok(await h.wert(`${R}.querySelector('.haupt .t').getBoundingClientRect().right <= ${R}.querySelector('.w > .det').getBoundingClientRect().left`));
+  await h.wert(`${R}.querySelector('.det .dzu').click()`); await h.bis(`!${R}.querySelector('.w > .det')`); assert.ok(await nav() > 300);
+  await h.p.setViewportSize({ width: 1700, height: 800 }); await h.wert("__k()._zeige('Mein Tag')"); await h.p.waitForTimeout(300);
+  assert.equal(await h.wert(`Math.max(...[...${R}.querySelectorAll('.haupt > *')].map((e) => Math.round(e.getBoundingClientRect().width)))`), 900);
+});
+
 mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste gleich in die Gruppe, löschen', async (h) => {
   const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen')?.description || '[]')";
   const taste = (t) => `[...${R}.querySelectorAll('.nl .nlb')].find((b) => b.textContent === '${t}')`;

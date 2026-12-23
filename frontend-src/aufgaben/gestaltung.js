@@ -44,7 +44,8 @@ const FUE_AG_GRUND_CSS = `
   }
   .t.tick .cb{animation:fue-ek-pop .3s cubic-bezier(.3,1.6,.5,1)}
   .t.tick{background:rgba(var(--rgb-green-color,76,175,80),.16);transition:background-color .2s}
-  .t.ok .tt{text-decoration:line-through;color:var(--secondary-text-color)}
+  .t.ok .tz{text-decoration:line-through}
+  .t.ok .tt{color:var(--secondary-text-color)}
   .mt .vonha{display:inline-flex;align-items:center;gap:2px;--mdc-icon-size:12px}
   .mt .lock,.mt .wart,.mt .bereit{display:inline-flex;align-items:center;gap:2px;--mdc-icon-size:13px}
   .mt .lock{color:var(--warning-color,#ffb74d)}
@@ -140,6 +141,8 @@ const FUE_M3_LISTEN = `
   }
   @media (min-width:721px){
     ha-card.app .w{padding:20px;gap:16px}
+    /* Großes Fenster: Zeilen nicht über die ganze Breite, sonst liegen Titel und Sonne weit auseinander */
+    .haupt:not(:has(> .sx-kopf)) > *{max-width:900px;box-sizing:border-box}
   }
   .meld{position:fixed;z-index:30;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:14px 20px;border-radius:16px;background:var(--m-on);color:var(--m-sf);font-size:14px;line-height:20px;font-weight:500;box-shadow:var(--m-schatten);pointer-events:none;animation:fue-meld .25s cubic-bezier(.2,0,0,1);transition:opacity .2s}
   .meld.zu{opacity:0}
@@ -184,8 +187,8 @@ const FUE_M3_LISTEN = `
     .zw .anz{margin-left:-4px}
   }
   /* Tablet: eingeklappte Navigationsschiene (M3 Expressive, statt Seitenleiste), per Knopf ausklappbar */
-  @media (min-width:721px) and (max-width:1000px){
-    .w,.w.mitdet{grid-template-columns:96px minmax(0,1fr)}
-  }
+  ${fueSchieneCss((w) => `
+    ${w},.w.mitdet{grid-template-columns:96px minmax(0,1fr)}
+  `)}
   /* Neue Liste / Liste bearbeiten: Beschriftung über den Chips, M3-Filterchips, Knöpfe mit Zuständen */
 `;

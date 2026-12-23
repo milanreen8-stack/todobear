@@ -70,6 +70,10 @@ const FUE_AG_DETAIL_CSS = `
   .sub{display:flex;align-items:center;gap:10px;border-bottom:none;font-size:14px;padding:5px 0}
   .dfuss{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--secondary-text-color);border-top:none;padding-top:0;margin-top:12px}
   .det select.versteckt{display:none}
+  @media (min-width:721px){
+    .det .dkopf .titel{font-size:18px;line-height:24px}
+    .dkopf > .cb{margin-top:4px}
+  }
   @media (max-width:720px){
     .haupt > .det .dkopf{display:flex !important;margin:0 56px 12px 0}
     ha-card:has(.haupt > .det:not(.zu)) .add.fe-unten{display:none}

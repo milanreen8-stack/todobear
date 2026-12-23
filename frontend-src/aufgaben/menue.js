@@ -90,30 +90,31 @@ const FUE_AG_MENUE_CSS = `
   @media (max-width:720px){
     .nav.mn-fach .li{padding-top:8px;padding-bottom:8px}
   }
-  @media (min-width:721px) and (max-width:1000px){
-    .w:not(.breit) .nav{padding:8px 4px;align-items:center;gap:4px;border-radius:24px}
-    .w:not(.breit) .me{flex-direction:column;padding:4px 0 8px;gap:6px}
-    .w:not(.breit) .me .met,.w:not(.breit) .me .netz span{display:none}
-    .w:not(.breit) .me .netz{padding:0 7px;max-width:none}
-    .w:not(.breit) .me .knopf.stk{margin-left:0}
-    .w:not(.breit) .nav:has(.einst){z-index:21}
+  ${fueSchieneCss((w) => `
+    ${w}:not(.breit) .nav{padding:8px 4px;align-items:center;gap:4px;border-radius:24px}
+    ${w}:not(.breit) .me{flex-direction:column;padding:4px 0 8px;gap:6px}
+    ${w}:not(.breit) .me .met,${w}:not(.breit) .me .netz span{display:none}
+    ${w}:not(.breit) .me .netz{padding:0 7px;max-width:none}
+    /* Statistik nur in der ausgeklappten Leiste (Milan 24.12.2026) */
+    ${w}:not(.breit) .me .knopf.stk{display:none}
+    ${w}:not(.breit) .nav:has(.einst){z-index:21}
     /* fest, sonst schneidet die schmale Schiene (sie rollt) das Menü ab; ohne left/top bleibt es an seinem Platz */
-    .w:not(.breit) .einst{position:fixed;inset:auto;align-self:flex-start;margin:42px 0 0;width:280px;box-sizing:border-box}
-    .w:not(.breit) .li{flex-direction:column;justify-content:center;gap:4px;width:84px;min-height:56px;padding:4px 0;border-radius:16px;background:none !important;color:var(--m-onv);font-size:var(--m-lm);font-weight:500;text-align:center}
-    .w:not(.breit) .li::before{display:none}
-    .w:not(.breit) .li > :first-child{flex:none;box-sizing:content-box;width:24px;height:24px;padding:4px 16px;border-radius:16px;--mdc-icon-size:24px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:background-color .2s}
-    .w:not(.breit) .li:hover > :first-child{background:rgba(var(--m-rgbon),.08)}
-    .w:not(.breit) .li.an > :first-child{background:var(--m-sc);color:var(--m-onsc)}
-    .w:not(.breit) .li.an{color:var(--m-on);font-weight:700}
-    .w:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
-    .w:not(.breit) .li > i,.w:not(.breit) .li .mini,.w:not(.breit) .gh,.w:not(.breit) .appdl,.w:not(.breit) .ordner .omk,.w:not(.breit) .ordner .pf,.w:not(.breit) .li .ng{display:none}
-    .w:not(.breit) .trenn{width:56px;margin:6px auto}
-    .w:not(.breit) .nav .ver{width:84px;padding:16px 0 4px;text-align:center;font-size:10px;line-height:14px}
-    .w:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
-    .w:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
-    .w.breit .nav{z-index:21;width:312px;box-sizing:border-box;box-shadow:var(--m-sch3)}
-    ha-card:not(.app) .w.breit .nav{position:relative}
-  }
+    ${w}:not(.breit) .einst{position:fixed;inset:auto;align-self:flex-start;margin:42px 0 0;width:280px;box-sizing:border-box}
+    ${w}:not(.breit) .li{flex-direction:column;justify-content:center;gap:4px;width:84px;min-height:56px;padding:4px 0;border-radius:16px;background:none !important;color:var(--m-onv);font-size:var(--m-lm);font-weight:500;text-align:center}
+    ${w}:not(.breit) .li::before{display:none}
+    ${w}:not(.breit) .li > :first-child{flex:none;box-sizing:content-box;width:24px;height:24px;padding:4px 16px;border-radius:16px;--mdc-icon-size:24px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:background-color .2s}
+    ${w}:not(.breit) .li:hover > :first-child{background:rgba(var(--m-rgbon),.08)}
+    ${w}:not(.breit) .li.an > :first-child{background:var(--m-sc);color:var(--m-onsc)}
+    ${w}:not(.breit) .li.an{color:var(--m-on);font-weight:700}
+    ${w}:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
+    ${w}:not(.breit) .li > i,${w}:not(.breit) .li .mini,${w}:not(.breit) .gh,${w}:not(.breit) .appdl,${w}:not(.breit) .ordner .omk,${w}:not(.breit) .ordner .pf,${w}:not(.breit) .li .ng{display:none}
+    ${w}:not(.breit) .trenn{width:56px;margin:6px auto}
+    ${w}:not(.breit) .nav .ver{width:84px;padding:16px 0 4px;text-align:center;font-size:10px;line-height:14px}
+    ${w}:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
+    ${w}:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
+    ${w}.breit .nav{z-index:21;width:312px;box-sizing:border-box;box-shadow:var(--m-sch3)}
+    ha-card:not(.app) ${w}.breit .nav{position:relative}
+  `)}
   .ogr .omen{background:var(--m-sfc);border:none;border-radius:16px;box-shadow:var(--m-sch2);padding:8px 0}
   .ogr .omen button{min-height:48px;padding:0 16px;gap:12px;color:var(--m-on);--mdc-icon-size:20px}
   @media (hover:hover){

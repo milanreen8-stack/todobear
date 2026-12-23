@@ -6,8 +6,8 @@
 const FUE_AW_CSS = `
   .wr.aw > div{cursor:pointer}
   .wr.aw > div > .cb{border-radius:8px;border-color:var(--m-ol);background:none;color:var(--m-onp);--mdc-icon-size:18px;pointer-events:none}
-  .wr.aw > .war :is(.tt,.nm){text-decoration:line-through;color:var(--m-onv)}
-  .wr.aw > .war .mt{display:inline-flex;width:100%;text-decoration:none}
+  .wr.aw > .war .tz{text-decoration:line-through}
+  .wr.aw > .war :is(.tt,.nm){color:var(--m-onv)}
   .wr.aw > .an{background:var(--m-sc)}
   .wr.aw > .an > .cb{background:var(--m-p);border-color:var(--m-p)}
   .wr.aw > .an :is(.tt,.nm){color:var(--m-onsc)}

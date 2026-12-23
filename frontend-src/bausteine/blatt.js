@@ -23,6 +23,9 @@ const FUE_BLATT_CSS = `
     ha-card.app .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 36px)}
     ha-card.app .det .dgriff{top:20px;bottom:20px;right:calc(var(--detb, 340px) + 16px)}
   }
+  @media (min-width:1400px){
+    :host{--detb:400px}
+  }
   .dhandle{display:none}
   .det .dgriff{position:fixed;width:8px;cursor:col-resize;z-index:7;touch-action:none;top:calc(var(--header-height, 56px) + 12px);bottom:12px;right:calc(var(--detb, 340px) + 8px)}
   @media (max-width:720px){
@@ -55,7 +58,7 @@ const fueBlatt = (karte, rahmen, inhalt, { faehrtAb, zu }) => {
   const lage = () => {
     if (!rahmen.classList.contains('mitdet') || handy()) { rahmen.classList.remove('ueber'); return; }
     const r = inhalt.getBoundingClientRect();
-    const ueber = r.width - (breite || 340) - 44 < 420;
+    const ueber = r.width - (breite || (matchMedia('(min-width:1400px)').matches ? 400 : 340)) - 44 < 420;
     rahmen.classList.toggle('ueber', ueber);
     if (ueber) karte.style.setProperty('--detl', `${Math.max(0, Math.round(r.left))}px`);
   };

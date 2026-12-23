@@ -1,6 +1,11 @@
 // Menü links: am Handy ein Fach, das über die Ansicht fährt, am Tablet eine schmale Schiene, die sich ausklappen lässt.
 // Offen und ausgeklappt gehören dem Baustein, ebenso Schleier und Wischen. Was im Menü steht, baut die Karte.
 // Klassen: mn-fach (Menü ist am Handy ein Fach), mn-auf (offen); breit am Rahmen (Schiene ausgeklappt).
+/** Regeln für die schmale Schiene, w = Rahmen: immer von 721 bis 1000 px, bis 1279 px nur neben einer offenen Aufgabe
+ *  (.mitdet), damit Liste und Aufgabe nebeneinander Platz haben */
+const fueSchieneCss = (regeln) => `
+  @media (min-width:721px) and (max-width:1000px){${regeln('.w')}}
+  @media (min-width:1001px) and (max-width:1279px){${regeln('.w.mitdet')}}`;
 const FUE_MENUE_CSS = `
   @media (max-width:720px){
     .nav.mn-fach{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;border-right:none;transform:translateX(-105%);transition:transform .22s cubic-bezier(.3,0,.8,.15),box-shadow 0s .22s;box-shadow:none;background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
@@ -10,11 +15,11 @@ const FUE_MENUE_CSS = `
   /* blendet zusammen mit dem Menü ein und aus, statt in einem Bild zu erscheinen */
   .schleier{position:fixed;inset:0;z-index:19;opacity:0;visibility:hidden;touch-action:manipulation;transition:opacity .22s,visibility 0s .22s;background:var(--m-scrim)}
   .rk{display:none}
-  @media (min-width:721px) and (max-width:1000px){
-    .rk{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:56px;margin:0 0 4px;padding:0;border:none;border-radius:16px;background:none;color:var(--m-onv);cursor:pointer;--mdc-icon-size:24px}
-    .w.breit .rk{margin-left:4px}
-    .w.breit ~ .schleier{opacity:1;visibility:visible;transition:opacity .3s cubic-bezier(.2,0,0,1)}
-  }
+  ${fueSchieneCss((w) => `
+    ${w} .rk{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:56px;margin:0 0 4px;padding:0;border:none;border-radius:16px;background:none;color:var(--m-onv);cursor:pointer;--mdc-icon-size:24px}
+    ${w}.breit .rk{margin-left:4px}
+    ${w}.breit ~ .schleier{opacity:1;visibility:visible;transition:opacity .3s cubic-bezier(.2,0,0,1)}
+  `)}
 `;
 /** rahmen: Raster aus Menü und Inhalt; melden(offen): das Fach geht auf oder zu */
 const fueMenue = (nav, schleier, rahmen, melden) => {
