@@ -44,29 +44,38 @@ const FUE_AG_DETAIL = {
     sel.addEventListener('change', () => this._umziehen(x, m, sel.value));
     const fsel = document.createElement('select');
     const fdat = document.createElement('input'); fdat.type = 'date'; fdat.className = 'vers'; fdat.tabIndex = -1;
-    fdat.addEventListener('change', () => { m.d = fdat.value; ui(); sp(); });
+    fdat.addEventListener('change', () => { fueWdhFaellig(m, fdat.value); ui(); sp(); });
     const fw = document.createElement('div'); fw.className = 'mitvers'; fw.append(lbl('Fällig'), fsel, fdat);
     g2.append(lw, fw); d.appendChild(g2);
     const rsel = document.createElement('select');
     const rdat = document.createElement('input'); rdat.type = 'datetime-local'; rdat.className = 'vers'; rdat.tabIndex = -1;
-    const rSetz = (v) => { m.r = v; m.rn = 0; m.rp = v ? this._person() : ''; if (v && !m.d) m.d = v.slice(0, 10); ui(); sp(); };
+    const rSetz = (v) => { m.r = v; m.rn = 0; m.rp = v ? this._person() : ''; if (v && !m.d) m.d = v.slice(0, 10); fueWdhErinnerung(m); ui(); sp(); };
     rdat.addEventListener('change', () => rSetz(rdat.value ? rdat.value.slice(0, 16) + ':00' : ''));
     const rw = document.createElement('div'); rw.className = 'mitvers'; const ohnePush = fueOhnePush(this._hass, this._person());
-    rw.append(lbl(ohnePush ? 'Erinnerung' : 'Erinnerung (Push an dein Handy)'), rsel, rdat);
+    const wdh = !!(fueApp(this._hass) || { a: {} }).a.repeat; // ab 0.28.0, sonst legt niemand die nächste an
+    rw.append(lbl(ohnePush || wdh ? 'Erinnerung' : 'Erinnerung (Push an dein Handy)'), rsel, rdat);
     if (ohnePush) {
       const oh = document.createElement('div'); oh.className = 'ohnep';
       oh.append(fueSym('mdi:cellphone-off', 18), fueText('span', '', 'Kein Handy verbunden: Die Erinnerung steht dann nur unter „Benachrichtigungen“ in Home Assistant. Für Push die Home-Assistant-App installieren und das Handy deiner Person zuordnen.'));
       rw.appendChild(oh);
     }
-    d.appendChild(rw);
+    const wsel = document.createElement('select');
+    const ww = document.createElement('div'); ww.append(lbl('Wiederholen'), wsel);
+    const wSetz = (rr) => { fueWdhSetzen(m, rr, this._heute()); ui(); sp(); };
+    wsel.addEventListener('change', () => {
+      if (wsel.value === '?') { optionen(wsel, wsel._liste, m.rr ? JSON.stringify(m.rr) : ''); fueWdhEigen(this.shadowRoot, wsel._wahl, m.rr, m.d, wSetz); return; }
+      wSetz(wsel.value ? JSON.parse(wsel.value) : null);
+    });
+    const g3 = document.createElement('div'); g3.className = 'dg2'; const oh2 = rw.querySelector('.ohnep');
+    if (wdh) { g3.append(rw, ww); d.appendChild(g3); if (oh2) d.appendChild(oh2); } else d.appendChild(rw);
     const picker = (inp) => { try { inp.showPicker(); } catch (e) { inp.focus(); inp.click(); } };
     const optionen = (s, liste, akt) => {
-      s.replaceChildren(...liste.map(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (v === akt) o.selected = true; return o; }));
+      s.replaceChildren(...liste.map(([v, t, kurz]) => { const o = document.createElement('option'); o.value = v; if (kurz) o.dataset.kurz = kurz; o.textContent = t; if (v === akt) o.selected = true; return o; }));
     };
     fsel.addEventListener('change', () => {
       const v = fsel.value;
       if (v === '?') { optionen(fsel, fsel._liste, m.d || ''); fdat.value = m.d || ''; picker(fdat); return; }
-      m.d = v; ui(); sp();
+      fueWdhFaellig(m, v); ui(); sp();
     });
     rsel.addEventListener('change', () => {
       const v = rsel.value;
@@ -142,13 +151,14 @@ const FUE_AG_DETAIL = {
       if (m.r && !rl.some(([v]) => v === m.r)) rl.push([m.r, this._datum(m.r)]);
       rl.push(['?', 'Datum und Uhrzeit …']);
       rsel._liste = rl; optionen(rsel, rl, m.r || ''); rsel.classList.toggle('leer', !m.r);
+      const wl = fueWdhListe(m.d || iso(h), m.rr); wsel._liste = wl; optionen(wsel, wl, m.rr ? JSON.stringify(m.rr) : ''); wsel.classList.toggle('leer', !m.rr); ww.style.display = ok ? 'none' : ''; // erledigt: der Rhythmus gehört der nächsten
       const wer = m.cp && this._hass.states[m.cp] ? this._hass.states[m.cp].attributes.friendly_name : '';
       const c = m.c ? new Date(m.c) : null;
       info.textContent = c && !isNaN(c) ? `Erstellt ${c.toLocaleDateString(fueLoc(), { day: 'numeric', month: 'short' })}${wer ? ' · ' + wer : ''}` : '';
       if (d._abh) d._abh();
     };
     ui();
-    [sel, fsel, rsel].forEach((w) => fueWahl(w, this.shadowRoot));
+    [sel, fsel, rsel, wsel].forEach((w) => fueWahl(w, this.shadowRoot));
     d._update = (nx) => {
       x = nx; const f = this._kopie(nx.m); const altSub = m.sub;
       Object.keys(m).forEach((k) => delete m[k]); Object.assign(m, f);

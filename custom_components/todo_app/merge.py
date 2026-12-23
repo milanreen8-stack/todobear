@@ -12,6 +12,8 @@ import json
 import re
 from typing import Any
 
+from .rhythm import rhythm
+
 Stamp = list[Any]  # [ms, "a" or "b"]
 Record = dict[str, list[Any]]  # field → [value, stamp]
 
@@ -39,6 +41,12 @@ def _steps(v: Any) -> bool:
     ) and sum(len(s[0]) for s in v) <= MAX_NOTE
 
 
+def _repeat(v: Any) -> bool:
+    """[] or [rhythm, date in the rhythm (or "")], see rhythm.py"""
+    return v == [] or (isinstance(v, list) and len(v) == 2 and isinstance(v[0], dict) and rhythm(v[0]) == v[0]
+                       and isinstance(v[1], str) and (v[1] == "" or bool(DATE.match(v[1]))))
+
+
 # Field → is this a proper value? What another household sends is checked before it touches a list.
 FIELDS: dict[str, Any] = {
     "title": lambda v: isinstance(v, str) and 0 < len(v.strip()) and len(v) <= MAX_TITLE and not v.startswith("⚙"),
@@ -49,6 +57,8 @@ FIELDS: dict[str, Any] = {
     "wait": lambda v: isinstance(v, list) and len(v) <= MAX_WAIT and all(isinstance(g, str) and GID.match(g) for g in v),
     "made": lambda v: isinstance(v, list) and len(v) == 2 and _text(100)(v[0]) and _text(40)(v[1]),
     "files": lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 1000,
+    # Since 0.28.0. Only between households that both know it (households.ABILITIES), or they would never agree
+    "repeat": _repeat,
 }
 
 

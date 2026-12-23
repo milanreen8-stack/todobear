@@ -108,6 +108,7 @@ const FUE_AG_ZEILEN = {
     if (x.it.status === 'needs_action' && x.m.c && (this._ord() || [])[0] === 'c') add(fueSeit(x.m.c), '', 'mdi:clock-plus-outline', 'Hinzugefügt');
     if (x.m.day === h) add('Mein Tag', '', 'mdi:white-balance-sunny');
     if (x.m.d) add(this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '', 'mdi:calendar-blank-outline');
+    if (x.m.rr && x.it.status === 'needs_action') add('', '', 'mdi:repeat', fueWdhText(x.m.rr, x.m.d));
     if (x.m.r) add(this._datum(x.m.r), '', 'mdi:bell-outline');
     if (x.m.sub.length) add(`${x.m.sub.filter((s) => s[1]).length}/${x.m.sub.length}`, '', 'mdi:checkbox-marked-circle-outline');
     if (mitListe) { add('', '', x.k && x.k.startsWith('g:') ? 'mdi:account-multiple-outline' : ''); mt.lastChild.appendChild(fuePfadEl(x.m.l)); }
@@ -323,7 +324,7 @@ const FUE_AG_ZEILEN = {
         .forEach(([ic, t, v]) => {
           const b = document.createElement('button'); if (v && m.d === v) b.className = 'an';
           b.innerHTML = `<ha-icon icon="${ic}"></ha-icon><span></span>`; b.querySelector('span').textContent = t;
-          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m, d: v }; this._rausKlappen(x, nm); this._speichern(x.it, nm); });
+          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWdhFaellig(nm, v); this._rausKlappen(x, nm); this._speichern(x.it, nm); });
           ch.appendChild(b);
         });
       const tr = document.createElement('div'); tr.className = 'kmt';

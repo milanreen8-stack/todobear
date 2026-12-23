@@ -40,6 +40,7 @@ from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, SHOP, Record, digest, merg
 from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
+from .rhythm import rhythm
 from .tasks import DONE_BY_HA, FEATURE_DUE_DATE
 
 _LOGGER = logging.getLogger(__name__)
@@ -55,10 +56,11 @@ MAX_LISTS, MAX_TASKS = 50, 5000
 
 # What this version understands beyond lists of tasks. Older ones do not say anything here
 # "trim": deleted tasks are forgotten after KEEP_DELETED, so they do not count when the lists are compared
-ABILITIES = ["shop", "trim"]
+# "repeat": repeating tasks (recurring.py)
+ABILITIES = ["shop", "trim", "repeat"]
 KEEP_DELETED = 365 * 24 * 3600 * 1000  # milliseconds
 # What a task has only in this household. Kept while a task moves to another list, which here is deleting and adding
-LOCAL = ("dy", "mdo", "r", "rn", "rp", "f", "k", "mv")
+LOCAL = ("dy", "mdo", "r", "rn", "rp", "f", "k", "mv", "rz", "ro", "rv", "rh")
 MAX_KEPT = 500
 
 HASH = re.compile(r"[0-9a-f]{64}")
@@ -810,7 +812,8 @@ class Households(Moving):
         # Deleted ones are forgotten at different times, so only what is there counts. Older versions count them
         if "shop" in x:
             return digest(x["tasks"], {}, SHOP)
-        return digest(x["tasks"], {} if "trim" in h.get("can", []) else x["gone"])
+        fields = FIELDS if "repeat" in h.get("can", []) else {k: v for k, v in FIELDS.items() if k != "repeat"}
+        return digest(x["tasks"], {} if "trim" in h.get("can", []) else x["gone"], fields)
 
     @callback
     def _mend_clock(self, h: dict[str, Any], theirs: Any) -> None:
@@ -1016,6 +1019,8 @@ class Households(Moving):
             rec: Record = x["tasks"].setdefault(gid, {})
             for name, value in self._shared_part(i, gids).items():
                 have = rec.get(name)
+                if name == "repeat" and not have and not value:
+                    continue  # as good as nothing, and older records do not have it
                 if name == "wait" and have and sorted(g for g in have[0] if g in by_gid) == value:
                     continue  # the others are still on their way
                 if (have and have[0] == value) or name in x["apply"].get(gid, []) or not FIELDS[name](value):
@@ -1049,6 +1054,8 @@ class Households(Moving):
             "wait": sorted({gids[r[1]] for r in refs if len(r) == 2 and r[0] == eid and r[1] in gids}),
             "made": [self._name_out(m.get("cp")), str(m.get("c") or "")],
             "files": min(len(m.get("f") or []) + int(m.get("fh") or 0), 1000),
+            # A task that is done has handed it on to the next one
+            "repeat": [rr, str(m.get("rd") or "")[:10]] if not done and (rr := rhythm(m.get("rr"))) else [],
         }
 
     def _name_out(self, person: Any) -> str:
@@ -1183,6 +1190,14 @@ class Households(Moving):
                 m["nach"] = rest + [f"{eid}|{items[g]['uid']}" for g in value if g in items]
             elif name == "made":
                 m.update({k: v for k, v in (("cp", self._name_in(h, value[0], stamp[1])), ("c", value[1])) if v})
+            elif name == "repeat":
+                if value:
+                    m["rr"] = value[0]
+                    m.update({"rd": value[1]} if value[1] else {})
+                elif not rec.get("done", [[0]])[0][0]:
+                    # Done over there: the rhythm stays here until recurring.py has seen to the next one
+                    m.pop("rr", None)
+                    m.pop("rd", None)
             elif name == "files":
                 m["fh"] = max(0, value - len(m.get("f") or []))
         await self._todo("update_item", eid, item=item["uid"], description=write_meta(m), **data)

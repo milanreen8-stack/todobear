@@ -81,13 +81,14 @@ const FUE_STATISTIK = {
     this._aufgaben().forEach((x) => {
       const m = x.m; const eigen = x.e === this._ent;
       const c = m.c ? new Date(m.c) : null; const cOk = c && !isNaN(c);
-      if (cOk && (eigen || m.cp === me)) neu.push(fueIso(c));
-      if (x.it.status !== 'completed') { offen.push({ x, alter: cOk ? Math.floor((Date.now() - c) / 864e5) : null }); return; }
+      if (cOk && !m.rv && (eigen || m.cp === me)) neu.push(fueIso(c));
+      if (x.it.status !== 'completed') { const seit = m.rv ? (m.d && m.d < this._heute() ? new Date(`${m.d}T00:00:00`) : null) : cOk ? c : null; offen.push({ x, alter: seit ? Math.floor((Date.now() - seit) / 864e5) : null }); return; }
       const von = m.x || '';
       if (!(von === me || (eigen && !(von.startsWith('person.') && von !== me)))) return;
       const t = new Date(m.xt || x.it.completed || '');
       if (isNaN(t)) return;
-      fertig.push({ tag: fueIso(t), std: t.getHours(), h: cOk ? Math.max(0, (t - c) / 36e5) : null, d: String(m.d || '').slice(0, 10), k: x.k, x });
+      // Wiederkehrende (⚙ rr, ro, rv) lagen nicht herum, sie waren nur noch nicht dran
+      fertig.push({ tag: fueIso(t), std: t.getHours(), h: cOk && !(m.ro || m.rr || m.rv) ? Math.max(0, (t - c) / 36e5) : null, d: String(m.d || '').slice(0, 10), k: x.k, x });
     });
     return { fertig, neu, offen };
   },
@@ -286,7 +287,7 @@ const FUE_STATISTIK = {
     offen.forEach((o) => ziele(o.x.k).forEach((r) => { r.o++; if (o.alter !== null) r.alt = Math.max(r.alt || 0, o.alter); }));
     this._aufgaben().forEach((x) => {
       const c = x.m.c ? new Date(x.m.c) : null;
-      if (c && !isNaN(c) && z.im(fueIso(c)) && (x.e === this._ent || x.m.cp === me)) ziele(x.k).forEach((r) => { r.n++; });
+      if (c && !isNaN(c) && !x.m.rv && z.im(fueIso(c)) && (x.e === this._ent || x.m.cp === me)) ziele(x.k).forEach((r) => { r.n++; });
     });
     const reihen = [...zeilen.values()].filter((r) => r.e || r.o || r.n).sort((a, b) => (b.e - a.e) || (b.o - a.o));
     const out = [];

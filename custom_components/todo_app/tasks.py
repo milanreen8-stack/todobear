@@ -25,6 +25,7 @@ from .parser import (
 )
 from .core import available, now_iso
 from .push import Push
+from .rhythm import follow, reminder_offset
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ def _sync_due(m: dict[str, Any], item: dict[str, Any]) -> tuple[bool, dict[str, 
     last = m.get("dn")
     if last is not None and native and native != last:
         m["d"] = m["dn"] = native
+        follow(m)
         return True, {}
     if mine == native:
         if last != mine and (mine or last is not None):
@@ -216,6 +218,8 @@ class Tasks(Push):
             new = (now + timedelta(days=1)).replace(hour=old.hour if old else now.hour, minute=old.minute if old else now.minute)
         else:
             new = now + timedelta(hours=1)
+        if m.get("rr") and not m.get("rz") and (offset := reminder_offset(m)):
+            m["rz"] = offset  # the next task of the series is reminded at the usual time
         m["r"], m["rn"] = new.strftime("%Y-%m-%dT%H:%M:00"), 0
         await self._todo("update_item", eid, item=uid, description=write_meta(m))
 

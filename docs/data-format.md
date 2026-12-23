@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.7** (TodoBear 0.26.0).
+Current versions: **⚙ format 2**, **storage 1.7** (TodoBear 0.28.0).
 
 ## Lists
 
@@ -52,6 +52,12 @@ it came from.
 | `q` | Created by something else than the app: `ha` (automation), `alexa`, `google` |
 | `k` | Key of a task created by an automation (`create_task` adds it once per key) |
 | `mv` | How often the task was left over in My Day (counted at midnight) |
+| `rr` | Repeats: `{"u": "d", "w", "m" or "y", "n": every n-th}`, plus `"w": [weekdays, Monday is 1]` for weeks, `"t": day` for months and years, or `"a": 1` instead if it counts from the day the task was done. On a completed task: the next one is still to be added |
+| `rd` | Only on a later task of such a series: its date in the rhythm. `d` can be moved without changing the rhythm |
+| `rz` | Reminder relative to the date in the rhythm, `[days, "HH:MM"]`, so that postponing it does not last |
+| `rv` | Uid of the task before it in the series |
+| `ro` | On a completed task: the rhythm it had, for when it is unchecked |
+| `rh` | On a completed task: what the next one looked like when it was added. If it still does, unchecking removes it |
 | `g` | Only in lists shared with another household: the id of the task that is the same in both (Local To-do gives each copy its own uid) |
 | `fh` | Only there: how many files the task has in the other household. The files themselves stay there |
 
@@ -163,3 +169,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.24.0 | Storage 1.6: `households`, `invites`. Tasks: `g`, `fh`, and `h.Name` in `x` and `cp`. List entries: `h` |
 | 0.25.0 | Storage 1.7: shopping lists in `households` (`shop`, `conf`, `eid`, `entry`). Shopping items: `cp`, `g`, `raw` |
 | 0.27.0 | Item "⚙ Listen": empty groups (`"Work / "`) |
+| 0.28.0 | Tasks: `rr`, `rd`, `rz`, `rv`, `ro`, `rh`. Between households: the field `repeat` |

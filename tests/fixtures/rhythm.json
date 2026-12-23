@@ -1,0 +1,20 @@
+[
+  {"why": "a day late", "rr": {"u": "w", "n": 1, "w": [2]}, "plan": "2026-12-22", "due": "2026-12-22", "done": "2026-12-23", "next": "2026-12-29"},
+  {"why": "early", "rr": {"u": "w", "n": 1, "w": [2]}, "plan": "2026-12-22", "due": "2026-12-22", "done": "2026-12-20", "next": "2026-12-29"},
+  {"why": "moved forward and done", "rr": {"u": "w", "n": 1, "w": [2]}, "plan": "2026-12-22", "due": "2026-12-21", "done": "2026-12-21", "next": "2026-12-29"},
+  {"why": "put off a week, done a day early", "rr": {"u": "w", "n": 1, "w": [2]}, "plan": "2026-12-22", "due": "2026-12-29", "done": "2026-12-28", "next": "2027-01-05"},
+  {"why": "daily, missed for long", "rr": {"u": "d", "n": 1}, "plan": "2026-12-10", "due": "2026-12-10", "done": "2026-12-23", "next": "2026-12-24"},
+  {"why": "every 3 days keeps its days", "rr": {"u": "d", "n": 3}, "plan": "2026-12-10", "due": "2026-12-10", "done": "2026-12-14", "next": "2026-12-16"},
+  {"why": "weekdays over the weekend", "rr": {"u": "w", "n": 1, "w": [1, 2, 3, 4, 5]}, "plan": "2026-12-25", "due": "2026-12-25", "done": "2026-12-25", "next": "2026-12-28"},
+  {"why": "every 2 weeks, two days, same week", "rr": {"u": "w", "n": 2, "w": [3, 6]}, "plan": "2026-12-23", "due": "2026-12-23", "done": "2026-12-23", "next": "2026-12-26"},
+  {"why": "every 2 weeks, two days, next week left out", "rr": {"u": "w", "n": 2, "w": [3, 6]}, "plan": "2026-12-26", "due": "2026-12-26", "done": "2026-12-28", "next": "2027-01-06"},
+  {"why": "every 2 weeks, one missed", "rr": {"u": "w", "n": 2, "w": [2]}, "plan": "2026-12-01", "due": "2026-12-01", "done": "2026-12-16", "next": "2026-12-29"},
+  {"why": "the 31st in February", "rr": {"u": "m", "n": 1, "t": 31}, "plan": "2027-01-31", "due": "2027-01-31", "done": "2027-01-31", "next": "2027-02-28"},
+  {"why": "and then the 31st again", "rr": {"u": "m", "n": 1, "t": 31}, "plan": "2027-02-28", "due": "2027-02-28", "done": "2027-02-28", "next": "2027-03-31"},
+  {"why": "put off into the next month", "rr": {"u": "m", "n": 1, "t": 31}, "plan": "2027-01-31", "due": "2027-02-02", "done": "2027-02-02", "next": "2027-02-28"},
+  {"why": "every 3 months, half a year missed", "rr": {"u": "m", "n": 3, "t": 15}, "plan": "2026-01-15", "due": "2026-01-15", "done": "2026-07-16", "next": "2026-10-15"},
+  {"why": "over the new year", "rr": {"u": "m", "n": 1, "t": 24}, "plan": "2026-12-24", "due": "2026-12-24", "done": "2026-12-24", "next": "2027-01-24"},
+  {"why": "leap day", "rr": {"u": "y", "n": 1, "t": 29}, "plan": "2028-02-29", "due": "2028-02-29", "done": "2028-02-29", "next": "2029-02-28"},
+  {"why": "3 weeks from completion", "rr": {"u": "w", "n": 3, "a": 1}, "plan": "2026-12-01", "due": "2026-12-01", "done": "2026-12-23", "next": "2027-01-13"},
+  {"why": "a month from completion", "rr": {"u": "m", "n": 1, "a": 1}, "plan": "2026-12-01", "due": "2026-12-01", "done": "2027-01-31", "next": "2027-02-28"}
+]

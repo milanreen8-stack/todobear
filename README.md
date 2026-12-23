@@ -54,6 +54,10 @@ Type "change tires tomorrow 9 am" and the date is set. In the morning you pick w
 My Day. Tasks can have steps, notes with formatting, files, a due date and a reminder. The reminder comes to your phone, and
 you can tick the task off or postpone it right there.
 
+A task can also repeat: daily, on weekdays, weekly, every other week, monthly, yearly or in a rhythm of your own. When you tick it off,
+the next one appears with its new date. It brings along the note, files, steps and reminder. If you missed a few
+weeks, you still get only one. If it should count from the day you got it done, you can set that too.
+
 You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
 when it is already full, and stop sharing it again. Within a list you drag the tasks into your own order or have them sorted: by due date, by open
 steps or by what has been waiting the longest. Your own tasks stay
@@ -263,7 +267,7 @@ Home Assistant app on the device: copy the link, open TodoBear, tap your profile
 
 This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
-are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
+are merged one by one, and if both rewrote the note, both texts stay. Repeating tasks repeat for both, and it doesn't matter who ticks them off; both sides need version 0.28 to see and change the rhythm. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
 
 From version 0.25 on you can share the shopping list as well. In the shopping list, tap the title and then **Offer** in the
 **Share shopping list** box, or **Invite** if you are not connected yet. The other household then finds it under "Shared", named "Shopping" and the name of

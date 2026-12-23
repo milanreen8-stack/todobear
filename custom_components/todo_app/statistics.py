@@ -123,7 +123,7 @@ class Statistics(Push):
                 if i.get("summary") == MARKER:
                     continue
                 m = read_meta(i.get("description")) or {}
-                if (p := who(m.get("cp"), owner)) and (day := local_day(m.get("c"))):
+                if not m.get("rv") and (p := who(m.get("cp"), owner)) and (day := local_day(m.get("c"))):
                     out[p]["new"].append(day)
                 if i.get("status") != "completed":
                     continue
@@ -132,7 +132,8 @@ class Statistics(Push):
                 if not p or not stamp:
                     continue
                 stamp = dt_util.as_local(stamp)
-                begun = dt_util.parse_datetime(str(m.get("c") or ""))
+                # Repeating tasks were not lying around, they were not due yet
+                begun = None if m.get("ro") or m.get("rr") or m.get("rv") else dt_util.parse_datetime(str(m.get("c") or ""))
                 hours = round(max(0.0, (stamp - begun).total_seconds()) / 3600, 2) if begun else None
                 out[p]["done"].append([stamp.date().isoformat(), stamp.hour, hours, int(owner is None), str(m.get("d") or "")[:10]])
         for key, done in (("history", None), ("shopping", ["completed"])):

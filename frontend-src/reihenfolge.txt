@@ -81,6 +81,7 @@ aufgaben/sortieren.js
 aufgaben/auswahl.js
 aufgaben/detail-gestaltung.js
 aufgaben/schritte.js
+aufgaben/wiederholen.js
 aufgaben/detail.js
 aufgaben/dateien.js
 aufgaben/notiz.js

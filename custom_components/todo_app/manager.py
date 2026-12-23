@@ -1,6 +1,6 @@
 """Runtime of TodoBear: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
-The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, inbox.py, notices.py, onboarding.py and statistics.py. Each builds
+The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, recurring.py, inbox.py, notices.py, onboarding.py and statistics.py. Each builds
 only on the ones it names as its base.
 
 All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
@@ -33,12 +33,13 @@ from .shared import shareable
 from .core import Rerun, available
 from .inbox import INBOX_LISTS
 from .onboarding import Onboarding
+from .recurring import Recurring
 from .statistics import Statistics
 
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(HouseholdShopping, Onboarding, Statistics):
+class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -76,6 +77,7 @@ class ToDoApp(HouseholdShopping, Onboarding, Statistics):
         await self.async_check_shares()
         self._introduced = self.persons()
         self.async_start_households()
+        self.async_start_recurring()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -197,6 +199,8 @@ class ToDoApp(HouseholdShopping, Onboarding, Statistics):
             # Lists shared with other households. The cards offer it only if these are here.
             "households": self.households_attribute(),
             "invites": self.invites_attribute(),
+            # Repeating tasks (recurring.py). The cards offer them only if this is here.
+            "repeat": 1,
             # The shopping list can be shared with a household too
             "household_shop": 1,
             # There are the commands of the setup in the app (services.py). "open": nobody has said yet who takes part.

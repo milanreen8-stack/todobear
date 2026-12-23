@@ -867,3 +867,22 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
   await h.ziehen(`${NU}.querySelector('h2')`, 300); await h.bis(`!${NU}`, 'Wegwischen schließt');
   await auf(); await h.wert('history.back()'); await h.bis(`!${NU}`, 'Zurück schließt nur das Blatt'); assert.equal(await h.wert(`__k()._sicht`), 'Mein Tag');
 }, { nutzer: {}, daten: { listen: { 'todo.anna': [{ uid: 'neu', summary: 'Neue Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2099-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } } });
+
+mit('Wiederholen: neben der Erinnerung wählen, eigener Rhythmus, ohne Datum endet es', async (h) => {
+  const det = `${R}.querySelector('.haupt > .det')`; const wahl = `${R}.querySelector('.wahl')`;
+  const feld = (name) => `[...${det}.querySelectorAll('.wahlk')].find((k) => k.parentElement.textContent.startsWith('${name}'))`;
+  const m = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a2').description.replace('⚙ ', ''));
+  const waehlen = async (name, text) => { await h.tipp(feld(name)); await h.bis(wahl); await h.p.waitForTimeout(450); await h.tipp(`[...${wahl}.querySelectorAll('.wo')].find((o) => o.textContent.startsWith('${text}'))`); await h.p.waitForTimeout(450); };
+  const gespeichert = async (was, f) => { for (let i = 0; i < 100; i++) { if (f(await m())) return; await h.p.waitForTimeout(100); } assert.fail(`${was}: ${JSON.stringify(await m())}`); };
+  await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.tt')`); await h.bis(det); await h.p.waitForTimeout(600);
+  const [e, w] = [await h.wert(`__ort(${feld('Erinnerung')})`), await h.wert(`__ort(${feld('Wiederholen')})`)];
+  assert.ok(Math.abs(e.y - w.y) < 1 && Math.abs(e.w - w.w) < 2 && w.x > e.x + e.w, `nebeneinander, gleich groß ${JSON.stringify([e, w])}`);
+  await waehlen('Wiederholen', 'Täglich'); await gespeichert('Täglich, ab heute', (x) => JSON.stringify(x.rr) === '{"u":"d","n":1}' && /^\d{4}-\d\d-\d\d$/.test(x.d));
+  await waehlen('Wiederholen', 'Eigener'); await h.bis(`${wahl}.querySelector('.wdh')`);
+  await h.tipp(`${wahl}.querySelectorAll('.stp button')[1]`); await h.tipp(`[...${wahl}.querySelectorAll('.ch')].find((c) => c.textContent === 'Wochen')`); await h.tipp(`[...${wahl}.querySelectorAll('.ch')].find((c) => c.textContent === 'Ab Erledigung')`);
+  await h.tipp(`${wahl}.querySelector('.wdk .an')`); await h.bis(`!${wahl}`);
+  await gespeichert('alle 2 Wochen ab Erledigung', (x) => JSON.stringify(x.rr) === '{"u":"w","n":2,"a":1}');
+  assert.equal((await h.wert(`${feld('Wiederholen')}.textContent`)).trim(), 'Nach 2 Wochen');
+  await waehlen('Fällig', 'Kein Datum'); await gespeichert('ohne Datum', (x) => !x.rr && !x.d);
+  assert.equal((await h.wert(`${feld('Wiederholen')}.textContent`)).trim(), 'Nie');
+});

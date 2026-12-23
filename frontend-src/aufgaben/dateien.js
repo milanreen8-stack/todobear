@@ -43,7 +43,7 @@ const FUE_AG_DATEIEN = {
           const s = b.querySelector('span');
           if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; s.textContent = 'Sicher?'; fueHaptik('warning'); setTimeout(() => { b.dataset.sicher = ''; s.textContent = 'Löschen'; }, 3000); return; }
           zu(); z.classList.add('weg');
-          this._dateiRuf(`/${f.i}`, { method: 'DELETE' }).catch(() => { z.classList.remove('weg'); sagen(fueOffline.netz() ? 'Nicht gelöscht' : 'Keine Verbindung zu Home Assistant', true); });
+          this._dateiRuf(`/${f.i}?${new URLSearchParams({ list: akt().e, task: akt().it.uid })}`, { method: 'DELETE' }).catch(() => { z.classList.remove('weg'); sagen(fueOffline.netz() ? 'Nicht gelöscht' : 'Keine Verbindung zu Home Assistant', true); });
         }, 'rot'));
         zeigen();
       };

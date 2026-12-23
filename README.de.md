@@ -54,6 +54,11 @@ Du tippst „Reifen wechseln morgen 9 Uhr“, und das Datum sitzt. Morgens suchs
 das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum und eine
 Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 
+Aufgaben können sich auch wiederholen: täglich, werktags, wöchentlich, alle zwei Wochen, monatlich, jährlich oder im eigenen
+Rhythmus. Hakst du eine ab, steht die nächste mit dem neuen Datum da und bringt Notiz, Dateien, Schritte und
+Erinnerung mit. Hast du ein paar Wochen verpasst, kommt trotzdem nur eine. Auf Wunsch zählt der Rhythmus ab dem Tag, an
+dem du sie erledigt hast.
+
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
 wenn sie schon voll ist, und das Teilen wieder beenden. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
 Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
@@ -275,7 +280,7 @@ Listen ohne Link anbieten.
 
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
-die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
+die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
 
 Die Einkaufsliste könnt ihr ab Version 0.25 auch teilen. Tippe im Einkauf auf den Titel und bei **Einkaufsliste teilen** auf

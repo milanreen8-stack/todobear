@@ -174,14 +174,25 @@ class TaskFiles:
             raise FileError(HTTPStatus.BAD_REQUEST, "bad_thumb")
         await self.hass.async_add_executor_job((self.folder / f"{fid}.thumb").write_bytes, data)
 
-    async def remove(self, user: Any, fid: str) -> None:
+    async def remove(self, user: Any, fid: str, task: tuple[str, str] | None = None) -> None:
+        """Take a file off a task. Tasks of a series (recurring.py) have the same files: it is deleted with the last."""
         async with self._lock:
             eid, item = await self.find(user, fid)
+            if task:
+                eid, item = task[0], await self._task(user, *task)
+                if fid not in file_ids(read_meta(item.get("description"))):
+                    raise FileError(HTTPStatus.NOT_FOUND, "no_file")
             meta = read_meta(item.get("description")) or {}
             meta["f"] = [f for f in meta["f"] if not (isinstance(f, dict) and f.get("i") == fid)]
             if not meta["f"]:
                 del meta["f"]
             await self.app.update_item(eid, item["uid"], meta)
+            for other in self.app.all_task_lists():
+                # A list that cannot be read may have it too: then clean_up decides
+                if not self.app.is_available(other) or any(
+                    fid in file_ids(read_meta(i.get("description"))) for i in await self.app.list_items(other)
+                ):
+                    return
         await self.hass.async_add_executor_job(self._delete, fid)
 
     # ---------------------------------------------------------------- clean-up
@@ -261,7 +272,7 @@ class UploadView(_View):
 
 
 class FileView(_View):
-    """GET opens (or with ?download=1 downloads) a file, DELETE removes it from its task."""
+    """GET opens (or with ?download=1 downloads) a file, DELETE removes it from its task (?list=<to-do entity>&task=<uid>)."""
 
     url = "/api/todo_app/files/{fid}"
     name = "api:todo_app:file"
@@ -285,7 +296,9 @@ class FileView(_View):
 
     async def delete(self, request: web.Request, fid: str) -> web.Response:
         try:
-            await _files(request.app[KEY_HASS]).remove(request[KEY_HASS_USER], fid)
+            q = request.query
+            task = (q["list"], q["task"]) if q.get("list") and q.get("task") else None
+            await _files(request.app[KEY_HASS]).remove(request[KEY_HASS_USER], fid, task)
         except FileError as err:
             return self._refused(err)
         return self.json({"ok": True})
