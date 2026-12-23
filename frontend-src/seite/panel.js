@@ -46,6 +46,8 @@ class TodoAppPanel extends HTMLElement {
     if (!this._karte) {
       this._karte = document.createElement('todo-app-listen'); this._karte.setAttribute('seite', ''); this._karte.setConfig({});
       this.shadowRoot.querySelector('.inhalt').appendChild(this._karte);
+      // Ganze Seite (Einstellungen, Einrichten, Einladung): Sie hat ihren eigenen Kopf
+      this._karte.addEventListener('fue-ganz', (e) => { this._ganz = e.detail; this._kopf(); });
     }
     this._karte.hass = hass;
     this._kopf();
@@ -55,7 +57,7 @@ class TodoAppPanel extends HTMLElement {
   set route(r) { this._route = r; }
   connectedCallback() { if (fueKiosk()) fueKioskHuelle(); }
   _kopf() {
-    const zeigen = !!this._narrow && !fueKiosk();
+    const zeigen = !!this._narrow && !fueKiosk() && !this._ganz;
     this.toggleAttribute('kopf', zeigen);
     if (!zeigen || !this._hass) return;
     if (!this._mb) { this._mb = document.createElement('ha-menu-button'); this.shadowRoot.querySelector('.mb').appendChild(this._mb); }

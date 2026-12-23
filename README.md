@@ -123,15 +123,15 @@ Marketplace asks for it. Before 2026.11: HACS → ⋮ → Custom repositories, t
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-First you choose who uses TodoBear. Everyone who has the Home Assistant app on their phone is already selected. You can also
-pick a label instead, then people who get that label later are added automatically.
+Home Assistant asks nothing here, one click on "Submit" is enough. Then open "To Do" in the sidebar, and TodoBear asks who is taking
+part. Everyone who has the Home Assistant app on their phone is already switched on. If someone is missing, it shows how to add
+the person in Home Assistant.
 
-Then come the voice assistants. TodoBear looks for lists from Alexa and Google Tasks. Alexa's lists are already selected if
-there are any, Google's you pick yourself. If something is missing, there is a link to set it up, and if you use neither, leave it empty
-(see [Voice input](#voice-input-alexa-google)). The shopping list that comes with Home
-Assistant is selected too, so that "add milk to my shopping list" ends up in TodoBear.
+Everything else can wait and is in the settings in the app (tap your profile picture): Alexa and Google, the app for your phone,
+notifications and sharing with others. When someone who hasn't joined yet opens TodoBear later, it asks whether they want to join
+or only see the shopping list.
 
-After that you'll find "To Do" in the sidebar. TodoBear creates the lists it needs with Local To-do: shopping, history,
+TodoBear creates the lists it needs with Local To-do: shopping, history,
 shared tasks and one for each person. If you already have lists with those names, it uses them. Your dashboards stay as they are.
 
 **For the apps you need https,** through Nabu Casa or your own domain. Browsers only install apps and let them work offline from
@@ -166,6 +166,13 @@ values `StartLayoutFile` and `LockedStartLayout` under `HKLM\SOFTWARE\Policies\M
 
 ## Options
 
+You change most things in TodoBear itself: tap your profile picture, then **Settings**. Only Home Assistant administrators can
+change people, notifications and voice there.
+
+If you switch off someone who has tasks, TodoBear asks what should happen to them: keep them stored (if the person joins again,
+everything is back), export them as a CSV table, or delete them for good. Tasks in shared lists stay for the others.
+
+Everything, including choosing by label, is also available in Home Assistant:
 Settings → Devices & services → TodoBear → Configure opens a menu: **People and push**, **Voice assistants**,
 **Set up Alexa and Google Tasks** (step-by-step instructions, what was found, links), **Install the apps**. The device "TodoBear" there has a button that opens the app.
 
@@ -203,9 +210,9 @@ and empties them. So don't be surprised if they are empty in the Alexa or Google
      integration's page explains it step by step). Every task list appears as a to-do list.
    - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with
      Gemini go to Google Keep, which Home Assistant has no built-in integration for.
-2. **Choose them in TodoBear:** during setup, or later under Settings → Devices & services → TodoBear → Configure →
-   Voice assistants. Alexa's shopping list and to-do list are preselected; pick Google lists yourself. Instead of
-   choosing, you can give labels: lists that get the label later are picked up automatically.
+2. **Connect them in TodoBear:** tap your profile picture, then **Settings → Voice**. Switch on the lists there; they are only
+   emptied after that. Under Settings → Devices & services → TodoBear → Configure → Voice assistants you can give labels
+   instead: lists that get the label later are picked up automatically.
 
 Then, for example: "Alexa, put oat milk on my shopping list", or "Alexa, add Anna: call the dentist tomorrow to my
 to-do list". A name at the start ("Anna: …") or "for Anna" sends the task to Anna, "for us" to the shared list,
@@ -213,8 +220,8 @@ words like "tomorrow" or "on Friday" set the due date. New lists with the label 
 
 **Assist**, the voice assistant of Home Assistant, needs no setup: "Add oat milk to Shopping" (with the name of your
 shopping list) puts the item straight on the list, sorted by store and aisle like an item typed in the app. "My shopping
-list" means the list Home Assistant comes with; it is preselected during setup, and TodoBear takes its items over. If
-you set TodoBear up before 0.18, choose it under Configure → Voice assistants.
+list" means the list Home Assistant comes with; if you switch it on under
+**Settings → Voice → Assist**, TodoBear takes its items over.
 
 ## Automations
 
@@ -250,9 +257,9 @@ The page in the sidebar is all you need. If you want the app in a dashboard as w
 Open the list, tap the share button at the top, then **Invite** next to **Other household** and **Send invitation**. For a new
 list, switch it on when you create it. That opens the share menu of your phone, and
 you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. Until someone
-accepts, you can withdraw the invitation or send it again in the same place. The others tap it and
-accept the list; you get a push when they do. If they use the TodoBear phone app, they copy the message and choose **New
-list → Got an invitation? → Accept** there. After that you are connected, and either side can offer more lists without a link.
+accepts, you can withdraw the invitation or send it again in the same place. The others tap it and then
+**Accept in Home Assistant**, and you get a push. The list then shows up everywhere they use TodoBear, including the TodoBear app. Without the
+Home Assistant app on the device: copy the link, open TodoBear and tap **Accept invitation** in the menu. After that you are connected, and either side can offer more lists without a link.
 
 This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps

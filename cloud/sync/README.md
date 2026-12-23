@@ -13,8 +13,9 @@ The integration encrypts every message, the service has no key. Stored are the e
 household has them (30 days at most), a random mailbox ID, the SHA-256 of both access tokens and some dates. No IP
 addresses: Cloudflare counts requests per address for a minute, the service does not store them.
 
-An invitation is a link, sent by any messenger: `/e#` followed by the mailbox ID and a secret. A browser does not send
-what follows the `#`, so the service never gets the secret. The page behind the link (`page.js`) only opens the
+An invitation is a link, sent by any messenger: `/e#` followed by the mailbox ID and a secret, and the
+names of the person and the list for the headline of the page. A browser does not send what follows the `#`, so the
+service never gets any of it. The page behind the link (`page.js`) only opens the
 Home Assistant app or copies the link, and its Content-Security-Policy forbids every connection. Whoever runs the
 service could change that page, which is why its code is public. When the invitation is accepted, the two households agree on new
 keys (X25519) and a new access token, so the link in the chat is worthless afterwards.

@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.7** (TodoBear 0.25.0).
+Current versions: **⚙ format 2**, **storage 1.7** (TodoBear 0.26.0).
 
 ## Lists
 

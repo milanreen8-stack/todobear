@@ -223,6 +223,9 @@ GRAMMAR: dict[str, dict[str, Any]] = {
         "due_for": "Erinnerung fällig für {name}",
         "due_text": "Steht hier, weil kein Handy mit der Home-Assistant-App zugeordnet ist.",
         "due_open": "TodoBear öffnen",
+        "csv": ["Aufgabe", "Liste", "Status", "Fällig", "Erinnerung", "Schritte", "Notiz", "Erstellt", "Erledigt am"],
+        "csv_open": "Offen",
+        "csv_done": "Erledigt",
     },
     "en": {
         "urgent": "urgent|important|asap",
@@ -283,6 +286,9 @@ GRAMMAR: dict[str, dict[str, Any]] = {
         "due_for": "Reminder due for {name}",
         "due_text": "Shown here because no phone with the Home Assistant app is assigned.",
         "due_open": "Open TodoBear",
+        "csv": ["Task", "List", "Status", "Due", "Reminder", "Steps", "Note", "Created", "Completed on"],
+        "csv_open": "Open",
+        "csv_done": "Done",
     },
 }
 

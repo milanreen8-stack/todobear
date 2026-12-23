@@ -15,6 +15,7 @@ const QUELLEN = fs.readFileSync(path.join(DIR, 'reihenfolge.txt'), 'utf8').split
 
 // Kein sichtbarer Text (Klassen, CSS, Medienabfragen, Konsole) oder in beiden Sprachen gleich (Eigennamen)
 const AUSNAHMEN = new Set([
+  'Google Tasks',
   '(prefers-reduced-motion: reduce)', '(pointer: coarse)', '(pointer: fine)', '(display-mode: standalone)',
   '(display-mode: minimal-ui)', 'Roboto Flex', 'TodoBear: Bären-Szene', 'M3 10', 'T00:00:00',
   'Home Assistant', 'Material 3 Expressive',

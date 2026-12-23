@@ -127,15 +127,15 @@ Marketplace fragt danach. Vor 2026.11: HACS → ⋮ → Benutzerdefinierte Repos
 
    [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=todo_app)
 
-Zuerst wählst du aus, wer TodoBear benutzt. Alle, die die Home-Assistant-App auf dem Handy haben, sind schon angehakt. Du kannst
-stattdessen auch ein Label nehmen, dann kommen Personen mit diesem Label später automatisch dazu.
+Home Assistant fragt dabei nichts, ein Klick auf „Absenden“ genügt. Danach öffnest du „To Do“ in der Seitenleiste, und TodoBear
+fragt, wer mitmacht. Wer die Home-Assistant-App auf dem Handy hat, ist schon eingeschaltet. Fehlt jemand, steht dort, wie du
+die Person in Home Assistant anlegst.
 
-Danach geht es um die Sprachassistenten. TodoBear sucht nach Listen von Alexa und Google Tasks. Die von Alexa sind schon
-ausgewählt, falls es welche gibt, die von Google wählst du selbst. Fehlt etwas, gibt es einen Link zum Einrichten, und wenn du beides nicht nutzt, lässt du es
-leer (siehe [Spracheingabe](#spracheingabe-alexa-google)). Die
-Einkaufsliste, die Home Assistant selbst mitbringt, ist auch ausgewählt, damit „auf meine Einkaufsliste“ in TodoBear landet.
+Alles andere hat Zeit und liegt in den Einstellungen in der App (auf dein Profilbild tippen): Alexa und Google, die App fürs Handy,
+Nachrichten und das Teilen mit anderen. Öffnet später jemand TodoBear, der noch nicht dabei ist, fragt es, ob er oder sie mitmachen
+oder nur die Einkaufsliste sehen möchte.
 
-Danach findest du „To Do“ in der Seitenleiste. Die nötigen Listen legt TodoBear mit Local To-do an: Einkauf, Historie,
+Die nötigen Listen legt TodoBear mit Local To-do an: Einkauf, Historie,
 geteilte Aufgaben und eine je Person. Hast du schon Listen mit diesen Namen, nimmt es die. Deine Dashboards bleiben, wie sie sind.
 
 **Für die Apps brauchst du https,** über Nabu Casa oder eine eigene Domain. Nur von so einer Adresse installieren Browser Apps und
@@ -172,6 +172,14 @@ löschen, dazu den Ordner `%LOCALAPPDATA%\FueToDo`. Wurde sie automatisch angehe
 
 ## Einstellungen
 
+Das meiste stellst du in TodoBear selbst ein: auf dein Profilbild tippen, dann **Einstellungen**. Personen, Nachrichten und
+Sprache ändern dort nur Administratoren von Home Assistant.
+
+Schaltest du jemanden aus, der Aufgaben hat, fragt TodoBear, was damit passieren soll: gespeichert lassen (macht die
+Person wieder mit, ist alles wieder da), als CSV-Tabelle exportieren oder endgültig löschen. Aufgaben in geteilten Listen bleiben
+für die anderen da.
+
+Alles, auch die Auswahl über Labels, gibt es außerdem in Home Assistant:
 Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren öffnet ein Menü: **Personen und Push**,
 **Sprachassistenten**, **Alexa und Google Tasks einrichten** (Anleitung Schritt für Schritt, was gefunden wurde,
 Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, der die App öffnet.
@@ -210,9 +218,9 @@ App. Wundere dich also nicht, wenn sie in der Alexa- oder Google-App leer sind.
      die Seite der Integration erklärt es Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
    - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten
      legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration.
-2. **In TodoBear auswählen:** bei der Einrichtung oder später unter Einstellungen → Geräte & Dienste → TodoBear →
-   Konfigurieren → Sprachassistenten. Alexa-Einkaufsliste und Alexa-To-do-Liste sind vorausgewählt, Google-Listen
-   wählt man selbst. Statt der Auswahl gehen auch Labels: Listen, die das Label später bekommen, kommen automatisch dazu.
+2. **In TodoBear verbinden:** auf dein Profilbild tippen, dann **Einstellungen → Sprache**. Dort schaltest du die Listen ein,
+   erst danach werden sie geleert. Unter Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren → Sprachassistenten gehen
+   statt der Auswahl auch Labels: Listen, die das Label später bekommen, kommen automatisch dazu.
 
 Danach zum Beispiel: „Alexa, setz Hafermilch auf die Einkaufsliste“ oder „Alexa, füg Anna: Zahnarzt anrufen morgen
 zu meiner To-do-Liste hinzu“. Ein Name am Anfang („Anna: …“) oder „für Anna“ schickt die Aufgabe zu Anna, „für uns“
@@ -221,9 +229,8 @@ werden automatisch mitgenommen.
 
 **Assist**, der Sprachassistent von Home Assistant, braucht keine Einrichtung: „Füge Hafermilch zu Einkauf hinzu“ (mit
 dem Namen deiner Einkaufsliste) setzt den Artikel direkt auf die Liste, nach Laden und Abteilung einsortiert wie in
-der App getippt. „Meine Einkaufsliste“ meint die Liste, die Home Assistant selbst mitbringt; sie ist bei der Einrichtung
-vorausgewählt, TodoBear übernimmt ihre Einträge. Wer TodoBear vor 0.18 eingerichtet hat, wählt sie unter Konfigurieren →
-Sprachassistenten aus.
+der App getippt. „Meine Einkaufsliste“ meint die Liste, die Home Assistant selbst mitbringt; schaltest du sie unter
+**Einstellungen → Sprache → Assist** ein, übernimmt TodoBear ihre Einträge.
 
 ## Automationen
 
@@ -261,8 +268,9 @@ die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf),
 senden**. Bei einer neuen Liste schaltest du das gleich beim Anlegen ein. Das öffnet das Teilen-Menü
 deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Solange
 niemand angenommen hat, kannst du die Einladung an derselben Stelle zurückziehen oder neu senden. Die
-anderen tippen ihn an und nehmen die Liste an, dann bekommst du einen Push. Wer die TodoBear-App nutzt, kopiert die
-Nachricht und wählt dort **Neue Liste → Einladung bekommen? → Annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
+anderen tippen ihn an und dann auf **In Home Assistant annehmen**, und du bekommst einen Push. Die Liste steht danach überall, wo
+sie TodoBear benutzen, auch in der TodoBear-App. Ohne Home-Assistant-App auf dem Gerät: Link kopieren, TodoBear öffnen und im Menü
+auf **Einladung annehmen** tippen. Danach seid ihr verbunden, und beide Seiten können weitere
 Listen ohne Link anbieten.
 
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine

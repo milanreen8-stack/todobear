@@ -167,9 +167,11 @@ class Tasks(Push):
         return pushes
 
     def _reminder_targets(self, owner: str | None, m: dict[str, Any]) -> list[str]:
-        """Who a reminder is for: the person who set it, else the owner of the list, else everyone."""
+        """Who a reminder is for: the person who set it, else the owner of the list, else everyone.
+        Nobody, if that person does not take part any more."""
         target = m.get("rp") or owner or m.get("cp")
-        return [target] if target else self.persons()
+        persons = self.persons()
+        return [p for p in persons if p == target] if target else persons
 
     @callback
     def _notify_in_ha(self, due: dict[str, set[str]]) -> None:

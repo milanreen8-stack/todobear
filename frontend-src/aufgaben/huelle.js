@@ -4,8 +4,8 @@
 const FUE_AG_HUELLE = {
   /** Mitten in etwas, das ein Seitenwechsel abbräche: Menü, Auswahlfeld, Kurzmenü, Notiz im Vollbild, Hochladen, Artikel offen oder in Bewegung */
   belegt() {
-    // Seite zum Teilen mit einem anderen Haushalt: Sie geht beim Wechsel nicht mit
-    if (this._hhLaeuft || (this._grpDlg && String(this._grpDlg.art).startsWith('hh-'))) return true;
+    // Einstellungen, Seite zum Teilen mit einem anderen Haushalt: Sie gehen beim Wechsel nicht mit
+    if (this._hhLaeuft || (this._grpDlg && (this._grpDlg.ganz || String(this._grpDlg.art).startsWith('hh-')))) return true;
     if (this._menue.offen || (this._hoch || []).some((h) => !h.fehler) || String(this._sel || '').startsWith('off-')) return true;
     if (this.shadowRoot.querySelector('.wahl-s, .km-s, .nw.voll')) return true;
     const ek = this._ekSicht() && this._ek;

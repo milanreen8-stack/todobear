@@ -1,9 +1,11 @@
 """Actions (services) of To Do. Ordinary services, so users without admin rights can call them from the cards.
+The pages of the setup use WebSocket commands too (todo_app/setup and below), as only they know who is an admin.
 The statistics page reads its numbers over a WebSocket command (todo_app/statistics), open to every user too, and the
 phone app reports the color of its surface the same way (todo_app/app_color)."""
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
@@ -50,8 +52,63 @@ def ws_app_color(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     connection.send_result(msg["id"], {"color": app.app_color})
 
 
+def _setup_command(schema: dict[Any, Any], admin: bool) -> Callable[[Callable[..., Awaitable[Any]]], Any]:
+    """WebSocket command of the setup pages (onboarding.py); errors reach the page with their translation key."""
+
+    def wrap(run: Callable[..., Awaitable[Any]]) -> Any:
+        @websocket_api.async_response
+        async def command(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+            # A ServiceValidationError is answered by Home Assistant itself, with its translation key
+            connection.send_result(msg["id"], await run(_app(hass), connection.user, msg))
+
+        return websocket_api.websocket_command(schema)(websocket_api.require_admin(command) if admin else command)
+
+    return wrap
+
+
+@_setup_command({vol.Required("type"): "todo_app/setup"}, admin=False)
+async def ws_setup(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """Who am I, is the setup still open; for admins also people, push and voice lists."""
+    return await app.async_setup_state(user)
+
+
+@_setup_command({
+    vol.Required("type"): "todo_app/setup_save",
+    vol.Optional("persons"): [cv.entity_id],
+    vol.Optional("shopping_push"): bool,
+    vol.Optional("bears_push"): bool,
+    vol.Optional("inbox_shopping_lists"): [cv.entity_id],
+    vol.Optional("inbox_tasks_lists"): [cv.entity_id],
+    vol.Optional("inbox_person"): cv.entity_id,
+}, admin=True)
+async def ws_setup_save(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """Save what the message names, the rest stays."""
+    await app.async_save_setup({k: v for k, v in msg.items() if k not in ("id", "type")})
+    return await app.async_setup_state(user)
+
+
+@_setup_command({
+    vol.Required("type"): "todo_app/set_person", vol.Required("person"): cv.entity_id, vol.Required("on"): bool,
+    vol.Optional("delete", default=False): bool,
+}, admin=True)
+async def ws_set_person(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """Someone takes part or not any more; delete also removes their own tasks."""
+    await app.async_set_person(msg["person"], msg["on"], msg["delete"])
+    return await app.async_setup_state(user)
+
+
+@_setup_command({
+    vol.Required("type"): "todo_app/join", vol.Optional("person"): cv.entity_id, vol.Optional("name", default=""): cv.string,
+}, admin=False)
+async def ws_join(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """The calling user takes part."""
+    return {"person": await app.async_join(user, msg.get("person"), msg["name"])}
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
+    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join):
+        websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_statistics)
     websocket_api.async_register_command(hass, ws_app_color)
 

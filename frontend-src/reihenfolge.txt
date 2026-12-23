@@ -43,6 +43,7 @@ bausteine/menue.js
 bausteine/fortschritt.js
 bausteine/blatt.js
 bausteine/teilkasten.js
+bausteine/seite.js
 aufgaben/gestaltung.js
 aufgaben/kurzmenue-gestaltung.js
 aufgaben/ordner-gestaltung.js
@@ -70,6 +71,8 @@ aufgaben/eingabe.js
 aufgaben/ordner.js
 aufgaben/haushalte.js
 aufgaben/teilen.js
+aufgaben/start.js
+aufgaben/einstellungen.js
 aufgaben/leiste.js
 aufgaben/menue.js
 aufgaben/zeilen.js

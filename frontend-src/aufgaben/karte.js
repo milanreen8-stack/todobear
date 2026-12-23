@@ -7,7 +7,7 @@ class FueListen extends HTMLElement {
     try { this._board = localStorage.getItem('fue-listen-board') === '1'; } catch (e) { /* egal */ }
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_SEITE_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -76,6 +76,7 @@ class FueListen extends HTMLElement {
     if (ekn !== this._ekn) { const erst = this._ekn === undefined; this._ekn = ekn; if (!erst) this._bald(); }
     this._hhNeu();
     if (/[?&]einladung=/.test(location.search)) this._hhVonAussen();
+    this._startPruefen();
   }
   connectedCallback() {
     // Datei neben die geöffnete Aufgabe fallen gelassen: nichts tun, sonst öffnet der Browser sie statt der App
@@ -165,7 +166,7 @@ class FueListen extends HTMLElement {
     const t = document.createElement('span'); t.textContent = 'Bären-Animationen';
     const sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch'); sw.checked = !fueBaerAus();
     sw.addEventListener('change', () => { fueMerk('fue-baer-aus', sw.checked ? '0' : '1'); fueHaptik('light'); });
-    z.append(t, sw); box.append(h, z, this._nuZeile());
+    z.append(t, sw); box.append(...[h, z, this._einZeile(), this._nuZeile()].filter(Boolean));
     if (!this._einstZu) {
       this._einstZu = (ev) => { if (!this._einstOffen) return; if (ev.composedPath().some((x) => x.classList && (x.classList.contains('einst') || x.classList.contains('einstk')))) return; this._einstOffen = false; this._zeichnen(); };
       window.addEventListener('click', this._einstZu, true);
@@ -273,12 +274,17 @@ class FueListen extends HTMLElement {
     if (this._ekSicht()) this._ekWaehlen();
     if (this._ek) this._ek.hinterLeiste(eig);
     this._leisteZeigen();
-    if (this._ekSicht()) {
+    // Ganze Seite (Einstellungen, Einrichten, Einladung): am Handy ohne Leisten, vorn auch am PC ohne Menü
+    const ganz = this._grpDlg && this._grpDlg.ganz ? this._grpDlg : null;
+    this._el.card.classList.toggle('ganz', !!ganz); this._el.card.classList.toggle('vorn', !!(ganz && ganz.vorn));
+    if (!!ganz !== !!this._ganzWar) { this._ganzWar = !!ganz; this.dispatchEvent(new CustomEvent('fue-ganz', { detail: !!ganz })); }
+    if (this._ekSicht() && !ganz) {
       // gleich beim Anlegen, sonst steht das Eingabefeld bis zum nächsten Zeichnen hinter der Leiste
       this._ek.hinterLeiste(eig);
       // Solange die Ansicht einblendet, blenden ihre Zeilen nicht noch einmal einzeln ein
       if (this._blenden) this._ek._ruheBis = Date.now() + 500;
-      if (this._el.haupt.firstChild !== this._ek || this._el.haupt.childNodes.length !== 1) this._el.haupt.replaceChildren(this._ek);
+      const oben = this._startZeile(); const da = [oben, this._ek].filter(Boolean);
+      if (this._el.haupt.childNodes.length !== da.length || da.some((x, i) => this._el.haupt.childNodes[i] !== x)) this._el.haupt.replaceChildren(...da);
       this._el.haupt.classList.remove('voll'); this._gleitAnsicht = null;
       this._ekKnoepfe();
       this._nachZeichnen();
@@ -495,6 +501,7 @@ class FueListen extends HTMLElement {
         if (this._fertigAuf) fertig.forEach((x) => out.push(...this._zeile(x, false)));
       }
     }
+    if (sicht === 'Mein Tag' && !this._aw) { const mg = this._magst(); if (mg) out.push(mg); }
     if (handy && !alle.some((y) => y.it.uid === this._sel)) out.push(add);
     // Blatt, das gerade herunterfährt (z. B. nach dem Löschen der Aufgabe), bleibt bis zum Ende stehen
     if (this._keep && this._blatt.faehrt(this._keep) && this._keep.parentNode === this._el.haupt && !out.includes(this._keep)) out.push(this._keep);
@@ -539,5 +546,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_TEILEN, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_NEUERUNGEN, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_TEILEN, FUE_AG_START, FUE_AG_EINST, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_NEUERUNGEN, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

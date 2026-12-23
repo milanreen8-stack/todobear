@@ -1,4 +1,4 @@
-"""Config and options flow for TodoBear: people, voice assistants (Alexa, Google), then a word on the apps."""
+"""Config flow of TodoBear (one button, the rest happens in the app) and its options: people, voice assistants, apps."""
 
 from __future__ import annotations
 
@@ -28,6 +28,7 @@ from .const import (
     CONF_PERSON_LABEL,
     CONF_PERSONS,
     CONF_PUSH_PREFIX,
+    CONF_SETUP_OPEN,
     CONF_SHOPPING_PUSH,
     CONF_BEARS_PUSH,
     DOMAIN,
@@ -124,14 +125,13 @@ def _voice_lists(hass: HomeAssistant) -> dict[str, list[er.RegistryEntry]]:
     return found
 
 
-def _voice_defaults(hass: HomeAssistant, current: dict[str, Any], people: list[str], new: bool = False) -> dict[str, Any]:
-    """Alexa's shopping list for shopping and its to-do list for tasks; Google lists are left to the user. When setting
-    up also Home Assistant's own shopping list; later not, it may be in use on purpose."""
+def _voice_defaults(hass: HomeAssistant, current: dict[str, Any], people: list[str]) -> dict[str, Any]:
+    """Alexa's shopping list for shopping and its to-do list for tasks; Google lists are left to the user,
+    and so is Home Assistant's own shopping list, which may be in use on purpose."""
     found = _voice_lists(hass)
     alexa = found["alexa_devices"]
     defaults = {
-        CONF_INBOX_SHOPPING_LISTS: [e.entity_id for e in alexa if e.translation_key == "shop"]
-        + [e.entity_id for e in found[HA_SHOPPING] if new],
+        CONF_INBOX_SHOPPING_LISTS: [e.entity_id for e in alexa if e.translation_key == "shop"],
         CONF_INBOX_TASKS_LISTS: [e.entity_id for e in alexa if e.translation_key == "todo"],
         CONF_INBOX_PERSON: people[0] if people else None,
     }
@@ -162,35 +162,11 @@ class ToDoConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    def __init__(self) -> None:
-        self._options: dict[str, Any] = {}
-
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Who uses the app: chosen people (default: everyone with a phone) or a label, and the push prefix."""
-        errors: dict[str, str] = {}
+        """Nothing to decide here: who takes part, push and voice lists are chosen in the app (onboarding.py)."""
         if user_input is not None:
-            self._options = _clean(user_input)
-            errors = _no_people(self._options)
-            if not errors:
-                return await self.async_step_voice()
-        suggested = self._options or {
-            CONF_PERSONS: sorted(s.entity_id for s in self.hass.states.async_all("person") if s.attributes.get("device_trackers"))
-        }
-        return self.async_show_form(step_id="user", data_schema=vol.Schema(_fields(PEOPLE, suggested)), errors=errors)
-
-    async def async_step_voice(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Alexa and Google lists to empty into the app; Alexa's are preselected."""
-        if user_input is not None:
-            return self.async_create_entry(
-                title="TodoBear", data={}, options=self._options | _clean(user_input), description="apps",
-                description_placeholders={"app": _app_url(self.hass)},
-            )
-        current = _voice_defaults(self.hass, {}, self._options.get(CONF_PERSONS) or [], new=True)
-        return self.async_show_form(
-            step_id="voice",
-            data_schema=vol.Schema(_fields(VOICE, current) | _labels_section(current)),
-            description_placeholders=_voice_status(self.hass),
-        )
+            return self.async_create_entry(title="TodoBear", data={}, options={CONF_SETUP_OPEN: True}, description="ready")
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({}))
 
     @staticmethod
     @callback
@@ -215,7 +191,7 @@ class ToDoOptionsFlow(OptionsFlow):
             data = _clean(user_input)
             errors = _no_people(data)
             if not errors:
-                return self._save(PEOPLE, data)
+                return self._save((*PEOPLE, CONF_SETUP_OPEN), data)
             current = data
         return self.async_show_form(step_id="people", data_schema=vol.Schema(_fields(PEOPLE, current)), errors=errors)
 

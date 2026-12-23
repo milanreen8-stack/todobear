@@ -1,6 +1,7 @@
 // Alle Versionen für „Details“ im Blatt „Das ist neu“ (aufgaben/neuerungen.js), technischer als die Neuerungen selbst.
 /** Neueste zuerst: Hauptversion, Tag, Titel, Text, Nebenversionen [Nummer, Text]. Bei jedem Release ergänzen. */
 const FUE_VERSIONEN = [
+  ['0.26', '2026-12-23', 'Einrichten und Einstellungen in der App', 'Der Einrichtungsdialog von Home Assistant fragt nichts mehr. Personen, Push und Sprachlisten über WebSocket-Befehle, Export als CSV, fehlende Personen legt TodoBear selbst an.', []],
   ['0.25', '2026-12-23', 'Einkaufsliste mit einem anderen Haushalt', 'Die Einkaufsliste eines verbundenen Haushalts als eigene Local-To-do-Liste, Abgleich je Feld. Einordnen und Läden macht der Besitzer. Speicher 1.7.', []],
   ['0.24', '2026-12-23', 'Teilen zwischen zwei Haushalten', 'Zwei Home Assistants gleichen über einen Cloudflare Worker in der EU ab. Ende-zu-Ende verschlüsselt (X25519, ChaCha20-Poly1305), jede Seite hält eine volle Kopie. Speicher 1.6.', [['0.24.0', 'Einladung per Link, 24 Stunden gültig, einmal nutzbar. Blatt „Das ist neu“ mit allen Versionen unter „Details“.'], ['0.24.1', 'Sicherheit: präparierte Links in Notizen'], ['0.24.2', 'Geteilte Listen nennen die Personen im anderen Haushalt']]],
   ['0.23', '2026-12-23', 'Push beim Teilen, Teilen beenden', 'Dienst unshare_list, Farben je Person aus dem HA-Design, Speicher 1.5.', []],

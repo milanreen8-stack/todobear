@@ -38,13 +38,11 @@ const FUE_AG_ORDNER_CSS = `
   .hh .kopf{flex-wrap:nowrap;align-items:flex-start}
   .hhg{font-size:18px;line-height:24px;font-weight:600;color:var(--m-on);margin:4px 4px 6px}
   .hhk{font-size:var(--m-bm);line-height:20px;color:var(--m-onv);margin:0 4px 14px}
+  .nl .nlf[hidden]{display:none}
   .hhs{margin:0 0 14px}.hhs:empty{display:none}
   .hhz{display:flex;gap:12px;align-items:flex-start;padding:8px 4px;font-size:var(--m-bm);line-height:20px;color:var(--m-on)}
   .hhz ha-icon{flex:none;color:var(--m-onv)}
-  .hh .mit.hhw .lbl{flex-basis:100%}
   .hh .nlk.um{flex-wrap:wrap}
-  .eib{display:flex;align-items:center;justify-content:space-between;margin-top:20px;padding:0 4px;font-size:var(--m-bm);color:var(--m-onv)}
-  .eib .nlb{position:relative}
   .mini.tipp{cursor:pointer}
   .nlk .nlb{white-space:nowrap}
   @media (max-width:380px){

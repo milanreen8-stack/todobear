@@ -29,6 +29,8 @@ CONF_INBOX_TASKS_LISTS = "inbox_tasks_lists"
 CONF_SHOPPING_PUSH = "shopping_push"
 # Push "Bears of the month" on the 1st at 18:00 (on unless switched off)
 CONF_BEARS_PUSH = "bears_push"
+# Fresh installation: nobody has said yet who takes part (the app asks on first opening, onboarding.py)
+CONF_SETUP_OPEN = "setup_open"
 # Integrations whose to-do lists are voice inboxes: Alexa (Alexa Devices, HA 2026.7+) and Google Tasks (also Gemini)
 VOICE_PLATFORMS = ("alexa_devices", "google_tasks")
 # Home Assistant's own shopping list (set up with every new Home Assistant): "add milk to my shopping list" lands there

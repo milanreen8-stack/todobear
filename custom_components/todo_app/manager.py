@@ -1,6 +1,6 @@
 """Runtime of To Do: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
-The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, inbox.py, notices.py and statistics.py. Each builds
+The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, inbox.py, notices.py, onboarding.py and statistics.py. Each builds
 only on the ones it names as its base.
 
 All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
@@ -32,13 +32,13 @@ from .lexicon import lex
 from .shared import shareable
 from .core import Rerun, available
 from .inbox import INBOX_LISTS
-from .notices import Notices
+from .onboarding import Onboarding
 from .statistics import Statistics
 
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(HouseholdShopping, Notices, Statistics):
+class ToDoApp(HouseholdShopping, Onboarding, Statistics):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -46,6 +46,7 @@ class ToDoApp(HouseholdShopping, Notices, Statistics):
         self._classify = Rerun(hass, self._shopping_changed)
         self._inbox = Rerun(hass, self.async_fetch_inbox)
         self.files = TaskFiles(self)
+        self._introduced: list[str] = []
 
     async def async_start(self) -> None:
         """Hook up timers and listeners; lists are checked once Home Assistant has started."""
@@ -73,6 +74,7 @@ class ToDoApp(HouseholdShopping, Notices, Statistics):
         await self._myday_catch_up()
         await self._migrate_items()
         await self.async_check_shares()
+        self._introduced = self.persons()
         self.async_start_households()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
@@ -197,4 +199,6 @@ class ToDoApp(HouseholdShopping, Notices, Statistics):
             "invites": self.invites_attribute(),
             # The shopping list can be shared with a household too
             "household_shop": 1,
+            # There are the commands of the setup in the app (services.py). "open": nobody has said yet who takes part.
+            "setup": "open" if self.setup_open else "done",
         }

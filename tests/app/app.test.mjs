@@ -535,7 +535,7 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   await h.tipp(knopf(LE, 'Anderer Haushalt')); await h.bis(knopf(HH, 'Einladung senden'));
   assert.deepEqual(await rufe('invite_household'), [], 'ohne Tippen entsteht keine Einladung');
   await h.tipp(knopf(HH, 'Einladung senden')); await h.bis('window.__geteilt');
-  assert.match(await h.wert('window.__geteilt.text'), /^Anna teilt die Liste „Aufgaben“ mit dir\.[^]*\nhttps:\/\/dienst\.example\/e#A{43}$/);
+  assert.match(await h.wert('window.__geteilt.text'), /^Anna teilt die Liste „Aufgaben“ mit dir\.[^]*\nhttps:\/\/dienst\.example\/e#A{43}&v=Anna&n=Aufgaben$/);
   await h.bis(`${HH}.textContent.includes('Du bekommst eine Nachricht')`);
   await h.tipp(knopf(HH, 'Einladung senden')); await h.p.waitForTimeout(200);
   assert.deepEqual(await rufe('invite_household'), [{ list: 'Aufgaben', shared: false }], 'noch einmal gesendet: derselbe Link');
@@ -547,7 +547,8 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`${H2}.textContent.includes('gibt es hier schon') && !${H2}.querySelector('.nlf').hidden`);
   await antworten({ answer_offer: { list: 'Garten Peter' } });
   await setzen("s.states['sensor.t'].attributes.households = [x]; s.listen['todo.geteilt'] = [{ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Garten Peter', p: ['person.anna'], h: 'abababababababab' }]) }, { uid: 'g1', summary: 'Hecke', status: 'needs_action', description: '⚙ {\"l\":\"Garten Peter\"}' }]", { ...see, people: ['Ines', 'Peter', 'Zoe'], who: { abababababababab: ['Peter'] }, lists: { abababababababab: 'Garten Peter' }, offers: [{ id: 'cd'.repeat(8), name: 'Fest', count: 1, by: 'Peter' }] });
-  await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`!${H2} && ${karte}._sicht === 'g:Garten Peter'`);
+  await h.wert(`${knopf(H2, 'Annehmen')}.click()`); await h.bis(`${H2} && ${H2}.textContent.includes('„Garten Peter“ ist da')`);
+  await h.wert(`${knopf(H2, 'Liste öffnen')}.click()`); await h.bis(`!${H2} && ${karte}._sicht === 'g:Garten Peter'`);
   assert.deepEqual((await rufe('answer_offer')).pop(), { household: 'box1', offer: 'ab'.repeat(8), accept: true, persons: [], name: 'Garten Peter' });
   // Push zu einer weiteren Liste, danach Stand und Beenden
   await h.p.goto(`${seite}?einladung=${'cd'.repeat(8)}`); await h.bis(`${H2} && ${H2}.textContent.includes('Peter teilt „Fest“ mit dir') && ${H2}.textContent.includes('1 Aufgabe')`);
@@ -564,6 +565,40 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   assert.deepEqual((await h.rufe()).pop(), ['todo_app.unshare_list', { list: 'Garten Peter', name: 'Garten Peter' }]);
 });
 
+mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später dazukommen', async (h) => {
+  const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')"; const G = `${karte}.shadowRoot.querySelector('.gz')`;
+  const kn = (t) => `[...${G}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`; const an = (n) => `${kn(n)}.querySelector('input').checked`;
+  const titel = (t) => h.bis(`${G}.querySelector('h1').textContent === '${t}'`); const klick = (x) => h.wert(`${x}.click()`); const wahl = (n) => klick(`${kn(n)}.querySelector('input')`);
+  const rufe = async (n) => (await h.rufe()).filter(([x]) => x === n).map(([, d]) => d);
+  const setzen = (f) => h.p.evaluate((g) => { const s = JSON.parse(localStorage.getItem('test-ha')); const P = (n, u) => { s.states[`person.${n.toLowerCase()}`] = { entity_id: `person.${n.toLowerCase()}`, state: 'home', attributes: { friendly_name: n, ...(u ? { user_id: u } : {}) }, last_changed: '', last_updated: '' }; }; new Function('s', 'a', 'P', g)(s, s.states['sensor.t'].attributes, P); localStorage.setItem('test-ha', JSON.stringify(s)); }, f);
+  const seite = new URL('/todo-app', h.p.url()).href;
+  // Frisch installiert: Die App fragt, wer mitmacht. Vorausgewählt sind man selbst und alle mit Handy
+  await setzen("P('Ben', 'u2'); P('Carla'); s.einr = { push: { 'person.ben': 1 }, tasks: { 'person.ben': 14 } }; a.persons = []; a.lists.persons = {}; a.setup = 'open'; a.share = 2; a.households = []; a.invites = []");
+  await h.p.goto(seite); await titel('Wer macht mit?');
+  assert.deepEqual(await h.wert(`[${an('Anna (du)')}, ${an('Ben')}, ${an('Carla')}]`), [true, true, false]);
+  await klick(kn('Los geht’s')); await h.bis(`!${G} && ${karte}._sicht === 'Mein Tag' && ${karte}.shadowRoot.querySelector('.magst')`, 'danach steht „Wenn du magst“ in Mein Tag');
+  assert.deepEqual(await rufe('todo_app/setup_save'), [{ persons: ['person.anna', 'person.ben'] }]);
+  await klick(`${karte}.shadowRoot.querySelector('.magst .teik button')`); await h.bis(`!${karte}.shadowRoot.querySelector('.magst')`);
+  // Einstellungen: jemanden mit Aufgaben ausschalten fragt erst, was damit passiert
+  await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await titel('Einstellungen'); await h.bis(kn('Ben'));
+  await wahl('Ben'); await titel('Ben macht nicht mehr mit'); await wahl('Als CSV exportieren'); await klick(kn('Exportieren und entfernen')); await titel('Einstellungen');
+  assert.deepEqual(await rufe('auth/sign_path'), ['/api/todo_app/export/person.ben']); assert.deepEqual(await rufe('todo_app/set_person'), [{ person: 'person.ben', on: false, delete: false }]);
+  await h.bis(`${G}.textContent.includes('Gespeicherte Aufgaben') && !${an('Ben')}`);
+  // Löschen erst beim zweiten Tippen
+  await klick(`[...${G}.querySelectorAll('.teiz')].filter((b) => b.textContent.includes('Ben')).pop()`); await titel('Aufgaben von Ben'); await wahl('Alle löschen'); await klick(kn('14 Aufgaben löschen'));
+  assert.equal((await rufe('todo_app/set_person')).length, 1); await klick(kn('Wirklich endgültig löschen?')); await titel('Einstellungen');
+  assert.deepEqual((await rufe('todo_app/set_person'))[1], { person: 'person.ben', on: false, delete: true }); await h.bis(`${kn('Ben')} && !${G}.textContent.includes('Gespeicherte Aufgaben')`);
+  // Die letzte Person bleibt
+  await wahl('Anna (du)'); await h.bis(`${G}.textContent.includes('Mindestens eine Person muss mitmachen.') && ${an('Anna (du)')}`);
+  // Ben öffnet TodoBear: erst nur den Einkauf (bleibt gemerkt), dann doch mitmachen
+  await setzen("s.user = { id: 'u2', name: 'Ben', is_admin: false }"); await h.p.goto(seite); await titel('Hallo Ben!'); await klick(kn('Nur die Einkaufsliste zeigen'));
+  const zeile = `${karte}.shadowRoot.querySelector('.gzr button')`; await h.bis(`!${G} && ${zeile}`); await h.p.goto(seite); await h.bis(zeile); assert.equal(await h.wert(`!!${G}`), false);
+  await klick(zeile); await titel('Hallo Ben!'); await klick(kn('Mitmachen')); await h.bis(`!${G} && ${karte}._person() === 'person.ben' && ${karte}._sicht === 'Mein Tag'`); assert.deepEqual(await rufe('todo_app/join'), [{}]);
+  // Anmeldung ohne Person: nur wer Home Assistant verwaltet, darf sich eine vorhandene nehmen
+  await setzen("s.user = { id: 'u3', name: 'Carla', is_admin: true }"); await h.p.goto(seite); await titel('Wer bist du?'); await klick(`${kn('Carla')}.querySelector('button')`);
+  await h.bis(`!${G} && ${karte}._person() === 'person.carla'`); assert.deepEqual((await rufe('todo_app/join')).pop(), { person: 'person.carla' });
+});
+
 mit('Einkaufsliste eines anderen Haushalts: freigeben, annehmen, benutzen (auch ohne Netz) und beenden', async (h) => {
   const HH = `${R}.querySelector('.hh')`; const knopfIn = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
   const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);
@@ -577,8 +612,8 @@ mit('Einkaufsliste eines anderen Haushalts: freigeben, annehmen, benutzen (auch 
   assert.deepEqual(await rufe('offer_list'), [{ household: 'box1', shopping: true }]);
   // Annehmen: Danach steht deren Liste da
   await setzen("s.states['sensor.t'].attributes.households = [x]", { ...haus, offers: [{ id: lid, name: 'Einkauf Lindenhof', count: 2, by: 'Peter', shop: 1 }] });
-  await h.bis('__k()._hhAngebote().length === 1'); await h.wert('(() => { const k = __k(); k._grpDialog({ art: "hh-angebot", ...k._hhAngebote()[0] }); })()');
-  await h.bis(`${HH}.textContent.includes('Peter teilt die Einkaufsliste mit euch')`); await h.wert(`${knopfIn(HH, 'Annehmen')}.click()`); await h.bis(`!${HH}`);
+  await h.bis('__k()._hhAngebote().length === 1'); await h.wert('(() => { const k = __k(); k._grpDialog({ art: "hh-angebot", ganz: true, ...k._hhAngebote()[0] }); })()');
+  await h.bis(`${HH}.textContent.includes('Peter teilt die Einkaufsliste mit euch')`); await h.wert(`${knopfIn(HH, 'Annehmen')}.click()`); await h.bis(knopfIn(HH, 'Liste öffnen')); await h.wert(`${knopfIn(HH, 'Liste öffnen')}.click()`); await h.bis(`!${HH}`);
   assert.deepEqual(await rufe('answer_offer'), [{ household: 'box1', offer: lid, accept: true, persons: [] }]);
   const theirs = { id: lid, list: 'todo.linde', name: 'Einkauf Lindenhof', who: ['Peter', 'Maria'], stores: [{ n: 'Hofladen', w: ['hof'], a: ['Obst', 'Brot'] }, { n: 'Drogerie', w: [], a: ['Bad'] }], default: 'Hofladen', emoji: '', other: 'Sonstiges' };
   await setzen("s.states['sensor.t'].attributes.households = [x.h]; s.states['todo.linde'] = { entity_id: 'todo.linde', state: '0', attributes: { friendly_name: 'Einkauf Lindenhof' }, last_changed: '', last_updated: '' }; s.listen['todo.linde'] = x.l", { h: { ...haus, shop_theirs: theirs }, l: [['l1', 'Kartoffeln', 'Obst', 'Hofladen', { q: '2 kg' }], ['l2', 'Zitronen', 'Obst', 'Hofladen', { cp: 'person.anna', p: 'h.Peter' }], ['l3', 'Brot', 'Brot', 'Hofladen', {}], ['l4', 'Seife', 'Bad', 'Drogerie', {}]].map(([uid, n, a, l, m]) => ({ uid, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l, a, g: `${uid}`.padEnd(16, '0'), ...m }) })) });
@@ -721,7 +756,7 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
   await h.p.waitForTimeout(3500); assert.equal(await h.wert(`!!${NU}`), false);
   const auf = async () => {
     await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500); await h.tipp(`${R}.querySelector('.einstk')`); await h.p.waitForTimeout(200);
-    await h.tipp(`${R}.querySelector('.einst .en')`); await h.bis(`!!${NU} && !__k()._menue.offen`); await h.p.waitForTimeout(600);
+    await h.tipp(`${R}.querySelector('.einst .en:last-child')`); await h.bis(`!!${NU} && !__k()._menue.offen`); await h.p.waitForTimeout(600);
   };
   await auf();
   assert.equal(await h.wert(`${NU}.querySelector('.nua').hidden`), true, 'frühere Zusammenfassungen sind zugeklappt');

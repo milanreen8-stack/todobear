@@ -1,0 +1,184 @@
+// Einstellungen in der App: wer mitmacht, Nachrichten aufs Handy, Sprache, App, andere Haushalte. Erreichbar über das
+// Profilbild. Jede Änderung gilt sofort. Personen, Nachrichten und Sprache ändert nur ein Administrator von Home Assistant.
+// Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
+// Seiten: { art: 'ei-start' | 'ei-weg' | 'ei-fehlt' | 'ei-sprache' | 'ei-liste' | 'ei-app' | 'ei-teilen', ganz: true, von }
+const FUE_SPRACHE = {
+  alexa_devices: { name: 'Alexa', icon: 'mdi:microphone-outline' },
+  google_tasks: { name: 'Google Tasks', icon: 'mdi:google' },
+  shopping_list: { name: 'Assist', icon: 'mdi:home-assistant' },
+};
+const FUE_AG_EINST = {
+  _einAuf(d) { this._einstOffen = false; this._menue.zu(); this._grpDialog({ ganz: true, von: 'ei-start', ...d }); requestAnimationFrame(() => fueAnfangZeigen(this, fueRoller(this))); },
+  _einZu() { this._grpDlg = null; this._grpEl = null; this._zeichnen(); },
+  /** Zeile im kleinen Menü hinter dem Profilbild */
+  _einZeile() {
+    if (!this._einStandort()) return null;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'en';
+    b.append(fueSym('mdi:cog-outline'), fueText('span', '', 'Einstellungen'), fueSym('mdi:chevron-right'));
+    b.addEventListener('click', () => this._einAuf({ art: 'ei-start', von: 'zu' })); return b;
+  },
+  _einSeite(d) {
+    const zurueck = () => { if (d.von === 'zu') this._einZu(); else if (d.von === 'st-wer') this._startAuf('st-wer'); else this._einAuf({ art: d.von, von: d.von === 'ei-start' ? 'zu' : 'ei-start' }); };
+    const teile = { 'ei-start': '_eiStart', 'ei-weg': '_eiWeg', 'ei-fehlt': '_eiFehlt', 'ei-sprache': '_eiSprache', 'ei-liste': '_eiListe', 'ei-app': '_eiApp', 'ei-teilen': '_eiTeilen' };
+    const titel = { 'ei-start': 'Einstellungen', 'ei-fehlt': 'Jemand fehlt?', 'ei-sprache': 'Sprache', 'ei-liste': (FUE_SPRACHE[d.was] || {}).name, 'ei-app': 'Als eigene App', 'ei-teilen': 'Mit anderen teilen', 'ei-weg': d.p && this._einWegTitel(d.p) }[d.art];
+    // Am PC steht das Menü daneben, zurück braucht es dort nur auf den Unterseiten
+    const seite = fueSeite({ titel, zurueck: this.clientWidth <= 720 || d.von !== 'zu' ? zurueck : null });
+    const inhalt = document.createElement('div'); seite.el._d = d; seite.el.append(inhalt, seite.hin);
+    const malen = (s) => { if (s) this._einDaten = s; inhalt.replaceChildren(...this[teile[d.art]](d, this._einDaten || {}, { ...seite, zurueck, malen, tun }).filter(Boolean)); };
+    /** Ändern: Antwortet Home Assistant mit einem Fehler, steht alles wieder wie vorher */
+    const tun = (typ, daten) => { seite.sagen(''); return this._einRuf(typ, daten).then((s) => { setTimeout(() => { if (this._grpDlg === d) malen(s); }, 200); return s; }, (e) => { seite.sagen(this._einFehler(e), true); fueHaptik('warning'); malen(); throw e; }); };
+    malen();
+    if (['ei-start', 'ei-sprache', 'ei-liste'].includes(d.art)) this._einRuf('setup').then((s) => { if (this._grpDlg === d) malen(s); }, (e) => seite.sagen(this._einFehler(e), true));
+    return seite.el;
+  },
+  _eiStart(d, s, { tun, malen }) {
+    const lb = (t) => fueText('div', 'ab', t); const out = [];
+    const still = () => {};
+    if (s.people) {
+      const schalten = (p) => (an, i) => {
+        // Hat die Person Aufgaben, zuerst fragen, was damit passiert
+        if (!an && p.tasks) { i.checked = true; this._einAuf({ art: 'ei-weg', p }); return; }
+        tun('set_person', { person: p.id, on: an }).then((x) => { if (!an && p.id === x.me) this._einSelbstWeg(); }).catch(still);
+      };
+      out.push(lb('Wer macht mit'), fueKasten([
+        ...s.people.filter((p) => !p.gone).map((p) => this._einPerson(p, s, p.on, schalten(p))),
+        { bild: fueKreis('mdi:account-plus-outline'), name: 'Jemand fehlt?', tun: () => this._einAuf({ art: 'ei-fehlt' }) },
+      ]));
+      const liegt = s.people.filter((p) => !p.on && p.tasks);
+      if (liegt.length) out.push(lb('Gespeicherte Aufgaben'), fueKasten(liegt.map((p) => ({ bild: this._avatar(p.id), name: p.name, klein: p.tasks === 1 ? '1 Aufgabe' : `${p.tasks} Aufgaben`, tun: () => this._einAuf({ art: 'ei-weg', p }) }))));
+      const push = (k, icon, name, klein) => ({ bild: fueKreis(icon), name, klein, an: s[k], tun: (an) => tun('setup_save', { [k]: an }).catch(still) });
+      out.push(lb('Nachrichten aufs Handy'), fueKasten([push('shopping_push', 'mdi:cart-outline', 'Jemand geht einkaufen', 'Die anderen können melden, was noch fehlt'), push('bears_push', 'mdi:trophy-outline', 'Bären des Monats', 'Am 1. um 18 Uhr')]));
+      out.push(lb('Sprache'), fueKasten(this._einSprachZeilen(s)));
+    } else if (s.persons) out.push(fueText('p', 'kl', 'Wer mitmacht, Nachrichten und Sprache stellt ein Administrator von Home Assistant ein.'));
+    const hh = this._hh() || [];
+    // Eine Zeile je verbundenem Haushalt, darunter der Weg zu neuen
+    if (this._hh()) {
+      out.push(lb('Andere Haushalte'), fueKasten([
+        ...hh.map((h) => ({ bild: fueKreis('mdi:home-outline'), name: this._hhName(h), klein: h.name })),
+        { bild: fueKreis('mdi:account-multiple-plus-outline'), name: 'Liste teilen', klein: hh.length ? '' : 'Noch keiner verbunden', knopf: 'Einladen', tun: () => this._einAuf({ art: 'ei-teilen' }) },
+        { bild: fueKreis('mdi:email-open-outline'), name: 'Einladung annehmen', tun: () => this._hhAnnehmen() },
+      ]));
+    }
+    out.push(lb('Mehr'), fueKasten([
+      fueKiosk() ? null : { bild: fueKreis('mdi:cellphone-arrow-down'), name: 'App installieren', tun: () => this._einAuf({ art: 'ei-app' }) },
+      { bild: fueKreis('mdi:star-outline'), name: 'Neuerungen', klein: `TodoBear ${FUE_VERSION}`, tun: () => this._nuAuf() },
+      { bild: fueKreis('mdi:teddy-bear'), name: 'Bären-Animationen', klein: 'Nur auf diesem Gerät', an: !fueBaerAus(), tun: (an) => { fueMerk('fue-baer-aus', an ? '0' : '1'); } },
+    ]));
+    return out;
+  },
+  _einSprachZeilen(s) {
+    return Object.entries(FUE_SPRACHE).map(([was, { name, icon }]) => {
+      const v = (s.voice || {})[was]; if (!v || (was === 'shopping_list' && !v.lists.length)) return null;
+      const n = v.lists.length; const an = v.lists.filter((x) => x.on).length;
+      const klein = was === 'shopping_list' ? (an ? 'Verbunden' : 'Einkaufsliste von Home Assistant gefunden, noch nicht verbunden')
+        : an ? (an === 1 ? '1 Liste verbunden' : `${an} Listen verbunden`) : n ? (n === 1 ? '1 Liste gefunden, noch nicht verbunden' : `${n} Listen gefunden, noch nicht verbunden`) : v.set_up ? 'Eingerichtet, aber ohne Listen' : 'Nicht eingerichtet';
+      return { bild: fueKreis(icon), name, klein, knopf: an ? 'Ändern' : n ? 'Verbinden' : 'Anleitung', tun: () => this._einAuf({ art: 'ei-liste', was, von: this._grpDlg && this._grpDlg.art === 'ei-sprache' ? 'ei-sprache' : 'ei-start' }) };
+    });
+  },
+  _eiSprache(d, s) { return [fueText('p', '', 'Was du Alexa, Google oder Assist sagst, landet in TodoBear.'), s.voice ? fueKasten(this._einSprachZeilen(s)) : null]; },
+  /** Listen eines Sprachdienstes an- und abwählen, oder die Anleitung, wenn es keine gibt */
+  _eiListe(d, s, { tun }) {
+    const v = (s.voice || {})[d.was]; if (!v) return [];
+    if (!v.lists.length) return this._einAnleitung(d.was, v);
+    const senden = (liste, an) => {
+      const alle = Object.values(s.voice).flatMap((x) => x.lists).map((x) => (x.id === liste.id ? { ...x, on: an } : x));
+      const von = (k) => alle.filter((x) => x.on && x.kind === k).map((x) => x.id);
+      tun('setup_save', { inbox_shopping_lists: von('inbox_shopping_lists'), inbox_tasks_lists: von('inbox_tasks_lists') }).catch(() => {});
+    };
+    const out = [fueText('p', '', 'TodoBear holt die Einträge alle 2 Minuten ab. Die verbundenen Listen sind danach dort leer, auch in der App des Anbieters.'),
+      fueKasten(v.lists.map((x) => ({ bild: fueKreis(x.kind === 'inbox_shopping_lists' ? 'mdi:cart-outline' : 'mdi:format-list-checks'), name: x.name, klein: x.kind === 'inbox_shopping_lists' ? 'Kommt auf die Einkaufsliste' : 'Wird zu Aufgaben', an: x.on, tun: (an) => senden(x, an) })))];
+    if (Object.values(s.voice).some((y) => y.lists.some((x) => x.on && x.kind === 'inbox_tasks_lists')) && s.persons.length > 1) {
+      out.push(fueText('div', 'ab', 'Wer bekommt Aufgaben ohne Namen?'), fueKasten(s.persons.map((p) => ({ bild: this._avatar(p), name: this._teilName(p), an: p === s.inbox_person, wahl: 'fuer', tun: () => tun('setup_save', { inbox_person: p }).catch(() => {}) }))),
+        fueText('p', 'kl', 'Mit Namen geht es direkt: „Anna: Zahnarzt anrufen morgen“.'));
+    }
+    return out;
+  },
+  _einAnleitung(was, v) {
+    const ol = document.createElement('ol');
+    const schritt = (text, ziel, wort) => { const li = document.createElement('li'); li.append(fueText('span', '', text)); if (ziel) { const a = document.createElement('a'); a.href = ziel; if (!ziel.startsWith('/') || fueKiosk()) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = wort; li.append(document.createElement('br'), a); } ol.append(li); };
+    const ha = `/_my_redirect/config_flow_start?domain=${was}`;
+    if (was === 'alexa_devices') {
+      if (v.set_up) return [fueText('p', '', 'Alexa ist eingerichtet, zeigt aber keine Listen. Die gibt es ab Home Assistant 2026.7.')];
+      schritt('Im Amazon-Konto die Zwei-Schritt-Verifizierung mit einer Authenticator-App einschalten und als bevorzugt festlegen. Codes per SMS funktionieren nicht.');
+      schritt('In Home Assistant „Alexa Devices“ hinzufügen und mit E-Mail, Passwort und dem Code aus der Authenticator-App anmelden.', ha, 'Alexa Devices einrichten');
+      schritt('Danach hierher zurückkommen und die Listen einschalten. Dafür braucht es Home Assistant 2026.7 oder neuer.');
+    } else {
+      if (v.set_up) return [fueText('p', '', 'Google Tasks ist eingerichtet, zeigt aber keine Listen.')];
+      schritt('In der Google Cloud Console ein Projekt anlegen und die Google Tasks API einschalten.', 'https://console.cloud.google.com/apis/library/tasks.googleapis.com', 'Google Cloud Console öffnen');
+      schritt('Unter „Google Auth Platform“ App-Name und E-Mail eintragen, Zielgruppe „Extern“, dann „App veröffentlichen“. Sonst läuft die Anmeldung alle 7 Tage ab.');
+      schritt('Einen Client vom Typ „Webanwendung“ anlegen, mit der Weiterleitungsadresse https://my.home-assistant.io/redirect/oauth. Client-ID und Schlüssel gleich kopieren.');
+      schritt('In Home Assistant „Google Tasks“ hinzufügen, beides eintragen und mit Google anmelden.', ha, 'Google Tasks einrichten');
+      schritt('Danach hierher zurückkommen und die Listen einschalten. Gemini legt Aufgaben auch dort ab.');
+    }
+    return [ol];
+  },
+  _eiFehlt() {
+    const ol = document.createElement('ol');
+    ['In Home Assistant unter Einstellungen → Personen auf „Person hinzufügen“ tippen und den Namen eintragen.', '„Person darf sich anmelden“ einschalten, damit sie TodoBear auf dem eigenen Handy öffnen kann.', 'Hierher zurückkommen und die Person einschalten.'].forEach((t) => ol.append(fueText('li', '', t)));
+    const u = document.createElement('div'); u.className = 'gzu'; const a = document.createElement('a'); a.className = 'nlb an'; a.href = '/config/person'; a.textContent = 'Personen öffnen'; if (fueKiosk()) { a.target = '_blank'; a.rel = 'noopener'; } u.append(a);
+    return [ol, u];
+  },
+  _eiApp() {
+    const u = document.createElement('div'); u.className = 'gzu'; const ua = navigator.userAgent;
+    const link = (ziel, text, neu) => { const a = document.createElement('a'); a.className = 'nlb an'; a.href = ziel; a.textContent = text; if (neu) { a.target = '_blank'; a.rel = 'noopener'; } u.append(a); };
+    const p = [fueText('p', '', 'TodoBear hat dann ein eigenes Symbol, startet schneller und geht auch ohne Netz.')];
+    const adresse = this._windowsZiel().replace(/\?.*$/, '');
+    if (!adresse) return [...p, fueText('p', '', 'Dafür braucht Home Assistant eine Adresse mit https, zum Beispiel über Nabu Casa oder eine eigene Domain.')];
+    if (/Android/.test(ua) && this._appZiel()) link(this._appZiel(), 'Als App installieren');
+    else if (/iPhone|iPad/.test(ua)) {
+      const ol = document.createElement('ol'); ['Diese Adresse in Safari öffnen und anmelden.', 'Auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.'].forEach((t) => ol.append(fueText('li', '', t))); p.push(ol, fueText('p', 'kl', adresse));
+      const b = document.createElement('button'); b.className = 'nlb an'; b.textContent = 'Adresse kopieren'; b.addEventListener('click', () => this._hhKopieren(adresse).then(() => { b.textContent = 'Kopiert'; })); u.append(b);
+    } else { link(this._windowsZiel(), 'Auf diesem Computer installieren', true); p.push(fueText('p', 'kl', 'Am Handy: TodoBear dort öffnen und in den Einstellungen auf „App installieren“ tippen.')); }
+    return [...p, u];
+  },
+  /** Mit wem, wählt man wie sonst in „Liste bearbeiten“; hier nur, welche Liste */
+  _eiTeilen() {
+    const auf = (sicht) => () => { this._einZu(); this._zeige(sicht); this._abtTun(sicht); };
+    const app = fueApp(this._hass); const eigen = this._listen(); const gl = this._geteilt();
+    return [fueText('p', '', 'Welche Liste möchtest du teilen? Im nächsten Schritt wählst du, mit wem.'), fueKasten([
+      ...eigen.map((l) => ({ bild: fueKreis('mdi:format-list-bulleted'), name: fueOhneEmoji(l), tun: auf(l) })),
+      ...gl.map((l) => ({ bild: fueKreis('mdi:account-multiple-outline'), name: fueOhneEmoji(l.n), klein: 'Schon geteilt', tun: auf('g:' + l.n) })),
+      app && app.a.household_shop ? { bild: fueKreis('mdi:cart-outline'), name: 'Einkaufsliste', klein: 'Mit einem anderen Haushalt', tun: auf('Einkauf') } : null,
+    ])];
+  },
+  _abtTun(sicht) { const f = this._bearbeitbar(sicht); if (f) f(); },
+
+  // Jemand geht: Was passiert mit den eigenen Aufgaben?
+  _einWegTitel(p) { return fueDe() ? (p.on ? `${p.name} macht nicht mehr mit` : `Aufgaben von ${p.name}`) : (p.on ? `${p.name} is leaving` : `Tasks of ${p.name}`); },
+  _einSelbstWeg() { this._nurEinkauf(); },
+  async _einExport(p) {
+    const h = await fueOffline.verbindung();
+    const r = await h.callWS({ type: 'auth/sign_path', path: `/api/todo_app/export/${p.id}`, expires: 300 });
+    const a = document.createElement('a'); a.href = r.path; a.download = `TodoBear ${p.name}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  },
+  _eiWeg(d, s, { sagen, zurueck }) {
+    const p = d.p; const de = fueDe(); const n = p.tasks; const out = [];
+    const viele = de ? (n === 1 ? '1 Aufgabe' : `${n} Aufgaben`) : (n === 1 ? '1 task' : `${n} tasks`);
+    if (p.on) out.push(fueText('p', '', de ? `${p.name} sieht dann nur noch die Einkaufsliste. Aufgaben in geteilten Listen bleiben für die anderen da.` : `${p.name} then only sees the shopping list. Tasks in shared lists stay for the others.`));
+    out.push(fueText('div', 'ab', p.on ? 'Was passiert mit den eigenen Aufgaben?' : 'Was möchtest du tun?'));
+    d.wahl = d.wahl || (p.on ? 'lassen' : 'csv');
+    const ok = document.createElement('button'); const u = document.createElement('div'); u.className = 'gzu'; const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zurueck);
+    const knopf = () => {
+      const text = { lassen: 'Entfernen', csv: p.on ? 'Exportieren und entfernen' : 'Exportieren', weg: de ? `${viele} löschen` : `Delete ${viele}` }[d.wahl];
+      ok.className = `nlb ${d.wahl === 'weg' ? 'rot' : 'an'}`; ok.textContent = text; ok._sicher = false;
+    };
+    const wahl = (k, name, klein, rot) => ({ name, klein, rot, wahl: 'weg', an: d.wahl === k, tun: () => { d.wahl = k; sagen(''); knopf(); } });
+    out.push(fueKasten([
+      p.on ? wahl('lassen', 'Gespeichert lassen', 'Macht die Person wieder mit, ist alles wieder da.') : null,
+      wahl('csv', 'Als CSV exportieren', 'Eine Tabelle für Excel und andere Programme. Die Aufgaben bleiben gespeichert.'),
+      wahl('weg', 'Alle löschen', 'Endgültig, mit Notizen und Dateien.', true),
+    ]));
+    ok.addEventListener('click', async () => {
+      if (d.wahl === 'weg' && !ok._sicher) { ok._sicher = true; ok.textContent = 'Wirklich endgültig löschen?'; fueHaptik('warning'); return; }
+      ok.disabled = true; sagen('Einen Moment …');
+      try {
+        if (d.wahl === 'csv') await this._einExport(p);
+        if (p.on || d.wahl === 'weg') this._einDaten = await this._einRuf('set_person', { person: p.id, on: false, delete: d.wahl === 'weg' });
+        fueHaptik('success');
+        fueOffline.hinweis({ lassen: 'Die Aufgaben bleiben gespeichert', csv: 'Die Datei wird heruntergeladen', weg: 'Die Aufgaben sind gelöscht' }[d.wahl], 4000);
+        if (p.on && p.id === (this._einDaten || {}).me) this._einSelbstWeg(); else zurueck();
+      } catch (e) { ok.disabled = false; knopf(); sagen(this._einFehler(e), true); fueHaptik('warning'); }
+    });
+    knopf(); u.append(ok, ab); out.push(u); return out;
+  },
+};

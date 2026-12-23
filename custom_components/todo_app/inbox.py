@@ -58,6 +58,12 @@ class Inbox(Tasks):
         chosen = {e for option in INBOX_LISTS.values() for e in self.options.get(option) or []}
         return chosen | set(self._inbox_sources(CONF_INBOX_SHOPPING)) | set(self._inbox_sources(CONF_INBOX_TASKS))
 
+    def inbox_person(self) -> str:
+        """Who gets tasks that name nobody: the chosen person, as long as they take part, else the first."""
+        persons = self.persons()
+        chosen = self.options.get(CONF_INBOX_PERSON)
+        return chosen if chosen in persons else persons[0] if persons else ""
+
     async def async_fetch_inbox(self) -> None:
         """Empty the inbox lists: shopping words go to the shopping list, tasks to the right person."""
         shop_src, task_src = self._inbox_sources(CONF_INBOX_SHOPPING), self._inbox_sources(CONF_INBOX_TASKS)
@@ -117,7 +123,7 @@ class Inbox(Tasks):
             except ValueError:
                 first_shared = ""
         persons = self.persons()
-        fallback = self.options.get(CONF_INBOX_PERSON) or (persons[0] if persons else "")
+        fallback = self.inbox_person()
         # Full names first: with two people of the same first name, "Anna Jones: …" reaches the right one
         names = [(self._name(p), p) for p in persons if " " in self._name(p)] + [(self.first_name(p), p) for p in persons]
         today = dt_util.now().date()

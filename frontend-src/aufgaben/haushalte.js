@@ -1,7 +1,7 @@
 // Listen mit einem anderen Haushalt teilen (eigenes Home Assistant): einladen, annehmen, Stand, beenden
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte. Verbindung, Verschlüsselung und
 // Abgleich macht die Integration (households.py); die Seiten hier stehen wie „Neue Gruppe“ über _grpDlg an der Stelle der
-// Liste: {art: 'hh-einladen' | 'hh-offen' | 'hh-link' | 'hh-angebot', …}.
+// Liste: {art: 'hh-einladen' | 'hh-offen' | 'hh-link' | 'hh-angebot' | 'hh-da', …}.
 const FUE_HH_FEHLER = {
   household_unreachable: 'Die Verbindung zwischen den Haushalten ist gerade nicht möglich. Bitte später noch einmal versuchen.',
   household_silent: 'Der andere Haushalt antwortet nicht. Dort muss Home Assistant laufen, bitte später noch einmal versuchen.',
@@ -14,6 +14,8 @@ const FUE_HH_FEHLER = {
   list_unavailable: 'Die Liste ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.',
 };
 const FUE_HH_LINK = /\/e#[A-Za-z0-9_-]{43}/;
+/** Wer was teilt, steht mit hinter dem #: für die Seite hinter dem Link, der Dienst bekommt es nicht zu sehen (cloud/sync/page.js) */
+const fueHhLink = (link, von, liste) => `${link}&v=${encodeURIComponent(von || '')}${liste ? `&n=${encodeURIComponent(liste)}` : ''}`.replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 const FUE_AG_HAUSHALTE = {
   /** Verbundene Haushalte; null, solange die Integration das noch nicht kann (vor dem Neustart) */
@@ -107,6 +109,8 @@ const FUE_AG_HAUSHALTE = {
 
   /** Seite eines dieser Schritte (Aufruf aus _grpDialogEl) */
   _hhSeite(d) {
+    if (d.art === 'hh-angebot') return this._hhAngebot(d);
+    if (d.art === 'hh-da') return this._hhDa(d);
     const zu = () => { this._grpDlg = null; this._grpEl = null; if (d.ek) this._sicht = 'Einkauf'; this._zeichnen(); };
     const box = document.createElement('div'); box.className = 'nl hh'; box._d = d;
     const kopf = document.createElement('div'); kopf.className = 'kopf';
@@ -119,7 +123,7 @@ const FUE_AG_HAUSHALTE = {
     // Ein Aufruf nach dem anderen: solange einer läuft, ist die Reihe der Knöpfe gesperrt
     const tun = (text, f) => { reihe.inert = true; sagen(text); return f().catch((e) => { sagen(this._hhFehler(e), true); fueHaptik('warning'); }).finally(() => { reihe.inert = false; }); };
     const teile = { zu, b, hin, reihe, knopf, sagen, tun, gross: (t) => fueText('div', 'hhg', t), klein: (t) => fueText('div', 'hhk', t) };
-    const inhalt = d.art === 'hh-einladen' ? this._hhEinladen(d, teile) : d.art === 'hh-offen' ? this._hhOffen(d, teile) : d.art === 'hh-link' ? this._hhLink(d, teile) : this._hhAngebot(d, teile);
+    const inhalt = d.art === 'hh-einladen' ? this._hhEinladen(d, teile) : d.art === 'hh-offen' ? this._hhOffen(d, teile) : this._hhLink(d, teile);
     box.append(kopf, ...inhalt, hin, reihe);
     return box;
   },
@@ -144,7 +148,7 @@ const FUE_AG_HAUSHALTE = {
     // Der Link entsteht erst beim ersten Tippen, danach bleibt er für weitere Wege derselbe
     const mitText = (f) => tun('Einen Moment …', async () => {
       if (!d.link) {
-        const r = await this._hhGleich(d, () => this._hhRuf('invite_household', was, true)); d.link = r.link; d.von = r.by;
+        const r = await this._hhGleich(d, () => this._hhRuf('invite_household', was, true)); d.von = r.by; d.link = fueHhLink(r.link, r.by, d.ek ? '' : name);
       }
       if (d.ek) { await f(fueDe() ? `${d.von} teilt die Einkaufsliste mit dir. Tippe zum Annehmen auf den Link, er gilt 24 Stunden:\n${d.link}` : `${d.von} is sharing the shopping list with you. Tap the link to accept, it is valid for 24 hours:\n${d.link}`); return; }
       await f(fueDe() ? `${d.von} teilt die Liste „${name}“ mit dir. Tippe zum Annehmen auf den Link, er gilt 24 Stunden:\n${d.link}` : `${d.von} is sharing the list "${name}" with you. Tap the link to accept, it is valid for 24 hours:\n${d.link}`);
@@ -201,7 +205,7 @@ const FUE_AG_HAUSHALTE = {
       if (this._grpDlg !== d) return;
       const o = a.offers[0];
       if (!o) { sagen('Ihr seid schon verbunden, eine offene Liste gibt es gerade nicht.'); return; }
-      fueHaptik('success'); this._grpDialog({ art: 'hh-angebot', h: { id: a.household, name: a.name }, o });
+      fueHaptik('success'); this._grpDialog({ art: 'hh-angebot', ganz: true, h: { id: a.household, name: a.name }, o });
     }));
     const ok = knopf('Weiter', weiter, 'an'); const pruef = () => { ok.disabled = i.value.trim().length < 43; };
     i.addEventListener('input', () => { d.text = i.value; pruef(); }); i.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !ok.disabled) weiter(); if (e.key === 'Escape') zu(); });
@@ -209,30 +213,45 @@ const FUE_AG_HAUSHALTE = {
     if (d.gleich) { d.gleich = false; setTimeout(weiter, 0); }
     return [klein('Kopiere die Nachricht mit der Einladung und füge sie hier ein.'), r];
   },
-  _hhAngebot(d, { zu, b, reihe, knopf, tun, gross, klein }) {
-    const { h, o } = d; const wer = o.by || h.name; d.mit = d.mit || new Set();
-    b.textContent = 'Einladung';
-    const andere = this._bewohner().filter((y) => y !== this._person());
-    const teile = o.shop ? [gross(`${wer} teilt die Einkaufsliste mit euch`), klein(`${o.count} Artikel · Haushalt „${h.name}“`), this._hhZeile('mdi:cart-outline', `Sie steht dann bei allen hier unter „Geteilt“ als „${o.name}“. Ihr könnt eintragen, abhaken und löschen.`), this._hhZeile('mdi:lock-outline', 'Eure eigene Einkaufsliste bleibt bei euch.')]
-      : [gross(`${wer} teilt „${fueOhneEmoji(o.name)}“ mit dir`), klein(`${o.count === 1 ? '1 Aufgabe' : `${o.count} Aufgaben`} · Haushalt „${h.name}“`), this._hhZeile('mdi:format-list-checks', `${wer} sieht auch, was ihr in dieser Liste ändert.`)];
+  /** Angebot annehmen, als ganze Seite: wer teilt was, wer hier die Liste sieht, danach „ist da“ (_hhDa) */
+  _hhAngebot(d) {
+    const { h, o } = d; const wer = o.by || h.name; const ich = this._person(); d.mit = d.mit || new Set();
+    const zu = () => { this._grpDlg = null; this._grpEl = null; this._zeichnen(); };
+    const { el, sagen, knopf, unten } = fueSeite({ titel: o.shop ? `${wer} teilt die Einkaufsliste mit euch` : `${wer} teilt „${fueOhneEmoji(o.name)}“ mit dir`, bild: this._avatar(`h.${wer}`), mitte: true });
+    el.classList.add('hh'); el._d = d;
+    const zahl = o.shop ? `${o.count} Artikel` : o.count === 1 ? '1 Aufgabe' : `${o.count} Aufgaben`;
+    el.append(fueText('p', '', `${zahl} · Haushalt „${h.name}“`),
+      fueText('p', '', o.shop ? `Sie steht dann bei allen hier unter „Geteilt“ als „${o.name}“. Ihr könnt eintragen, abhaken und löschen.` : `${wer} sieht auch, was ihr in dieser Liste ändert.`));
+    const andere = this._bewohner().filter((y) => y !== ich);
     if (andere.length && !o.shop) {
-      const mw = this._mitWahl(andere, d.mit, () => mw.querySelectorAll('.pp').forEach((c, i) => c.classList.toggle('an', d.mit.has(andere[i]))), 'Wer soll die Liste außer dir sehen?');
-      mw.classList.add('hhw'); teile.push(mw);
+      el.append(fueText('div', 'ab', 'Wer sieht die Liste bei euch?'), fueKasten([{ bild: this._avatar(ich), name: `${this._teilName(ich)} (${fueDe() ? 'du' : 'you'})` },
+        ...andere.map((p) => ({ bild: this._avatar(p), name: this._teilName(p), an: d.mit.has(p), tun: (an) => { if (an) d.mit.add(p); else d.mit.delete(p); } }))]));
     }
-    const r = document.createElement('div'); r.className = 'add nlf'; r.hidden = true;
-    const i = document.createElement('input'); i.placeholder = 'Name der Liste'; r.appendChild(i); teile.push(r);
+    const r = document.createElement('div'); r.className = 'add nlf'; r.hidden = true; r.style.marginTop = '16px';
+    const i = document.createElement('input'); i.placeholder = 'Name der Liste'; r.appendChild(i); el.append(r);
     const antwort = (ja) => this._hhRuf('answer_offer', { household: h.id, offer: o.id, accept: ja, ...(ja ? { persons: [...d.mit], ...(r.hidden ? {} : { name: i.value.trim() }) } : {}) }, true);
-    const annehmen = () => tun('Einen Moment …', () => antwort(true).then((a) => {
-      fueHaptik('success'); if (o.shop) { const k = `ek:${o.id}`; if (this._ekHaus(k)) this._sicht = k; else this._ekWunsch = k; zu(); setTimeout(fueOffline.wechseln, 0); return; }
-      this._gNeuBis = Date.now() + 15000; this._sicht = 'g:' + a.list; zu(); setTimeout(fueOffline.wechseln, 0);
-    }, (e) => {
-      if (e.translation_key !== 'list_exists') throw e;
-      // Den Namen gibt es hier schon: unter einem anderen annehmen
-      if (r.hidden) { r.hidden = false; i.value = `${o.name} ${wer}`; }
-      throw Object.assign(new Error(), { translation_key: 'hh_name' });
-    }));
-    reihe.append(knopf('Ablehnen', () => tun('Einen Moment …', () => antwort(false).then(zu))), knopf('Annehmen', annehmen, 'an'));
-    return teile;
+    const tun = (ja, dann) => {
+      knoepfe.forEach((k) => { k.disabled = true; }); sagen('Einen Moment …');
+      antwort(ja).then(dann, (e) => {
+        // Den Namen gibt es hier schon: unter einem anderen annehmen
+        const doppelt = e.translation_key === 'list_exists'; if (doppelt && r.hidden) { r.hidden = false; i.value = `${o.name} ${wer}`; }
+        knoepfe.forEach((k) => { k.disabled = false; }); sagen(this._hhFehler(doppelt ? { translation_key: 'hh_name' } : e), true); fueHaptik('warning');
+      });
+    };
+    const knoepfe = [knopf('Annehmen', () => tun(true, (a) => {
+      fueHaptik('success'); if (!o.shop) this._gNeuBis = Date.now() + 15000;
+      this._grpDialog({ art: 'hh-da', ganz: true, name: o.shop ? o.name : a.list, sicht: o.shop ? `ek:${o.id}` : `g:${a.list}` });
+    }), 'an'), knopf('Ablehnen', () => tun(false, zu))];
+    unten(...knoepfe); return el;
+  },
+  _hhDa(d) {
+    const { el, knopf, unten } = fueSeite({ titel: `„${fueOhneEmoji(d.name)}“ ist da`, bild: fueSym('mdi:check', 48), mitte: true }); el._d = d; el.classList.add('hh');
+    el.append(fueText('p', '', 'Du findest die Liste im Menü unter „Geteilt“, hier und überall sonst, wo du TodoBear nutzt.'));
+    unten(knopf('Liste öffnen', () => {
+      this._grpDlg = null; this._grpEl = null;
+      if (d.sicht.startsWith('ek:') && !this._ekHaus(d.sicht)) this._ekWunsch = d.sicht; else this._sicht = d.sicht;
+      this._gNeuBis = Date.now() + 15000; this._zeichnen(); setTimeout(fueOffline.wechseln, 0);
+    }, 'an')); return el;
   },
 
   /** Zeilen im Menü für Listen, die ein anderer Haushalt anbietet */
@@ -240,9 +259,15 @@ const FUE_AG_HAUSHALTE = {
     return this._hhAngebote().map(({ h, o }) => {
       const e = document.createElement('div'); e.className = 'li hha';
       e.append(fueSym('mdi:home-import-outline'), fueText('span', '', `${o.by || h.name} teilt „${fueOhneEmoji(o.name)}“`));
-      e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._drueberZu(); this._grpDialog({ art: 'hh-angebot', h, o }); });
+      e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._drueberZu(); this._grpDialog({ art: 'hh-angebot', ganz: true, h, o }); });
       return e;
     });
+  },
+  /** Im Menü unter „Neue Liste“: hierher schickt die Seite hinter dem Link, wer sie ohne Home-Assistant-App öffnet */
+  _hhMenueAn() {
+    if (!this._hh()) return [];
+    const e = document.createElement('div'); e.className = 'li hhl'; e.append(fueSym('mdi:email-open-outline'), fueText('span', '', 'Einladung annehmen'));
+    e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._drueberZu(); this._hhAnnehmen(); }); return [e];
   },
   /** Aus der Seite hinter dem Link (?einladung=<Einladung>) oder aus dem Push (?einladung=<Kennung der Liste>). Bis die
    *  Integration geladen ist, wartet die Angabe; danach verschwindet sie aus der Adresse. */
@@ -253,6 +278,6 @@ const FUE_AG_HAUSHALTE = {
     this._drueberZu();
     if (/^[A-Za-z0-9_-]{43}$/.test(w)) { this._grpDialog({ art: 'hh-link', text: w, gleich: true }); return; }
     const a = this._hhAngebote().find((y) => y.o.id === w);
-    if (a) this._grpDialog({ art: 'hh-angebot', ...a }); else fueOffline.hinweis('Diese Einladung ist schon beantwortet', 5000);
+    if (a) this._grpDialog({ art: 'hh-angebot', ganz: true, ...a }); else fueOffline.hinweis('Diese Einladung ist schon beantwortet', 5000);
   },
 };

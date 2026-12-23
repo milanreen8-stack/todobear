@@ -11,6 +11,21 @@ const stand = () => lies('test-ha');
 const items = (e) => (stand().listen[e] || []).map((i) => ({ ...i }));
 const sichern = (s) => localStorage.setItem('test-ha', JSON.stringify(s));
 let hass;
+/** Einrichten in der App, wie onboarding.py: Wer dabei ist, steht am Sensor; leute und sprache kommen aus den Testdaten (einr) */
+const einrichten = async (m) => {
+  if (m.type !== 'todo_app/setup') localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [m.type, Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'type'))]]));
+  await new Promise((r) => setTimeout(r, 30));
+  const s = stand(); const a = s.states['sensor.t'].attributes; const ein = s.einr ||= {}; const leute = Object.keys(s.states).filter((e) => e.startsWith('person.'));
+  const an = (l) => { a.persons = l; a.setup = 'done'; l.forEach((e) => { const t = a.lists.persons[e] ||= e.replace('person.', 'todo.'); s.states[t] ||= { entity_id: t, state: '0', attributes: { friendly_name: t }, last_changed: '', last_updated: '' }; s.listen[t] ||= []; }); };
+  if (m.type === 'todo_app/setup_save') { if (m.persons) an(m.persons); ['shopping_push', 'bears_push', 'inbox_person'].forEach((k) => { if (k in m) ein[k] = m[k]; });
+    if (m.inbox_shopping_lists) Object.values(ein.voice || {}).forEach((v) => v.lists.forEach((l) => { l.on = m[l.kind].includes(l.id); })); }
+  if (m.type === 'todo_app/set_person') { if (!m.on && !a.persons.some((e) => e !== m.person)) throw Object.assign(new Error('nein'), { translation_key: 'nobody_left' }); an(a.persons.filter((e) => e !== m.person).concat(m.on ? [m.person] : [])); if (m.delete) ein.tasks[m.person] = 0; }
+  if (m.type === 'todo_app/join') { const e = m.person || leute.find((x) => s.states[x].attributes.user_id === s.user.id) || 'person.neu'; s.states[e] = { entity_id: e, state: 'home', attributes: { friendly_name: s.user.name, ...(s.states[e] || {}).attributes, user_id: s.user.id }, last_changed: '', last_updated: '' }; an([...a.persons, e]); }
+  sichern(s); bauen();
+  const wer = Object.keys(s.states).filter((e) => e.startsWith('person.')); const name = (e) => s.states[e].attributes.friendly_name; const ich = wer.find((e) => s.states[e].attributes.user_id === s.user.id) || null;
+  return { open: a.setup === 'open', admin: s.user.is_admin, me: ich, name: s.user.name, persons: a.persons, ...(s.user.is_admin ? { people: wer.map((e) => ({ id: e, name: name(e), on: a.persons.includes(e), push: !!(ein.push || {})[e], login: !!s.states[e].attributes.user_id, tasks: (ein.tasks || {})[e] || 0, gone: false })),
+    label: '', free: wer.filter((e) => !s.states[e].attributes.user_id).map((e) => ({ id: e, name: name(e) })), voice: ein.voice || { alexa_devices: { set_up: false, lists: [] }, google_tasks: { set_up: false, lists: [] }, shopping_list: { set_up: false, lists: [] } }, inbox_person: ein.inbox_person || a.persons[0], shopping_push: !!ein.shopping_push, bears_push: !!ein.bears_push } : {}) };
+};
 const bauen = () => {
   const s = stand(); const states = { ...s.states };
   Object.entries(s.listen).forEach(([e, l]) => { states[e] = { ...states[e], state: String(l.filter((i) => i.status === 'needs_action').length) }; });
@@ -31,6 +46,8 @@ const bauen = () => {
       }
       if (m.type === 'todo/item/list') return { items: items(m.entity_id) };
       if (m.type === 'get_config') return { state: 'RUNNING' };
+      if (/^todo_app\//.test(m.type)) return einrichten(m);
+      if (m.type === 'auth/sign_path') { localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [m.type, m.path]])); return { path: `${m.path}?authSig=x` }; }
       if (m.type === 'frontend/set_user_data') localStorage.setItem('test-nutzer', JSON.stringify({ ...lies('test-nutzer'), [m.key]: m.value }));
       return m.type === 'frontend/get_user_data' ? { value: (lies('test-nutzer') || {})[m.key] ?? null } : null;
     },

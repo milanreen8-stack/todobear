@@ -30,9 +30,12 @@ class Lists(Core):
     """People and the to-do lists the app adopts or creates for them."""
 
     def persons(self) -> list[str]:
-        """Person entities in scope: those with the configured label, else the chosen ones, else all."""
+        """Person entities in scope: those with the configured label, else the chosen ones, else all
+        (in a fresh installation nobody until someone is chosen)."""
         label = self.options.get(CONF_PERSON_LABEL)
         chosen = self.options.get(CONF_PERSONS) or []
+        if self.setup_open and not (label or chosen):
+            return []
         reg = er.async_get(self.hass)
         out = []
         for st in self.hass.states.async_all("person"):

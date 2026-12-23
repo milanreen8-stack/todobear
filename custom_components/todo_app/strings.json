@@ -3,59 +3,14 @@
     "step": {
       "user": {
         "title": "TodoBear",
-        "description": "Choose who uses TodoBear. Each chosen person gets their own task list and only sees their own tasks in the app; everyone sees the shopping list and shared lists.\n\n- **People:** Preselected is everyone with a phone running the Home Assistant app assigned to them (Settings → People → device tracker). Leave out accounts that are not a real person, such as one for a wall tablet.\n- **Or a label:** To have new housemates join automatically, give the people a label and choose it here. The label then takes the place of the choice.\n- **Push prefix:** Reminders arrive as push notifications on the person's phone. The prefix is put in front, handy with several homes.\n- **Push when someone goes shopping:** The others learn who is out shopping and can add what is missing right in the notification.\n- **Push \"Bears of the month\":** On the 1st of each month at 6 pm everyone learns who did the most, shopped the most and was quickest.\n\nAn existing shopping list with the same name is continued by TodoBear: items get a store and department, checked-off ones move to the history at night. Notes stay.\n\nTodoBear creates the to-do lists it needs (shopping, history, shared tasks and one per person) or takes over existing ones with the same names. Department corrections are shared with all TodoBear installations (item name and department only, see README). Afterwards the cards \"TodoBear: Lists\" and \"TodoBear: Shopping\" are available in every dashboard.",
-        "data": {
-          "persons": "People",
-          "person_label": "Or: people with this label",
-          "push_prefix": "Push prefix",
-          "shopping_push": "Push when someone goes shopping",
-          "bears_push": "Push \"Bears of the month\""
-        },
-        "data_description": {
-          "persons": "Each chosen person gets their own task list. Someone removed later keeps their list.",
-          "person_label": "Takes the place of the choice above: everyone with this label uses the app, also people added later.",
-          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty.",
-          "shopping_push": "When someone switches on shopping mode or checks off more than three items within 5 minutes, the others get a push and can add what is missing right in it.",
-          "bears_push": "On the 1st of each month at 6 pm everyone gets the busy bear, shopping bear and speedy bear of the past month, with a picture."
-        }
-      },
-      "voice": {
-        "title": "Voice assistants",
-        "description": "What you tell Alexa, Google or Assist ends up in TodoBear. Every 2 minutes TodoBear collects the items of the chosen lists and empties them, so these lists stay empty in the Alexa or Google app.\n\nHome Assistant comes with a shopping list of its own, where Assist puts items. If it is chosen below, its open items move to TodoBear as well. Take it out to keep it separate.\n\n**Found:**\n- {alexa}\n- {google}\n- {assist}\n\n**Setting up Alexa**\n1. In your Amazon account, turn on two-step verification with an authenticator app and make it the preferred method. Codes by text message don't work.\n2. In Home Assistant, add the Alexa Devices integration and sign in with email, password and the 6-digit code from the authenticator app.\n3. The Alexa shopping list and to-do list appear as to-do lists (Home Assistant 2026.7 or later).\n\n**Setting up Google Tasks (also for Gemini)**\n1. In the [Google Cloud Console]({console}), create a project and enable the Google Tasks API.\n2. Google Auth Platform → Branding: enter an app name and support email, audience \"External\". Under Audience choose \"Publish app\", otherwise the sign-in expires every 7 days.\n3. Clients → Create client: type \"Web application\", authorized redirect URI `{redirect}`. Copy the client ID and client secret right away, the secret is shown only once.\n4. In Home Assistant, add the Google Tasks integration, enter client ID and secret, sign in with Google and allow access.\n5. Gemini puts tasks (\"add … to my tasks\") into Google Tasks, usually \"My Tasks\". Shopping lists made with Gemini go to Google Keep, which TodoBear can't take over.\n\nIf you set an integration up later, choose its lists afterwards under Settings → Devices & services → TodoBear → Configure → Voice assistants.",
-        "data": {
-          "inbox_shopping_lists": "Lists for shopping",
-          "inbox_tasks_lists": "Lists for tasks",
-          "inbox_person": "Person for unnamed tasks"
-        },
-        "data_description": {
-          "inbox_shopping_lists": "Their items move to the shopping list and get a store and department.",
-          "inbox_tasks_lists": "Their items go to the person named in the text (\"Anna: …\", \"for Anna\") or to the shared list (\"for us\"); \"tomorrow\" or \"on Friday\" sets the date.",
-          "inbox_person": "Gets tasks that name nobody."
-        },
-        "sections": {
-          "labels": {
-            "name": "Labels instead of choosing",
-            "description": "To-do lists with these labels are emptied too, also ones added later.",
-            "data": {
-              "inbox_shopping_label": "Label for shopping lists",
-              "inbox_tasks_label": "Label for task lists"
-            },
-            "data_description": {
-              "inbox_shopping_label": "E.g. \"Inbox shopping\".",
-              "inbox_tasks_label": "E.g. \"Inbox tasks\"."
-            }
-          }
-        }
+        "description": "TodoBear creates a shopping list and a list for shared tasks. If you already have a to-do list called \"Shopping\", TodoBear continues it.\n\nYou do everything else in TodoBear itself afterwards. You'll find it in the sidebar."
       }
-    },
-    "error": {
-      "no_people": "Choose at least one person or a label."
     },
     "abort": {
       "single_instance_allowed": "TodoBear is already set up."
     },
     "create_entry": {
-      "apps": "TodoBear is set up and sits in the sidebar as **To Do**.\n\nThe apps need an address with **https** (Nabu Casa or your own domain). Over http they cannot be installed as an app and do not work offline.\n\n**Android phone**\n1. Open TodoBear in the Home Assistant app using the https address and tap \"Install as app\".\n2. Tap \"Install\" in the browser. No button? Menu (three dots) → Add to Home screen.\n\n**iPhone**\n1. Open {app} in Safari and sign in.\n2. Share icon → Add to Home Screen.\n\n**Windows PC**\n1. Open TodoBear in Chrome or Edge and click \"Install as Windows app\" on the left.\n2. Click \"Install\" in the new tab and confirm in the browser. To pin it: right-click the icon in the taskbar.\n\n**Voice:** \"Alexa, put oat milk on my shopping list.\"\n\n[Open TodoBear](/todo-app)"
+      "ready": "TodoBear is ready and sits in the sidebar.\n\n[Open TodoBear](/todo-app)"
     }
   },
   "options": {
@@ -170,6 +125,12 @@
     },
     "household_already": {
       "message": "This list is already shared with another household."
+    },
+    "nobody_left": {
+      "message": "At least one person has to take part."
+    },
+    "person_missing": {
+      "message": "This person was not found in Home Assistant."
     }
   },
   "selector": {

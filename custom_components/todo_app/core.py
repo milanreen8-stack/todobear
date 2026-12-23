@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_SETUP_OPEN,
     STORAGE_KEY,
     STORAGE_MINOR,
     STORAGE_VERSION,
@@ -141,6 +142,11 @@ class Core:
     @property
     def options(self) -> dict[str, Any]:
         return {**self.entry.data, **self.entry.options}
+
+    @property
+    def setup_open(self) -> bool:
+        """Fresh installation, nobody has said yet who takes part."""
+        return bool(self.options.get(CONF_SETUP_OPEN))
 
     async def async_load(self) -> None:
         data = await self._store.async_load()

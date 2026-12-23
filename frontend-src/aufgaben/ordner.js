@@ -114,7 +114,8 @@ const FUE_AG_ORDNER = {
   _grpDialogEl(listen) {
     const d = this._grpDlg;
     if (this._grpEl && this._grpEl._d === d) return this._grpEl;
-    if (d.art.startsWith('hh-')) { this._grpEl = this._hhSeite(d); return this._grpEl; }
+    const seite = { 'hh-': '_hhSeite', 'st-': '_stSeite', 'ei-': '_einSeite' }[d.art.slice(0, 3)];
+    if (seite) { this._grpEl = this[seite](d); return this._grpEl; }
     const zu = () => { this._grpDlg = null; this._grpEl = null; this._zeichnen(); };
     const sauber = (v) => v.trim().replace(/ \/ /g, ' ');
     const gruppen = [...new Set(listen.map((l) => this._gruppe(l)).filter(Boolean))];
@@ -220,10 +221,6 @@ const FUE_AG_ORDNER = {
     }
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
     box.append(knoepfe);
-    if (this._hh()) {
-      const an = document.createElement('div'); an.className = 'eib'; const k = document.createElement('button'); k.className = 'nlb'; k.textContent = 'Annehmen';
-      k.addEventListener('click', () => this._hhAnnehmen()); an.append(fueText('span', '', 'Einladung bekommen?'), k); box.appendChild(an);
-    }
     pruef();
     return box;
   },

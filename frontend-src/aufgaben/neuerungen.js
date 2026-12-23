@@ -6,16 +6,25 @@
  *  seit = Tag, an dem sie erscheint: Nur wer davor schon Aufgaben hatte, bekommt das Blatt von selbst (nicht nach einer
  *  Neuinstallation). Ohne neues v kommt es bei einem Update nicht wieder. Bär = [Titel, Variante] aus FUE_TB. */
 const FUE_NEU = {
-  v: '0.25.0', seit: '2026-12-24',
-  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern. Deren Liste steht dann bei dir, neben deiner eigenen.'],
+  v: '0.26.0', seit: '2026-12-24',
+  gross: ['Einstellungen jetzt in TodoBear', 'Wer mitmacht, Nachrichten, Alexa und Google: alles auf einer Seite. Tippe dafür auf dein Profilbild.'],
   punkte: [
-    [['einkauf', 0], 'So geht’s', 'Im Einkauf auf den Titel tippen, dann bei „Einkaufsliste teilen“ auf „Anbieten“ oder „Einladen“.'],
-    [['einkauf', 2], 'Gleich richtig einsortiert', 'Was du einträgst, landet dort im richtigen Laden. Die anderen bekommen eine Nachricht.'],
-    [['fleiss', 1], 'Deine Liste bleibt deine', 'Die anderen sehen deine Einkaufsliste nur, wenn du sie auch anbietest.'],
+    [['fleiss', 0], 'Gleich dabei', 'Öffnet jemand TodoBear zum ersten Mal, reicht ein Tipp auf „Mitmachen“.'],
+    [['einkauf', 0], 'Einladungen sind klarer', 'Im Link steht, wer welche Liste teilt. Angenommen wird sie auf einer eigenen Seite.'],
+    [['fleiss', 1], 'Jemand macht nicht mehr mit', 'Du entscheidest, ob die Aufgaben gespeichert bleiben, als Tabelle exportiert oder gelöscht werden.'],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
+  {
+    v: '0.25.0', seit: '2026-12-24',
+    gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern. Deren Liste steht dann bei dir, neben deiner eigenen.'],
+    punkte: [
+      [['einkauf', 0], 'So geht’s', 'Im Einkauf auf den Titel tippen, dann bei „Einkaufsliste teilen“ auf „Anbieten“ oder „Einladen“.'],
+      [['einkauf', 2], 'Gleich richtig einsortiert', 'Was du einträgst, landet dort im richtigen Laden. Die anderen bekommen eine Nachricht.'],
+      [['fleiss', 1], 'Deine Liste bleibt deine', 'Die anderen sehen deine Einkaufsliste nur, wenn du sie auch anbietest.'],
+    ],
+  },
   {
     v: '0.24.0', seit: '2026-12-24',
     gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Eltern, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.'],

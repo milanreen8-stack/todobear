@@ -22,7 +22,7 @@ from . import services
 from .const import DOMAIN, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
 from .files import FileView, ThumbView, UploadView
 from .manager import ToDoApp
-from .views import BearsImageView, CardsView, ManifestView
+from .views import BearsImageView, CardsView, ExportView, ManifestView
 
 HERE = Path(__file__).parent
 PLATFORMS = [Platform.SENSOR]
@@ -52,6 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
         hass.http.register_view(CardsView())
         hass.http.register_view(ManifestView())
         hass.http.register_view(BearsImageView())
+        hass.http.register_view(ExportView())
         for view in (UploadView, FileView, ThumbView):
             hass.http.register_view(view())
         data["paths"] = True
@@ -81,7 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool
 
 
 async def _options_changed(hass: HomeAssistant, entry: ToDoConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+    await entry.runtime_data.async_options_changed()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool:

@@ -1,4 +1,4 @@
-"""HTTP views: manifest of the app in the language of Home Assistant, loader of the cards, picture of the bears."""
+"""HTTP views: someone's tasks as CSV, manifest of the app in the language of Home Assistant, loader of the cards, picture of the bears."""
 
 from __future__ import annotations
 
@@ -7,11 +7,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from urllib.parse import quote
 
 from aiohttp import web
 
-from homeassistant.components.http import KEY_HASS, HomeAssistantView
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 
 from .const import CARDS_FILE, DOMAIN, URL_APP, URL_BEARS, URL_CARDS, URL_FRONTEND
 
@@ -162,3 +164,28 @@ class BearsImageView(HomeAssistantView):
         return web.Response(
             body=self._made[query], content_type="image/png", headers={"Cache-Control": "public, max-age=86400"}
         )
+
+
+class ExportView(HomeAssistantView):
+    """Someone's own tasks as CSV (onboarding.py), for admins. The page opens it with a signed address."""
+
+    url = "/api/todo_app/export/{person}"
+    name = "api:todo_app:export"
+    requires_auth = True
+
+    async def get(self, request: web.Request, person: str) -> web.Response:
+        if not request[KEY_HASS_USER].is_admin:
+            return self.json({"error": "not_allowed"}, HTTPStatus.FORBIDDEN)
+        entries = request.app[KEY_HASS].config_entries.async_loaded_entries(DOMAIN)
+        if not entries:
+            return self.json({"error": "not_ready"}, HTTPStatus.SERVICE_UNAVAILABLE)
+        try:
+            name, text = await entries[0].runtime_data.async_export_person(person)
+        except ServiceValidationError as err:
+            return self.json({"error": err.translation_key}, HTTPStatus.NOT_FOUND)
+        return web.Response(body=text.encode(), headers={
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name, safe='')}",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        })

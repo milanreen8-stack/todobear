@@ -128,6 +128,14 @@ class Households(Moving):
         self._links = {}
 
     @callback
+    def async_introduce_again(self) -> None:
+        """Connect anew: the others then learn who is here now."""
+        for hid, link in list(self._links.items()):
+            if link.task:
+                link.task.cancel()
+            self._link(hid)
+
+    @callback
     def _link(self, hid: str) -> None:
         link = self._links[hid] = Link()
         link.task = self.hass.async_create_background_task(self._stay_connected(hid, link), f"todo_app household {hid[:6]}")

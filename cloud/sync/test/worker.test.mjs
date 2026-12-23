@@ -153,7 +153,18 @@ test('bad requests', async () => {
 test('page of the link: in the language of the browser, without any connection', async () => {
   const s = service();
   const de = await s.call('/e', { headers: { 'accept-language': 'de-DE,de;q=0.9' } });
-  assert.match(await de.text(), /Eine Liste wird mit dir geteilt/);
+  const html = await de.text(); assert.match(html, /Eine Liste wird mit dir geteilt/);
   assert.match(de.headers.get('content-security-policy'), /^default-src 'none'; script-src 'sha256-/);
   assert.match(await (await s.call('/e')).text(), /Someone is sharing a list with you/);
+  // Who shares which list stands behind the code. Only the code goes to Home Assistant, names never become HTML
+  const open = (hash) => {
+    const el = {}; const doc = { getElementById: (i) => (el[i] ||= { dataset: { list: '{v} teilt „{n}“ mit dir', shop: '{v} teilt etwas mit dir' } }) };
+    new Function('location', 'document', html.match(/<script>([^]*)<\/script>/)[1])({ hash }, doc); return el;
+  };
+  const code = 'A'.repeat(43); const target = `homeassistant://navigate/todo-app?einladung=${code}`;
+  assert.deepEqual([open(`#${code}`).ha.href, open(`#${code}`).h.textContent], [target, undefined]);
+  const named = open(`#${code}&v=Anna%20%26%20Ben&n=%3Cb%3E%7Bv%7D`);
+  assert.deepEqual([named.ha.href, named.h.textContent], [target, 'Anna & Ben teilt „<b>{v}“ mit dir']);
+  assert.equal(open(`#${code}&v=Anna&n=`).h.textContent, 'Anna teilt etwas mit dir');
+  assert.equal(open(`#${code}x`).no.hidden, false);
 });
