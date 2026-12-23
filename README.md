@@ -249,11 +249,12 @@ The page in the sidebar is all you need. If you want the app in a dashboard as w
 
 Open the list, tap the share button at the top, then **Invite** next to **Other household** and **Send invitation**. For a new
 list, switch it on when you create it. That opens the share menu of your phone, and
-you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. The others tap it and
+you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. Until someone
+accepts, you can withdraw the invitation or send it again in the same place. The others tap it and
 accept the list; you get a push when they do. If they use the TodoBear phone app, they copy the message and choose **New
 list → Got an invitation? → Accept** there. After that you are connected, and either side can offer more lists without a link.
 
-This is still being tested and only in the pre-release 0.24.0-beta.1. Both sides need it, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
+This is still being tested and only in the pre-releases from 0.24.0-beta.1 on. Both sides need it, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
 are merged one by one, and if both rewrote the note, both texts stay. Files, reminders and My Day stay in the household they belong to, and the shopping list can't be shared this
 way yet. To stop, switch the household off under **Share list**. Both keep their copy.
@@ -344,7 +345,7 @@ shopping list with a tap on its name, the others in Home Assistant. If two peopl
 - Checks (GitHub runs them on every push): `pytest -q`, `node --test "cloud/**/test/*.test.mjs" "tests/js/*.test.mjs"`,
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (built cards match the source) and
   `node scripts/check_i18n.mjs` (every text of the cards has an English entry) and `node scripts/check_grenzen.mjs`
-  (each layer of the cards only uses the layers below it; needs one run of `build.py` before).
+  (each layer of the cards only uses the layers below it; needs one run of `build.py` before). All at once: `scripts/check_all.sh`.
 
 ## License
 

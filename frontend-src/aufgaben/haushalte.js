@@ -31,12 +31,23 @@ const FUE_AG_HAUSHALTE = {
   /** Personen einer geteilten Liste, dazu der andere Haushalt (wie x und cp in Aufgaben, siehe data-format.md) */
   _hhLeute(gL) { const h = this._hhVon(gL); return [...(gL.p || []), ...(h ? [`h.${(h.people || [])[0] || h.name}`] : [])]; },
   _hhAngebote() { return (this._hh() || []).flatMap((h) => h.offers.map((o) => ({ h, o }))); },
-  _hhRuf(dienst, daten, antwort) {
-    if (!fueOffline.verbunden()) { fueOffline.hinweis('Offline nicht möglich'); return Promise.reject(new Error('offline')); }
-    const r = this._hass.callWS({ type: 'call_service', domain: 'todo_app', service: dienst, service_data: daten, ...(antwort ? { return_response: true } : {}) });
-    return r.then((x) => (x && x.response) || {});
+  async _hhRuf(dienst, daten, antwort) {
+    this._hhLaeuft = (this._hhLaeuft || 0) + 1;
+    try {
+      const h = await fueOffline.verbindung();
+      const x = await h.callWS({ type: 'call_service', domain: 'todo_app', service: dienst, service_data: daten, ...(antwort ? { return_response: true } : {}) });
+      await this._hhStandHolen(h);
+      return (x && x.response) || {};
+    } finally { this._hhLaeuft--; }
   },
-  _hhFehler(e) { return (e && FUE_HH_FEHLER[e.translation_key]) || 'Hat nicht geklappt, bitte noch einmal versuchen'; },
+  /** Karten der Hülle: Der Aufruf lief über die Live-Seite dahinter (h), der gemerkte Stand hier weiß noch nichts davon */
+  async _hhStandHolen(h) {
+    const app = fueApp(h); if (!app || h.connection === this._hass.connection) return;
+    await fuePause(300);
+    const st = (fueOffline.netz() || h).states[app.id];
+    if (st) this.hass = { ...this._hass, states: { ...this._hass.states, [app.id]: st } };
+  },
+  _hhFehler(e) { return e && (e === 3 || e.message === 'offline') ? 'Keine Verbindung zu Home Assistant' : (e && FUE_HH_FEHLER[e.translation_key]) || 'Hat nicht geklappt, bitte noch einmal versuchen'; },
   _hhZeile(icon, text) { const z = document.createElement('div'); z.className = 'hhz'; z.append(fueSym(icon, 20), fueText('span', '', text)); return z; },
 
   // „Liste bearbeiten“: Haushalte im Kasten „Liste teilen“ (teilen.js). offen() ist wahr, solange etwas nicht gespeichert ist.
@@ -186,7 +197,7 @@ const FUE_AG_HAUSHALTE = {
     const i = document.createElement('input'); i.placeholder = 'Name der Liste'; r.appendChild(i); teile.push(r);
     const antwort = (ja) => this._hhRuf('answer_offer', { household: h.id, offer: o.id, accept: ja, ...(ja ? { persons: [...d.mit], ...(r.hidden ? {} : { name: i.value.trim() }) } : {}) }, true);
     const annehmen = () => tun('Einen Moment …', () => antwort(true).then((a) => {
-      fueHaptik('success'); this._gNeuBis = Date.now() + 15000; this._sicht = 'g:' + a.list; zu();
+      fueHaptik('success'); this._gNeuBis = Date.now() + 15000; this._sicht = 'g:' + a.list; zu(); setTimeout(fueOffline.wechseln, 0);
     }, (e) => {
       if (e.translation_key !== 'list_exists') throw e;
       // Den Namen gibt es hier schon: unter einem anderen annehmen

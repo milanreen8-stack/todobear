@@ -388,19 +388,18 @@ const FUE_AG_ORDNER = {
   // Den Umzug macht die Integration am Stück (moving.py): Sie kennt die neuen Kennungen und passt „Wartet auf“ mit an.
   // Bis sie fertig ist, bleibt die Seite gesperrt stehen, auch wenn die eigene Liste schon weg ist.
   _listeUmziehen(box, sicht, ziel, dienst, daten) {
-    if (fueOffline.verbunden() && fueOffline.wartend()) { fueOffline.hinweis('Letzte Änderungen werden noch gespeichert, gleich noch einmal versuchen', 5000); fueOffline.leeren(); return; }
+    if (fueOffline.netz() && fueOffline.wartend()) { fueOffline.hinweis('Letzte Änderungen werden noch gespeichert, gleich noch einmal versuchen', 5000); fueOffline.leeren(); return; }
     const ok = box.querySelector('.nlb.an:not(.rot)');
     box.inert = true; ok.textContent = 'Zieht um'; ok.disabled = true;
     this._halten = { s: sicht, bis: Infinity }; this._gNeuBis = Infinity;
     const fertig = () => { this._halten = null; this._gNeuBis = Date.now() + 4000; };
-    fueOffline.svc(this._hass, 'todo_app', dienst, daten).then(() => {
+    this._hhRuf(dienst, daten).then(() => {
       fertig(); fueHaptik('success'); this._ordUmbenennen({ [sicht]: ziel });
       if (this._leEl === box) { this._listMenue = null; this._leEl = null; }
       if (this._sicht === sicht) { if (ziel.startsWith('g:')) this._sicht = ziel; else this._sichtHalten(ziel); }
-    }, () => {
-      fertig();
-      if (fueOffline.verbunden()) fueOffline.hinweis('Hat nicht geklappt, bitte noch einmal versuchen', 6000);
+    }, (e) => {
+      fertig(); fueOffline.hinweis(this._hhFehler(e), 6000);
       box.inert = false; ok.textContent = 'Speichern'; ok.disabled = false;
-    }).finally(() => this._zeichnen());
+    }).finally(() => { this._zeichnen(); setTimeout(() => { if (this._leEl !== box) fueOffline.wechseln(); }, 0); });
   },
 };

@@ -561,6 +561,36 @@ mit('Anderer Haushalt: einladen, Einladung aus der Adresse annehmen, Stand und B
   assert.deepEqual((await h.rufe()).pop(), ['todo_app.unshare_list', { list: 'Garten Peter', name: 'Garten Peter' }]);
 });
 
+mit('Einladung zurückziehen, während die App noch die gemerkten Karten zeigt oder sich gerade verbindet; ohne Netz eine klare Meldung', async (h) => {
+  const HH = `${R}.querySelector('.hh')`; const LE = `${R}.querySelector('.le')`; const knopf = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
+  const rufe = async (n) => (await h.rufe()).filter(([x]) => x === `todo_app.${n}`).map(([, d]) => d);
+  const setzen = (inv) => h.p.evaluate((i) => { const s = JSON.parse(localStorage.getItem('test-ha')); Object.assign(s.states['sensor.t'].attributes, { share: 2, persons: ['person.anna'], households: [], invites: i }); localStorage.setItem('test-ha', JSON.stringify(s)); }, inv);
+  const inv = { id: 'kasten1', list: 'Aufgaben', shared: false, until: Math.floor(Date.now() / 1000) + 80000 };
+  const offen = async () => { await h.wert("(() => { const k = __k(); k._sicht = 'Aufgaben'; k._grpDlg = null; k._listMenue = 'Aufgaben'; k._zeichnen(); })()"); await h.bis(LE); await h.wert(`${knopf(LE, 'Anderer Haushalt')}.click()`); await h.bis(knopf(HH, 'Zurückziehen')); };
+  await setzen([inv]); await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  // Neu geöffnet, der Finger tippt weiter: Die Karten der Hülle bleiben stehen, die Live-Seite dahinter macht den Aufruf
+  await h.p.addInitScript(() => { if (window.top !== window) return; const tipp = () => document.dispatchEvent(new Event('pointerdown')); document.addEventListener('DOMContentLoaded', tipp); window.__finger = setInterval(tipp, 300); });
+  await h.oeffnen(); await h.bis("__wo() === 'gemerkt' && __k() && __k().shadowRoot.querySelectorAll('.haupt .t').length > 0");
+  await offen(); await h.wert('clearInterval(__finger)');
+  await h.p.waitForTimeout(5500); assert.equal(await h.wert('__wo()'), 'gemerkt', 'die offene Seite geht nicht durch den Wechsel verloren'); assert.ok(await h.wert(HH));
+  // Kommt der neue Stand in Home Assistant an, kennen ihn nach dem Aufruf auch die gemerkten Karten
+  await setzen([]); await h.wert("document.querySelector('iframe#live').contentWindow.__bauen()");
+  await h.wert(`${knopf(HH, 'Zurückziehen')}.click()`); await h.bis(`!${HH}`);
+  assert.deepEqual(await rufe('cancel_invite'), [{ invite: 'kasten1' }]);
+  await h.wert("(() => { const k = __k(); k._listMenue = 'Aufgaben'; k._zeichnen(); })()"); await h.bis(`${LE} && ${LE}.textContent.includes('Per WhatsApp oder SMS')`);
+  // Danach ist der gemerkte Stand überholt: Teilen und Annehmen wechseln gleich, ohne die 4 s Ruhe abzuwarten
+  await h.wert("(() => { const k = __k(); k._listMenue = null; k._leEl = null; k._zeichnen(); document.dispatchEvent(new Event('pointerdown')); window.__fueWechsel(); })()"); assert.equal(await h.wert('__wo()'), 'live');
+  // Live-Seite, die sich nach dem Zurückholen erst wieder verbindet: warten statt aufgeben
+  await setzen([inv]); await h.wert("document.querySelector('iframe#live').contentWindow.__bauen()"); await offen();
+  await h.wert(`(() => { const c = __k()._hass.connection; c.connected = false; ${knopf(HH, 'Zurückziehen')}.click(); setTimeout(() => { c.connected = true; }, 1500); })()`);
+  await h.p.waitForTimeout(700); assert.equal((await rufe('cancel_invite')).length, 1); assert.ok(await h.wert(`${HH}.textContent.includes('Einen Moment')`));
+  await h.bis(`!${HH}`); assert.equal((await rufe('cancel_invite')).length, 2);
+  // Wirklich ohne Netz: eine Meldung, die den Grund nennt
+  await offen(); await h.p.context().setOffline(true); await h.wert(`${knopf(HH, 'Zurückziehen')}.click()`);
+  await h.bis(`${HH}.querySelector('.nlh').textContent === 'Keine Verbindung zu Home Assistant'`); assert.equal((await rufe('cancel_invite')).length, 2);
+  await h.p.context().setOffline(false);
+});
+
 mit('Neue Liste gleich mit einem anderen Haushalt teilen; der Teilen-Knopf im Kopf öffnet „Liste bearbeiten“', async (h) => {
   const NL = `${R}.querySelector('.nl')`; const zeile2 = (t) => `[...${NL}.querySelectorAll('.teiz')].find((b) => b.querySelector('.tt span').textContent === '${t}')`; const ok = `[...${NL}.querySelectorAll('.nlk .nlb')].pop()`;
   await h.p.evaluate(() => {

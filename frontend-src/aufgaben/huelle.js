@@ -4,6 +4,8 @@
 const FUE_AG_HUELLE = {
   /** Mitten in etwas, das ein Seitenwechsel abbräche: Menü, Auswahlfeld, Kurzmenü, Notiz im Vollbild, Hochladen, Artikel offen oder in Bewegung */
   belegt() {
+    // Seite zum Teilen mit einem anderen Haushalt: Sie geht beim Wechsel nicht mit
+    if (this._hhLaeuft || (this._grpDlg && String(this._grpDlg.art).startsWith('hh-'))) return true;
     if (this._menue.offen || (this._hoch || []).some((h) => !h.fehler) || String(this._sel || '').startsWith('off-')) return true;
     if (this.shadowRoot.querySelector('.wahl-s, .km-s, .nw.voll')) return true;
     const ek = this._sicht === 'Einkauf' && this._ek;
@@ -19,7 +21,7 @@ const FUE_AG_HUELLE = {
     if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
     if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
     if (k._board !== this._board) { this._board = k._board; neu = true; }
-    if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; neu = true; }
+    if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; this._gNeuBis = Math.max(this._gNeuBis || 0, k._gNeuBis || 0); neu = true; }
     // Offene Aufgabe mitnehmen
     if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
     // Dort eben anders sortiert: übernehmen und an Home Assistant schicken

@@ -259,12 +259,13 @@ die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf),
 
 Öffne die Liste, tippe oben auf den Teilen-Knopf, dann bei **Anderer Haushalt** auf **Einladen** und auf **Einladung
 senden**. Bei einer neuen Liste schaltest du das gleich beim Anlegen ein. Das öffnet das Teilen-Menü
-deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Die
+deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Solange
+niemand angenommen hat, kannst du die Einladung an derselben Stelle zurückziehen oder neu senden. Die
 anderen tippen ihn an und nehmen die Liste an, dann bekommst du einen Push. Wer die TodoBear-App nutzt, kopiert die
 Nachricht und wählt dort **Neue Liste → Einladung bekommen? → Annehmen**. Danach seid ihr verbunden, und beide Seiten können weitere
 Listen ohne Link anbieten.
 
-Das ist noch im Test und nur in der Vorabversion 0.24.0-beta.1 enthalten. Beide Seiten brauchen sie, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
+Das ist noch im Test und nur in den Vorabversionen ab 0.24.0-beta.1 enthalten. Beide Seiten brauchen sie, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt, und die Einkaufsliste lässt sich so noch nicht teilen. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
@@ -360,6 +361,7 @@ Namen.
   `ruff check --select F,E9 custom_components`, `python3 scripts/build.py --check` (gebaute Karten passen zur Quelle),
   `node scripts/check_i18n.mjs` (jeder Text der Karten hat einen englischen Eintrag) und `node scripts/check_grenzen.mjs`
   (jede Schicht der Karten benutzt nur die Schichten darunter; braucht vorher einen Lauf von `build.py`).
+  Alles auf einmal: `scripts/check_all.sh`.
 
 ## Lizenz
 

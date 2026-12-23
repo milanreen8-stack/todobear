@@ -47,6 +47,19 @@ const fueOffline = (() => {
   const verbunden = () => !!(hass && hass.connection && hass.connection.connected) && navigator.onLine !== false;
   // hass, das Home Assistant erreicht. In der App-Hülle kann das schon die Live-Seite dahinter sein (index.html, __fueLive)
   const netz = () => { if (verbunden()) return hass; try { return (huelle() && navigator.onLine !== false && window.__fueLive && window.__fueLive()) || null; } catch (e) { return null; } };
+  // hass für einen Aufruf, der nicht in die Warteschlange kann: Nach dem Start oder dem Zurückholen der App steht die
+  // Verbindung oft erst nach ein paar Sekunden, so lange warten
+  const verbindung = async (ms = 10000) => {
+    let h = netz();
+    if (!h && navigator.onLine !== false) {
+      try { hass.connection.reconnect(true); } catch (e) { /* verbindet sich von selbst */ }
+      for (const bis = Date.now() + ms; !h && navigator.onLine !== false && Date.now() < bis;) { await new Promise((r) => { setTimeout(r, 200); }); h = netz(); }
+    }
+    if (!h) throw new Error('offline');
+    return h;
+  };
+  // Karten der Hülle: jetzt zur Live-Seite wechseln, der gemerkte Stand hier ist überholt
+  const wechseln = () => { try { if (huelle() && window.__fueWechsel) window.__fueWechsel(); } catch (e) { /* dann wie sonst nach 4 s Ruhe */ } };
   // Verbindung erst seit unter 5 s weg (Start der App, Zurückholen): noch nichts von „offline“ zeigen, das bringt nur Unruhe
   const kurz = () => !netz() && navigator.onLine !== false && (!offenSeit || Date.now() - offenSeit < 5000);
   // Marke „wartet“ und „Sync“ erst zeigen, wenn etwas wirklich hängt: ohne Verbindung (sobald der Hinweis „Offline“
@@ -315,7 +328,7 @@ const fueOffline = (() => {
   // eingegeben, während diese Seite schon verbunden war), gleich abgleichen; leeren meldet den Stand in jedem Fall.
   window.addEventListener('message', (e) => { if (e.origin === location.origin && e.data && e.data.fueFrage) leeren(); });
   const api = {
-    anmelden, sicht, leeren, verbunden, netz, kurz, abbild,
+    anmelden, sicht, leeren, verbunden, netz, verbindung, wechseln, kurz, abbild,
     wartend: () => queue().length > 0,
     speichern(ent, items) {
       if (huelle()) return;

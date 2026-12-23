@@ -23,6 +23,7 @@ const bauen = () => {
     },
     async callWS(m) {
       if (m.type === 'call_service') { // Dienste mit Antwort: Teilen mit einem anderen Haushalt
+        if (/^(un)?share_list$/.test(m.service)) return this.callService(m.domain, m.service, m.service_data);
         localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [`${m.domain}.${m.service}`, m.service_data]]));
         await new Promise((r) => setTimeout(r, 30)); const a = (lies('test-antworten') || {})[m.service] || {};
         if (a.fehler) throw Object.assign(new Error('nein'), { translation_key: a.fehler });
@@ -80,7 +81,7 @@ customElements.define('ha-icon', class extends HTMLElement {
 customElements.define('ha-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;position:relative}</style><slot></slot>'; } });
 customElements.define('home-assistant', class extends HTMLElement {});
 await import('/todo_app/frontend/todo-app.js');
-bauen();
+window.__bauen = bauen; bauen();
 const ha = document.querySelector('home-assistant'); const wurzel = ha.attachShadow({ mode: 'open' });
 ha.karte = document.createElement('todo-app-panel'); ha.karte.narrow = true; ha.karte.hass = hass; wurzel.append(ha.karte);
 setTimeout(() => document.getElementById('ha-launch-screen').remove(), 150);

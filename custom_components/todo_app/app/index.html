@@ -672,6 +672,8 @@
     document.getElementById('leer').style.display = 'none'; fueEigen = false; fueStatusleiste();
     hoehe();
   };
+  // Nach einem Aufruf, den nur die Live-Seite sieht (Liste geteilt oder angenommen): gleich wechseln
+  window.__fueWechsel = () => uebernehmen(false, true);
   // Fläche der Karten (siehe fueFlaeche oben): von der Live-Seite im iframe oder, ohne Home Assistant, von den Karten hier
   window.addEventListener('message', (e) => {
     const f = e.data && e.data.fueFlaeche;
