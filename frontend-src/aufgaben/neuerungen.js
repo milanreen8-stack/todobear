@@ -7,32 +7,55 @@
  *  Neuinstallation). Ohne Tag kommt es bei niemandem von selbst: so, solange an der nächsten Zusammenfassung noch etwas
  *  fehlt. Ohne neues v kommt es bei einem Update nicht wieder.
  *  gross = [Titel, Text, Punkte], themen = [Bär, Titel, Punkte]: Was zusammengehört, steht in einem Kasten, damit man
- *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus FUE_TB. */
+ *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus FUE_TB.
+ *  bild = Bild über gross ('haeuser' oder 'farben'), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.28.1', seit: '2026-12-24',
-  gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Bei deinen Freunden ist der Kaffee alle? Setz ihn in deiner App auf ihre Liste.', [
-    ['So geht’s', 'Deine Freunde tippen im Einkauf auf den Titel und dann auf „Anbieten“ oder „Einladen“.'],
-    ['Anders als andere geteilte Listen', 'Sonst wählst du aus, wer eine Liste sieht. Die Einkaufsliste deiner Freunde sehen bei dir zu Hause alle. Deine eigene bleibt getrennt.'],
-    ['Klarere Einladung', 'Im Link steht jetzt, wer welche Liste teilt.'],
-    ['Wieder trennen', 'Das geht in den Einstellungen. Gemeinsame Aufgabenlisten behalten beide, die Einkaufsliste nur, wem sie gehört.'],
+  v: '0.29.0', seit: '2026-12-25', bild: 'farben',
+  gruss: ['2026-12-26', 'Frohe Weihnachten!', 'Schöne Feiertage dir und allen, mit denen du Listen teilst.'],
+  gross: ['Deine eigene Farbe', 'Such dir eine von acht Farben aus. In den Listen, beim Einkauf und in der Statistik sehen dich alle so.', [
+    ['So geht’s', 'Tippe auf dein Profilbild und dann auf „Einstellungen“. Die Farben stehen ganz oben.'],
+    ['Auch bei deinen Freunden', 'Teilt ihr Listen, sehen sie deine Farbe auch. Dafür brauchen sie ebenfalls Version 0.29.'],
   ]],
   themen: [
-    [['fleiss', 0], 'Aufgaben', [
-      ['Aufgaben, die wiederkommen', 'Zum Beispiel jeden Dienstag der Müll. Das stellst du neben der Erinnerung ein.'],
-      ['Gruppen ohne Liste', 'Leg eine Gruppe an und zieh die Listen später hinein.'],
+    [['tempo', 1], 'Seitenleiste', [
+      ['Alles auf einer Linie', 'Zahlen und Personen stehen jetzt sauber untereinander. So findest du deine Listen schneller.'],
+      ['Icons für Gruppen', 'Hast du für eine Gruppe ein Icon gewählt, sitzt es jetzt auf dem Ordner.'],
     ]],
-    [['einkauf', 0], 'Einkaufen zu Hause', [
-      ['„Kauft gerade ein“ kommt später', 'Im Einkaufsmodus erfahren es die anderen erst, wenn du den ersten Artikel abhakst.'],
+    [['fleiss', 1], 'Aufgaben in den Listen', [
+      ['Kürzere Titel', 'Mehr als zwei Zeilen braucht keiner mehr. Den ganzen Titel siehst du, wenn du die Aufgabe öffnest.'],
+      ['Weniger Kleingedrucktes', 'Unter dem Titel steht zuerst die Liste, dann der Rest, alles in einer Zeile.'],
     ]],
-    [['tempo', 1], 'Die App', [
-      ['Einstellungen in der App', 'Wer mitmacht, Nachrichten, Alexa und Google: Tippe dafür auf dein Profilbild.'],
-      ['Leichter dabei sein', 'Wer neu ist, tippt nur auf „Mitmachen“.'],
-      ['Aus „To Do“ wird TodoBear', 'Der neue Name steht in der Seitenleiste und auf der App.'],
+    [['fleiss', 2], 'Am PC', [
+      ['Liste und Aufgabe nebeneinander', 'Öffnest du eine Aufgabe, bleibt die Liste daneben stehen.'],
+      ['Mehr Platz', 'Das Eingabefeld braucht nur noch eine Zeile.'],
     ]],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
+  {
+    v: '0.28.1', seit: '2026-12-23',
+    gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Bei deinen Freunden ist der Kaffee alle? Setz ihn in deiner App auf ihre Liste.', [
+      ['So geht’s', 'Deine Freunde tippen im Einkauf auf den Titel und dann auf „Anbieten“ oder „Einladen“.'],
+      ['Anders als andere geteilte Listen', 'Sonst wählst du aus, wer eine Liste sieht. Die Einkaufsliste deiner Freunde sehen bei dir zu Hause alle. Deine eigene bleibt getrennt.'],
+      ['Klarere Einladung', 'Im Link steht jetzt, wer welche Liste teilt.'],
+      ['Wieder trennen', 'Das geht in den Einstellungen. Gemeinsame Aufgabenlisten behalten beide, die Einkaufsliste nur, wem sie gehört.'],
+    ]],
+    themen: [
+      [['fleiss', 0], 'Aufgaben', [
+        ['Aufgaben, die wiederkommen', 'Zum Beispiel jeden Dienstag der Müll. Das stellst du neben der Erinnerung ein.'],
+        ['Gruppen ohne Liste', 'Leg eine Gruppe an und zieh die Listen später hinein.'],
+      ]],
+      [['einkauf', 0], 'Einkaufen zu Hause', [
+        ['„Kauft gerade ein“ kommt später', 'Im Einkaufsmodus erfahren es die anderen erst, wenn du den ersten Artikel abhakst.'],
+      ]],
+      [['tempo', 1], 'Die App', [
+        ['Einstellungen in der App', 'Wer mitmacht, Nachrichten, Alexa und Google: Tippe dafür auf dein Profilbild.'],
+        ['Leichter dabei sein', 'Wer neu ist, tippt nur auf „Mitmachen“.'],
+        ['Aus „To Do“ wird TodoBear', 'Der neue Name steht in der Seitenleiste und auf der App.'],
+      ]],
+    ],
+  },
   {
     v: '0.24.0', seit: '2026-12-23',
     gross: ['Listen mit einem anderen Haushalt teilen', 'Zum Beispiel mit deinen Freunden, wenn sie auch TodoBear haben. Die Einladung schickst du per WhatsApp oder SMS.', []],
@@ -64,12 +87,18 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
+  .nub.farben{width:auto;display:flex;justify-content:center;align-items:center;gap:8px}
+  .nub.farben > div{position:static;flex:none;width:66px;height:66px;margin:0 4px}
+  .nub.farben > i{flex:none;width:22px;height:22px;border-radius:50%}
+  .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
+  .nugr > div:first-child{flex:none;width:96px;height:64px}
+  .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
   .nupt{margin-top:12px}
   .nupt b,.nuv .nupt b{display:block;margin:0;font-size:15px;line-height:20px;font-weight:650}
   .nupt span{display:block;font-size:14px;line-height:20px}
   .nuth .nupt span,.nuv .nupt span{color:var(--m-onv)}
   .nu.mitte .nugp{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
-  .nu.mitte .nuts{columns:2;column-gap:12px}
+  .nu.mitte .nuts{columns:2;column-gap:12px;margin-bottom:10px}
   .nub{position:relative;width:230px;max-width:100%;height:64px;margin:0 auto 12px}
   .nub > svg{position:absolute;inset:0;width:100%;height:100%}
   .nub > div{position:absolute;left:72px;top:-4px;width:84px;height:68px}
@@ -201,9 +230,14 @@ const FUE_AG_NEUERUNGEN = {
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Das ist neu');
     if (handy) box.appendChild(fueText('div', 'wgriff', ''));
     const gross = document.createElement('div'); gross.className = 'nug';
-    const buehne = document.createElement('div'); buehne.className = 'nub';
-    const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
-    buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${haus(4, '#ffb78f')}${haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
+    const buehne = document.createElement('div'); buehne.className = 'nub ' + FUE_NEU.bild;
+    if (FUE_NEU.bild === 'farben') {
+      const punkt = ([, , h]) => `<i style="background:${fueHct.ton(h, 40, this.hasAttribute('hell') ? 40 : 80)}"></i>`;
+      buehne.innerHTML = `${FUE_PROFILFARBEN.slice(0, 4).map(punkt).join('')}<div>${baer(['fleiss', 0])}</div>${FUE_PROFILFARBEN.slice(4).map(punkt).join('')}`;
+    } else {
+      const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
+      buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${haus(4, '#ffb78f')}${haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
+    }
     gross.append(buehne, fueText('h3', '', FUE_NEU.gross[0]), fueText('span', '', FUE_NEU.gross[1]));
     const dazu = document.createElement('div'); dazu.className = 'nugp'; dazu.append(...FUE_NEU.gross[2].map(fueNeuPunkt)); gross.appendChild(dazu);
     const themen = document.createElement('div'); themen.className = 'nuts';
@@ -212,7 +246,7 @@ const FUE_AG_NEUERUNGEN = {
       const k = document.createElement('div'); k.className = 'nuk'; k.style.background = `var(--nu-${b[0][0]})`; k.innerHTML = baer(b);
       kopf.append(k, fueText('h3', '', titel)); z.append(kopf, ...punkte.map(fueNeuPunkt)); themen.appendChild(z);
     });
-    box.append(fueText('h2', '', 'Das ist neu'), gross, fueText('h3', 'nux', 'Außerdem neu'), themen, ...this._nuFrueher(), this._nuDetailsZeile(box));
+    box.append(fueText('h2', '', `Neu in Version ${FUE_NEU.v.split('.').slice(0, 2).join('.')}`), ...this._nuGruss(), gross, fueText('h3', 'nux', 'Außerdem neu'), themen, ...this._nuFrueher(), this._nuDetailsZeile(box));
     const fuss = document.createElement('div'); fuss.className = 'nuo';
     // Kam es gerade erst unter dem Finger hervor, zählt der Tipp nicht: sonst wäre es ungelesen weg und käme nie wieder
     const t0 = Date.now(); const zu = () => { if (Date.now() - t0 > 500) this._nuZu(); };
@@ -224,6 +258,12 @@ const FUE_AG_NEUERUNGEN = {
     sch.addEventListener('click', zu); document.addEventListener('keydown', esc, true);
     this.shadowRoot.append(sch, box); if (handy) fueWegziehen(box, sch, () => this._nuZu());
     box.focus({ preventScroll: true }); this._wache();
+  },
+  /** Gruß über den Neuerungen, nur bis zu seinem letzten Tag: Wer das Blatt später öffnet, sieht ihn nicht mehr */
+  _nuGruss() {
+    const [bis, titel, text] = FUE_NEU.gruss || []; if (!bis || new Date() > new Date(`${bis}T23:59:59`)) return [];
+    const g = document.createElement('div'); g.className = 'nugr'; const b = document.createElement('div'); b.innerHTML = FUE_TB.weihnacht.svg;
+    const t = document.createElement('div'); t.append(fueText('h3', '', titel), fueText('span', '', text)); g.append(b, t); return [g];
   },
   /** Frühere Zusammenfassungen zum Aufklappen, je Version ein Abschnitt */
   _nuFrueher() {
