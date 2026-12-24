@@ -16,6 +16,15 @@ const fueFlaeche = (farbe, dunkel) => {
 const fueStatusleiste = () => {
   const f = getComputedStyle(document.documentElement).getPropertyValue(fueEigen ? '--bg' : '--fl').trim();
   if (f) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', f));
+  fueManifest();
+};
+// Leiste ganz unten auf Android: Die färbt Chrome nur aus dem Manifest, eine Farbe für hell und dunkel. Darum holt jedes
+// Handy das Manifest mit der Fläche, die es zuletzt gezeigt hat. Android übernimmt sie erst, wenn es die App aktualisiert.
+const fueManifest = () => {
+  let f = ''; try { const m = JSON.parse(localStorage.getItem('fue-flaeche') || '{}'); f = m[m.z] || ''; } catch (e) {}
+  if (!f) f = getComputedStyle(document.documentElement).getPropertyValue('--fl').trim(); // noch nie eine Karte gezeigt
+  const l = document.querySelector('link[rel="manifest"]'); if (!l || !/^#[0-9a-f]{6}$/i.test(f)) return;
+  const u = `/todo_app/manifest.webmanifest?color=${f.slice(1).toLowerCase()}`; if (l.getAttribute('href') !== u) l.setAttribute('href', u);
 };
 const fueFlaecheGemerkt = () => {
   try {

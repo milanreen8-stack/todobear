@@ -3,7 +3,7 @@
 const FUE_AG_DETAIL = {
   _detail(x, listen) {
     if (this._keepDet && this._keepDet._uid === x.it.uid) { if (!this._laeuft) this._keepDet._update(x); return this._keepDet; }
-    const d = this._blatt.neu((feld) => feld === such); d._uid = x.it.uid;
+    const d = this._blatt.neu((feld) => feld === such, (feld) => (feld.classList.contains('nvor') ? fueNotizMarke(feld) : null)); d._uid = x.it.uid;
     const m = this._kopie(x.m);
     const sp = (extra) => this._speichern(x.it, m, extra);
     const icon = (i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); return e; };

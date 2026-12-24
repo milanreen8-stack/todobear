@@ -11,6 +11,7 @@ class FueListen extends HTMLElement {
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
     this._leisteBauen(r.querySelector('.leiste'));
+    fueFeldInSicht(this);
     this._blatt = fueBlatt(this, this._el.w, this._el.haupt, {
       faehrtAb: () => this._leiste.weg('detail', false, '', true),
       zu: () => { this._sel = null; this._zeichnen(); },

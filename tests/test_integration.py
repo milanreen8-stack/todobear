@@ -310,6 +310,12 @@ async def test_manifest(hass: HomeAssistant, setup, hass_client, hass_ws_client)
     m = await (await client.get("/todo_app/manifest.webmanifest")).json(content_type=None)
     assert m["theme_color"] == m["background_color"] == "#111318"
 
+    # A phone asks with its own surface (light mode); anything that is no color does not get in
+    for asked, color in (("F9F9FF", "#f9f9ff"), ("red;x", "#111318"), ("f9f9ff0", "#111318"), ("", "#111318")):
+        m = await (await client.get("/todo_app/manifest.webmanifest", params={"color": asked})).json(content_type=None)
+        assert m["theme_color"] == m["background_color"] == color, asked
+        assert m["id"] == "/todo_app/app/"
+
 
 async def test_cards_loader(hass: HomeAssistant, setup, hass_client, tmp_path, monkeypatch) -> None:
     """The frontend loads the loader, which names the cards by their content: new cards need a reload, not a restart."""

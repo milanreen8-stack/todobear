@@ -60,3 +60,33 @@ const fueAnfangZeigen = (el, roller) => {
     if (n.scrollTop > z) n.scrollTop = z;
   });
 };
+/** Felder, die in der Seite selbst stehen (Einrichten, Einstellungen, „Neue Liste“, „Liste bearbeiten“), über die Tastatur
+ *  rollen. In der App liegt sie über der Seite, dann rollt der Browser nicht selbst. Unten kommt so viel Platz dazu, wie
+ *  sie verdeckt, damit auch das Ende der Seite erreichbar bleibt. Was fest auf dem Schirm steht (Eingabefeld unten,
+ *  Detailblatt, Notiz im Vollbild), weicht der Tastatur selbst aus. Einmal je Karte, nach dem Aufbau. */
+const fueFeldInSicht = (host) => {
+  const wurzel = host.shadowRoot; let alt = '';
+  const feld = () => {
+    const f = wurzel.activeElement;
+    if (!f || !f.matches('textarea,[contenteditable],input:not([type=checkbox],[type=radio],[type=file],[type=date],[type=datetime-local])')) return null;
+    for (let n = f; n && n !== wurzel; n = n.parentNode) if (getComputedStyle(n).position === 'fixed') return null;
+    return f;
+  };
+  const rollen = (f, sicht) => {
+    const roller = fueRoller(host); const n = roller.find((x) => x.scrollHeight - x.clientHeight > 1); if (!n) return;
+    const oben = n === roller[roller.length - 1] ? 0 : Math.max(0, n.getBoundingClientRect().top); const r = f.getBoundingClientRect();
+    // 64 px oben: Titelleiste; 24 px unten: Luft bis zur Tastatur
+    if (r.top >= oben + 64 && r.bottom <= sicht - 24) return;
+    n.scrollBy({ top: (r.top + r.bottom) / 2 - (oben + sicht) / 2, behavior: fueRuhig() ? 'auto' : 'smooth' });
+  };
+  const pruefen = (m, neu) => {
+    const f = host.isConnected ? feld() : null;
+    const platz = f && m.unten > 0 ? `${m.unten}px` : ''; if (host.style.paddingBottom !== platz) host.style.paddingBottom = platz;
+    // Die App meldet jede Sekunde: nur rollen, wenn sich etwas geändert hat, sonst käme niemand mehr zu den Knöpfen darunter
+    const stand = `${m.sicht}|${m.ih}`; if (f && (neu || stand !== alt)) rollen(f, m.sicht);
+    alt = stand;
+  };
+  fueTastatur.an((m) => pruefen(m, false));
+  // Von Feld zu Feld bei offener Tastatur; innerhalb der Karte kommt focusin nicht beim Dokument an
+  wurzel.addEventListener('focusin', () => requestAnimationFrame(() => pruefen(fueTastatur.messen(), true)));
+};

@@ -36,6 +36,7 @@ class FueEinkauf extends HTMLElement {
     const schmal = window.matchMedia('(max-width:720px)'); const platz = () => this._feld.unten(this.hasAttribute('eingebettet') && schmal.matches);
     platz(); schmal.addEventListener('change', platz);
     fueTastatur.an((m) => { this._el.liste.style.paddingBottom = m.unten > 0 && this.hasAttribute('eingebettet') && window.matchMedia('(max-width:720px)').matches ? `${m.unten + 144}px` : ''; });
+    fueFeldInSicht(this);
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
     this._el.wahl.addEventListener('click', () => this._awStart());
     this._el.card.addEventListener('pointerdown', () => { if (this._gross) this._beruehrt(); }, { passive: true });

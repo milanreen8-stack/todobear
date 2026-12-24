@@ -45,10 +45,16 @@ class ManifestView(HomeAssistantView):
         hass = request.app[KEY_HASS]
         t = MANIFEST_TEXT[_lang(hass)]
         app = f"{URL_APP}/"
-        # Android colors the gesture bar of the installed app from theme_color (not from the page): the surface the
-        # app reported in dark mode, so there is no edge above it. Android takes a new color at its next app update.
-        entries = hass.config_entries.async_loaded_entries(DOMAIN)
-        color = (entries[0].runtime_data.app_color if entries else "") or "#111111"
+        # Android colors the gesture bar of the installed app from theme_color (not from the page) and knows only one
+        # color for light and dark. So every phone asks with the surface it shows right now (?color=, farbe.js of the
+        # app); an app from before that gets the surface reported in dark mode. Android takes a new color at its next
+        # app update.
+        asked = request.query.get("color", "")
+        if re.fullmatch(r"[0-9a-fA-F]{6}", asked):
+            color = f"#{asked.lower()}"
+        else:
+            entries = hass.config_entries.async_loaded_entries(DOMAIN)
+            color = (entries[0].runtime_data.app_color if entries else "") or "#111111"
         manifest = {
             "id": app,
             "name": "TodoBear",

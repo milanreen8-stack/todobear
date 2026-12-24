@@ -1011,3 +1011,55 @@ mit('Wiederholen: neben der Erinnerung wählen, eigener Rhythmus, ohne Datum end
   await waehlen('Fällig', 'Kein Datum'); await gespeichert('ohne Datum', (x) => !x.rr && !x.d);
   assert.equal((await h.wert(`${feld('Wiederholen')}.textContent`)).trim(), 'Nie');
 });
+
+for (const fenster of ['Tastatur liegt über der Seite', 'Android verkleinert das Fenster']) mit(`Tastatur: Felder auf ganzen Seiten rollen darüber (${fenster})`, async (h) => {
+  const klein = fenster.startsWith('Android'); const G = `${R}.querySelector('.gz')`; const rand = 870 - TASTATUR;
+  const tastatur = async (auf) => { if (klein) await h.p.setViewportSize({ width: 412, height: auf ? rand : 870 }); else await h.tastatur(auf); };
+  const frei = (el, was) => h.bis(`(() => { const o = __ort(${el}); return o.y >= 0 && o.unten <= ${rand} - 8; })()`, `${was} ist über der Tastatur zu sehen`);
+  const setzen = (f) => h.p.evaluate((g) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', g)(s); localStorage.setItem('test-ha', JSON.stringify(s)); }, f);
+  // Läden bearbeiten: neue Abteilung weit unten, danach bei offener Tastatur ein anderes Feld
+  const led = (platz) => `[...__ek().querySelectorAll('.led input')].find((i) => i.placeholder === '${platz}')`;
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.wert("(() => { const e = __ek().host; e._laedenUmschalten(); e._lOffen = 'Markt'; e._zeichnen(); })()"); await h.bis(led('+ Abteilung')); await h.p.waitForTimeout(400);
+  await h.wert(`${led('+ Abteilung')}.focus({ preventScroll: true })`); await tastatur(true); await frei(led('+ Abteilung'), 'die Abteilung'); await h.p.waitForTimeout(600);
+  await h.wert(`${led('Name der Liste')}.focus({ preventScroll: true })`); await frei(led('Name der Liste'), 'der Name der Liste');
+  await h.wert(`${led('Name der Liste')}.blur()`); await tastatur(false); await h.p.waitForTimeout(400);
+  // Einrichten: „Wer bist du?“ mit dem Namen unter den vorhandenen Personen
+  await setzen("['Ben', 'Carla', 'Dora'].forEach((n) => { const e = `person.${n.toLowerCase()}`; s.states[e] = { entity_id: e, state: 'home', attributes: { friendly_name: n }, last_changed: '', last_updated: '' }; }); s.user = { id: 'u9', name: 'Emil', is_admin: true }");
+  const name = `${G}.querySelector('input')`; await h.oeffnen(); await h.bis(`__wo() === 'live' && ${name}`, 'die Frage nach dem Namen'); await h.p.waitForTimeout(1200);
+  await h.tipp(name); await h.bis(`${R}.activeElement === ${name}`); await tastatur(true); await frei(name, 'der Name');
+  // Von Hand weiterrollen bleibt, auch wenn die App ihre Höhe jede Sekunde wieder meldet; bis zum letzten Knopf ist Platz
+  await h.p.waitForTimeout(600); await h.wert('__k().parentNode.scrollTop = 1e6'); const unten = await h.wert('__k().parentNode.scrollTop'); await h.p.waitForTimeout(1500);
+  assert.equal(await h.wert('__k().parentNode.scrollTop'), unten); await frei(`[...${G}.querySelectorAll('.nlb')].pop()`, 'der letzte Knopf');
+  await h.wert(`${name}.blur()`); await tastatur(false); await h.bis("__k().style.paddingBottom === ''", 'der Platz unten ist wieder weg');
+  // Alexa: die E-Mail
+  await setzen("s.user = { id: 'u1', name: 'Anna', is_admin: true }; const leer = { set_up: false, lists: [] }; s.einr = { voice: { alexa_devices: { ...leer, possible: true, renew: null, code: null }, google_tasks: leer, shopping_list: leer } }");
+  const mail = `${G}.querySelector('input[name=username]')`; await h.oeffnen(); await h.bis("__wo() === 'live' && __k()._person()"); await h.p.waitForTimeout(800); await h.wert("__k()._einAuf({ art: 'ei-liste', was: 'alexa_devices' })"); await h.bis(mail); await h.p.waitForTimeout(300);
+  await h.tipp(mail); await tastatur(true); await frei(mail, 'die E-Mail'); await h.wert('__k().parentNode.scrollTop = 1e6'); await frei(`[...${G}.querySelectorAll('.nlb')].pop()`, 'Verbinden');
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-${klein}.png` });
+});
+
+mit('Farbe im Manifest: jedes Handy fragt mit der Fläche, die es gerade zeigt, auch nach dem nächsten Start', async (h) => {
+  const link = "document.querySelector('link[rel=manifest]').getAttribute('href')"; const flaeche = (hell) => h.p.evaluate((x) => { const w = document.querySelector('iframe#live').contentWindow; const k = __k(); k.hass = { ...k._hass, themes: { darkMode: !x } }; return w.location.pathname; }, hell);
+  const soll = "'/todo_app/manifest.webmanifest?color=' + getComputedStyle(document.documentElement).getPropertyValue('--fl').trim().slice(1)";
+  await h.bis(`${link} === ${soll}`); const dunkel = await h.wert(link);
+  await flaeche(true); await h.bis(`${link} !== '${dunkel}' && ${link} === ${soll}`); const hell = await h.wert(link);
+  assert.ok(parseInt(hell.slice(-6, -4), 16) > 200, `helle Fläche (${hell})`);
+  await h.p.reload({ waitUntil: 'commit' }); await h.p.waitForFunction(() => document.querySelector('link[rel=manifest]') && document.body); assert.equal(await h.wert(link), hell, 'schon beim ersten Anstrich');
+});
+
+mit('Tastatur: lange Notiz zeigt die Schreibmarke und bleibt beim Weiterrollen stehen, „Wartet auf“ liegt unter dem Griff', async (h) => {
+  const det = `${R}.querySelector('.det')`; const notiz = `${det}.querySelector('.nvor')`; const rand = 870 - TASTATUR;
+  await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.listen['todo.anna'][0]; a.description = '⚙ ' + JSON.stringify({ ...JSON.parse(a.description.slice(1)), no: `${'Zeile\n'.repeat(40)}Ende` }); localStorage.setItem('test-ha', JSON.stringify(s)); });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  await h.tipp(zeile(R, '.haupt .t', 'Reifen')); await h.bis(det); await h.p.waitForTimeout(600);
+  // Letzte Zeile antippen: Die Tastatur kommt, die Zeile bleibt zu sehen
+  await h.wert(`${notiz}.scrollIntoView({ block: 'end' })`); await h.p.waitForTimeout(200); const o = await h.wert(`__ort(${notiz})`); await h.p.touchscreen.tap(100, o.unten - 20);
+  await h.bis(`${R}.activeElement === ${notiz}`); await h.tastatur(true);
+  const letzte = `(() => { const n = ${notiz}; const r = n.ownerDocument.createRange(); r.selectNodeContents(n); const l = [...r.getClientRects()].pop(); return l.bottom + __ort(n).y - n.getBoundingClientRect().y; })()`;
+  await h.p.waitForTimeout(1500); const y = await h.wert(letzte); assert.ok(y > 120 && y <= rand, `Schreibmarke bei ${Math.round(y)}, Tastatur ab ${rand}`);
+  // Von Hand nach oben gerollt: Die Meldung der App jede Sekunde zieht nicht zurück
+  await h.wert(`${det}.scrollTop -= 250`); const t = await h.wert(`${det}.scrollTop`); await h.p.waitForTimeout(2300); assert.equal(await h.wert(`${det}.scrollTop`), t, 'das Blatt springt nicht zurück');
+  await h.wert(`${notiz}.blur()`); await h.tastatur(false); await h.p.waitForTimeout(500);
+  const such = `${det}.querySelector('input.abs')`; await h.wert(`${such}.scrollIntoView({ block: 'center' })`); await h.tipp(such); await h.tastatur(true); await h.p.waitForTimeout(1500);
+  const lage = await h.wert(`[__ort(${such}).y, __ort(${det}.querySelector('.dhandle')).unten]`); assert.ok(lage[0] >= lage[1], `Feld bei ${lage[0]}, Griffstreifen bis ${lage[1]}`);
+});

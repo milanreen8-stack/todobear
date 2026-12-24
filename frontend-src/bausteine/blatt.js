@@ -33,6 +33,8 @@ const FUE_BLATT_CSS = `
     .w.mitdet > .haupt{padding-right:16px}
     .haupt > .det{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:calc(100% - 64px - env(safe-area-inset-top, 0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;z-index:21;margin:0;background:var(--m-sfc);border:none;border-radius:28px 28px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom, 0px));box-shadow:var(--m-sch2);animation:fue-m3-blatt .4s cubic-bezier(.2,.9,.25,1);padding-top:0}
     .haupt > .det::-webkit-scrollbar{display:none}
+    /* Rollt ein Feld über die Tastatur, bleibt es unter dem Griffstreifen (54 px) */
+    .haupt > .det :is(input,textarea,[contenteditable]){scroll-margin-top:62px}
     .haupt > .det .dhandle{display:flex;justify-content:center;align-items:flex-start;padding-top:12px;box-sizing:border-box;position:sticky;top:0;z-index:2;height:54px;margin:0 -20px 0;background:var(--m-sfc);touch-action:none;cursor:grab}
     .haupt > .det .dhandle::after{content:'';width:36px;height:4px;border-radius:2px;background:var(--m-ol)}
     .haupt > .det .dzu{display:flex !important;position:absolute;top:56px;right:16px;z-index:3}
@@ -106,33 +108,41 @@ const fueBlatt = (karte, rahmen, inhalt, { faehrtAb, zu }) => {
     griff.addEventListener('pointerup', zug.los); griff.addEventListener('pointercancel', zug.los);
     return griff;
   };
-  /** Blatt über die Tastatur heben und das Feld in Sicht rollen; obenan(feld): dieses Feld an den oberen Rand */
-  const mitTastatur = (d, obenan) => {
+  /** Blatt über die Tastatur heben und das Feld in Sicht rollen; obenan(feld): dieses Feld an den oberen Rand;
+   *  marke(feld): Lage der Schreibmarke in einem Feld, das höher sein kann als das Blatt (Notiz), sonst null */
+  const mitTastatur = (d, obenan, marke) => {
     const felder = 'input:not(.vers),textarea,[contenteditable]';
     const aktiv = () => d.getRootNode().activeElement;
     const block = (t) => (obenan(t) ? 'start' : 'center');
-    let aus = null, warDa = false;
+    const rollen = (t, behavior) => {
+      const m = marke(t); if (!m) { t.scrollIntoView({ block: block(t), behavior }); return; }
+      const b = d.getBoundingClientRect(); // 62 px oben: Griffstreifen
+      if (m.top < b.top + 62 || m.bottom > b.bottom - 24) d.scrollBy({ top: (m.top + m.bottom) / 2 - (b.top + 62 + b.bottom) / 2, behavior });
+    };
+    let aus = null, warDa = false, alt = '';
     aus = fueTastatur.an((mm) => {
       if (!d.isConnected) { if (warDa && aus) { aus(); aus = null; } return; }
       warDa = true;
       const u = handy() && d.parentNode === inhalt ? (mm.unten || 0) : 0;
       d.style.bottom = u ? u + 'px' : ''; d.style.maxHeight = u ? Math.max(180, mm.sicht - 56) + 'px' : '';
       d.style.borderBottomLeftRadius = d.style.borderBottomRightRadius = u ? '28px' : '';
+      // Die App meldet jede Sekunde: nur rollen, wenn sich etwas geändert hat, sonst springt das Blatt beim Tippen und Rollen zurück
+      const stand = `${u}|${mm.sicht}`; const neu = stand !== alt; alt = stand;
       const ak = aktiv();
-      if (u && ak && d.contains(ak) && ak.matches(felder)) requestAnimationFrame(() => ak.scrollIntoView({ block: block(ak) }));
+      if (neu && u && ak && d.contains(ak) && ak.matches(felder)) requestAnimationFrame(() => rollen(ak, 'auto'));
     });
     d.addEventListener('focusin', (e) => {
       if (!handy() || !e.target.matches(felder)) return;
       const t = e.target;
-      [320, 700].forEach((ms) => setTimeout(() => { if (aktiv() === t) t.scrollIntoView({ block: block(t), behavior: 'smooth' }); }, ms));
+      [320, 700].forEach((ms) => setTimeout(() => { if (aktiv() === t) rollen(t, 'smooth'); }, ms));
     });
   };
   /** neues, leeres Blatt mit Griffen und Schließen-Knopf */
-  const neu = (obenan) => {
+  const neu = (obenan, marke) => {
     const d = document.createElement('div'); d.className = 'det';
     const x = document.createElement('button'); x.className = 'dzu'; x.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>'; x.setAttribute('aria-label', 'Schließen');
     x.addEventListener('click', () => schliessen(d));
-    d.append(griffOben(d), x, kante()); mitTastatur(d, obenan);
+    d.append(griffOben(d), x, kante()); mitTastatur(d, obenan, marke);
     return d;
   };
   /** Solange das Blatt am Handy offen ist, zieht Rollen darin nicht die Seite mit */

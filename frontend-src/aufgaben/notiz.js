@@ -59,8 +59,14 @@ const FUE_AG_NOTIZ = {
     };
     // Vollbild: .nw wird fest über den sichtbaren Bereich gelegt (Tastatur aus fueTastatur), der Inhalt bleibt derselbe
     let voll = false; let vollAus = null;
+    const markeZeigen = () => {
+      const b = fueNotizMarke(ed); if (!b) return;
+      const e = ed.getBoundingClientRect(); if (b.bottom > e.bottom - 24 || b.top < e.top) ed.scrollTop += b.top - e.top - e.height / 3;
+    };
+    let vollStand = '';
     const vollLage = (mm) => {
       if (!voll) return;
+      const stand = `${mm.unten}|${mm.sicht}`; if (stand !== vollStand) { vollStand = stand; requestAnimationFrame(() => { if (voll) markeZeigen(); }); }
       if (!w.isConnected) { vollWeg(); return; }
       const st = w.style;
       if (window.innerWidth <= 720) { st.top = st.left = st.right = '0px'; st.bottom = (mm.unten || 0) + 'px'; w.classList.toggle('tast', mm.unten > 0); return; }
@@ -80,10 +86,7 @@ const FUE_AG_NOTIZ = {
       if (voll) return; voll = true; ks.textContent = titel ? titel() : '';
       w.classList.add('voll'); this._notizVoll = vollZu;
       vollAus = fueTastatur.an(vollLage); window.addEventListener('resize', vollGroesse);
-      requestAnimationFrame(() => {
-        const r = bereich(); const b = r && (r.getClientRects()[0] || fueNotizEl(r.startContainer).getBoundingClientRect()); if (!b) return;
-        const e = ed.getBoundingClientRect(); if (b.bottom > e.bottom - 24 || b.top < e.top) ed.scrollTop += b.top - e.top - e.height / 3;
-      });
+      requestAnimationFrame(markeZeigen);
       if (typeof this._wache === 'function') this._wache();
       zustand();
     };
