@@ -8,13 +8,14 @@
  *  fehlt. Ohne neues v kommt es bei einem Update nicht wieder.
  *  gross = [Titel, Text, Punkte], themen = [Bär, Titel, Punkte]: Was zusammengehört, steht in einem Kasten, damit man
  *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus FUE_TB.
- *  bild = Bild über gross ('haeuser' oder 'farben'), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
+ *  bild = Bild über gross ('haeuser' oder 'alexa'), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.29.0', seit: '2026-12-25', bild: 'farben',
+  v: '0.29.0', seit: '2026-12-25', bild: 'alexa',
   gruss: ['2026-12-26', 'Frohe Weihnachten!', 'Schöne Feiertage dir und allen, mit denen du Listen teilst.'],
-  gross: ['Deine eigene Farbe', 'Such dir eine von acht Farben aus. In den Listen, beim Einkauf und in der Statistik sehen dich alle so.', [
-    ['So geht’s', 'Tippe auf dein Profilbild und dann auf „Einstellungen“. Die Farben stehen ganz oben.'],
-    ['Auch bei deinen Freunden', 'Teilt ihr Listen, sehen sie deine Farbe auch. Dafür brauchen sie ebenfalls Version 0.29.'],
+  gross: ['Alexa verbinden', 'Was du Alexa sagst, landet in TodoBear. Das richtest du jetzt direkt in der App ein.', [
+    ['So geht’s', 'Tippe auf dein Profilbild, dann auf „Einstellungen“ und „Alexa“. Melde dich mit deinem Amazon-Konto an und wähl deine Listen aus.'],
+    ['Das brauchst du', 'Bei Amazon eine Authenticator-App und Home Assistant ab 2026.7. Einrichten kann es nur, wer Home Assistant verwaltet.'],
+    ['Schon eingerichtet?', 'Das erkennt TodoBear von selbst. Eingeschaltete Listen bleiben an.'],
   ]],
   themen: [
     [['tempo', 1], 'Seitenleiste', [
@@ -25,10 +26,8 @@ const FUE_NEU = {
       ['Kürzere Titel', 'Mehr als zwei Zeilen braucht keiner mehr. Den ganzen Titel siehst du, wenn du die Aufgabe öffnest.'],
       ['Weniger Kleingedrucktes', 'Unter dem Titel steht zuerst die Liste, dann der Rest, alles in einer Zeile.'],
     ]],
-    [['einkauf', 0], 'Alexa', [
-      ['Direkt hier verbinden', 'Melde dich unter „Einstellungen“ und „Alexa“ mit deinem Amazon-Konto an und wähl deine Listen aus. Was du Alexa sagst, landet dann in TodoBear.'],
-      ['Das brauchst du', 'Bei Amazon eine Authenticator-App und Home Assistant ab 2026.7. Einrichten kann es nur, wer Home Assistant verwaltet.'],
-      ['Schon eingerichtet?', 'Das erkennt TodoBear von selbst. Eingeschaltete Listen bleiben an.'],
+    [['fleiss', 0], 'Deine eigene Farbe', [
+      ['', 'In den Einstellungen kannst du dir eine von acht Farben aussuchen. Deine Freunde sehen sie ab Version 0.29 auch.'],
     ]],
     [['fleiss', 2], 'Am PC', [
       ['Liste und Aufgabe nebeneinander', 'Öffnest du eine Aufgabe, bleibt die Liste daneben stehen.'],
@@ -92,9 +91,6 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
-  .nub.farben{width:auto;display:flex;justify-content:center;align-items:center;gap:8px}
-  .nub.farben > div{position:static;flex:none;width:66px;height:66px;margin:0 4px}
-  .nub.farben > i{flex:none;width:22px;height:22px;border-radius:50%}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
@@ -236,13 +232,11 @@ const FUE_AG_NEUERUNGEN = {
     if (handy) box.appendChild(fueText('div', 'wgriff', ''));
     const gross = document.createElement('div'); gross.className = 'nug';
     const buehne = document.createElement('div'); buehne.className = 'nub ' + FUE_NEU.bild;
-    if (FUE_NEU.bild === 'farben') {
-      const punkt = ([, , h]) => `<i style="background:${fueHct.ton(h, 40, this.hasAttribute('hell') ? 40 : 80)}"></i>`;
-      buehne.innerHTML = `${FUE_PROFILFARBEN.slice(0, 4).map(punkt).join('')}<div>${baer(['fleiss', 0])}</div>${FUE_PROFILFARBEN.slice(4).map(punkt).join('')}`;
-    } else {
-      const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
-      buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${haus(4, '#ffb78f')}${haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
-    }
+    // Der Bär trägt etwas von links nach rechts: vom Lautsprecher auf die Liste oder von Haus zu Haus
+    const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
+    const lautsprecher = '<rect x="8" y="20" width="44" height="43" rx="17" fill="#5f6b7a"/><ellipse cx="30" cy="28" rx="18" ry="7" fill="#3c4653"/><ellipse cx="30" cy="28" rx="18" ry="7" fill="none" stroke="#4fd8eb" stroke-width="3"/><path d="M20 12Q30 4 40 12M25 17Q30 13 35 17" stroke="#4fd8eb" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    const liste = `<rect x="176" y="7" width="46" height="56" rx="8" fill="#fffdf7"/>${[20, 35, 50].map((y, i) => `<path d="M183 ${y}l3 3l5.5-6" stroke="${i < 2 ? '#2e7d32' : '#c4c6d0'}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="197" y="${y - 2}" width="18" height="4" rx="2" fill="#9aa0a6"/>`).join('')}`;
+    buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${FUE_NEU.bild === 'alexa' ? lautsprecher + liste : haus(4, '#ffb78f') + haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
     gross.append(buehne, fueText('h3', '', FUE_NEU.gross[0]), fueText('span', '', FUE_NEU.gross[1]));
     const dazu = document.createElement('div'); dazu.className = 'nugp'; dazu.append(...FUE_NEU.gross[2].map(fueNeuPunkt)); gross.appendChild(dazu);
     const themen = document.createElement('div'); themen.className = 'nuts';
