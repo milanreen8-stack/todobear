@@ -22,6 +22,7 @@ from . import services
 from .const import DOMAIN, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
 from .files import FileView, ThumbView, UploadView
 from .manager import ToDoApp
+from .safety import remove_copies
 from .views import BearsImageView, CardsView, ExportView, ManifestView
 
 HERE = Path(__file__).parent
@@ -93,3 +94,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> boo
     if url:
         remove_extra_js_url(hass, url)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> None:
+    """The lists stay, their copies go."""
+    await hass.async_add_executor_job(remove_copies, Path(hass.config.path(".storage")))

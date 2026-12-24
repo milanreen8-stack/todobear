@@ -218,7 +218,7 @@ Person kein solches Handy oder ist eine Sprachliste seit einer Stunde nicht lesb
 Einstellungen → System → Reparaturen. Fällige Erinnerungen einer Person ohne Handy erscheinen stattdessen unter
 „Benachrichtigungen“ in Home Assistant (Glocke in der Seitenleiste). Die sehen alle, deshalb steht dort die Person, aber nicht die
 Aufgabe. Die TodoBear-App selbst kann keine Push-Meldungen empfangen. Für eine Fehlermeldung bietet der Eintrag TodoBear unter Geräte & Dienste
-„Diagnosedaten herunterladen“ (ohne Artikeltexte und Namen).
+„Diagnosedaten herunterladen“ (ohne Artikeltexte und ohne Namen von Personen und Listen).
 
 ## Spracheingabe (Alexa, Google)
 
@@ -296,6 +296,9 @@ Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ä
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
 
+Der verbundene Haushalt sieht den Namen deines Home Assistant, die Vornamen und Profilfarben der Personen in TodoBear und
+wer in einer geteilten Liste etwas eingetragen oder erledigt hat. Deine anderen Listen sieht er nie.
+
 Die Einkaufsliste könnt ihr ab Version 0.25 auch teilen. Tippe im Einkauf auf den Titel und bei **Einkaufsliste teilen** auf
 **Anbieten**, oder auf **Einladen**, wenn ihr noch nicht verbunden seid. Beim anderen Haushalt steht sie dann unter „Geteilt“
 als „Einkauf“ mit dem Namen deines Home Assistant, neben der eigenen Einkaufsliste. Die anderen sehen deine ganze Liste mit
@@ -319,7 +322,7 @@ Korrekturen gehen immer vor.
 Was gesendet wird: der Artikelname (nur wenn er aus Buchstaben besteht, höchstens 3 Wörter und 30 Zeichen), die
 Abteilung als Kennung wie `chilled`, Sprache und Land von Home Assistant und eine zufällige Installations-ID. Nie
 gesendet werden: Personen, Läden, Notizen, Aufgaben, Mengen, selbst angelegte Abteilungen. Der Dienst speichert keine
-IP-Adressen und von der Installations-ID nur einen Hash mit Salz. Die Wortliste ist öffentlich. Abschalten lässt sich
+IP-Adressen. Er merkt sich einen Hash mit Salz von der Installations-ID und, für die Obergrenze pro Tag, einen von der Adresse, der jeden Tag anders ist. Die Wortliste ist öffentlich. Abschalten lässt sich
 das gemeinsame Lernen nicht. Ist der Dienst nicht erreichbar, läuft die App ganz normal weiter.
 
 ## Fragen
@@ -336,9 +339,11 @@ unter Installation bringt dich direkt auf die Seite.
 In deinem Home Assistant: Die Listen sind Local-To-do-Listen, Läden und gelernte Wörter speichert die Integration,
 angehängte Dateien (je bis 50 MB, 200 MB pro Aufgabe) liegen im Ordner `todobear_files` seiner Konfiguration. Alles davon ist in den Backups von Home
 Assistant enthalten, große Dateien machen sie also größer.
+Zusätzlich hält TodoBear von jeder Liste eine Sicherheitskopie. Ist eine Liste nach einem Stromausfall oder bei vollem Speicher
+plötzlich leer, holt TodoBear sie zurück und meldet es unter Einstellungen → System → Reparaturen. Backups ersetzt das nicht.
 Nach außen gehen neben Push-Nachrichten (siehe unten) nur diese Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
 und Abteilung, keine Personen, Läden oder Aufgaben), die verschlüsselten Änderungen an Listen, die du mit
-[einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt) teilst, und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
+[einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt) teilst, die Anmeldung und das Abholen der Listen bei Amazon oder Google, wenn du Alexa oder Google Tasks verbindest, und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
 der App an `www.gstatic.com`, um zu prüfen, ob das Gerät online ist, und die passende Meldung zu zeigen.
 Für die Nutzung ohne Netz merkt sich die App eine Kopie deiner Listen im Browser. Sie ist nicht verschlüsselt, es schützt
 sie die Gerätesperre. Gelöscht wird sie, wenn du dich abmeldest, wenn die App merkt, dass Home Assistant deine Sitzung
@@ -356,6 +361,7 @@ To-do-Listen von Home Assistant, und dessen eigene Seite „To-do-Listen“ zeig
 ⚙-Text, in dem TodoBear die Details ablegt). Rechte für einzelne Listen kennt Home Assistant nicht.
 
 **Wie entferne ich TodoBear?**
+Teilst du Listen mit einem anderen Haushalt, beende das zuerst, sonst sehen die anderen nur, dass du nicht erreichbar bist.
 Den Eintrag unter Einstellungen → Geräte & Dienste → TodoBear löschen, dann TodoBear im Marketplace entfernen und neu
 starten. Deine Daten bleiben: die To-do-Listen (bei Bedarf unter Local To-do löschen), der Ordner `todobear_files` und
 die Einstellungen in `.storage/todo_app`. Richtest du TodoBear wieder ein, macht es damit weiter.

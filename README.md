@@ -207,7 +207,7 @@ person has no such phone, or a voice list cannot be read for an hour, TodoBear s
 Repairs. Due reminders of a person without a phone appear in the notifications of Home Assistant instead (bell in the
 sidebar). Everyone sees those, so they name the person but not the task. The TodoBear phone app cannot receive push
 notifications by itself. For a bug report, the TodoBear entry under Devices & services offers "Download diagnostics" (no item texts
-or names in it).
+or names of people and lists in it).
 
 ## Voice input (Alexa, Google)
 
@@ -279,6 +279,9 @@ This works from version 0.24 on and is still new. Both sides need at least that 
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
 are merged one by one, and if both rewrote the note, both texts stay. Repeating tasks repeat for both, and it doesn't matter who ticks them off; both sides need version 0.28 to see and change the rhythm. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
 
+The connected household sees the name of your Home Assistant, the first names and profile colors of the people in TodoBear, and
+who added or completed something in a shared list. It never sees your other lists.
+
 From version 0.25 on you can share the shopping list as well. In the shopping list, tap the title and then **Offer** in the
 **Share shopping list** box, or **Invite** if you are not connected yet. The other household then finds it under "Shared", named "Shopping" and the name of
 your Home Assistant, next to their own shopping list. They see your whole list with your stores and departments and can add, check off and delete
@@ -300,8 +303,8 @@ others in your language and country have corrected. Your own corrections always 
 
 What is sent: the item name (only if it is made of letters, at most 3 words and 30 characters), the department as an
 ID such as `chilled`, the language and country of Home Assistant, and a random installation ID. Never sent: people,
-stores, notes, tasks, quantities, departments you created yourself. The service stores no IP addresses and only a
-salted hash of the installation ID. The word list is public. You can't switch shared learning off. If the
+stores, notes, tasks, quantities, departments you created yourself. The service stores no IP addresses. It keeps a
+salted hash of the installation ID and, for the daily limit, a salted hash of the address that is different every day. The word list is public. You can't switch shared learning off. If the
 service can't be reached, the app works as usual.
 
 ## Questions
@@ -317,9 +320,12 @@ under Installation takes you straight to the page.
 **Where is my data?**
 In your Home Assistant: the lists are Local To-do lists, store settings and learned words are stored by the
 integration, files attached to tasks (up to 50 MB each, 200 MB per task) are in the folder `todobear_files` of its configuration. All of it is part of the
-Home Assistant backups, so large files make those larger. Besides push notifications (see below), only these things go out: the department corrections for [shared learning](#shared-learning) (item name
+Home Assistant backups, so large files make those larger. TodoBear also keeps a copy of each list. If a list comes up empty
+after a power failure or with a full disk, TodoBear brings it back and tells you under Settings → System → Repairs. This does not replace
+backups. Besides push notifications (see below), only these things go out: the department corrections for [shared learning](#shared-learning) (item name
 and department; no people, stores or tasks), the encrypted changes to lists you share with
-[another household](#sharing-with-another-household), and, only when Home Assistant cannot be reached, one request of the app
+[another household](#sharing-with-another-household), signing in and fetching the lists at Amazon or Google if you connect
+Alexa or Google Tasks, and, only when Home Assistant cannot be reached, one request of the app
 to `www.gstatic.com` to find out whether the device is online and show the right message.
 For offline use, the app keeps a copy of your lists in the browser. It is not encrypted, so the screen lock of the device
 protects it. The copy is deleted when you log out, when the app finds that Home Assistant has ended your session, and
@@ -337,6 +343,7 @@ lists of Home Assistant though, and its own page "To-do lists" shows every user 
 TodoBear keeps its details in). Home Assistant has no permissions for single lists.
 
 **How do I remove TodoBear?**
+If you share lists with another household, stop that first, otherwise the others only see that you can't be reached.
 Delete the entry under Settings → Devices & services → TodoBear, then remove TodoBear in the Marketplace and restart.
 Your data stays: the to-do lists (delete them under Local To-do if you no longer want them), the folder `todobear_files`
 and the settings in `.storage/todo_app`. If you set TodoBear up again, it continues with them.

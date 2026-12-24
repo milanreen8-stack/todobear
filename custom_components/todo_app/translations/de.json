@@ -404,6 +404,10 @@
     "inbox_unavailable": {
       "title": "Sprachliste nicht erreichbar: {list}",
       "description": "TodoBear kann die Liste {list} seit über einer Stunde nicht lesen, was zu Alexa oder Google gesagt wird, bleibt deshalb dort liegen.\n\nPrüfe die Integration dieser Liste (z. B. Alexa Devices oder Google Tasks) unter Einstellungen → Geräte & Dienste, eventuell braucht sie eine neue Anmeldung. Bei Alexa geht das auch in TodoBear unter Einstellungen → Alexa. Der Hinweis verschwindet von selbst, sobald die Liste wieder da ist."
+    },
+    "list_restored": {
+      "title": "Liste zurückgeholt: {list}",
+      "description": "Die Datei der Liste {list} war leer oder unvollständig. Das passiert, wenn der Speicher voll ist oder beim Speichern der Strom ausfällt. TodoBear hat die Liste aus seiner eigenen Sicherheitskopie zurückgeholt ({time}). Änderungen aus der letzten Minute davor können fehlen.\n\nSieh bitte unter Einstellungen → System → Speicher nach, ob noch genug Platz frei ist. Der Hinweis verschwindet nach einer Woche von selbst."
     }
   }
 }

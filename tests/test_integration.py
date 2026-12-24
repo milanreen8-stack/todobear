@@ -627,7 +627,8 @@ async def test_repairs_and_diagnostics(hass: HomeAssistant, setup) -> None:
     assert diag["persons"] == [{"own_list": diag["persons"][0]["own_list"], "push_devices": 1},
                                {"own_list": diag["persons"][1]["own_list"], "push_devices": 0}]
     assert diag["issues"] == {"no_push_device": 1, "inbox_unavailable": 1}
-    assert diag["inbox"] == {"todo.alexa_einkauf": "unavailable"}
+    assert [i["state"] for i in diag["inbox"]] == ["unavailable"]
+    assert "todo." not in text and "anna" not in text.lower()
 
     hass.states.async_set("todo.alexa_einkauf", "0")
     app._check_issues()

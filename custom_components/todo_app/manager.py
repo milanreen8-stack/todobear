@@ -1,6 +1,6 @@
 """Runtime of TodoBear: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
-The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, recurring.py, inbox.py, notices.py, onboarding.py and statistics.py. Each builds
+The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, recurring.py, inbox.py, notices.py, onboarding.py, statistics.py and safety.py. Each builds
 only on the ones it names as its base.
 
 All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
@@ -35,12 +35,13 @@ from .core import Rerun, available
 from .inbox import INBOX_LISTS
 from .onboarding import Onboarding
 from .recurring import Recurring
+from .safety import Safety
 from .statistics import Statistics
 
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
+class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics, Safety):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -65,10 +66,13 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_push_action),
             self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._on_registry),
         ]
+        # Before anyone writes to a list that came up empty
+        await self.async_check_files()
         self._unsubs.append(async_at_started(self.hass, self._started))
 
     async def _started(self, _hass: HomeAssistant) -> None:
         await self.async_ensure_lists()
+        await self.async_check_files()
         self._ready = True
         self._watch()
         self._classify.kick()
@@ -78,6 +82,7 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
         await self._migrate_items()
         await self.async_check_shares()
         self._introduced = self.persons()
+        await self.async_drop_marks()
         self.async_start_households()
         self.async_start_recurring()
         if not self.data["seeded"]:
@@ -109,6 +114,7 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
 
     @callback
     def _minute(self, _now: datetime) -> None:
+        self.hass.async_create_task(self.async_check_files(), eager_start=True)
         self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
         self.hass.async_create_task(self.async_check_shares(), eager_start=True)
         if self.data["households"]:
@@ -123,6 +129,8 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
     def _night(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_archive(), eager_start=True)
         self.hass.async_create_task(self.files.clean_up(), eager_start=True)
+        self.hass.async_create_task(self.async_tidy_copies(), eager_start=True)
+        self.hass.async_create_task(self.async_drop_marks(), eager_start=True)
 
     @callback
     def _midnight(self, _now: datetime) -> None:

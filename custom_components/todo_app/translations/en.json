@@ -404,6 +404,10 @@
     "inbox_unavailable": {
       "title": "Voice list not available: {list}",
       "description": "TodoBear has not been able to read the list {list} for over an hour, so what is said to Alexa or Google stays there.\n\nCheck the integration of this list (for example Alexa Devices or Google Tasks) under Settings → Devices & services; it may need a new sign-in. For Alexa this also works in TodoBear under Settings → Alexa. This notice disappears by itself once the list is back."
+    },
+    "list_restored": {
+      "title": "List brought back: {list}",
+      "description": "The file of the list {list} was empty or incomplete. This happens when the disk is full or the power fails while Home Assistant is saving. TodoBear brought the list back from its own copy ({time}). Changes from the last minute before that may be missing.\n\nPlease check under Settings → System → Storage whether there is enough free space. This notice disappears by itself after a week."
     }
   }
 }

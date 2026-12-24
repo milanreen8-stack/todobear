@@ -199,13 +199,13 @@ class TaskFiles:
 
     async def clean_up(self) -> int:
         """Every night: delete files no task holds any more, once they were found so on two nights in a row. If one of
-        the lists cannot be read, nothing is deleted."""
+        the lists cannot be read or lost its file, nothing is deleted."""
         async with self._lock:
             if not await self.hass.async_add_executor_job(self.folder.is_dir):
                 return 0
             used: set[str] = set()
             for eid in self.app.all_task_lists():
-                if not self.app.is_available(eid):
+                if not self.app.is_whole(eid):
                     return 0
                 for i in await self.app.list_items(eid):
                     used.update(file_ids(read_meta(i.get("description"))))

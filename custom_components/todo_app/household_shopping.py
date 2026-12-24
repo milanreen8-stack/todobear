@@ -60,6 +60,8 @@ class HouseholdShopping(Shopping, Households):
         # What came in from other households and nobody was told yet: list → (household, items, by), and its timer
         self._arrived: dict[str, tuple[dict[str, Any], list[str], list[str]]] = {}
         self._arrived_timer: dict[str, Callable[[], None]] = {}
+        # Items of the own list that come back after its file was lost: neither new nor to be sorted in again
+        self._returning: set[str] = set()
 
     @callback
     def async_stop_households(self) -> None:
@@ -245,6 +247,19 @@ class HouseholdShopping(Shopping, Households):
 
     # Comparing
 
+    def kept_lists(self) -> set[str]:
+        return super().kept_lists() | set(self.mirrors())
+
+    def _list_of_share(self, x: dict[str, Any]) -> str | None:
+        if "shop" not in x:
+            return super()._list_of_share(x)
+        return x["eid"] if x["shop"] == "guest" else self.list_id("shopping")
+
+    @callback
+    def _list_back(self, eid: str) -> None:
+        super()._list_back(eid)
+        self._returning |= {g for _, _, x in self._shop_lists("own") if eid == self.list_id("shopping") for g in x["tasks"]}
+
     def _synced(self) -> set[str | None]:
         return super()._synced() | set(self.mirrors()) | ({self.list_id("shopping")} if self._shop_lists("own") else set())
 
@@ -346,7 +361,7 @@ class HouseholdShopping(Shopping, Households):
 
     async def _shop_items(self, eid: str) -> list[Item] | None:
         """Everything on the list that is sorted in. None if it cannot be read: that must not look like deleted items."""
-        if not available(self.hass.states.get(eid)):
+        if not self.is_whole(eid):
             return None
         try:
             items = await self._items(eid)
@@ -463,7 +478,7 @@ class HouseholdShopping(Shopping, Households):
         x = h["lists"][lid]
         m = self._shop_meta(h, x, {"g": gid}, rec, list(rec))
         done = bool(rec.get("done", [[0]])[0][0])
-        if x["shop"] == "own":
+        if x["shop"] == "own" and gid not in self._returning:
             if "raw" in rec:
                 # Typed over there: this household knows its stores, people and departments best. What was changed after
                 # typing stays

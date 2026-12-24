@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.8** (TodoBear 0.29.0).
+Current versions: **⚙ format 2**, **storage 1.9** (TodoBear 0.29.2).
 
 ## Lists
 
@@ -100,7 +100,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.8**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.9**:
 
 | Key | Meaning |
 |---|---|
@@ -118,9 +118,18 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `shares` | Shared lists and their people as last seen, `{"Holiday": ["person.anna", "person.ben"]}`, to send a push to people who are new to one; `null` = not looked yet |
 | `colors` | Profile color per person: `pink`, `green`, `orange`, `blue`, `teal`, `purple`, `yellow` or `red`. Chosen by the person, else given once and kept |
 | `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones. A shopping list has `shop` (`own` or `guest`) and `conf` (its stores), and as `guest` also `eid` and `entry` (the to-do list that mirrors it). `via`: links that led to this household again, `via_offer`: the list of the last one. Deleted ones are forgotten after a year (shopping: 90 days) |
+| `restored` | Lists brought back from their copy (see below) in the last 7 days: `{"todo.tasks_anna": time}` |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
 
 `households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
+
+## Copies of the lists
+
+Local To-do writes a list straight into its file, so a full disk or a power failure can leave an empty or half one, and
+after the next start the list is empty. Every minute the integration therefore copies the files of its lists that changed
+to `.storage/todo_app.list.<config entry id>.ics`, written in one go. If a list's own file does not end with
+`END:VCALENDAR`, it is written anew from the copy. Changes made in between that another household already has come
+back from there. The copies are deleted with the integration.
 
 ## Attached files
 
@@ -172,3 +181,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.27.0 | Item "⚙ Listen": empty groups (`"Work / "`) |
 | 0.28.0 | Tasks: `rr`, `rd`, `rz`, `rv`, `ro`, `rh`. Between households: the field `repeat` |
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
+| 0.29.2 | Storage 1.9: `restored`. Copies of the lists |

@@ -80,6 +80,9 @@ class AppStore(Store[dict[str, Any]]):
         if old_minor < 8:
             # 1.8: profile color of each person
             data.setdefault("colors", {})
+        if old_minor < 9:
+            # 1.9: lists brought back from their copy, and when (safety.py)
+            data.setdefault("restored", {})
         return data
 
 
@@ -125,6 +128,7 @@ class Core:
         self._lists_lock = asyncio.Lock()
         self._reminder_lock = asyncio.Lock()
         self._ready = False
+        self._held: set[str] = set()  # lists whose file was lost and that are not back yet (safety.py)
         self._sharing = False
         self._inbox_lock = asyncio.Lock()
         self._handed: set[tuple[str, str, str]] = set()  # inbox items already here, but not yet deleted there
@@ -176,6 +180,7 @@ class Core:
             "households": {},
             "invites": {},
             "colors": {},
+            "restored": {},
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})
@@ -202,6 +207,11 @@ class Core:
     def person_list(self, pid: str) -> str | None:
         return self.data["lists"]["persons"].get(pid)
 
+    def kept_lists(self) -> set[str]:
+        """The lists that are copied (safety.py)."""
+        lists = self.data["lists"]
+        return {e for e in (*(lists.get(k) for k in ("shopping", "history", "shared")), *lists["persons"].values()) if e}
+
     async def _items(self, eid: str, status: list[str] | None = None) -> list[dict[str, Any]]:
         if not available(self.hass.states.get(eid)):
             return []
@@ -222,3 +232,7 @@ class Core:
 
     def is_available(self, eid: str) -> bool:
         return available(self.hass.states.get(eid))
+
+    def is_whole(self, eid: str) -> bool:
+        """The list can be read and nothing is missing on it."""
+        return self.is_available(eid) and eid not in self._held

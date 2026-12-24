@@ -200,7 +200,7 @@ class Households(Moving):
             entry = next((e for e in entries if e.get("n") == name and person in (e.get("p") or [])), None)
             if not entry:
                 raise _error("list_missing")
-            if entry.get("h"):
+            if entry.get("h") in self._shared_ids():
                 raise _error("household_already")
             there, called = [i for i in _tasks(common) if _list_of(i) == name], name
         else:
@@ -790,7 +790,7 @@ class Households(Moving):
                     items = await self._items(target)
                     names = _names(items)
                     entry = next((e for e in names if isinstance(e, dict) and e.get("n") == offer["list"]), None)
-                    if not entry or entry.get("h"):
+                    if not entry or entry.get("h") in self._shared_ids():
                         raise _error("list_missing")
                     entry["h"] = lid
                     await self._write_names(target, items, names)
@@ -973,13 +973,38 @@ class Households(Moving):
     async def _shared_items(self) -> list[Item] | None:
         """The shared to-do list, None if it cannot be read (an empty answer must not look like deleted tasks)."""
         eid = self.list_id("shared")
-        if not eid or not available(self.hass.states.get(eid)):
+        if not eid or not self.is_whole(eid):
             return None
         try:
             items = await self._items(eid)
         except Exception:  # noqa: BLE001 - next time
             return None
         return items if _marker(items) else None
+
+    def _shared_ids(self) -> set[str]:
+        return {lid for h in self.data["households"].values() for lid in h["lists"]}
+
+    async def async_drop_marks(self) -> None:
+        """Marks of connections this household does not know (any more), because its storage was deleted or the list could
+        not be reached when sharing ended. They would keep the list from being shared again."""
+        async with self._sync_lock, self._reminder_lock:
+            names, known = _names(items := await self._shared_items() or []), self._shared_ids()
+            if any(isinstance(e, dict) and e.get("h", "") not in {"", *known} for e in names):
+                await self._write_names(self.list_id("shared"), items, [
+                    {k: v for k, v in e.items() if k != "h"} if isinstance(e, dict) and e.get("h") not in known else e for e in names
+                ])
+
+    @callback
+    def _list_back(self, eid: str) -> None:
+        """The list was lost, and its copy may lack the last changes: what both households agreed on counts."""
+        for h in self.data["households"].values():
+            for x in h["lists"].values():
+                if x["state"] == "on" and eid == self._list_of_share(x):
+                    x["apply"] = {**{g: [] for g in x["gone"]}, **{g: list(rec) for g, rec in x["tasks"].items()}}
+
+    def _list_of_share(self, _x: dict[str, Any]) -> str | None:
+        """The to-do list here that holds what is shared."""
+        return self.list_id("shared")
 
     async def _look(self, h: dict[str, Any], lid: str, items: list[Item]) -> None:
         """Changes made here since the last time: into the record and to the other household."""
