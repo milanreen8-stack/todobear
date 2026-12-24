@@ -161,8 +161,9 @@ class Safety(Core):
                 self._copied[entry.entry_id] = sig
 
     async def async_tidy_copies(self) -> None:
-        """Lists that are gone need no copy."""
-        keep = {e.entry_id for e in self.hass.config_entries.async_entries("local_todo")}
+        """Lists that are gone or not the app's any more need no copy."""
+        reg = er.async_get(self.hass)
+        keep = {ent.config_entry_id for eid in self.kept_lists() if (ent := reg.async_get(eid)) and ent.config_entry_id}
         await self.hass.async_add_executor_job(remove_copies, Path(self.hass.config.path(".storage")), keep)
 
     def _list_back(self, eid: str) -> None:

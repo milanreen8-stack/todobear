@@ -158,3 +158,32 @@ def test_note_text(note, text):
 def test_first_list_shown_in_the_language():
     assert [list_shown("Aufgaben", x) for x in ("de", "de-AT", "en", "fr")] == ["Aufgaben", "Aufgaben", "Tasks", "Tasks"]
     assert list_shown("Garten", "en") == "Garten"
+
+
+@pytest.mark.parametrize(("text", "language", "title", "target", "due"), [
+    ("Ben anrufen", "de", "Ben anrufen", "", ""),
+    ("Ben morgen anrufen", "de", "Ben anrufen", "", "2026-12-19"),
+    ("Ben: anrufen", "de", "Anrufen", "person.ben", ""),
+    ("Ben Reifen wechseln", "de", "Reifen wechseln", "person.ben", ""),
+    ("heute Abend Müll rausbringen", "de", "Heute Abend Müll rausbringen", "", "2026-12-18"),
+    ("jeden Montag Müll", "de", "Jeden Montag Müll", "", "2026-12-21"),
+    ("Montag und Dienstag Sport", "de", "Montag und Dienstag Sport", "", "2026-12-21"),
+    ("Steuer vor Freitag", "de", "Steuer vor Freitag", "", "2026-12-25"),
+    ("morgen", "de", "Morgen", "", ""),
+    ("Ben", "de", "Ben", "", ""),
+    ("für Ben", "de", "Für Ben", "", ""),
+    ("take out trash every monday", "en", "Take out trash every monday", "", "2026-12-21"),
+    ("call mom tomorrow", "en", "Call mom", "", "2026-12-19"),
+])
+def test_task_titles_stay_whole(text, language, title, target, due) -> None:
+    assert parse_task(text, language, [("Ben", "person.ben")], date(2026, 12, 18)) == {"n": title, "target": target, "d": due}
+
+
+@pytest.mark.parametrize(("text", "language", "name", "quantity"), [
+    ("Rewe", "de", "Rewe", ""), ("dringend", "de", "Dringend", ""), ("für Anna", "de", "Für Anna", ""),
+    ("3,5 % Milch", "de", "3,5 % Milch", ""), ("3,5% Milch", "de", "3,5% Milch", ""), ("ein paar Äpfel", "de", "Äpfel", ""),
+    ("ein Dutzend Eier", "de", "Eier", "12×"), ("a dozen eggs", "en", "Eggs", "12×"), ("urgent", "en", "Urgent", ""),
+])
+def test_item_always_has_a_name(text, language, name, quantity) -> None:
+    d = parse_item(text, language, [{"n": "Supermarkt", "w": ["rewe"], "a": []}], "Supermarkt", {"Anna": "person.anna"})
+    assert (d["n"], d["q"], d["l"], d["p"], d["u"]) == (name, quantity, "Supermarkt", "", 0)

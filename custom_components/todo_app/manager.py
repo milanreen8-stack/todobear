@@ -131,6 +131,7 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics, Safety):
         self.hass.async_create_task(self.files.clean_up(), eager_start=True)
         self.hass.async_create_task(self.async_tidy_copies(), eager_start=True)
         self.hass.async_create_task(self.async_drop_marks(), eager_start=True)
+        self.hass.async_create_task(self.async_end_orphans(), eager_start=True)
 
     @callback
     def _midnight(self, _now: datetime) -> None:

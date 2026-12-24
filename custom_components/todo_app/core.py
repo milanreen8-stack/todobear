@@ -21,6 +21,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .parser import (
+    clean,
     write_meta,
 )
 
@@ -140,6 +141,8 @@ class Core:
         self._issues: dict[str, dict[str, str]] = {}
         # Reminders already shown as a notification in Home Assistant (person → tasks), see _notify_in_ha
         self._told: dict[str, set[str]] = {}
+        # Reminders sent, but not noted in the list yet: (list, item, time)
+        self._reminded: set[tuple[str, str, str]] = set()
         self._no_push: list[str] | None = None
         self._stats: tuple[float, dict[str, Any]] | None = None
 
@@ -222,6 +225,7 @@ class Core:
         return list((res or {}).get(eid, {}).get("items", []))
 
     async def _todo(self, service: str, eid: str, **data: Any) -> None:
+        data = {k: clean(v) if isinstance(v, str) else v for k, v in data.items()}
         await self.hass.services.async_call("todo", service, {"entity_id": eid, **data}, blocking=True)
 
     async def list_items(self, eid: str) -> list[dict[str, Any]]:

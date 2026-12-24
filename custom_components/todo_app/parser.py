@@ -13,6 +13,15 @@ META = "⚙"
 MARKER = "⚙ Listen"
 
 
+# Characters some versions of Home Assistant write into a list's file but cannot read again (copied from a PDF, say)
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85\u2028\u2029]+")
+
+
+def clean(text: str) -> str:
+    """The text without control characters, line breaks and tabs stay."""
+    return _CONTROL.sub(" ", text)
+
+
 def read_meta(description: str | None) -> dict[str, Any] | None:
     """Return the ⚙ JSON block of an item description, or None."""
     d = (description or "").strip()
@@ -92,10 +101,15 @@ def parse_item(
             person = pid
             t = re.sub(rx, " ", t, flags=re.I)
     t = t.strip()
+    if not t:
+        # Only a store, a person or "urgent": then that is what is on the list
+        t, store, person, urgent = text.strip(), standard, "", 0
+    t = re.sub(rf"^(?:{lx['few']})\s+(?=\S)", "", t, flags=re.I)
+    t = re.sub(rf"^(?:{lx['dozen']})\s+(?=\S)", "12 ", t, flags=re.I)
     words = t.split(" ")
     if words[0].lower() in lx["numbers"] and len(words) > 1:
         t = lx["numbers"][words[0].lower()] + t[len(words[0]):]
-    m = re.match(rf"^(\d+(?:[.,]\d+)?)\s*({lx['units_front']})?\s+(.+)$", t, re.I)
+    m = re.match(rf"^(\d+(?:[.,]\d+)?)(?!\s*%)\s*({lx['units_front']})?\s+(.+)$", t, re.I)
     if m:
         unit = (m.group(2) or "").lower()
         qty = m.group(1) + ("×" if unit in lx["units_count"] else " " + m.group(2))
@@ -165,7 +179,7 @@ def parse_task(text: str, language: str, persons: list[tuple[str, str]], today: 
     """Voice task → {n title, target person id / "shared" / "", d due date}. persons: (first name, person id)."""
     lx = lex(language)
     t = f" {text.strip()} "
-    target, due = "", ""
+    target, due, called = "", "", ""
     rx = rf"\s({lx['for']})\s+({lx['shared']})\s"
     if re.search(rx, t, re.I):
         target = "shared"
@@ -179,6 +193,8 @@ def parse_task(text: str, language: str, persons: list[tuple[str, str]], today: 
         rx = rf"(^\s*{vn}({pos})?\s*:?\s|\s({lx['for']})\s+{vn}\s|\s{vn}{pos}\s)"
         if re.search(rx, t, re.I):
             target = pid
+            if m := re.match(rf"\s*({vn})\s", t, re.I):
+                called = m.group(1)
             t = re.sub(rx, " ", t, flags=re.I)
     days = list(lx["days"]) + lx["weekdays"]
     alt = "|".join(sorted(days, key=len, reverse=True))
@@ -190,8 +206,15 @@ def parse_task(text: str, language: str, persons: list[tuple[str, str]], today: 
         else:
             delta = (lx["weekdays"].index(w) - today.weekday()) % 7 or 7
             due = (today + timedelta(days=delta)).isoformat()
-        t = re.sub(rf"\s(?:(?:{lx['day_prep']})\s+)?{re.escape(m.group(1))}\s", " ", t, flags=re.I)
+        if not re.search(rf"\s(?:{lx['day_before']})$", t[:m.start()], re.I) and not re.match(rf"(?:{lx['day_after']})\s", t[m.end():], re.I):
+            t = f"{t[:m.start()]} {t[m.end():]}"
     t = re.sub(r"\s+", " ", t).strip()
+    if called and t and " " not in t:
+        # "Ben anrufen" is about Ben, "Ben Reifen wechseln" is for him
+        t, target = f"{called} {t}", ""
+    if not t:
+        # Only a name or a day
+        return {"n": _capital(text.strip()), "target": "", "d": ""}
     return {"n": _capital(t), "target": target, "d": due}
 
 

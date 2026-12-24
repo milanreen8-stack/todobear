@@ -994,6 +994,24 @@ class Households(Moving):
                     {k: v for k, v in e.items() if k != "h"} if isinstance(e, dict) and e.get("h") not in known else e for e in names
                 ])
 
+    async def async_end_orphans(self) -> None:
+        """Lists nobody here takes part in any more: nobody would see what the other household still sends. Both keep them.
+        Only at night, so that someone removed by mistake can come back until then."""
+        scope = set(self.persons())
+        if not scope:
+            return
+        alone = {
+            e["h"] for e in _shared_entries(await self._shared_items() or [])
+            if e.get("h") and isinstance(e.get("p"), list) and e["p"] and not scope & set(e["p"])
+        }
+        for h in self.data["households"].values():
+            for lid in [k for k, x in h["lists"].items() if k in alone and x["state"] == "on"]:
+                await self._forget(h, lid)
+                self._send(h, {"t": "leave", "l": lid})
+        if alone:
+            self._save()
+            self._changed()
+
     @callback
     def _list_back(self, eid: str) -> None:
         """The list was lost, and its copy may lack the last changes: what both households agreed on counts."""

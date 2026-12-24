@@ -16,7 +16,7 @@ from homeassistant.util import slugify
 from .const import DOMAIN, PANEL_URL
 from .core import available
 from .lexicon import lex, list_shown
-from .parser import META, read_meta, write_meta
+from .parser import META, clean, read_meta, write_meta
 from .tasks import FEATURE_DUE_DATE, Tasks
 
 _LOGGER = logging.getLogger(__name__)
@@ -242,6 +242,7 @@ class Moving(Tasks):
 
     async def _add(self, eid: str, summary: str, description: str, **data: Any) -> str:
         """Add an item and return its uid (Home Assistant does not tell it)."""
+        summary, description = clean(summary), clean(description)
         before = {i["uid"] for i in await self._items(eid)}
         await self._todo("add_item", eid, item=summary, description=description, **data)
         for i in await self._items(eid):

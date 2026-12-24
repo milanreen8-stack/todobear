@@ -377,6 +377,8 @@ const fueOffline = (() => {
     konfig(teil) { schreib(CK, { ...lies(CK, {}), ...teil }); },
     svc(h, d, s, data, x = {}) {
       if (h) anmelden(h);
+      // Steuerzeichen (etwa aus einem PDF kopiert) schreibt ein älteres HA in die Datei der Liste und kann sie dann nicht mehr lesen
+      if (d === 'todo') data = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, typeof v === 'string' ? v.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x85\u2028\u2029]+/g, ' ') : v]));
       const puffer = (d === 'todo' && ['add_item', 'update_item', 'remove_item'].includes(s)) || (d === 'todo_app' && ['update_shopping_item', 'hide_cart'].includes(s));
       if (!puffer) {
         // Einstellungen (Läden u. Ä.) gehen nur mit Verbindung; Hintergrundaufrufe (Eingang abrufen, kauft gerade ein) still

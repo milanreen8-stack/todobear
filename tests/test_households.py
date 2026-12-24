@@ -285,6 +285,22 @@ async def test_changes_both_ways(shared) -> None:
     assert set(there) == {"Hecke", "Rasen mähen"} and there["Hecke"]["status"] == "needs_action" and "x" not in meta(there["Hecke"])
 
 
+async def test_nobody_left_on_the_list(shared) -> None:
+    """Everyone who had it here is gone: the sharing ends at night, both keep the tasks."""
+    a, b = shared.a, shared.b
+    await b.app.async_end_orphans()
+    assert b.record()["state"] == "on"
+    with patch.object(b.app, "persons", return_value=["person.gast"]):
+        await b.app.async_end_orphans()
+    for _ in range(200):
+        await asyncio.sleep(0.02)
+        if not any(h["lists"] for h in a.app.data["households"].values()):
+            break
+    for home in (a, b):
+        assert not any(h["lists"] for h in home.app.data["households"].values())
+        assert {"Hecke", "Rasen"} <= set(await home.tasks())
+
+
 async def test_change_is_noticed_at_once(shared) -> None:
     """Without the look every minute."""
     with patch.object(households, "SETTLE", 0.3):

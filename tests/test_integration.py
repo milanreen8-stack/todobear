@@ -970,6 +970,35 @@ async def test_reminder_while_the_push_is_sent(hass: HomeAssistant, setup, monke
     assert (len(sent), m["no"], m["rn"]) == (1, "neu", 1)
 
 
+async def test_reminder_once_with_a_full_disk(hass: HomeAssistant, setup, monkeypatch) -> None:
+    """The list cannot be written: one push, and the next reminder comes again."""
+    app = setup["entry"].runtime_data
+    await add(hass, "todo.aufgaben_anna", "Wäsche", '⚙ {"r":"2020-01-01T08:00","rn":0}')
+    write = app._todo
+
+    async def full(*args, **data):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(app, "_todo", full)
+    for _ in range(3):
+        await app.async_check_reminders()
+    monkeypatch.setattr(app, "_todo", write)
+    await app.async_check_reminders()
+    item = (await items(hass, "todo.aufgaben_anna"))[0]
+    assert len(setup["pushes"]) == 1 and meta(item)["rn"] == 1 and not app._reminded
+    await app._todo("update_item", "todo.aufgaben_anna", item=item["uid"], description='⚙ {"r":"2020-01-02T08:00","rn":0}')
+    await app.async_check_reminders()
+    assert len(setup["pushes"]) == 2
+
+
+async def test_control_characters(hass: HomeAssistant, setup) -> None:
+    """Older versions of Home Assistant could not read the list again."""
+    app = setup["entry"].runtime_data
+    uid = await app._add("todo.aufgaben_anna", "Seite\x0b1\u2028Ende", "Zeile 1\nZeile\x0c2")
+    item = (await items(hass, "todo.aufgaben_anna"))[0]
+    assert (item["uid"], item["summary"], item["description"]) == (uid, "Seite 1 Ende", "Zeile 1\nZeile 2")
+
+
 async def test_myday_waits_for_a_list(hass: HomeAssistant, setup, freezer) -> None:
     """A list missing at midnight: the day is counted once the list is there, in the morning at the latest."""
     app = setup["entry"].runtime_data

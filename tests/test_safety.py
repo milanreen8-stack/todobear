@@ -154,3 +154,16 @@ async def test_mark_of_a_forgotten_connection(shared) -> None:  # noqa: F811
     # A connection that is there keeps its mark
     await shared.b.app.async_drop_marks()
     assert '"h"' in next(i for i in await items(shared.b.hass, SHARED) if i["summary"] == "⚙ Listen")["description"]
+
+
+async def test_no_copy_of_a_deleted_person(hass: HomeAssistant, setup) -> None:  # noqa: F811
+    app = setup["entry"].runtime_data
+    await add(hass, ANNA, "Geheim")
+    await app.async_check_files()
+    entry, path = app._files()[ANNA]
+    copy = safety._copy_path(path.parent, entry.entry_id)
+    await app.async_tidy_copies()
+    assert copy.is_file()
+    del app.data["lists"]["persons"]["person.anna"]
+    await app.async_tidy_copies()
+    assert not copy.is_file()

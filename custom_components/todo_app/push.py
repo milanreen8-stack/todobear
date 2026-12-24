@@ -45,6 +45,7 @@ class Push(Lists):
     ) -> None:
         prefix = (self.options.get(CONF_PUSH_PREFIX) or "").strip()
         full = f"{prefix}: {title}" if prefix else title
+        # ttl 0 does not mean "now or never": Home Assistant's push service leaves out a 0, so Google delivers for weeks
         data = {
             "tag": tag, "group": "todo_app", "url": url, "clickAction": url,
             "actions": actions, "priority": "high", "ttl": 0, "channel": "To Do",

@@ -29,8 +29,8 @@ const FUE_EK_MENGE = {
   _mgLesen(text) {
     const einheit = (e) => { const k = (e || '').toLowerCase(); return !k || /^(x|×|mal|times|stück|stk|pcs?|pieces?)$/.test(k) ? '×' : k === 'pack' ? 'Pack' : e; };
     let t = text.trim(); const w = t.split(/\s+/)[0]; const zw = FUE_MG_ZAHLWORT[w.toLowerCase()];
-    if (zw && t.length > w.length) t = zw + t.slice(w.length);
-    let m = t.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${FUE_MG_VORN})?\\s+(.+)$`, 'i'));
+    if (zw && t.length > w.length && !/^\S+\s+(paar|dutzend)\s/i.test(t)) t = zw + t.slice(w.length);
+    let m = t.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)(?!\\s*%)\\s*(${FUE_MG_VORN})?\\s+(.+)$`, 'i'));
     if (m) return { z: m[1], e: einheit(m[2]), rest: m[3] };
     // Hinten: Laden, Person und „dringend“ dürfen noch folgen
     const esc = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');

@@ -154,14 +154,19 @@ class Tasks(Push):
                         if not self.notify_services(pid):
                             no_phone.setdefault(pid, set()).add(i["uid"])
                     if not m.get("rn"):
-                        pushes.append((eid, owner, i, m))
+                        if (key := (eid, i["uid"], str(m["r"]))) not in self._reminded:
+                            pushes.append((eid, owner, i, m))
+                            self._reminded.add(key)
                         m["rn"] = 1
                         changed = True
                 if changed:
                     try:
                         await self._todo("update_item", eid, item=i["uid"], description=write_meta(m), **extra)
                     except Exception:  # noqa: BLE001
+                        # Disk full: tried again every minute, but nobody is reminded again
                         _LOGGER.debug("Could not update %s", i.get("summary"), exc_info=True)
+                    else:
+                        self._reminded.discard((eid, i["uid"], str(m.get("r"))))
         self._notify_in_ha(no_phone)
         if due != self.due:
             self.due = due
