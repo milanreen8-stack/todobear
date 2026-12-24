@@ -220,9 +220,7 @@ App. Wundere dich also nicht, wenn sie in der Alexa- oder Google-App leer sind.
    - **Alexa:** in TodoBear auf dein Profilbild tippen, dann **Einstellungen → Alexa**, und mit deinem Amazon-Konto anmelden
      (ab Home Assistant 2026.7). TodoBear richtet damit die Integration **Alexa Devices** ein und schlägt dir Alexas
      Einkaufsliste und To-do-Liste gleich vor. Hast du die Integration schon, findet TodoBear sie von selbst.
-     Beim Amazon-Konto muss eine Authenticator-App die bevorzugte Methode der Zwei-Schritt-Verifizierung sein. Die
-     Anmeldung läuft über die Integration von Home Assistant und klappt derzeit nicht mit jedem Amazon-Konto, auch wenn
-     alle Angaben stimmen. Nimm dann **Mit Code anmelden**: TodoBear zeigt einen kurzen Code, den du bei Amazon eingibst.
+     TodoBear zeigt dir dafür einen kurzen Code, den du auf der Seite von Amazon eingibst. Dein Passwort brauchst du nur dort.
    - **Google Tasks:** Integration **Google Tasks** hinzufügen (braucht ein Google-Cloud-Projekt mit der Tasks-API,
      TodoBear erklärt es unter **Einstellungen → Google Tasks** Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
    - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten

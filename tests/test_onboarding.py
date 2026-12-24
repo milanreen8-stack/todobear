@@ -238,7 +238,7 @@ async def test_alexa_found_later_and_sign_in_expired(hass: HomeAssistant, tmp_pa
     mock_platform(hass, "alexa_devices.config_flow", None)
     with mock_config_flow("alexa_devices", Flow):
         flow = await entry.start_reauth_flow(hass)
-        assert (await admin("setup"))["voice"]["alexa_devices"]["renew"] == {"flow": flow["flow_id"], "account": "anna@example.com"}
+        assert (await admin("setup"))["voice"]["alexa_devices"]["renew"] == {"account": "anna@example.com"}
         await hass.config_entries.flow.async_configure(flow["flow_id"], {})
         assert (await admin("setup"))["voice"]["alexa_devices"]["renew"] is None
 

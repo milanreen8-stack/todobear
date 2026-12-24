@@ -15,7 +15,7 @@ const FUE_NEU = {
   gruss: ['2026-12-26', 'Frohe Weihnachten!', 'Schöne Feiertage dir und allen, mit denen du Listen teilst.'],
   gross: ['Alexa verbinden', 'Was du Alexa sagst, landet in TodoBear. Das richtest du jetzt direkt in der App ein.', [
     ['So geht’s', 'Tippe auf dein Profilbild, dann auf „Einstellungen“ und „Alexa“. Melde dich mit deinem Amazon-Konto an und wähl deine Listen aus.'],
-    ['Das brauchst du', 'Bei Amazon eine Authenticator-App und Home Assistant ab 2026.7. Einrichten kann es nur, wer Home Assistant verwaltet.'],
+    ['Das brauchst du', 'Home Assistant ab 2026.7. Einrichten kann es nur, wer Home Assistant verwaltet.'],
     ['Schon eingerichtet?', 'Das erkennt TodoBear von selbst. Eingeschaltete Listen bleiben an.'],
   ]],
   themen: [

@@ -1,12 +1,12 @@
-"""Second way to sign in to Alexa: a short code that the person confirms on Amazon's own page.
+"""Signing in to Alexa with a short code that the person confirms on Amazon's own page.
 
-The dialog of Alexa Devices fills in Amazon's sign-in pages and fails for some accounts although everything is right. Here
+The dialog of Alexa Devices asks for the password, fills in Amazon's sign-in pages and fails for some accounts although everything is right. Here
 Amazon does the asking itself: TodoBear shows five characters, the person enters them at amazon.…/code, and Home Assistant
 never sees a password. The result becomes an ordinary entry of Alexa Devices, which that integration then uses as always.
 
 The way is described in https://github.com/chemelli74/aioamazondevices/issues/1405. Its library can't do this by itself yet, so
-CodeLogin steps in at two private places of it. If they change, the start or the end fails and the page says so; signing in
-with a password (frontend-src/aufgaben/alexa.js) does not depend on it.
+CodeLogin steps in at two private places of it. If they change, the start or the end fails and the page says so
+(frontend-src/aufgaben/alexa.js). Accounts connected with a password keep working, and are renewed with a code too.
 """
 
 from __future__ import annotations
@@ -45,6 +45,10 @@ def site_of(hass: HomeAssistant) -> str:
     if country := hass.config.country:
         return SITES.get(country, "amazon.com")
     return "amazon.de" if hass.config.language.startswith("de") else "amazon.com"
+
+
+class OtherAccount(Exception):
+    """Renewing, but the code was confirmed with another Amazon account."""
 
 
 class CodeLogin:
@@ -112,7 +116,7 @@ class CodeLogin:
 
 
 class AlexaCode:
-    """The attempt of this household. state goes to the settings page: None, or {"state": waiting | expired | failed | no_code}."""
+    """The attempt of this household. state goes to the settings page: None, or {"state": waiting | expired | other_account | failed | no_code}."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
@@ -152,6 +156,8 @@ class AlexaCode:
             await self._write(await attempt.finish(), account)
         except TimeoutError:
             self.state = {"state": "expired"}
+        except OtherAccount:
+            self.state = {"state": "other_account"}
         except Exception:
             _LOGGER.exception("Signing in to Alexa with a code failed")
             self.state = {"state": "failed"}
@@ -169,6 +175,8 @@ class AlexaCode:
                 entries.flow.async_abort(flow["flow_id"])
             await entries.async_reload(entry.entry_id)
             return
+        if any(e.title == account for e in entries.async_entries(ALEXA)):
+            raise OtherAccount
         await entries.async_add(ConfigEntry(
             data=data, discovery_keys=MappingProxyType({}), domain=ALEXA, version=ENTRY_VERSION, minor_version=ENTRY_MINOR,
             options={}, source=SOURCE_USER, subentries_data=(), title=account, unique_id=user,

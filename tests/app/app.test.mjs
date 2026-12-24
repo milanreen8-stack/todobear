@@ -772,72 +772,32 @@ mit('Profilfarbe: acht zur Wahl, vergebene zeigen den Buchstaben, gilt sofort in
   await h.p.waitForTimeout(400); assert.equal(await h.wert(stand), '---B-✓--');
 });
 
-mit('Alexa einrichten: ablehnen, abbrechen, anmelden, Listen einschalten, später neu anmelden', async (h) => {
-  const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
-  const G = `${karte}.shadowRoot.querySelector('.gz')`; const knopfT = (t) => `[...${G}.querySelectorAll('.nlb')].find((b) => b.textContent === '${t}' && !b.hidden)`; const klick = (t) => h.wert(`${knopfT(t)}.click()`);
-  const alexa = (x) => h.p.evaluate((v) => { const s = JSON.parse(localStorage.getItem('test-ha')); const leer = { set_up: false, lists: [] }; s.einr = { voice: { alexa_devices: v, google_tasks: leer, shopping_list: leer } }; localStorage.setItem('test-ha', JSON.stringify(s)); }, x);
-  const liste = (id, kind, main, on = false) => ({ id, name: id, kind, main, on }); const listen = (on) => [liste('todo.alexa_shop', 'inbox_shopping_lists', true, on), liste('todo.alexa_todo', 'inbox_tasks_lists', true, on), liste('todo.camping', 'inbox_tasks_lists', false)];
-  // Dialog von Home Assistant: rufe schreibt mit, was ankommt, antwort bestimmt das Ende
-  const rufe = []; let antwort; const D = '/api/config/config_entries/flow'; const laeuft = { type: 'progress', step_id: 'login', flow_id: 'f1' };
-  await h.p.route(`**${D}**`, async (r) => {
-    const q = r.request(); const pfad = new URL(q.url()).pathname.slice(D.length); rufe.push([q.method(), pfad, q.postDataJSON()]);
-    const j = q.method() === 'DELETE' ? {} : pfad === '' ? { type: 'form', step_id: 'user', flow_id: 'f1' } : q.method() === 'POST' && pfad === '/f1' ? laeuft : await antwort();
-    await r.fulfill({ status: j.status || 200, contentType: 'application/json', body: JSON.stringify(j) });
-  });
-  const auf = async () => { await h.p.goto(seite); await h.bis(`${karte} && ${karte}._person()`); await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(`${G} && ${G}.textContent.includes('Alexa')`); };
-  const fuellen = (x) => h.wert(`(() => { const w = ${JSON.stringify(x)}; Object.keys(w).forEach((n) => { ${G}.querySelector('input[name=' + n + ']').value = w[n]; }); ${G}.querySelector('form').requestSubmit(); })()`);
-  await alexa({ set_up: false, lists: [], possible: true, renew: null }); await auf(); await klick('Einrichten'); await h.bis(knopfT('Verbinden'));
-  // Was getippt ist, bleibt stehen, wenn der Stand der Einstellungen danach ankommt
-  await h.p.waitForTimeout(300); await fuellen({ username: 'anna@example.com', password: 'geheim', code: '12' }); await h.bis(`${G}.textContent.includes('Der Code hat 6 Ziffern.')`); assert.deepEqual(rufe, []);
-  antwort = () => ({ type: 'form', step_id: 'user', flow_id: 'f1', errors: { base: 'invalid_auth' } });
-  await fuellen({ code: '123 456' }); await h.bis(`${G}.textContent.includes('Verbinde mit Alexa')`); await h.bis(`${G}.textContent.includes('Dann liegt es nicht an dir')`);
-  assert.deepEqual(rufe.splice(0), [['POST', '', { handler: 'alexa_devices' }], ['POST', '/f1', { username: 'anna@example.com', password: 'geheim', code: '123456' }], ['GET', '/f1', null], ['DELETE', '/f1', null]]);
-  assert.deepEqual(await h.wert(`[...${G}.querySelectorAll('input')].map((i) => i.value)`), ['anna@example.com', 'geheim', '']); assert.ok(!(await h.wert(`!!${knopfT('In Home Assistant einrichten')}`)), 'dort läuft dieselbe Anmeldung');
-  // Abbrechen: der Dialog in Home Assistant geht zu
-  antwort = () => laeuft; await fuellen({ code: '123456' }); await h.bis(knopfT('Abbrechen')); await klick('Abbrechen'); await h.bis(knopfT('Verbinden'));
-  for (let i = 0; i < 50 && !rufe.some(([m]) => m === 'DELETE'); i++) await h.p.waitForTimeout(100);
-  assert.equal(rufe.splice(0).at(-1)[0], 'DELETE');
-  // Anmelden: Alexas eigene Listen sind vorgeschlagen, eingeschaltet wird erst mit dem Knopf
-  antwort = async () => { await alexa({ set_up: true, lists: listen(), possible: true, renew: null }); return { type: 'create_entry' }; };
-  await fuellen({ code: '123456' }); await h.bis(`${G}.querySelector('h1').textContent === 'Alexa ist verbunden'`);
-  const an = `[...${G}.querySelectorAll('.teiz input')].map((i) => i.checked)`; assert.deepEqual(await h.wert(an), [true, true, false]);
-  const gespeichert = async () => (await h.rufe()).filter(([n]) => n === 'todo_app/setup_save').map(([, d]) => d); assert.deepEqual(await gespeichert(), []);
-  assert.ok(!(await h.wert("JSON.stringify([{ ...localStorage }, { ...sessionStorage }])")).includes('geheim'), 'Passwort wird nirgends gemerkt');
-  await klick('Listen einschalten'); await h.bis(`${G}.textContent.includes('Fertig. TodoBear holt') && ${G}.querySelector('h1').textContent === 'Alexa'`);
-  assert.deepEqual(await gespeichert(), [{ inbox_shopping_lists: ['todo.alexa_shop'], inbox_tasks_lists: ['todo.alexa_todo'] }]); assert.deepEqual(await h.wert(an), [true, true, false]);
-  // Anmeldung abgelaufen: Der Dialog, den Home Assistant geöffnet hat, geht weiter, die Listen bleiben an
-  await alexa({ set_up: true, lists: listen(true), possible: true, renew: { flow: 'r1', account: 'anna@example.com' } }); rufe.length = 0;
-  await auf(); await h.bis(`${G}.textContent.includes('Anmeldung abgelaufen')`); await klick('Neu anmelden'); await h.bis(`${G}.querySelector('h1').textContent === 'Bei Alexa neu anmelden'`);
-  const kasten = `!${G}.querySelector('.vor').hidden`; assert.equal(await h.wert(kasten), false);
-  antwort = () => ({ type: 'form', step_id: 'reauth_confirm', errors: { base: 'cannot_connect' } }); await fuellen({ password: 'geheim', code: '654321' }); await h.bis(`${G}.textContent.includes('Amazon ist gerade nicht erreichbar.')`);
-  antwort = () => ({ type: 'form', step_id: 'reauth_confirm', errors: { base: 'invalid_auth' } }); await fuellen({ code: '654321' }); await h.bis(`${G}.textContent.includes('Dann liegt es nicht an dir')`); assert.equal(await h.wert(kasten), true);
-  antwort = async () => { await alexa({ set_up: true, lists: listen(true), possible: true, renew: null }); return { type: 'abort', reason: 'reauth_successful' }; };
-  await fuellen({ code: '654321' }); await h.bis(`${G}.textContent.includes('Alexa ist wieder verbunden.')`); assert.deepEqual(await h.wert(an), [true, true, false]);
-  assert.deepEqual(rufe, Array(3).fill(['POST', '/r1', { password: 'geheim', code: '654321' }]));
-  // Vor dem Neustart nach dem Update kennt die Integration das noch nicht: weiter die Anleitung
-  await alexa({ set_up: false, lists: [] }); await auf(); assert.equal(await h.wert(`${G}.querySelectorAll('form').length`), 0); await klick('Anleitung'); await h.bis(`${G}.querySelectorAll('ol li').length === 3`);
-});
-
-mit('Alexa mit Code: anzeigen, abbrechen, abgelaufen, nach dem Wiederkommen fertig, neu anmelden', async (h) => {
+mit('Alexa mit Code: anzeigen, kopieren, abbrechen, abgelaufen, nach dem Wiederkommen fertig, neu anmelden', async (h) => {
   const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
   const G = `${karte}.shadowRoot.querySelector('.gz')`; const knopfT = (t) => `[...${G}.querySelectorAll('.nlb')].find((b) => b.textContent === '${t}' && !b.hidden)`; const klick = (t) => h.wert(`${knopfT(t)}.click()`); const titel = (t) => h.bis(`${G}.querySelector('h1').textContent === '${t}'`);
   const alexa = (x) => h.p.evaluate((v) => { const s = JSON.parse(localStorage.getItem('test-ha')); const leer = { set_up: false, lists: [] }; s.einr = { voice: { alexa_devices: v, google_tasks: leer, shopping_list: leer } }; localStorage.setItem('test-ha', JSON.stringify(s)); }, x);
-  const listen = (on) => ['shop', 'todo'].map((k) => ({ id: `todo.alexa_${k}`, name: k, kind: k === 'shop' ? 'inbox_shopping_lists' : 'inbox_tasks_lists', main: true, on }));
+  const listen = (on) => ['shop', 'todo', 'camping'].map((k) => ({ id: `todo.alexa_${k}`, name: k, kind: k === 'shop' ? 'inbox_shopping_lists' : 'inbox_tasks_lists', main: k !== 'camping', on: on && k !== 'camping' }));
   const neu = { set_up: false, lists: [], possible: true, renew: null, code: null }; const da = { ...neu, set_up: true, lists: listen(false) };
   const auf = async (k) => { await h.p.goto(seite); await h.bis(`${karte} && ${karte}._person()`); await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(knopfT(k)); await klick(k); };
   const codes = async () => (await h.rufe()).filter(([n]) => n === 'todo_app/alexa_code').map(([, d]) => d);
-  await alexa(neu); await auf('Einrichten'); await h.bis(knopfT('Mit Code anmelden')); await h.p.waitForTimeout(300);
-  await klick('Mit Code anmelden'); await h.bis(`${G}.textContent.includes('Bitte zuerst die E-Mail eintragen.')`); assert.deepEqual(await codes(), []);
-  await h.wert(`${G}.querySelector('input[name=username]').value = 'anna@example.com'`); await klick('Mit Code anmelden'); await titel('Mit Code anmelden');
-  assert.equal(await h.wert(`${G}.querySelector('.acode').textContent`), 'ABCDE'); assert.equal(await h.wert(`${knopfT('Amazon öffnen')}.href`), 'https://www.amazon.de/code');
+  await alexa(neu); await auf('Einrichten'); await h.bis(knopfT('Verbinden')); await h.p.waitForTimeout(300);
+  await klick('Verbinden'); await h.bis(`${G}.textContent.includes('Bitte zuerst die E-Mail eintragen.')`); assert.deepEqual(await codes(), []);
+  await h.wert(`${G}.querySelector('input[name=username]').value = 'anna@example.com'`); await klick('Verbinden'); await titel('Mit Code anmelden');
+  assert.equal(await h.wert(`${G}.querySelector('.acode').textContent`), 'ABCDE'); assert.equal(await h.wert(`${knopfT('Amazon öffnen')}.href`), 'https://www.amazon.de/code'); assert.equal(await h.wert(`${G}.querySelectorAll('input[type=password]').length`), 0);
+  await h.wert(`${karte}._hhKopieren = async (t) => { window.kopiert = t; }`); await h.wert(`${G}.querySelector('.akop').click()`); await h.bis(`${G}.querySelector('.akop').textContent === 'Kopiert'`); assert.equal(await h.wert('window.kopiert'), 'ABCDE');
   await klick('Abbrechen'); await h.bis(knopfT('Verbinden')); for (let i = 0; i < 50 && (await codes()).length < 2; i++) await h.p.waitForTimeout(50); assert.deepEqual(await codes(), [{ account: 'anna@example.com' }, {}]);
-  await klick('Mit Code anmelden'); await titel('Mit Code anmelden'); await alexa({ ...neu, code: { state: 'expired' } }); await h.bis(`${G}.textContent.includes('Der Code wurde nicht rechtzeitig bestätigt.')`);
+  await klick('Verbinden'); await titel('Mit Code anmelden'); await alexa({ ...neu, code: { state: 'expired' } }); await h.bis(`${G}.textContent.includes('Der Code wurde nicht rechtzeitig bestätigt.')`);
   // Die App war zwischendurch zu, während man bei Amazon war: der Code steht wieder da, danach kommen die Listen
-  await klick('Mit Code anmelden'); await titel('Mit Code anmelden'); await auf('Einrichten'); await h.bis(`${G}.querySelector('.acode')`);
-  await alexa(da); await titel('Alexa ist verbunden'); await klick('Listen einschalten'); await h.bis(`${G}.textContent.includes('Fertig. TodoBear holt')`);
+  await klick('Verbinden'); await titel('Mit Code anmelden'); await auf('Einrichten'); await h.bis(`${G}.querySelector('.acode')`);
+  await alexa(da); await titel('Alexa ist verbunden'); const gespeichert = async () => (await h.rufe()).filter(([n]) => n === 'todo_app/setup_save').map(([, d]) => d);
+  assert.deepEqual(await h.wert(`[...${G}.querySelectorAll('.teiz input')].map((i) => i.checked)`), [true, true, false]); assert.deepEqual(await gespeichert(), [], 'geleert wird erst nach dem Knopf');
+  await klick('Listen einschalten'); await h.bis(`${G}.textContent.includes('Fertig. TodoBear holt')`); assert.deepEqual(await gespeichert(), [{ inbox_shopping_lists: ['todo.alexa_shop'], inbox_tasks_lists: ['todo.alexa_todo'] }]);
   // Abgelaufene Anmeldung: derselbe Weg, die Listen bleiben an
-  await alexa({ ...da, lists: listen(true), renew: { flow: 'r1', account: 'anna@example.com' } }); await auf('Neu anmelden'); await h.bis(knopfT('Mit Code anmelden')); await klick('Mit Code anmelden'); await h.bis(`${G}.querySelector('.acode')`);
+  await alexa({ ...da, lists: listen(true), renew: { account: 'anna@example.com' } }); await auf('Neu anmelden'); await titel('Bei Alexa neu anmelden'); await klick('Neu anmelden'); await h.bis(`${G}.querySelector('.acode')`);
   assert.deepEqual((await codes()).at(-1), { account: 'anna@example.com' }); await alexa({ ...da, lists: listen(true) }); await h.bis(`${G}.textContent.includes('Alexa ist wieder verbunden.')`);
+  await alexa({ ...da, lists: listen(true), renew: { account: 'anna@example.com' } }); await auf('Neu anmelden'); await klick('Neu anmelden'); await titel('Mit Code anmelden'); await alexa({ ...da, lists: listen(true), renew: { account: 'anna@example.com' }, code: { state: 'other_account' } }); await h.bis(`${G}.textContent.includes('mit einem anderen Konto angemeldet')`);
+  // Vor dem Neustart nach dem Update kennt die Integration das noch nicht
+  await alexa({ set_up: false, lists: [], possible: true, renew: null }); await auf('Einrichten'); await h.bis(`${G}.textContent.includes('Bitte starte Home Assistant einmal neu.')`); assert.equal(await h.wert(`${G}.querySelectorAll('form').length`), 0);
 });
 
 mit('Haushalt trennen: Einstellungen, zweites Tippen, danach ist er weg', async (h) => {

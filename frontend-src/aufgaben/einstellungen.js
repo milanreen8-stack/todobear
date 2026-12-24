@@ -129,9 +129,7 @@ const FUE_AG_EINST = {
     const ha = `/_my_redirect/config_flow_start?domain=${was}`;
     if (was === 'alexa_devices') {
       if (v.set_up) return [fueText('p', '', v.possible ? 'Alexa ist eingerichtet, zeigt aber noch keine Listen. Gleich nach dem Einrichten kann das ein paar Minuten dauern.' : 'Alexa ist eingerichtet, zeigt aber keine Listen. Die gibt es ab Home Assistant 2026.7.')];
-      schritt(FUE_ALEXA_APP[0]); ol.lastChild.append(fueText('div', '', FUE_ALEXA_APP[1]));
-      schritt('In Home Assistant „Alexa Devices“ hinzufügen und mit E-Mail, Passwort und dem Code aus der Authenticator-App anmelden.', ha, 'Alexa Devices einrichten');
-      schritt('Danach hierher zurückkommen und die Listen einschalten. Dafür braucht es Home Assistant 2026.7 oder neuer.');
+      return [fueText('p', '', v.possible === false ? 'Alexa verbindest du ab Home Assistant 2026.7. Bitte aktualisiere zuerst Home Assistant.' : 'Bitte starte Home Assistant einmal neu. Danach verbindest du Alexa hier.')];
     } else {
       if (v.set_up) return [fueText('p', '', 'Google Tasks ist eingerichtet, zeigt aber keine Listen.')];
       schritt('In der Google Cloud Console ein Projekt anlegen und die Google Tasks API einschalten.', 'https://console.cloud.google.com/apis/library/tasks.googleapis.com', 'Google Cloud Console öffnen');

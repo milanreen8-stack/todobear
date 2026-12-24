@@ -149,6 +149,12 @@ async def test_new_and_again(hass: HomeAssistant, tmp_path, page, amazon) -> Non
     assert hass.config_entries.async_entries("alexa_devices") == [entry]
     assert entry.data["password"] == "x" and entry.data["login_data"]["site"] == "https://www.amazon.de"
 
+    # Renewed with another account by mistake: no second entry
+    hass.config_entries.async_update_entry(entry, unique_id="U2")
+    await admin("alexa_code", account="anna@example.com")
+    await until(admin, "other_account")
+    assert hass.config_entries.async_entries("alexa_devices") == [entry]
+
 
 async def test_what_can_go_wrong(hass: HomeAssistant, tmp_path, page, amazon, hass_read_only_access_token) -> None:  # noqa: F811
     await ready(hass, tmp_path)

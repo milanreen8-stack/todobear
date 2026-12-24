@@ -115,10 +115,10 @@ class Onboarding(Notices):
         # The page signs in to Amazon itself, through the dialog of Home Assistant (frontend-src/aufgaben/alexa.js). When the
         # sign-in has expired, Home Assistant has already opened a dialog for it, the page continues that one.
         out[ALEXA]["possible"] = AwesomeVersion(HA_VERSION) >= ALEXA_LISTS_SINCE
-        # The other way to sign in, with a code (alexa.py)
+        # Signing in with a code (alexa.py)
         out[ALEXA]["code"] = self.alexa_code.state
         out[ALEXA]["renew"] = next((
-            {"flow": f["flow_id"], "account": entry.title}
+            {"account": entry.title}
             for f in self.hass.config_entries.flow.async_progress_by_handler(ALEXA, match_context={"source": SOURCE_REAUTH})
             if (entry := self.hass.config_entries.async_get_entry(f["context"].get("entry_id", "")))
         ), None)
