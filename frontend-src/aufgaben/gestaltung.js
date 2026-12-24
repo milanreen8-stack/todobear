@@ -131,6 +131,7 @@ const FUE_M3_LISTEN = `
   .leer{text-align:center;color:var(--m-onv);padding:36px 0}
   @media (min-width:721px){
     .w,.w.mitdet{grid-template-columns:312px minmax(0,1fr)}
+    .w.knapp{grid-template-columns:272px minmax(0,1fr)}
     .haupt{padding:14px 16px 24px}
     .kopf b{font-size:32px;line-height:40px;letter-spacing:-.2px}
     .haupt > .kopf:not(.eng):has(> b.tipp){flex-wrap:nowrap}
@@ -194,7 +195,15 @@ const FUE_M3_LISTEN = `
   }
   /* Tablet: eingeklappte Navigationsschiene (M3 Expressive, statt Seitenleiste), per Knopf ausklappbar */
   ${fueSchieneCss((w) => `
-    ${w},.w.mitdet{grid-template-columns:96px minmax(0,1fr)}
+    ${w}{grid-template-columns:96px minmax(0,1fr)}
   `)}
+  /* Menü, Liste und Aufgabe nebeneinander in einem kleineren Fenster: Titel und Knöpfe in eine Zeile, im Eingabefeld nur Symbole */
+  @media (min-width:721px){
+    .w.knapp.mitdet:not(.schiene) .kopf{gap:4px}
+    .w.knapp.mitdet:not(.schiene) .kopf b{font-size:24px;gap:8px}
+    .w.knapp.mitdet:not(.schiene) .kopf b .emo{--mdc-icon-size:24px !important;font-size:22px}
+    .w.knapp.mitdet:not(.schiene) .kopf .knopf{min-width:32px;padding:0 7px}
+    .w.knapp.mitdet:not(.schiene) .add .och:not(.an) > span:not(.ox){display:none}
+  }
   /* Neue Liste / Liste bearbeiten: Beschriftung über den Chips, M3-Filterchips, Knöpfe mit Zuständen */
 `;

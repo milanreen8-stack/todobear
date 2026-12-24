@@ -449,7 +449,7 @@ mit('Aufgabenzeile: Titel höchstens zwei Zeilen, Details in einer, geöffnet ga
 });
 
 mit('Menü am Profilbild: in der schmalen Schiene am PC ganz zu sehen', async (h) => {
-  await h.p.setViewportSize({ width: 860, height: 800 }); await h.p.waitForTimeout(500);
+  await h.p.setViewportSize({ width: 760, height: 800 }); await h.p.waitForTimeout(500);
   await h.tipp(`${R}.querySelector('.einstk')`); await h.bis(`${R}.querySelector('.einst')`); await h.p.waitForTimeout(300);
   assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.einst .en')].map((b) => { const r = b.getBoundingClientRect(); return [r.left + 4, r.right - 4].every((x) => b.contains(${R}.elementFromPoint(x, r.top + r.height / 2))); }).filter((x) => !x).length`), 0);
   assert.ok(await h.wert(`${R}.querySelectorAll('.einst .en').length`) > 0);
@@ -458,16 +458,22 @@ mit('Menü am Profilbild: in der schmalen Schiene am PC ganz zu sehen', async (h
 mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Eingabefeld in einer Zeile, Statistik nur in der breiten Leiste', async (h) => {
   const da = (s) => h.wert(`(() => { const e = ${R}.querySelector('${s}'); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`);
   const nav = () => h.wert(`Math.round(${R}.querySelector('.nav').getBoundingClientRect().width)`);
-  await h.p.setViewportSize({ width: 1072, height: 800 }); await h.wert("__k()._zeige('Aufgaben')"); await h.bis(`${R}.querySelector('.nav').getBoundingClientRect().width > 300`);
+  await h.p.setViewportSize({ width: 1072, height: 800 }); await h.wert("__k()._zeige('Aufgaben')"); await h.bis(`${R}.querySelector('.nav').getBoundingClientRect().width === 272`);
   assert.equal(await da('.stk'), true); assert.ok(await h.wert(`${R}.querySelector('.haupt .add').offsetHeight`) <= 52, 'eine Zeile');
   // Das Menü der Listen steht jetzt rechts und bleibt im Feld
   await h.wert(`${R}.querySelector('.add .och').click()`);
   assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.add').getBoundingClientRect(); const m = ${R}.querySelector('.add .omen').getBoundingClientRect(); return m.width > 0 && m.right <= a.right + 1 && m.left >= a.left; })()`));
   await h.wert(`${R}.querySelector('.add .och').click()`);
   await h.wert(`${zeile(R, '.haupt .t', 'Reifen')}.click()`); await h.bis(`${R}.querySelector('.w > .det')`);
-  assert.ok(await nav() < 110, 'schmale Schiene neben der offenen Aufgabe'); assert.equal(await da('.stk'), false); assert.equal(await da('.haupt .t'), true, 'die Liste ist noch zu sehen');
-  assert.ok(await h.wert(`${R}.querySelector('.haupt .t').getBoundingClientRect().right <= ${R}.querySelector('.w > .det').getBoundingClientRect().left`));
-  await h.wert(`${R}.querySelector('.det .dzu').click()`); await h.bis(`!${R}.querySelector('.w > .det')`); assert.ok(await nav() > 300);
+  const frei = () => h.wert(`(() => { const t = ${R}.querySelector('.haupt .t').getBoundingClientRect(); return t.right <= ${R}.querySelector('.w > .det').getBoundingClientRect().left ? Math.round(t.width) : 0; })()`);
+  assert.equal(await nav(), 272, 'auch neben der offenen Aufgabe ausgeklappt'); assert.equal(await da('.stk'), true); assert.ok(await frei() >= 340, 'die Liste ist noch zu lesen');
+  assert.ok(await h.wert(`(() => { const k = [...${R}.querySelectorAll('.haupt .kopf .knopf')].map((e) => Math.round(e.getBoundingClientRect().top)); return new Set(k).size === 1; })()`), 'Knöpfe am Titel in einer Zeile');
+  // Die Aufgabe wird schmaler, statt die Leiste oder die Liste zu verdrängen
+  await h.p.setViewportSize({ width: 1024, height: 800 }); await h.p.waitForTimeout(200); assert.equal(await nav(), 272); assert.ok(await frei() >= 338);
+  await h.p.setViewportSize({ width: 1010, height: 800 }); await h.p.waitForTimeout(200);
+  assert.ok(await nav() < 110, 'erst jetzt die schmale Schiene'); assert.equal(await da('.stk'), false); assert.ok(await frei() >= 340);
+  await h.wert(`${R}.querySelector('.det .dzu').click()`); await h.bis(`!${R}.querySelector('.w > .det')`); assert.equal(await nav(), 272, 'ohne Aufgabe wieder ausgeklappt');
+  await h.p.setViewportSize({ width: 780, height: 800 }); await h.p.waitForTimeout(200); assert.ok(await nav() < 110);
   await h.p.setViewportSize({ width: 1700, height: 800 }); await h.wert("__k()._zeige('Mein Tag')"); await h.p.waitForTimeout(300);
   assert.equal(await h.wert(`Math.max(...[...${R}.querySelectorAll('.haupt > *')].map((e) => Math.round(e.getBoundingClientRect().width)))`), 900);
 });

@@ -82,8 +82,9 @@ class FueListen extends HTMLElement {
     // Datei neben die geöffnete Aufgabe fallen gelassen: nichts tun, sonst öffnet der Browser sie statt der App
     if (!this._ablage) { this._ablage = true; ['dragover', 'drop'].forEach((t) => this.addEventListener(t, (ev) => { if (fueHatDateien(ev) && !ev.defaultPrevented) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'none'; } })); }
     this._fbT = undefined;
-    if (!this._groesse) { this._groesse = () => { if (this._blatt) this._blatt.lage(); }; }
-    window.addEventListener('resize', this._groesse);
+    // Auch ohne Größenänderung des Fensters: Die Seitenleiste von HA geht auf oder zu
+    if (!this._groesse) { this._groesse = () => { if (this._blatt) { this._menue.platz(); this._blatt.lage(); } }; this._breitWacht = new ResizeObserver(this._groesse); }
+    window.addEventListener('resize', this._groesse); this._breitWacht.observe(this);
     if (this._hass && this._ent && !this._unsub) this._abo();
     if (this._hass && this._gEnt && !this._gUnsub) this._gAbo();
     fueZiehen(this, () => this._aktualisieren(), () => !this._sel && !this._menue.offen);
@@ -105,7 +106,7 @@ class FueListen extends HTMLElement {
     if (this._rbWeg) { this._rbWeg(); this._rbWeg = null; }
     if (window.__fueNetzZiel === this._netzZiel) window.__fueNetzZiel = null;
     window.removeEventListener('fue-hinweis', this._hinwH);
-    if (this._groesse) { window.removeEventListener('resize', this._groesse);  }
+    if (this._groesse) { window.removeEventListener('resize', this._groesse); this._breitWacht.disconnect(); }
     if (this._sichtbar) document.removeEventListener('visibilitychange', this._sichtbar);
     clearTimeout(this._modusUhr); fueWach(false);
     if (this._unsub) { this._unsub.then((u) => u && u()).catch(() => {}); this._unsub = null; }
@@ -486,7 +487,7 @@ class FueListen extends HTMLElement {
       if (det.parentNode !== this._el.w) this._el.w.appendChild(det);
       this._detDa = true;
     }
-    this._blatt.lage(); this._awMalen();
+    this._menue.platz(); this._blatt.lage(); this._awMalen();
     if (gleiten) fueGleitAnwenden(this._gleitVor);
     this._gleitVor = null;
   }

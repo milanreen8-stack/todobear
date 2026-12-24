@@ -52,15 +52,20 @@ const fueBlatt = (karte, rahmen, inhalt, { faehrtAb, zu }) => {
   const MERK = 'fue-listen-detb';
   let breite = parseInt(fueMerk(MERK) || '', 10); if (!(breite >= 260)) breite = 0;
   const gehen = new Set(); // Blätter, die gerade herunterfahren
-  const breiteSetzen = () => { if (breite) karte.style.setProperty('--detb', breite + 'px'); };
+  const wunsch = () => breite || (matchMedia('(min-width:1400px)').matches ? 400 : 340);
+  const breiteSetzen = (hoechstens = Infinity) => {
+    if (breite || wunsch() > hoechstens) karte.style.setProperty('--detb', `${Math.max(300, Math.min(wunsch(), hoechstens))}px`);
+    else karte.style.removeProperty('--detb');
+  };
   const handy = () => karte.clientWidth <= 720;
   const offen = () => inhalt.querySelector(':scope > .det');
-  // Rechts neben den Aufgaben. Bleiben daneben weniger als 420 px für die Aufgaben (schmales Fenster),
-  // liegt es stattdessen über der ganzen Aufgabenspalte.
+  // Rechts neben den Aufgaben. Neben dem ausgeklappten Menü bleiben der Liste immer 340 px, dafür wird die Aufgabe schmaler.
+  // Neben der Schiene liegt sie über der ganzen Aufgabenspalte, wenn der Liste weniger als 420 px bleiben.
   const lage = () => {
     if (!rahmen.classList.contains('mitdet') || handy()) { rahmen.classList.remove('ueber'); return; }
-    const r = inhalt.getBoundingClientRect();
-    const ueber = r.width - (breite || (matchMedia('(min-width:1400px)').matches ? 400 : 340)) - 44 < 420;
+    const r = inhalt.getBoundingClientRect(); const schiene = rahmen.classList.contains('schiene');
+    breiteSetzen(schiene ? Infinity : r.width - 52 - 340);
+    const ueber = schiene && r.width - wunsch() - 44 < 420;
     rahmen.classList.toggle('ueber', ueber);
     if (ueber) karte.style.setProperty('--detl', `${Math.max(0, Math.round(r.left))}px`);
   };

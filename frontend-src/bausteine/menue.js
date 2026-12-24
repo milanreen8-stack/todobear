@@ -1,11 +1,13 @@
 // Menü links: am Handy ein Fach, das über die Ansicht fährt, am Tablet eine schmale Schiene, die sich ausklappen lässt.
 // Offen und ausgeklappt gehören dem Baustein, ebenso Schleier und Wischen. Was im Menü steht, baut die Karte.
 // Klassen: mn-fach (Menü ist am Handy ein Fach), mn-auf (offen); breit am Rahmen (Schiene ausgeklappt).
-/** Regeln für die schmale Schiene, w = Rahmen: immer von 721 bis 1000 px, bis 1279 px nur neben einer offenen Aufgabe
- *  (.mitdet), damit Liste und Aufgabe nebeneinander Platz haben */
+// schiene am Rahmen: Menü ist schmal, weil es sonst eng wird; knapp: ausgeklappt, aber etwas schmaler als sonst.
+/** Ab dieser Breite der Karte (nicht des Fensters: auf der HA-Seite nimmt deren Seitenleiste Platz weg) bleibt das Menü
+ *  ausgeklappt: ohne offene Aufgabe, daneben mit offener Aufgabe, und in voller Breite */
+const FUE_MENUE_AB = { ohne: 800, mit: 1024, voll: 1180 };
+/** Regeln für die schmale Schiene, w = Rahmen */
 const fueSchieneCss = (regeln) => `
-  @media (min-width:721px) and (max-width:1000px){${regeln('.w')}}
-  @media (min-width:1001px) and (max-width:1279px){${regeln('.w.mitdet')}}`;
+  @media (min-width:721px){${regeln('.w.schiene')}}`;
 const FUE_MENUE_CSS = `
   @media (max-width:720px){
     .nav.mn-fach{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(82vw,310px);z-index:20;overflow-y:auto;border-right:none;transform:translateX(-105%);transition:transform .22s cubic-bezier(.3,0,.8,.15),box-shadow 0s .22s;box-shadow:none;background:var(--m-sfl);border-radius:0 28px 28px 0;padding:calc(env(safe-area-inset-top) + 16px) 12px 20px;align-self:stretch;height:auto}
@@ -38,6 +40,12 @@ const fueMenue = (nav, schleier, rahmen, melden) => {
     fach(v) { nav.classList.toggle('mn-fach', v); },
     auf() { setzen(true); },
     zu, gleichZu,
+    /** Schiene oder ausgeklappt, nach dem Platz; aufrufen, wenn sich die Breite ändert oder eine Aufgabe auf- oder zugeht */
+    platz() {
+      const b = rahmen.clientWidth; if (!b) return;
+      rahmen.classList.toggle('schiene', b < (rahmen.classList.contains('mitdet') ? FUE_MENUE_AB.mit : FUE_MENUE_AB.ohne));
+      rahmen.classList.toggle('knapp', b < FUE_MENUE_AB.voll);
+    },
     /** nur das Fach schließen, die ausgeklappte Schiene bleibt */
     fachZu() { setzen(false); },
     /** Knopf für die Schiene, bei jedem Zeichnen neu */
