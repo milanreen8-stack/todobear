@@ -42,6 +42,9 @@ const fueOffline = (() => {
   let hass = null; let leert = false; let nochmal = null; let versuche = 0; let pille = null; let aktiv = false;
   let hinweisText = ''; let hinweisBis = 0; let hinweisZiel = false;
   const queue = () => lies(QK, []);
+  // Was in der Liste steht, bevor ein neuer Eintrag direkt gesendet wird. Bricht die Verbindung ab, bevor HA antwortet,
+  // zeigt es beim Abgleich, ob der Eintrag schon angekommen ist, sonst stünde er doppelt da.
+  const davor = (ent) => (roh[ent] ? roh[ent].map((i) => i.uid) : undefined);
   const opEnt = (op) => op.e || op.d.entity_id;
   const gleichOp = (o, op) => (op.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item));
   const verbunden = () => !!(hass && hass.connection && hass.connection.connected) && navigator.onLine !== false;
@@ -139,10 +142,21 @@ const fueOffline = (() => {
     for (const it of kandidaten) { const m = metaLesen(it.description); if (m && m.a && String(m.n || '').toLowerCase().trim() === key) treffer = m; }
     return { n, l: l || (treffer && treffer.l) || '', a: (treffer && treffer.a) || '' };
   }
+  // Wurde der neue Eintrag schon einmal gesendet (op.v: was davor in der Liste stand), aber die Antwort ging verloren:
+  // Steht er da? Trägt er den Zeitpunkt seiner Anlage (c), muss auch der stimmen, andere können dasselbe eintragen. Im
+  // Einkauf kann er schon eingeordnet sein und anders heißen („Butter · Rewe“).
+  const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
+  function angekommen(op, l) {
+    if (!op.v) return null;
+    const cfg = lies(CK, {}); const n = neu(l, op.v); const d = op.d; const c = (t) => (metaLesen(t) || {}).c; const einkauf = [cfg.einkauf, ...(cfg.haeuser || [])].includes(d.entity_id);
+    const eingeordnet = (i) => { const m = metaLesen(i.description); return !!(m && m.n) && d.item.toLowerCase().includes(String(m.n).toLowerCase()); };
+    return n.find((i) => i.summary === d.item && (!c(d.description) || c(i.description) === c(d.description))) || (einkauf && n.find(eingeordnet)) || null;
+  }
   function sicht(ent) {
     const basis = (!huelle() && roh[ent]) || ((lies(IK, {})[ent]) || {}).items || [];
     const l = basis.map((i) => ({ ...i }));
-    const finde = (k) => l.findIndex((x) => x.uid === k || x.summary === k);
+    // schon: offline angelegte Einträge, die inzwischen da sind; was noch auf sie wartet, soll weiter zu sehen sein
+    const schon = { ...lies(UK, {}) }; const finde = (k0) => { const k = schon[k0] || k0; return l.findIndex((x) => x.uid === k || x.summary === k); };
     for (const op of queue()) {
       if (opEnt(op) !== ent) continue;
       const dom = op.dom || 'todo';
@@ -153,6 +167,7 @@ const fueOffline = (() => {
         continue;
       }
       if (dom === 'todo' && op.s === 'add_item') {
+        const da = angekommen(op, l); if (da) { schon[op.tmp] = da.uid; continue; }
         const it = { uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', due: op.d.due_date, wartet: 1 }; if (haengt(op)) it.haengt = 1;
         if (!it.description) it.vorl = vorlaeufig(ent, op.d.item);
         if (op.oben) l.unshift(it); else l.push(it);
@@ -177,8 +192,13 @@ const fueOffline = (() => {
     let q = queue(); const d = { ...data }; const dom = x.dom || 'todo';
     const ref = x.ws ? d.uid : d.item;
     // Offline angelegt und gleich wieder gelöscht: fällt ganz weg, samt allen Änderungen dazwischen
-    if (dom === 'todo' && s === 'remove_item' && typeof ref === 'string' && ref.startsWith('off-')) {
+    // (nur solange er sicher noch nicht gesendet ist). Kam er aus einer anderen Liste, wartet dort noch das Löschen auf ihn:
+    // Das wartet jetzt auf den nächsten Eintrag (gleich weiter umgezogen) oder auf nichts mehr (gelöscht).
+    if (dom === 'todo' && s === 'remove_item' && typeof ref === 'string' && ref.startsWith('off-') && q.some((o) => o.tmp === ref && !o.v)) {
+      const alt = q.find((o) => o.tmp === ref);
       q = q.filter((o) => o.tmp !== ref && o.d.item !== ref && o.d.uid !== ref && o.d.previous_uid !== ref);
+      q = [...q.filter((o) => o.nach !== ref), ...q.filter((o) => o.nach === ref).map((o) => ({ ...o, nach: x.nach }))];
+      q = q.map((o) => (o.aus && o.aus.u === ref ? { ...o, aus: alt.aus } : o));
       schreib(QK, q); melden(); return true;
     }
     const op = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, s, d, t: Date.now() };
@@ -187,6 +207,8 @@ const fueOffline = (() => {
     if (x.e) op.e = x.e;
     if (x.oben) op.oben = 1;
     if (dom === 'todo' && !x.ws && s === 'add_item') op.tmp = x.tmp || `off-${op.id}`;
+    if (x.v) op.v = x.v; // schon einmal gesendet, vielleicht angekommen (siehe leeren)
+    if (x.aus) op.aus = x.aus; // umgezogen: aus welcher Liste (e) und welcher Eintrag (u)
     if (x.nach) op.nach = x.nach; // erst senden, wenn der Eintrag mit dieser vorläufigen uid angekommen ist
     // Stand vor der Änderung merken: beim Abgleich wird nur übertragen, was sich gegenüber diesem Stand geändert hat
     if (dom === 'todo' && s === 'update_item' && 'description' in d) {
@@ -214,6 +236,10 @@ const fueOffline = (() => {
     leert = true; clearTimeout(nochmal); zeigen();
     const liste = async (ent) => { const r = await hass.callWS({ type: 'todo/item/list', entity_id: ent }); return (r && r.items) || []; };
     const merke = (op, teil) => schreib(QK, queue().map((o) => (gleichOp(o, op) ? { ...o, ...teil } : o)));
+    const fort = async (ent, uid) => {
+      const st = hass.states && hass.states[ent]; if (!st || st.state === 'unavailable') return false;
+      try { return !(await liste(ent)).some((i) => i.uid === uid); } catch (e) { return false; }
+    };
     let warten = false;
     try {
       await allein(async () => {
@@ -238,13 +264,14 @@ const fueOffline = (() => {
                 if (!gibt(d.uid) || (d.previous_uid && !gibt(d.previous_uid))) weg = 'fehlt';
                 else await hass.callWS({ type: op.s, ...d });
               } else if (!op.dom && op.s === 'add_item') {
-                // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden. op.v: was vor dem ersten Senden
-                // da war; brach die Verbindung danach ab, zeigt das, ob der Eintrag schon angekommen ist.
-                const cfg = lies(CK, {}); const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
-                // Einkauf: Inzwischen kann er schon eingeordnet sein und anders heißen („Butter · Rewe“)
-                const ein = (i) => { const m = [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent) && metaLesen(i.description); return !!(m && m.n) && d.item.toLowerCase().includes(String(m.n).toLowerCase()); };
-                let it = op.v ? neu(da, op.v).find((i) => i.summary === d.item) || neu(da, op.v).find(ein) : null;
+                // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden
+                const cfg = lies(CK, {}); let it = angekommen(op, da);
                 if (!it) {
+                  // Umzug, aber der Eintrag ist in der alten Liste schon weg: Jemand hat ihn gelöscht oder selbst verschoben.
+                  // Nur wenn sich die alte Liste sicher lesen lässt, sonst lieber senden als verlieren.
+                  if (op.aus && !fremd(op.aus.u) && !op.v && await fort(op.aus.e, echt(op.aus.u))) { schreib(QK, queue().filter((o) => !gleichOp(o, op))); continue; }
+                  // Inzwischen gelöscht oder weiter umgezogen (einreihen): nicht mehr senden
+                  if (!queue().some((o) => gleichOp(o, op))) continue;
                   const vor = da.map((i) => i.uid); merke(op, { v: vor });
                   await hass.callService('todo', 'add_item', d);
                   const n = neu(await liste(ent), vor);
@@ -360,9 +387,10 @@ const fueOffline = (() => {
       const extra = { dom: d, oben: x.oben, e: d === 'todo_app' ? data.list || lies(CK, {}).einkauf : undefined };
       if (verbunden() && !startet(h) && !queue().length) {
         // Steht die Verbindung, aber HA startet noch: warten lassen wie ohne Verbindung
+        const v = d === 'todo' && s === 'add_item' ? davor(data.entity_id) : undefined;
         return h.callService(d, s, data).catch(async (e) => {
           if (verbunden() && await haBereit().catch(() => false)) throw e;
-          const r = merken(); spaeter(); return r;
+          extra.v = v; const r = merken(); spaeter(); return r;
         });
       }
       const r = merken(); leeren(); return Promise.resolve(r);
@@ -375,16 +403,17 @@ const fueOffline = (() => {
       // Fehlt die andere Liste gerade, nimmt HA den Eintrag ohne Fehler an und legt nichts an: dann warten
       const st = h.states && h.states[nach]; const da = !!st && st.state !== 'unavailable';
       if (!erledigt && da && verbunden() && !startet(h) && !queue().length) {
+        const v = davor(nach);
         return h.callService('todo', 'add_item', { entity_id: nach, ...data }).then(() => this.svc(h, 'todo', 'remove_item', { entity_id: von, item: uid }), async (e) => {
           if (verbunden() && await haBereit().catch(() => false)) throw e;
-          const r = this._umzugWartet(von, uid, nach, data, false); spaeter(); return r;
+          const r = this._umzugWartet(von, uid, nach, data, false, v); spaeter(); return r;
         });
       }
       const r = this._umzugWartet(von, uid, nach, data, erledigt); leeren(); return r;
     },
-    _umzugWartet(von, uid, nach, data, erledigt) {
+    _umzugWartet(von, uid, nach, data, erledigt, v) {
       const tmp = `off-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
-      const ok = einreihen('add_item', { entity_id: nach, ...data }, { tmp }) && (!erledigt || einreihen('update_item', { entity_id: nach, item: tmp, status: 'completed' }))
+      const ok = einreihen('add_item', { entity_id: nach, ...data }, { tmp, v, aus: { e: von, u: uid } }) && (!erledigt || einreihen('update_item', { entity_id: nach, item: tmp, status: 'completed' }))
         && einreihen('remove_item', { entity_id: von, item: uid }, { nach: tmp });
       return ok ? Promise.resolve() : Promise.reject(new Error('voll'));
     },

@@ -269,6 +269,23 @@ mit('Schnell-Hinzufügen: „morgen“ wird zum Datum und steht nicht im Titel',
   assert.equal(m.d, morgen); assert.equal(m.r, ''); assert.ok(m.day);
 });
 
+mit('Schnell-Hinzufügen: Geht die Antwort von Home Assistant verloren, kommt der Eintrag trotzdem nur einmal an', async (h) => {
+  const eintraege = () => h.p.evaluate(() => JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].map((i) => ({ uid: i.uid, summary: i.summary })));
+  let gesendet = 0;
+  await h.p.route('**/api/**', async (r) => {
+    const u = r.request().url();
+    if (u.includes('get_items')) return r.fulfill({ json: { service_response: { 'todo.ek': { items: await eintraege() } } } });
+    if (!u.includes('add_item')) return r.fulfill({ json: { state: u.endsWith('config') ? 'RUNNING' : '0' } });
+    gesendet++;
+    await h.p.evaluate((d) => { const t = JSON.parse(localStorage.getItem('test-ha')); t.listen['todo.ek'].push({ uid: 'neu', summary: d.item, description: '', status: 'needs_action' }); localStorage.setItem('test-ha', JSON.stringify(t)); }, r.request().postDataJSON());
+    return r.abort();
+  });
+  await h.p.goto(new URL('/todo_app/app/index.html?schnell=einkauf', h.p.url()).href);
+  await h.p.fill('#sin', 'Hefe'); await h.p.click('#sadd');
+  await h.bis("localStorage.getItem('test-ha').includes('Hefe') && JSON.parse(localStorage.getItem('fue-off-queue') || '[]').length === 0", 'abgeglichen');
+  assert.equal(gesendet, 1); assert.equal((await eintraege()).filter((i) => i.summary === 'Hefe').length, 1);
+});
+
 mit('Schnell-Hinzufügen: Steht eine leere Gruppe ganz oben, kommt die Aufgabe in die erste Liste; früher dort abgelegte tauchen wieder auf', async (h) => {
   await h.p.evaluate(() => {
     const t = JSON.parse(localStorage.getItem('test-ha')); const l = t.listen['todo.anna'];

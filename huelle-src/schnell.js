@@ -17,6 +17,12 @@ const nimmtAn = async (tok, ent) => {
   const hole = async (p) => { const r = await fetch('/api/' + p, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' }); return r.ok ? r.json() : null; };
   try { const [c, s] = await Promise.all([hole('config'), hole('states/' + ent)]); return !!(c && s && (!c.state || c.state === 'RUNNING') && s.state !== 'unavailable'); } catch (e) { return false; }
 };
+// Was schon in der Liste steht (uids), für op.v: Geht die Antwort auf das Senden verloren, erkennen die Karten daran, ob
+// der Eintrag schon angekommen ist (siehe angekommen in daten/offline.js)
+const davor = async (tok, ent) => {
+  const r = await fetch('/api/services/todo/get_items?return_response', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ entity_id: ent }) });
+  return (await r.json()).service_response[ent].items.map((i) => i.uid);
+};
 let sendet = false;
 const senden = async () => {
   if (sendet) return lies(QK, []).length === 0; sendet = true;
@@ -27,8 +33,10 @@ const schicken = async () => {
   const tok = await zugang(); if (!tok) return false;
   for (let q = lies(QK, []); q.length; q = lies(QK, [])) {
     const op = q[0];
-    if (op.dom || op.ws || op.s !== 'add_item') return false;
+    // op.v: schon einmal gesendet, ob er ankam, klären die Karten
+    if (op.dom || op.ws || op.s !== 'add_item' || op.v) return false;
     if (!(await nimmtAn(tok, op.d.entity_id))) return false;
+    try { const v = await davor(tok, op.d.entity_id); schreib(QK, lies(QK, []).map((o) => (o.id === op.id ? { ...o, v } : o))); } catch (e) { return false; }
     let r; try { r = await fetch('/api/services/todo/add_item', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify(op.d) }); } catch (e) { return false; }
     if (!r.ok) return false; // die Karten versuchen es weiter und melden, was HA ablehnt
     schreib(QK, lies(QK, []).filter((o) => !(o.id ? o.id === op.id : (o.t === op.t && o.s === op.s && o.d.item === op.d.item))));

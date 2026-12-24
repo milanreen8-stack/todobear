@@ -218,3 +218,50 @@ test('Einkauf: Verbindung bricht ab, nachdem HA den Artikel angenommen und einge
   a.hass.callService = echt; a.conn.connected = true; await a.off.leeren();
   assert.deepEqual(a.namen(), ['Butter · 2× · Rewe']); assert.equal(a.schlange().length, 0);
 });
+
+// Verbindung bricht genau dann ab, wenn HA den nächsten Aufruf schon ausgeführt hat, die Antwort aber nie ankommt
+const antwortWeg = (a) => { const echt = a.hass.callService; a.hass.callService = async (...x) => { a.hass.callService = echt; await echt(...x); a.conn.connected = false; throw new Error('weg'); }; };
+const alle = (a) => [...a.namen(EK).map((n) => `E:${n}`), ...a.namen(HI).map((n) => `H:${n}`)];
+const uid = (a, name, e = EK) => a.off.sicht(e).find((i) => i.summary === name).uid;
+const sehen = (a) => [EK, HI].forEach((e) => a.off.speichern(e, a.ha.listen[e].map((i) => ({ ...i }))));
+
+test('Antwort auf einen neuen Eintrag geht verloren: er kommt nicht doppelt, ein gleicher von jemand anderem zählt nicht', async () => {
+  const c = (x) => `⚙ {"c":"${x}"}`;
+  for (const angekommen of [true, false]) {
+    const a = aufbau(); sehen(a);
+    if (angekommen) antwortWeg(a); else { const echt = a.hass.callService; a.hass.callService = async () => { a.hass.callService = echt; a.conn.connected = false; throw new Error('weg'); }; }
+    await a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Müll', description: c('ich') });
+    a.ha.listen[EK].push({ uid: 'x1', summary: 'Müll', description: c('andere') });
+    a.conn.connected = true; await a.off.leeren();
+    assert.deepEqual(a.ha.listen[EK].map((i) => i.description).sort(), [c('andere'), c('ich')]); assert.equal(a.schlange().length, 0);
+  }
+});
+
+test('Offline zweimal verschoben oder verschoben und gelöscht: das Original bleibt nicht liegen', async () => {
+  for (const [dann, soll] of [['zurück', ['E:Müll']], ['weg', []]]) {
+    const a = aufbau(); a.ha.listen[EK].push({ uid: 'x1', summary: 'Müll', description: '' }); sehen(a); a.conn.connected = false;
+    await a.off.umzug(a.hass, EK, 'x1', HI, { item: 'Müll' });
+    if (dann === 'weg') await a.off.svc(a.hass, 'todo', 'remove_item', { entity_id: HI, item: uid(a, 'Müll', HI) });
+    else await a.off.umzug(a.hass, HI, uid(a, 'Müll', HI), EK, { item: 'Müll' });
+    a.conn.connected = true; await a.off.leeren();
+    assert.deepEqual(alle(a), soll); assert.equal(a.schlange().length, 0);
+  }
+});
+
+test('Verschieben: Antwort geht verloren, danach weiter verschoben: genau einmal da', async () => {
+  const a = aufbau(); a.ha.listen[EK].push({ uid: 'x1', summary: 'Müll', description: '' }); a.hass.states = { [EK]: { state: '1' }, [HI]: { state: '0' } }; sehen(a); antwortWeg(a);
+  await a.off.umzug(a.hass, EK, 'x1', HI, { item: 'Müll' });
+  await a.off.umzug(a.hass, HI, uid(a, 'Müll', HI), EK, { item: 'Müll' });
+  a.conn.connected = true; await a.off.leeren();
+  assert.deepEqual(alle(a), ['E:Müll']); assert.equal(a.schlange().length, 0);
+});
+
+test('Offline verschoben, inzwischen von jemand anderem gelöscht: kommt nicht zurück; fehlt die alte Liste, geht nichts verloren', async () => {
+  for (const fehlt of [false, true]) {
+    const a = aufbau(); a.ha.listen[EK].push({ uid: 'x1', summary: 'Müll', description: '' }); sehen(a); a.conn.connected = false;
+    a.hass.states = { [EK]: { state: fehlt ? 'unavailable' : '0' }, [HI]: { state: '0' } };
+    await a.off.umzug(a.hass, EK, 'x1', HI, { item: 'Müll' });
+    a.ha.listen[EK] = []; a.conn.connected = true; await a.off.leeren();
+    assert.deepEqual(a.namen(HI), fehlt ? ['Müll'] : []);
+  }
+});
