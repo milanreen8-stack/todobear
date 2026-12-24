@@ -27,6 +27,7 @@ const FUE_SEITE_CSS = `
   .gz .teiz input[type=radio]:checked::after{left:50%;width:10px;height:10px;margin:0}
   .gz .gzh{font-size:14px;line-height:20px;color:var(--m-onv);margin:12px 4px 0;min-height:20px}
   .gz .gzh.f{color:var(--m-err)}
+  .gz .gzh.f div{color:var(--m-onv);margin-top:8px}
   .gz .gzu{display:flex;flex-direction:column;gap:8px;margin-top:20px}
   .gz .gzu .nlb{position:relative;justify-content:center;height:56px;border-radius:28px;font-size:16px;text-decoration:none}
   .gz .gzu .nlb.rand{border:1px solid var(--m-ol)}
@@ -41,6 +42,9 @@ const FUE_SEITE_CSS = `
   .gz .fw input:read-only{color:var(--m-onv)}
   .gz .auge{flex:none;width:48px;height:48px;margin-right:-14px;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:center;cursor:pointer}
   .gz .vor{display:flex;gap:12px;background:var(--m-sfl);border-radius:24px;padding:14px 16px;margin:0 0 20px;font-size:14px;line-height:20px;color:var(--m-onv)}
+  .gz .vor[hidden]{display:none}
+  .gz .vor p{font:inherit;color:inherit;margin:0}
+  .gz .vor p+p{margin-top:8px}
   .gz .vor ha-icon{flex:none;color:var(--m-p)}
   .gz .vor b{display:block;font-weight:600;color:var(--m-on)}
   .gz .gzu .nlb[hidden]{display:none}

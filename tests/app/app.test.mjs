@@ -790,9 +790,9 @@ mit('Alexa einrichten: ablehnen, abbrechen, anmelden, Listen einschalten, späte
   // Was getippt ist, bleibt stehen, wenn der Stand der Einstellungen danach ankommt
   await h.p.waitForTimeout(300); await fuellen({ username: 'anna@example.com', password: 'geheim', code: '12' }); await h.bis(`${G}.textContent.includes('Der Code hat 6 Ziffern.')`); assert.deepEqual(rufe, []);
   antwort = () => ({ type: 'form', step_id: 'user', flow_id: 'f1', errors: { base: 'invalid_auth' } });
-  await fuellen({ code: '123 456' }); await h.bis(`${G}.textContent.includes('Verbinde mit Alexa')`); await h.bis(`${G}.textContent.includes('Amazon hat die Anmeldung abgelehnt.')`);
+  await fuellen({ code: '123 456' }); await h.bis(`${G}.textContent.includes('Verbinde mit Alexa')`); await h.bis(`${G}.textContent.includes('Dann liegt es nicht an dir')`);
   assert.deepEqual(rufe.splice(0), [['POST', '', { handler: 'alexa_devices' }], ['POST', '/f1', { username: 'anna@example.com', password: 'geheim', code: '123456' }], ['GET', '/f1', null], ['DELETE', '/f1', null]]);
-  assert.deepEqual(await h.wert(`[...${G}.querySelectorAll('input')].map((i) => i.value)`), ['anna@example.com', 'geheim', '']); assert.ok(await h.wert(`!!${knopfT('In Home Assistant einrichten')}`));
+  assert.deepEqual(await h.wert(`[...${G}.querySelectorAll('input')].map((i) => i.value)`), ['anna@example.com', 'geheim', '']); assert.ok(!(await h.wert(`!!${knopfT('In Home Assistant einrichten')}`)), 'dort läuft dieselbe Anmeldung');
   // Abbrechen: der Dialog in Home Assistant geht zu
   antwort = () => laeuft; await fuellen({ code: '123456' }); await h.bis(knopfT('Abbrechen')); await klick('Abbrechen'); await h.bis(knopfT('Verbinden'));
   for (let i = 0; i < 50 && !rufe.some(([m]) => m === 'DELETE'); i++) await h.p.waitForTimeout(100);
@@ -808,10 +808,12 @@ mit('Alexa einrichten: ablehnen, abbrechen, anmelden, Listen einschalten, späte
   // Anmeldung abgelaufen: Der Dialog, den Home Assistant geöffnet hat, geht weiter, die Listen bleiben an
   await alexa({ set_up: true, lists: listen(true), possible: true, renew: { flow: 'r1', account: 'anna@example.com' } }); rufe.length = 0;
   await auf(); await h.bis(`${G}.textContent.includes('Anmeldung abgelaufen')`); await klick('Neu anmelden'); await h.bis(`${G}.querySelector('h1').textContent === 'Bei Alexa neu anmelden'`);
+  const kasten = `!${G}.querySelector('.vor').hidden`; assert.equal(await h.wert(kasten), false);
   antwort = () => ({ type: 'form', step_id: 'reauth_confirm', errors: { base: 'cannot_connect' } }); await fuellen({ password: 'geheim', code: '654321' }); await h.bis(`${G}.textContent.includes('Amazon ist gerade nicht erreichbar.')`);
+  antwort = () => ({ type: 'form', step_id: 'reauth_confirm', errors: { base: 'invalid_auth' } }); await fuellen({ code: '654321' }); await h.bis(`${G}.textContent.includes('Dann liegt es nicht an dir')`); assert.equal(await h.wert(kasten), true);
   antwort = async () => { await alexa({ set_up: true, lists: listen(true), possible: true, renew: null }); return { type: 'abort', reason: 'reauth_successful' }; };
   await fuellen({ code: '654321' }); await h.bis(`${G}.textContent.includes('Alexa ist wieder verbunden.')`); assert.deepEqual(await h.wert(an), [true, true, false]);
-  assert.deepEqual(rufe, Array(2).fill(['POST', '/r1', { password: 'geheim', code: '654321' }]));
+  assert.deepEqual(rufe, Array(3).fill(['POST', '/r1', { password: 'geheim', code: '654321' }]));
   // Vor dem Neustart nach dem Update kennt die Integration das noch nicht: weiter die Anleitung
   await alexa({ set_up: false, lists: [] }); await auf(); assert.equal(await h.wert(`${G}.querySelectorAll('form').length`), 0); await klick('Anleitung'); await h.bis(`${G}.querySelectorAll('ol li').length === 3`);
 });

@@ -129,7 +129,7 @@ const FUE_AG_EINST = {
     const ha = `/_my_redirect/config_flow_start?domain=${was}`;
     if (was === 'alexa_devices') {
       if (v.set_up) return [fueText('p', '', v.possible ? 'Alexa ist eingerichtet, zeigt aber noch keine Listen. Gleich nach dem Einrichten kann das ein paar Minuten dauern.' : 'Alexa ist eingerichtet, zeigt aber keine Listen. Die gibt es ab Home Assistant 2026.7.')];
-      schritt('Im Amazon-Konto die Zwei-Schritt-Verifizierung mit einer Authenticator-App einschalten und als bevorzugt festlegen. Codes per SMS funktionieren nicht.');
+      schritt(FUE_ALEXA_APP[0]); ol.lastChild.append(fueText('div', '', FUE_ALEXA_APP[1]));
       schritt('In Home Assistant „Alexa Devices“ hinzufügen und mit E-Mail, Passwort und dem Code aus der Authenticator-App anmelden.', ha, 'Alexa Devices einrichten');
       schritt('Danach hierher zurückkommen und die Listen einschalten. Dafür braucht es Home Assistant 2026.7 oder neuer.');
     } else {

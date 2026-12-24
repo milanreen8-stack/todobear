@@ -209,9 +209,10 @@ and empties them. So don't be surprised if they are empty in the Alexa or Google
 
 1. **Bring the lists into Home Assistant as to-do lists:**
    - **Alexa:** in TodoBear tap your profile picture, then **Settings → Alexa**, and sign in with your Amazon account
-     (Home Assistant 2026.7 or later; the Amazon account needs an authenticator app as second factor). TodoBear uses this to
-     set up the integration **Alexa Devices** and suggests Alexa's shopping list and to-do list right away. If you already
-     have the integration, TodoBear finds it by itself.
+     (Home Assistant 2026.7 or later). TodoBear uses this to set up the integration **Alexa Devices** and suggests Alexa's
+     shopping list and to-do list right away. If you already have the integration, TodoBear finds it by itself.
+     The Amazon account needs an authenticator app as the preferred method for two-step verification. The sign-in uses
+     Home Assistant's integration and currently doesn't work with every Amazon account, even if all details are correct.
    - **Google Tasks:** add the integration **Google Tasks** (needs a Google Cloud project with the Tasks API,
      TodoBear explains it step by step under **Settings → Google Tasks**). Every task list appears as a to-do list.
    - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with

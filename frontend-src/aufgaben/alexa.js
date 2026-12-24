@@ -7,11 +7,15 @@
 // Versuchs, ein neuer oder „Abbrechen“ macht den alten ungültig), frisch (gerade eingerichtet: Listen vorschlagen).
 const FUE_DIALOG = '/api/config/config_entries/flow';
 const FUE_ALEXA_FEHLER = {
-  invalid_auth: 'Amazon hat die Anmeldung abgelehnt. Prüfe E-Mail und Passwort und nimm einen neuen Code. Er muss aus der Authenticator-App kommen, nicht aus einer SMS.',
+  invalid_auth: 'Die Anmeldung hat nicht geklappt. Prüfe E-Mail und Passwort und nimm einen neuen Code aus der Authenticator-App.',
   cannot_connect: 'Amazon ist gerade nicht erreichbar. Bitte später noch einmal versuchen.',
   cannot_retrieve_data: 'Die Anmeldung hat geklappt, aber Amazon schickt gerade keine Daten. Bitte später noch einmal versuchen.',
   offline: 'Keine Verbindung zu Home Assistant',
 };
+// invalid_auth meldet Home Assistant auch, wenn Amazon eine Seite zeigt, die es nicht kennt. Ob die Daten stimmen, weiß hier also niemand.
+const FUE_ALEXA_KONTO = 'Klappt die Anmeldung mit denselben Daten auf der Amazon-Seite? Dann liegt es nicht an dir: Home Assistant kommt derzeit nicht mit jedem Amazon-Konto zurecht. Versuch es nach einem Update von Home Assistant noch einmal.';
+const FUE_ALEXA_APP = ['Amazon muss dich beim Anmelden nach dem Code aus einer Authenticator-App fragen, nicht nach einem per SMS. Das stellst du unter Mein Konto → Anmelden und Sicherheit → Zwei-Schritt-Verifizierung ein.',
+  'Kommt der Code bisher per SMS? Umstellen geht nicht direkt: Klicke dort auf „Deaktivieren“, setze im Fenster das Häkchen zum Löschen der Einstellungen und schalte die Verifizierung neu ein. Wähle dabei zuerst die App.'];
 const FUE_AG_ALEXA = {
   /** Schnittstelle von Home Assistant. Fehler mit code: Home Assistant hat geantwortet, ohne: die Verbindung war weg */
   async _haDialog(art, pfad = '', daten) {
@@ -69,15 +73,15 @@ const FUE_AG_ALEXA = {
     const sicht = (an) => { wort.i.type = an ? 'text' : 'password'; auge.title = an ? 'Passwort verbergen' : 'Passwort zeigen'; auge.setAttribute('aria-label', auge.title); auge.firstChild.setAttribute('icon', an ? 'mdi:eye-off-outline' : 'mdi:eye-outline'); };
     sicht(false); auge.addEventListener('click', () => sicht(wort.i.type === 'password')); wort.r.append(auge);
     const hin = fueText('div', 'gzh f', ''); hin.setAttribute('role', 'alert'); hin.hidden = true;
-    const fehler = (t) => { hin.textContent = t; hin.hidden = !t; };
-    const vorher = document.createElement('div'); vorher.className = 'vor'; const vt = document.createElement('div');
-    vt.append(fueText('b', '', 'Einmal vorher bei Amazon'), fueText('span', '', 'Unter Mein Konto → Anmelden und Sicherheit die Zwei-Schritt-Verifizierung mit einer Authenticator-App einschalten und als bevorzugt festlegen. Codes per SMS gehen nicht.'));
+    const fehler = (t, mehr) => { hin.replaceChildren(t, ...(mehr ? [fueText('div', '', mehr)] : [])); hin.hidden = !t; };
+    const vorher = document.createElement('div'); vorher.className = 'vor'; vorher.hidden = !!neu; const vt = document.createElement('div');
+    vt.append(fueText('b', '', 'Einmal vorher bei Amazon'), ...FUE_ALEXA_APP.map((t) => fueText('p', '', t)));
     vorher.append(fueSym('mdi:shield-key-outline', 24), vt);
     const los = fueText('button', 'nlb an', neu ? 'Neu anmelden' : 'Verbinden'); los.type = 'submit';
     const ha = fueText('a', 'nlb', 'In Home Assistant einrichten'); ha.href = '/_my_redirect/config_flow_start?domain=alexa_devices'; if (fueKiosk()) { ha.target = '_blank'; ha.rel = 'noopener'; } ha.hidden = true;
     const unten = document.createElement('div'); unten.className = 'gzu'; unten.append(los, ha);
     const felder = [fueText('p', '', neu ? 'Amazon hat die Anmeldung beendet. Bis du dich neu anmeldest, bleiben neue Einträge bei Alexa liegen. Deine Einstellungen bleiben.' : 'Melde dich mit deinem Amazon-Konto an, dann holt TodoBear ab, was du Alexa sagst.'),
-      neu ? null : vorher, mail.l, wort.l, code.l, hin,
+      vorher, mail.l, wort.l, code.l, hin,
       neu ? null : fueText('p', 'kl', 'Das Passwort speichert Home Assistant bei „Alexa Devices“, TodoBear nicht. Deine Echo-Geräte erscheinen danach auch in Home Assistant.'), unten].filter(Boolean);
     const zeigen = () => { titel(neu ? 'Bei Alexa neu anmelden' : 'Alexa'); form.replaceChildren(...felder); };
     const warten = () => {
@@ -100,7 +104,11 @@ const FUE_AG_ALEXA = {
         if (w && w.renew && neu) neu.flow = w.renew.flow;
       }
       if (grund === null || !gilt()) return;
-      if (grund) { code.i.value = ''; ha.hidden = !!neu; zeigen(); fehler(FUE_ALEXA_FEHLER[grund] || 'Hat nicht geklappt, bitte noch einmal versuchen'); fueHaptik('warning'); return; }
+      if (grund) {
+        // Im Dialog von Home Assistant läuft dieselbe Anmeldung, der Weg dorthin hilft nach einer Ablehnung nicht
+        const nein = grund === 'invalid_auth'; code.i.value = ''; ha.hidden = !!neu || nein; if (nein) vorher.hidden = false;
+        zeigen(); fehler(FUE_ALEXA_FEHLER[grund] || 'Hat nicht geklappt, bitte noch einmal versuchen', nein && FUE_ALEXA_KONTO); fueHaptik('warning'); return;
+      }
       wort.i.value = ''; code.i.value = '';
       const s = await this._alexaWarten(gilt); if (!gilt()) return;
       fueHaptik('success'); d.form = null; d.frisch = !neu; titel('Alexa'); malen(s); if (neu) sagen('Alexa ist wieder verbunden.');
