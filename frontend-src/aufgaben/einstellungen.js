@@ -131,10 +131,13 @@ const FUE_AG_EINST = {
     } else {
       if (v.set_up) return [fueText('p', '', 'Google Tasks ist eingerichtet, zeigt aber keine Listen.')];
       schritt('In der Google Cloud Console ein Projekt anlegen und die Google Tasks API einschalten.', 'https://console.cloud.google.com/apis/library/tasks.googleapis.com', 'Google Cloud Console öffnen');
-      schritt('Unter „Google Auth Platform“ App-Name und E-Mail eintragen, Zielgruppe „Extern“, dann „App veröffentlichen“. Sonst läuft die Anmeldung alle 7 Tage ab.');
-      schritt('Einen Client vom Typ „Webanwendung“ anlegen, mit der Weiterleitungsadresse https://my.home-assistant.io/redirect/oauth. Client-ID und Schlüssel gleich kopieren.');
-      schritt('In Home Assistant „Google Tasks“ hinzufügen, beides eintragen und mit Google anmelden.', ha, 'Google Tasks einrichten');
-      schritt('Danach hierher zurückkommen und die Listen einschalten. Gemini legt Aufgaben auch dort ab.');
+      schritt('Bei „Google Auth Platform“ auf „Jetzt starten“ klicken: einen App-Namen (zum Beispiel Home Assistant) und deine E-Mail eintragen, als Zielgruppe „Extern“ wählen.', 'https://console.cloud.google.com/auth/branding', 'Google Auth Platform öffnen');
+      schritt('Unter „Branding“ als Startseite https://www.home-assistant.io eintragen, als Datenschutzerklärung https://www.home-assistant.io/privacy und als autorisierte Domain home-assistant.io. Kein Logo hochladen, sonst will Google die App prüfen. Speichern.', 'https://console.cloud.google.com/auth/branding', 'Branding öffnen');
+      schritt('Unter „Zielgruppe“ auf „App veröffentlichen“ klicken und bestätigen, sonst läuft die Anmeldung alle 7 Tage ab. Ist der Knopf grau, fehlt unter „Branding“ noch eine Angabe.', 'https://console.cloud.google.com/auth/audience', 'Zielgruppe öffnen');
+      schritt('Unter „Clients“ einen Client vom Typ „Webanwendung“ anlegen, mit der Weiterleitungs-URI https://my.home-assistant.io/redirect/oauth. Client-ID und Clientschlüssel gleich kopieren, den Schlüssel zeigt Google nur einmal.', 'https://console.cloud.google.com/auth/clients', 'Clients öffnen');
+      schritt('Weiter in Home Assistant, nicht mehr bei Google: Der Link öffnet dort den Dialog für „Google Tasks“. Von Hand: Einstellungen → Geräte & Dienste → Integration hinzufügen → „Google Tasks“. Einen beliebigen Namen eintragen, dazu die Client-ID und als OAuth-Client-Geheimnis den Clientschlüssel von Google, dann „Hinzufügen“.', ha, 'In Home Assistant öffnen');
+      schritt('Danach öffnet sich Google: dein Konto wählen und zustimmen. Meldet Google, dass die App nicht überprüft ist, ist das normal: Es ist die App, die du gerade selbst angelegt hast. Auf „Erweitert“ klicken und dann auf den Link, der mit „(unsicher)“ endet. Zum Schluss auf „Link account“ klicken.');
+      schritt('Zurück in TodoBear: auf dein Profilbild tippen, dann Einstellungen → Google Tasks → „Verbinden“ und die Listen einschalten. Gemini legt Aufgaben auch dort ab.');
     }
     return [ol];
   },

@@ -81,6 +81,9 @@ NAMES = {"alexa_devices": "Alexa Devices", "google_tasks": "Google Tasks"}
 # Links go into the texts as placeholders (translations must not contain URLs)
 LINKS = {
     "console": "https://console.cloud.google.com/apis/library/tasks.googleapis.com",
+    "auth": "https://console.cloud.google.com/auth/branding",
+    "home": "https://www.home-assistant.io",
+    "privacy": "https://www.home-assistant.io/privacy",
     "redirect": "https://my.home-assistant.io/redirect/oauth",
 }
 
