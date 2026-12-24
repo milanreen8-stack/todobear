@@ -7,8 +7,9 @@
  *  Neuinstallation). Ohne Tag kommt es bei niemandem von selbst: so, solange an der nächsten Zusammenfassung noch etwas
  *  fehlt. Ohne neues v kommt es bei einem Update nicht wieder.
  *  gross = [Titel, Text, Punkte], themen = [Bär, Titel, Punkte]: Was zusammengehört, steht in einem Kasten, damit man
- *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus FUE_TB.
- *  bild = Bild über gross ('haeuser' oder 'alexa'), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
+ *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus
+ *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
+ *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
   v: '0.29.0', seit: '2026-12-25', bild: 'alexa',
   gruss: ['2026-12-26', 'Frohe Weihnachten!', 'Schöne Feiertage dir und allen, mit denen du Listen teilst.'],
@@ -18,7 +19,7 @@ const FUE_NEU = {
     ['Schon eingerichtet?', 'Das erkennt TodoBear von selbst. Eingeschaltete Listen bleiben an.'],
   ]],
   themen: [
-    [['tempo', 1], 'Seitenleiste', [
+    [['ordner', 't'], 'Seitenleiste', [
       ['Alles auf einer Linie', 'Zahlen und Personen stehen jetzt sauber untereinander. So findest du deine Listen schneller.'],
       ['Icons für Gruppen', 'Hast du für eine Gruppe ein Icon gewählt, sitzt es jetzt auf dem Ordner.'],
     ]],
@@ -26,10 +27,10 @@ const FUE_NEU = {
       ['Kürzere Titel', 'Mehr als zwei Zeilen braucht keiner mehr. Den ganzen Titel siehst du, wenn du die Aufgabe öffnest.'],
       ['Weniger Kleingedrucktes', 'Unter dem Titel steht zuerst die Liste, dann der Rest, alles in einer Zeile.'],
     ]],
-    [['fleiss', 0], 'Deine eigene Farbe', [
+    [['farbe', 'e'], 'Deine eigene Farbe', [
       ['', 'In den Einstellungen kannst du dir eine von acht Farben aussuchen. Deine Freunde sehen sie ab Version 0.29 auch.'],
     ]],
-    [['fleiss', 2], 'Am PC', [
+    [['pc', 't'], 'Am PC', [
       ['Liste und Aufgabe nebeneinander', 'Öffnest du eine Aufgabe, bleibt die Liste daneben stehen.'],
       ['Mehr Platz', 'Das Eingabefeld braucht nur noch eine Zeile.'],
     ]],
@@ -91,6 +92,8 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
+  .nub.alexa{width:220px;height:84px}
+  .nub.alexa > div{position:static;width:100%;height:100%;margin:0}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
@@ -225,24 +228,24 @@ const FUE_AG_NEUERUNGEN = {
   },
   _nuAuf() {
     this._nuZu();
-    const handy = this.clientWidth <= 720; const baer = ([titel, i]) => FUE_TB.baeren[titel][i].svg;
+    const handy = this.clientWidth <= 720; const baer = ([n, i]) => (FUE_TB.blatt[n] || FUE_TB.baeren[n][i]).svg;
     const sch = document.createElement('div'); sch.className = 'wahl-s nus';
     const box = document.createElement('div'); box.className = 'nu ' + (handy ? 'unten' : 'mitte'); box.tabIndex = -1;
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Das ist neu');
     if (handy) box.appendChild(fueText('div', 'wgriff', ''));
     const gross = document.createElement('div'); gross.className = 'nug';
     const buehne = document.createElement('div'); buehne.className = 'nub ' + FUE_NEU.bild;
-    // Der Bär trägt etwas von links nach rechts: vom Lautsprecher auf die Liste oder von Haus zu Haus
-    const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
-    const lautsprecher = '<rect x="8" y="20" width="44" height="43" rx="17" fill="#5f6b7a"/><ellipse cx="30" cy="28" rx="18" ry="7" fill="#3c4653"/><ellipse cx="30" cy="28" rx="18" ry="7" fill="none" stroke="#4fd8eb" stroke-width="3"/><path d="M20 12Q30 4 40 12M25 17Q30 13 35 17" stroke="#4fd8eb" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
-    const liste = `<rect x="176" y="7" width="46" height="56" rx="8" fill="#fffdf7"/>${[20, 35, 50].map((y, i) => `<path d="M183 ${y}l3 3l5.5-6" stroke="${i < 2 ? '#2e7d32' : '#c4c6d0'}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="197" y="${y - 2}" width="18" height="4" rx="2" fill="#9aa0a6"/>`).join('')}`;
-    buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${FUE_NEU.bild === 'alexa' ? lautsprecher + liste : haus(4, '#ffb78f') + haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
+    if (FUE_TB.blatt[FUE_NEU.bild]) buehne.innerHTML = `<div>${FUE_TB.blatt[FUE_NEU.bild].svg}</div>`;
+    else {
+      const haus = (x, c) => `<path d="M${x} 34L${x + 27} 11L${x + 54} 34V58a5 5 0 0 1-5 5H${x + 5}a5 5 0 0 1-5-5z" fill="${c}"/><rect x="${x + 19}" y="42" width="16" height="21" rx="3" fill="#7b4218"/>`;
+      buehne.innerHTML = `<svg aria-hidden="true" viewBox="0 0 230 64">${haus(4, '#ffb78f')}${haus(172, '#ffd75e')}</svg><div>${baer(['tempo', 2])}</div>`;
+    }
     gross.append(buehne, fueText('h3', '', FUE_NEU.gross[0]), fueText('span', '', FUE_NEU.gross[1]));
     const dazu = document.createElement('div'); dazu.className = 'nugp'; dazu.append(...FUE_NEU.gross[2].map(fueNeuPunkt)); gross.appendChild(dazu);
     const themen = document.createElement('div'); themen.className = 'nuts';
     FUE_NEU.themen.forEach(([b, titel, punkte]) => {
       const z = document.createElement('div'); z.className = 'nuth'; const kopf = document.createElement('div'); kopf.className = 'nutk';
-      const k = document.createElement('div'); k.className = 'nuk'; k.style.background = `var(--nu-${b[0][0]})`; k.innerHTML = baer(b);
+      const k = document.createElement('div'); k.className = 'nuk'; k.style.background = `var(--nu-${FUE_TB.blatt[b[0]] ? b[1] : b[0][0]})`; k.innerHTML = baer(b);
       kopf.append(k, fueText('h3', '', titel)); z.append(kopf, ...punkte.map(fueNeuPunkt)); themen.appendChild(z);
     });
     box.append(fueText('h2', '', `Neu in Version ${FUE_NEU.v.split('.').slice(0, 2).join('.')}`), ...this._nuGruss(), gross, fueText('h3', 'nux', 'Außerdem neu'), themen, ...this._nuFrueher(), this._nuDetailsZeile(box));
@@ -261,7 +264,7 @@ const FUE_AG_NEUERUNGEN = {
   /** Gruß über den Neuerungen, nur bis zu seinem letzten Tag: Wer das Blatt später öffnet, sieht ihn nicht mehr */
   _nuGruss() {
     const [bis, titel, text] = FUE_NEU.gruss || []; if (!bis || new Date() > new Date(`${bis}T23:59:59`)) return [];
-    const g = document.createElement('div'); g.className = 'nugr'; const b = document.createElement('div'); b.innerHTML = FUE_TB.weihnacht.svg;
+    const g = document.createElement('div'); g.className = 'nugr'; const b = document.createElement('div'); b.innerHTML = FUE_TB.blatt.weihnacht.svg;
     const t = document.createElement('div'); t.append(fueText('h3', '', titel), fueText('span', '', text)); g.append(b, t); return [g];
   },
   /** Frühere Zusammenfassungen zum Aufklappen, je Version ein Abschnitt */
