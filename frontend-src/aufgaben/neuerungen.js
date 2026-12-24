@@ -25,6 +25,10 @@ const FUE_NEU = {
       ['Kürzere Titel', 'Mehr als zwei Zeilen braucht keiner mehr. Den ganzen Titel siehst du, wenn du die Aufgabe öffnest.'],
       ['Weniger Kleingedrucktes', 'Unter dem Titel steht zuerst die Liste, dann der Rest, alles in einer Zeile.'],
     ]],
+    [['einkauf', 0], 'Alexa', [
+      ['Direkt hier einrichten', 'Melde dich in den Einstellungen mit deinem Amazon-Konto an. Das kann nur, wer Home Assistant verwaltet.'],
+      ['Schon eingerichtet?', 'Dann erkennt TodoBear das von selbst und du musst nichts tun.'],
+    ]],
     [['fleiss', 2], 'Am PC', [
       ['Liste und Aufgabe nebeneinander', 'Öffnest du eine Aufgabe, bleibt die Liste daneben stehen.'],
       ['Mehr Platz', 'Das Eingabefeld braucht nur noch eine Zeile.'],
