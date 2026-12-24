@@ -57,6 +57,7 @@ const FUE_AG_EINST = {
       out.push(lb('Verbundene Haushalte'), fueKasten([
         ...hh.map((h) => ({ bild: fueKreis('mdi:home-outline'), name: this._hhName(h), klein: this._einHausStand(h), tun: () => this._einAuf({ art: 'ei-haus', h }) })),
         { bild: fueKreis('mdi:account-multiple-plus-outline'), name: 'Liste teilen', klein: hh.length ? '' : 'Noch keiner verbunden', knopf: 'Einladen', tun: () => this._einAuf({ art: 'ei-teilen' }) },
+        // Hierher schickt die Seite hinter dem Link (cloud/sync/page.js), wer sie ohne Home-Assistant-App öffnet
         { bild: fueKreis('mdi:email-open-outline'), name: 'Einladung annehmen', tun: () => this._hhAnnehmen() },
       ]));
     }

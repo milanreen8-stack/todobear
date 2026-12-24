@@ -263,13 +263,6 @@ const FUE_AG_HAUSHALTE = {
       return e;
     });
   },
-  /** Zeile im Menü hinter dem Profilbild: hierher schickt die Seite hinter dem Link, wer sie ohne Home-Assistant-App öffnet */
-  _hhZeileAn() {
-    if (!this._hh()) return null;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'en';
-    b.append(fueSym('mdi:email-open-outline'), fueText('span', '', 'Einladung annehmen'), fueSym('mdi:chevron-right'));
-    b.addEventListener('click', () => { this._einstOffen = false; this._drueberZu(); this._menue.zu(); this._hhAnnehmen(); }); return b;
-  },
   /** Aus der Seite hinter dem Link (?einladung=<Einladung>) oder aus dem Push (?einladung=<Kennung der Liste>). Bis die
    *  Integration geladen ist, wartet die Angabe; danach verschwindet sie aus der Adresse. */
   _hhVonAussen() {

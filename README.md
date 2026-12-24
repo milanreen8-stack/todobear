@@ -265,7 +265,7 @@ list, switch it on when you create it. That opens the share menu of your phone, 
 you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. Until someone
 accepts, you can withdraw the invitation or send it again in the same place. The others tap it and then
 **Accept in Home Assistant**, and you get a push. The list then shows up everywhere they use TodoBear, including the TodoBear app. Without the
-Home Assistant app on the device: copy the link, open TodoBear, tap your profile picture and choose **Accept invitation**. After that you are connected, and either side can offer more lists without a link.
+Home Assistant app on the device: copy the link, open TodoBear, tap your profile picture and choose **Settings → Accept invitation**. After that you are connected, and either side can offer more lists without a link.
 
 This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
