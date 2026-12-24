@@ -449,6 +449,9 @@ const FUE_EN = {
   // Alle Versionen (aufgaben/versionen.js)
   'Geteilte Listen gehen beim Ziehen im Menü nicht mehr verloren. „Das ist neu“ fasst 0.25 bis 0.28 zusammen': 'Shared lists no longer get lost when you drag lists in the menu. “What\'s new” sums up 0.25 to 0.28',
   '„Das ist neu“ ist nach Themen gegliedert': '“What\'s new” is grouped by topic',
+  'Profilfarbe, ruhigere Listen, Alexa': 'Profile color, calmer lists, Alexa',
+  'Profilfarbe je Person (WebSocket todo_app/set_color, Speicher 1.8, zum anderen Haushalt über who). Seitenleiste mit festen Spalten, Titel höchstens zwei Zeilen, Details eine. Am PC klappt die Leiste neben der offenen Aufgabe ein. Board entfernt, das Feld s bleibt gespeichert. Alexa Devices wird in den Einstellungen eingerichtet.': 'Profile color per person (WebSocket todo_app/set_color, storage 1.8, sent to the other household with who). Sidebar with fixed columns, titles two lines at most, details one. On a computer the sidebar collapses next to the open task. Board removed, field s stays stored. Alexa Devices is set up in the settings.',
+  'Acht Reparaturen, vor allem bei geteilten Listen und wiederkehrenden Aufgaben': 'Eight fixes, mostly for shared lists and repeating tasks',
   'Wiederkehrende Aufgaben': 'Repeating tasks',
   'Feld „Wiederholen“ neben der Erinnerung. Die nächste Aufgabe legt die Integration an, egal wo abgehakt wird, auch bei zwei Haushalten nur einmal. Neue Felder rr, rd, rz, rv, ro, rh.': 'Field "Repeat" next to the reminder. The integration adds the next task no matter where the last one was checked off, and only once between two households. New fields rr, rd, rz, rv, ro, rh.',
   'Gruppen ohne Liste': 'Groups without a list',
