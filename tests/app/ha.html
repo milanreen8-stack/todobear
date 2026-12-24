@@ -32,7 +32,7 @@ const bauen = () => {
   const s = stand(); const states = { ...s.states };
   Object.entries(s.listen).forEach(([e, l]) => { states[e] = { ...states[e], state: String(l.filter((i) => i.status === 'needs_action').length) }; });
   hass = {
-    states, entities: s.entities, user: s.user, connected: true, language: 'de', locale: { language: 'de' }, config: { state: 'RUNNING' },
+    states, entities: s.entities, user: s.user, connected: true, language: s.sprache || 'de', locale: { language: s.sprache || 'de' }, config: { state: 'RUNNING' },
     themes: { darkMode: true }, selectedTheme: null, panels: {}, auth: { expired: false, data: { access_token: 'x' } },
     connection: {
       connected: true, reconnect() {}, addEventListener(t, f) { (hoerer[t] ||= new Set()).add(f); }, removeEventListener(t, f) { (hoerer[t] ||= new Set()).delete(f); },

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.todo_app.lexicon import default_stores
+from custom_components.todo_app.lexicon import default_stores, list_shown
 from custom_components.todo_app.parser import (
     default_store,
     department,
@@ -153,3 +153,8 @@ def test_mallorca_store_words():
 def test_note_text(note, text):
     assert note_text(note) == text
 
+
+
+def test_first_list_shown_in_the_language():
+    assert [list_shown("Aufgaben", x) for x in ("de", "de-AT", "en", "fr")] == ["Aufgaben", "Aufgaben", "Tasks", "Tasks"]
+    assert list_shown("Garten", "en") == "Garten"

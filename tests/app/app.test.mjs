@@ -1113,3 +1113,33 @@ mit('Neue geteilte Liste: Ist der Name vergeben, sagt die Seite es und legt nich
 mit('Einkauf: Artikel für jemanden, der nicht mehr dabei ist, steht in der Liste', async (h) => {
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 2");
 }, { daten: listenDazu({ 'todo.ek': [['e1', 'Milch', ''], ['e2', 'Bier', 'person.weg']].map(([u2, n, p]) => ({ uid: u2, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a: 'Kühlregal', p }) })) }) });
+
+mit('Englisch: Die erste Liste heißt überall „Tasks“, auch in der Einladung; in den Daten bleibt ihr Name', async (h) => {
+  const LE = `${R}.querySelector('.le')`; const HH = `${R}.querySelector('.hh')`; const taste = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;
+  await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); Object.assign(s.states['sensor.t'].attributes, { share: 2, persons: ['person.anna'], households: [], invites: [] }); localStorage.setItem('test-ha', JSON.stringify(s)); localStorage.setItem('selectedLanguage', '"en"'); });
+  await h.p.addInitScript(() => { try { localStorage.setItem('selectedLanguage', '"en"'); } catch (e) { /* Rahmen ohne Speicher */ } });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  await h.wert("(() => { const k = __k(); k._sicht = 'Aufgaben'; k._zeichnen(); })()"); await h.bis("__k()._el.abt.getAttribute('aria-label') === 'Tasks, Edit list'");
+  await h.wert("(() => { const k = __k(); k._listMenue = 'Aufgaben'; k._zeichnen(); })()"); await h.bis(LE);
+  assert.equal(await h.wert(`${LE}.querySelector('.nlf input').value`), 'Tasks'); assert.equal(await h.wert(`${LE}._neu`), 'Aufgaben', 'nur gezeigt, nicht umbenannt'); assert.ok(await h.wert(`${taste(LE, 'Save')}.disabled`));
+  await h.wert(`${taste(LE, 'Other household')}.click()`); await h.bis(HH); const text = await h.wert(`${HH}.textContent`); assert.ok(text.includes('"Tasks"') && !text.includes('Aufgaben'), text);
+}, { daten: { sprache: 'en' } });
+
+mit('App installieren: iPhone, iPad und Mac bekommen ihre eigene Anleitung', async (h) => {
+  const seite = (ua, finger) => h.wert(`(() => { const k = __k(); const w = k.ownerDocument.defaultView; k._config = { ...k._config, app_url: 'https://ha.test/todo_app/app/index.html' };
+    for (const n of [w.navigator, navigator]) { Object.defineProperty(n, 'userAgent', { value: '${ua}', configurable: true }); Object.defineProperty(n, 'maxTouchPoints', { value: ${finger}, configurable: true }); }
+    return k._eiApp().map((e) => e.textContent).join(' '); })()`);
+  const safari = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+  for (const [ua, finger, da, weg] of [['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari', 5, 'Home-Bildschirm', 'Dock'], [safari, 5, 'Home-Bildschirm', 'Dock'], [safari, 0, 'Zum Dock hinzufügen', 'Home-Bildschirm'],
+    ['Mozilla/5.0 (Macintosh) Chrome/140.0 Safari/537.36', 0, 'Auf diesem Computer installieren', 'Dock'], ['Mozilla/5.0 (Windows NT 10.0) Chrome/140.0', 0, 'Auf diesem Computer installieren', 'Dock']]) {
+    const t = await seite(ua, finger); assert.ok(t.includes(da) && !t.includes(weg), `${ua}: ${t}`);
+  }
+});
+
+mit('Vorlesen und große Schrift: Fortschritt und Datumsfelder haben Namen, die zwei Texte im Balken stoßen nicht aneinander', async (h) => {
+  const f = `${R}.querySelector('.fort')`; assert.deepEqual(await h.wert(`['aria-label', 'aria-valuetext'].map((a) => ${f}.getAttribute(a))`), ['Fortschritt', `${await h.wert(`${f}.getAttribute('aria-valuenow')`)} von ${await h.wert(`${f}.getAttribute('aria-valuemax')`)} erledigt`]);
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('input[type=date], input[type=datetime-local]')].filter((i) => !i.getAttribute('aria-label')).length`), 0);
+  const lage = () => h.wert(`(() => { const [a, b] = ['.fz b span', '.fz .rest'].map((s) => ${f}.querySelector(s).getBoundingClientRect()); return { gleich: Math.abs(a.bottom - b.bottom) < 12, frei: b.left - a.right >= 8 || b.top >= a.bottom - 2, drin: b.right <= ${f}.getBoundingClientRect().right }; })()`);
+  assert.deepEqual(await lage(), { gleich: true, frei: true, drin: true }, 'sonst wie bisher eine Zeile');
+  await h.wert(`(() => { ${f}.style.width = '200px'; ${f}.querySelector('b').style.fontSize = '24px'; })()`); assert.deepEqual(await lage(), { gleich: false, frei: true, drin: true });
+});

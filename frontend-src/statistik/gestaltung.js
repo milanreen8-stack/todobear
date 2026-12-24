@@ -1,7 +1,7 @@
 // Seite „Statistik“ (Karte „Listen“): Kennzahlen, Diagramme, Listen und Haushalt. Reihe 1 der Diagrammfarben folgt der
 // Primärfarbe (dunkel einen Ton kräftiger), Reihe 2 ist fest; beide Paare sind auf Farbsehschwäche geprüft.
 const FUE_STAT_CSS = `
-  :host([hell]){--sx-c1:var(--m-p);--sx-c2:#b25d1d;--sx-c1w:rgba(var(--m-rgbp),.22);--sx-gold:#ffe08b;--sx-ongold:#241a00;--sx-goldk:#8a6a00}
+  :host([hell]){--sx-c1:var(--m-p);--sx-c2:#b25d1d;--sx-c2t:#a25018;--sx-c1w:rgba(var(--m-rgbp),.22);--sx-gold:#ffe08b;--sx-ongold:#241a00;--sx-goldk:#8a6a00}
   .sx-kopf{align-items:center}
   .sx-zeit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .sx-seg{display:inline-flex;height:40px;border:1px solid var(--m-ol);border-radius:20px;overflow:hidden;box-sizing:border-box}
@@ -26,7 +26,7 @@ const FUE_STAT_CSS = `
   .sx-ks{font-size:12px;line-height:16px;color:var(--m-onv)}
   .sx-delta{display:inline-flex;align-items:center;gap:2px;font-weight:700;color:var(--m-p);white-space:nowrap;--mdc-icon-size:14px}
   .sx-kpi.hero .sx-delta{color:inherit}
-  .sx-delta.mehr{color:var(--sx-c2)}
+  .sx-delta.mehr{color:var(--sx-c2t,var(--sx-c2))}
   .sx-delta .sx-zu{font-weight:400;color:var(--m-onv);margin-left:4px}
   .sx-raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;align-items:stretch}
   .sx-karte{background:var(--m-sfc);border-radius:24px;padding:18px 20px;min-width:0}

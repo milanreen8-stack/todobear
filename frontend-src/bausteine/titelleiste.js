@@ -41,7 +41,7 @@ const fueTitelTipp = (el, inhalt, name, was, tun) => {
   el.classList.toggle('tipp', !!tun); el.onclick = tun || null;
   if (!tun) { ['tabindex', 'role', 'aria-label', 'title'].forEach((a) => el.removeAttribute(a)); el.replaceChildren(inhalt); return; }
   if (!el._taste) { el._taste = true; fueTaste(el); }
-  el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = fueT(was); el.setAttribute('aria-label', `${name}, ${fueT(was)}`);
+  el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = fueT(was); el.setAttribute('aria-label', `${fueT(name)}, ${fueT(was)}`);
   const t = document.createElement('span'); t.className = 'tpt'; t.append(inhalt);
   const pf = fueSym('mdi:chevron-right', 18); pf.classList.add('tpf'); el.replaceChildren(t, pf);
 };

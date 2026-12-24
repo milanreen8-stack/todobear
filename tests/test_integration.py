@@ -925,19 +925,29 @@ async def test_archive_keeps_what_did_not_reach_the_history(hass: HomeAssistant,
     await hass.async_block_till_done()
     for i in await items(hass, "todo.einkauf"):
         await hass.services.async_call("todo", "update_item", {"entity_id": "todo.einkauf", "item": i["uid"], "status": "completed"}, blocking=True)
-    real = app._todo
+    history = hass.data["todo"].get_entity("todo.einkauf_historie")
+    real, save, saved = history.async_create_todo_item, history.async_save, []
 
-    async def todo(service: str, eid: str, **data: Any) -> None:
-        if eid == "todo.einkauf_historie" and data["item"].startswith("Milch"):
+    async def create(item: Any) -> None:
+        if item.summary.startswith("Milch"):
             raise OSError("disk full")
-        await real(service, eid, **data)
+        await real(item)
 
-    monkeypatch.setattr(app, "_todo", todo)
+    async def count() -> None:
+        saved.append(1)
+        await save()
+
+    monkeypatch.setattr(history, "async_create_todo_item", create)
+    monkeypatch.setattr(history, "async_save", count)
     assert await app.async_archive() == 1
+    assert len(saved) == 1, "Local To-do writes the whole file each time: once per item"
     assert [meta(i)["n"] for i in await items(hass, "todo.einkauf")] == ["Milch"]
-    monkeypatch.setattr(app, "_todo", real)
+    monkeypatch.setattr(history, "async_create_todo_item", real)
+    # A list of another integration gets it through the services, in two steps
+    monkeypatch.setattr(hass.data["todo"], "get_entity", lambda eid: None)
     assert await app.async_archive() == 1
-    assert await items(hass, "todo.einkauf") == [] and len(await items(hass, "todo.einkauf_historie")) == 2
+    assert await items(hass, "todo.einkauf") == []
+    assert [i["status"] for i in await items(hass, "todo.einkauf_historie")] == ["completed", "completed"]
 
 
 async def test_reminder_while_the_push_is_sent(hass: HomeAssistant, setup, monkeypatch) -> None:

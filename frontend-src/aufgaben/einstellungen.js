@@ -151,13 +151,15 @@ const FUE_AG_EINST = {
   },
   _eiApp() {
     const u = document.createElement('div'); u.className = 'gzu'; const ua = navigator.userAgent;
+    // Das iPad meldet sich als Mac, nur mit Fingern
+    const mac = /Macintosh/.test(ua); const ios = /iPhone|iPad/.test(ua) || (mac && navigator.maxTouchPoints > 1);
     const link = (ziel, text, neu) => { const a = document.createElement('a'); a.className = 'nlb an'; a.href = ziel; a.textContent = text; if (neu) { a.target = '_blank'; a.rel = 'noopener'; } u.append(a); };
     const p = [fueText('p', '', 'TodoBear hat dann ein eigenes Symbol, startet schneller und geht auch ohne Netz.')];
     const adresse = this._windowsZiel().replace(/\?.*$/, '');
     if (!adresse) return [...p, fueText('p', '', 'Dafür braucht Home Assistant eine Adresse mit https, zum Beispiel über Nabu Casa oder eine eigene Domain.')];
     if (/Android/.test(ua) && this._appZiel()) link(this._appZiel(), 'Als App installieren');
-    else if (/iPhone|iPad/.test(ua)) {
-      const ol = document.createElement('ol'); ['Diese Adresse in Safari öffnen und anmelden.', 'Auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.'].forEach((t) => ol.append(fueText('li', '', t))); p.push(ol, fueText('p', 'kl', adresse));
+    else if (ios || (mac && !/Chrome/.test(ua))) {
+      const ol = document.createElement('ol'); ['Diese Adresse in Safari öffnen und anmelden.', ios ? 'Auf das Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.' : 'In der Menüleiste auf „Ablage“ klicken, dann „Zum Dock hinzufügen“.'].forEach((t) => ol.append(fueText('li', '', t))); p.push(ol, fueText('p', 'kl', adresse));
       const b = document.createElement('button'); b.className = 'nlb an'; b.textContent = 'Adresse kopieren'; b.addEventListener('click', () => this._hhKopieren(adresse).then(() => { b.textContent = 'Kopiert'; })); u.append(b);
     } else { link(this._windowsZiel(), 'Auf diesem Computer installieren', true); p.push(fueText('p', 'kl', 'Am Handy: TodoBear dort öffnen und in den Einstellungen auf „App installieren“ tippen.')); }
     return [...p, u];

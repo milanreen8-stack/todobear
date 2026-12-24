@@ -15,7 +15,7 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN, PANEL_URL
 from .core import available
-from .lexicon import lex
+from .lexicon import lex, list_shown
 from .parser import META, read_meta, write_meta
 from .tasks import FEATURE_DUE_DATE, Tasks
 
@@ -149,7 +149,7 @@ class Moving(Tasks):
                 if pid in before or pid not in self.persons():
                     continue
                 await self.async_push(
-                    pid, lx["share"].format(name=self.first_name(people[0]), list=name),
+                    pid, lx["share"].format(name=self.first_name(people[0]), list=list_shown(name, self.language)),
                     lx["share_none"] if not count else lx["share_one"] if count == 1 else lx["share_items"].format(n=count),
                     f"todo_app_share_{slugify(name)}", [], "active", url=f"/{PANEL_URL}?liste={quote(name, safe='')}",
                 )

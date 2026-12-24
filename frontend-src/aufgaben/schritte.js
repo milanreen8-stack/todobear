@@ -89,7 +89,7 @@ const FUE_AG_SCHRITTE = {
         xx.addEventListener('click', () => sWeg(s, r));
         r.append(c, t, xx);
         if (mehr) {
-          const g = document.createElement('span'); g.className = 'griff'; g.appendChild(icon('mdi:drag')); g.setAttribute('aria-label', 'Schritt verschieben');
+          const g = document.createElement('span'); g.className = 'griff'; g.appendChild(icon('mdi:drag')); g.setAttribute('aria-hidden', 'true');
           r.appendChild(g);
         }
         // Menü: langer Druck (Handy) bzw. Rechtsklick, wie bei Aufgaben. Beim Bearbeiten bleibt das Menü des

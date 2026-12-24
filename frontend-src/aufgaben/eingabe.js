@@ -59,7 +59,7 @@ const FUE_AG_EINGABE = {
     document.addEventListener('touchstart', (e) => { if (!e.composedPath().includes(add)) zu(); }, { passive: true });
     const cl = chip('mdi:format-list-bulleted');
     const cd = chip('mdi:calendar-blank-outline');
-    const dat = document.createElement('input'); dat.type = 'date'; dat.className = 'odat'; dat.tabIndex = -1;
+    const dat = document.createElement('input'); dat.type = 'date'; dat.className = 'odat'; dat.setAttribute('aria-label', 'Fällig'); dat.tabIndex = -1;
     dat.addEventListener('change', () => { this._addFaellig = dat.value; this._addOptZeichnen(); });
     const weg = document.createElement('span'); weg.className = 'ox'; weg.appendChild(fueSym('mdi:close')); weg.setAttribute('aria-label', 'Entfernen');
     tippen(weg, () => { this._addFaellig = ''; zu(); this._addOptZeichnen(); });

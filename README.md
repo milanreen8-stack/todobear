@@ -84,7 +84,7 @@ You can keep telling Alexa or Google what you need. TodoBear collects it from th
 
 ### On the phone and the PC
 
-TodoBear is a page in the sidebar of Home Assistant. You can also install it as an app on your phone or on Windows. The app
+TodoBear is a page in the sidebar of Home Assistant. You can also install it as an app on your phone, tablet or computer. The app
 works without a connection as well, for example in the basement of a supermarket, and syncs once you are back online.
 
 ### Statistics
@@ -141,8 +141,15 @@ shared tasks and one for each person. If you already have lists with those names
 **For the apps you need https,** through Nabu Casa or your own domain. Browsers only install apps and let them work offline from
 such an address. Over `http://homeassistant.local:8123` the page in the sidebar works, but "Install as app" doesn't show up.
 
+**iPhone and iPad:** open TodoBear, go to Settings → Install app and copy the address. Open it in Safari, sign in, tap the share
+icon and then "Add to Home Screen".
+
+**Android:** open TodoBear, go to Settings → Install app and tap "Install as app". Chrome opens and offers to install it.
+
 **Windows:** open TodoBear in Chrome or Edge, click "Install as Windows app" on the left and "Install" in the new tab.
 To pin it, right-click the icon in the taskbar. Remove it like any app in the Windows settings.
+
+**Mac:** Settings → Install app. In Chrome and Edge the browser installs it, in Safari you add it with File → Add to Dock.
 
 <details><summary>Remove the Windows app from the old installer (up to 0.20.19, <code>ToDo-install.cmd</code>)</summary>
 

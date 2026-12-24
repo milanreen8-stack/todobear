@@ -87,8 +87,8 @@ Einkaufsliste, „Anna: Zahnarzt anrufen morgen“ geht an Anna. Mit Assist klap
 
 ### Am Handy und am PC
 
-TodoBear ist eine Seite in der Seitenleiste von Home Assistant. Du kannst es aber auch als App installieren, am Handy und
-unter Windows. Die App läuft auch ohne Netz, zum Beispiel im Supermarkt im Untergeschoss, und gleicht sich ab, sobald du
+TodoBear ist eine Seite in der Seitenleiste von Home Assistant. Du kannst es aber auch als App installieren, am Handy, am Tablet
+und am Computer. Die App läuft auch ohne Netz, zum Beispiel im Supermarkt im Untergeschoss, und gleicht sich ab, sobald du
 wieder online bist.
 
 ### Statistik
@@ -147,9 +147,18 @@ geteilte Aufgaben und eine je Person. Hast du schon Listen mit diesen Namen, nim
 lassen sie offline laufen. Über `http://homeassistant.local:8123` geht die Seite in der Seitenleiste, aber „Als App
 installieren“ taucht nicht auf.
 
+**iPhone und iPad:** In TodoBear unter Einstellungen → App installieren die Adresse kopieren. In Safari öffnen, anmelden, auf das
+Teilen-Symbol tippen, dann „Zum Home-Bildschirm“.
+
+**Android:** In TodoBear unter Einstellungen → App installieren auf „Als App installieren“ tippen. Chrome öffnet sich und bietet
+die Installation an.
+
 **Windows:** TodoBear in Chrome oder Edge öffnen, links „Als Windows-App installieren“ klicken und im neuen Tab
 „Installieren“. Zum Anheften: Rechtsklick auf das Symbol in der Taskleiste. Entfernen geht wie bei jeder App über die
 Windows-Einstellungen.
+
+**Mac:** Einstellungen → App installieren. In Chrome und Edge installiert der Browser, in Safari geht es über Ablage → Zum Dock
+hinzufügen.
 
 <details><summary>Windows-App aus dem alten Installer entfernen (bis 0.20.19, <code>ToDo-installieren.cmd</code>)</summary>
 

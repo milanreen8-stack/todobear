@@ -35,7 +35,7 @@ from homeassistant.helpers.event import async_call_later
 from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
 from .const import COLORS, DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
-from .lexicon import lex
+from .lexicon import lex, list_shown
 from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, SHOP, Record, digest, merge, stamp_ok
 from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
@@ -607,10 +607,10 @@ class Households(Moving):
 
     async def _tell(self, people: list[str], key: str, h: dict[str, Any], lid: str, name: str, by: Any = "", url: str = "") -> None:
         lx = lex(self.language)
-        who = _short(by) or h["name"]
+        who, shown = _short(by) or h["name"], list_shown(name, self.language)
         for pid in people:
             await self.async_push(
-                pid, lx[key].format(name=who, home=h["name"], list=name), lx[f"{key}_text"].format(name=who, home=h["name"], list=name),
+                pid, lx[key].format(name=who, home=h["name"], list=shown), lx[f"{key}_text"].format(name=who, home=h["name"], list=shown),
                 f"todo_app_household_{lid}", [], "active", url=url or f"/{PANEL_URL}?liste={quote(name, safe='')}",
             )
 

@@ -6,6 +6,7 @@ from datetime import timedelta
 import logging
 from typing import Any
 
+from homeassistant.components.todo import DOMAIN as TODO_DOMAIN, TodoItem, TodoItemStatus
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -238,6 +239,19 @@ class Shopping(Push):
         self._save()
         self._changed()
 
+    async def _to_history(self, hist: str, summary: str, description: str) -> None:
+        """Local To-do writes the whole file with every change: there the item is added already checked off, in one go.
+        The service only adds open items, so other lists get it in two steps."""
+        entity = self.hass.data[TODO_DOMAIN].get_entity(hist)
+        if entity and entity.platform.platform_name == "local_todo":
+            await entity.async_create_todo_item(TodoItem(summary=summary, status=TodoItemStatus.COMPLETED, description=description))
+            return
+        await self._todo("add_item", hist, item=summary, description=description)
+        try:
+            await self._todo("update_item", hist, item=summary, status="completed")
+        except Exception:  # noqa: BLE001 - it is in the history, so it must not come a second time
+            _LOGGER.warning("Could not check off %s", summary, exc_info=True)
+
     async def async_archive(self) -> int:
         """Move checked-off shopping items into the history list (statistics) and clear them."""
         shop, hist = self.list_id("shopping"), self.list_id("history")
@@ -263,9 +277,8 @@ class Shopping(Push):
                 if m.get("no") and not str(m["no"]).startswith(SOURCES):
                     meta["no"] = m["no"]
                 try:
-                    await self._todo("add_item", hist, item=summary, description=write_meta(meta))
+                    await self._to_history(hist, summary, write_meta(meta))
                     kept.add(i["uid"])
-                    await self._todo("update_item", hist, item=summary, status="completed")
                 except Exception:  # noqa: BLE001 - not in the history: stays in the cart until the next night
                     _LOGGER.warning("Could not archive %s", summary, exc_info=True)
             # Only what is in the history now, and only if it is still checked off

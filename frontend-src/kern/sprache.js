@@ -27,6 +27,8 @@ const fueT = (s) => {
   if (r === undefined) { const v = t.match(/^([^\p{L}\p{N}\s„"(]{1,2}\s+)(.+)$/u); if (v) { const x = fueT(v[2]); if (x !== v[2]) r = v[1] + x; } }
   return r === undefined ? s : s.replace(t, () => r);
 };
+/** Name einer Liste zum Zeigen und Weitergeben: Die erste heißt in den Daten immer „Aufgaben“ */
+const fueListeT = (n) => (n === 'Aufgaben' ? fueT(n) : n);
 const FUE_I18N_ATTR = ['placeholder', 'title', 'aria-label'];
 const fueI18nAttr = (el, a) => { const v = el.getAttribute(a); if (v) { const w = fueT(v); if (w !== v) el.setAttribute(a, w); } };
 const fueI18nText = (n) => {

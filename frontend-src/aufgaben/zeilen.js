@@ -188,7 +188,7 @@ const FUE_AG_ZEILEN = {
     so.addEventListener('click', (ev) => { ev.stopPropagation(); fueHaptik('light'); this._speichern(x.it, { ...x.m, day: heuteAn ? '' : this._heute() }); });
     if (!mitListe && x.it.status === 'needs_action') e.append(cb, tt, so); else e.append(cb, tt);
     if (ziehbar) {
-      const g = document.createElement('span'); g.className = 'griff'; g.innerHTML = '<ha-icon icon="mdi:drag"></ha-icon>'; g.setAttribute('aria-label', 'Verschieben');
+      const g = document.createElement('span'); g.className = 'griff'; g.innerHTML = '<ha-icon icon="mdi:drag"></ha-icon>'; g.setAttribute('aria-hidden', 'true');
       g.addEventListener('click', (ev) => ev.stopPropagation());
       e.appendChild(g);
     }

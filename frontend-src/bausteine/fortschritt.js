@@ -1,7 +1,7 @@
 // Fortschrittsbalken „Federsprung“: Element, Motor und Aussehen. Der Zustand (fo) gehört dem Baustein: stand() meldet einen
 // neuen Stand, start() weckt den Motor. Balken-Bären (baeren/balken.js) setzen fo.halt und bewegen fo.zeige selbst.
 const FUE_FORT_CSS = `
-  .fort .fz{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .fort .fz{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
   .fort .fz span{font-size:12px;color:var(--m-p)}
   .fort{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px 16px;margin:16px 0 18px;display:flex;flex-direction:column;gap:12px;position:relative}
   .fort .flut{position:absolute;inset:0;border-radius:inherit;background:var(--m-p);opacity:0;pointer-events:none}
@@ -92,7 +92,7 @@ const fueFortErscheinen = (fo, anteil) => {
 const fueFortschritt = () => {
   const el = document.createElement('div'); el.className = 'fort';
   el.innerHTML = '<div class="flut"></div><div class="fz"><b><span></span></b><span class="rest"><ha-icon class="ziel-ic" icon="mdi:party-popper"></ha-icon><span></span></span></div><div class="wl"><svg aria-hidden="true"><path class="tr" fill="none" stroke-linecap="round"/><path class="ak" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path class="pp" fill="none" stroke-linecap="round"/></svg><div class="funken"></div></div>';
-  el.setAttribute('role', 'progressbar'); el.setAttribute('aria-valuemin', '0');
+  el.setAttribute('role', 'progressbar'); el.setAttribute('aria-valuemin', '0'); el.setAttribute('aria-label', 'Fortschritt');
   const fo = { el, svg: el.querySelector('svg'), ak: el.querySelector('.ak'), tr: el.querySelector('.tr'), pp: el.querySelector('.pp'), b: el.querySelector('b'), rest: el.querySelector('.rest > span'), ic: el.querySelector('.ziel-ic'), flut: el.querySelector('.flut'), funken: el.querySelector('.funken'),
     zeige: 0, ziel: 0, tempo: 0, amp: 0, ampZ: 0, phase: 0, fliessBis: 0, knall: 0, fin: false, halt: false, delle: null, raf: 0, W: 0, funkeBei: null, textNach: null, leise: false, fliessAb: 0, vIst: 0, wab: null, uhr: null, knallT: 0, tw: null, zj: undefined };
   const schreiben = (txt, rest, blenden) => {
@@ -229,7 +229,7 @@ const fueFortschritt = () => {
     if (war && fertig > altF) fo.funkeBei = anteil;
     // Neuer Stand: das Ziel gleitet weich (langsam an, langsam aus) dorthin, die Feder folgt
     if (!ruhig && Math.abs(anteil - vorher) > 1e-6) { const von = fo.zj === undefined ? fo.zeige : fo.zj; fo.tw = { von, nach: anteil, t0: performance.now(), d: 600 + 600 * Math.abs(anteil - von) }; }
-    fo.el.setAttribute('aria-valuemax', String(gesamt)); fo.el.setAttribute('aria-valuenow', String(fertig));
+    fo.el.setAttribute('aria-valuemax', String(gesamt)); fo.el.setAttribute('aria-valuenow', String(fertig)); fo.el.setAttribute('aria-valuetext', fueT(`${fertig} von ${gesamt} erledigt`));
     const offen = gesamt - fertig;
     const text = () => schreiben(`${fertig} von ${gesamt} erledigt`, offen ? `noch ${offen} offen` : 'alles geschafft', war && !ruhig);
     if (fo.halt && war) { if (geaendert) fo.textNach = text; } else { fo.textNach = null; text(); }

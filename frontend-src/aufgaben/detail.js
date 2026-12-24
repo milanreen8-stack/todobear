@@ -43,12 +43,12 @@ const FUE_AG_DETAIL = {
     const lw = document.createElement('div'); lw.append(lbl('Liste'), sel);
     sel.addEventListener('change', () => this._umziehen(x, m, sel.value));
     const fsel = document.createElement('select');
-    const fdat = document.createElement('input'); fdat.type = 'date'; fdat.className = 'vers'; fdat.tabIndex = -1;
+    const fdat = document.createElement('input'); fdat.type = 'date'; fdat.className = 'vers'; fdat.setAttribute('aria-label', 'Fällig'); fdat.tabIndex = -1;
     fdat.addEventListener('change', () => { fueWdhFaellig(m, fdat.value); ui(); sp(); });
     const fw = document.createElement('div'); fw.className = 'mitvers'; fw.append(lbl('Fällig'), fsel, fdat);
     g2.append(lw, fw); d.appendChild(g2);
     const rsel = document.createElement('select');
-    const rdat = document.createElement('input'); rdat.type = 'datetime-local'; rdat.className = 'vers'; rdat.tabIndex = -1;
+    const rdat = document.createElement('input'); rdat.type = 'datetime-local'; rdat.className = 'vers'; rdat.setAttribute('aria-label', 'Erinnerung'); rdat.tabIndex = -1;
     const rSetz = (v) => { m.r = v; m.rn = 0; m.rp = v ? this._person() : ''; if (v && !m.d) m.d = v.slice(0, 10); fueWdhErinnerung(m); ui(); sp(); };
     rdat.addEventListener('change', () => rSetz(rdat.value ? rdat.value.slice(0, 16) + ':00' : ''));
     const rw = document.createElement('div'); rw.className = 'mitvers'; const ohnePush = fueOhnePush(this._hass, this._person());

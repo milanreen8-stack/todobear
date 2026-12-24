@@ -130,7 +130,7 @@ const FUE_AG_HAUSHALTE = {
   /** Eine eben angelegte Liste (d.neu) kennt Home Assistant vielleicht noch nicht: dann noch einmal */
   _hhGleich(d, ruf) { return ruf().catch((e) => { if (!d.neu || !e || e.translation_key !== 'list_missing') throw e; return fuePause(1500).then(ruf); }); },
   _hhEinladen(d, { zu, b, reihe, knopf, tun, sagen, gross, klein }) {
-    const name = d.ek ? 'Einkaufsliste' : fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
+    const name = d.ek ? 'Einkaufsliste' : fueOhneEmoji(fueListeT(d.geteilt ? d.l : this._kurz(d.l)));
     const was = d.ek ? { shopping: true } : { list: d.l, shared: d.geteilt };
     const ziele = d.ek ? [this._hhZeile('mdi:cart-outline', 'Der andere Haushalt sieht dann eure ganze Einkaufsliste, kann eintragen, abhaken und löschen.'), this._hhZeile('mdi:store-outline', 'Läden bearbeiten und die Statistik bleiben bei dir.'),
       ...(d.h && !d.h.can_shop ? [this._hhZeile('mdi:update', 'Dort läuft noch eine ältere Version von TodoBear. Das Angebot kommt an, sobald sie aktualisiert ist.')] : [])] : [this._hhZeile('mdi:format-list-checks', `Der andere Haushalt sieht dann alles in „${name}“ und kann es ändern.`), this._hhZeile('mdi:home-outline', 'Dateien, Erinnerungen und „Mein Tag“ bleiben bei dir.')];
@@ -178,7 +178,7 @@ const FUE_AG_HAUSHALTE = {
     const ok = document.execCommand('copy'); f.remove(); if (!ok) throw new Error('kopieren');
   },
   _hhOffen(d, { zu, b, reihe, knopf, tun, gross, klein }) {
-    const name = d.ek ? 'Einkaufsliste' : fueOhneEmoji(d.geteilt ? d.l : this._kurz(d.l));
+    const name = d.ek ? 'Einkaufsliste' : fueOhneEmoji(fueListeT(d.geteilt ? d.l : this._kurz(d.l)));
     const an = d.ek && d.h && d.h.shop && d.h.shop.on;
     b.textContent = an ? 'Einkaufsliste geteilt' : d.h ? 'Liste angeboten' : 'Einladung offen';
     const neu = d.h ? null : knopf('Neu senden', () => { this._grpDialog({ art: 'hh-einladen', l: d.l, geteilt: d.geteilt, ek: d.ek }); }, 'an', 'mdi:send-outline');
@@ -217,7 +217,7 @@ const FUE_AG_HAUSHALTE = {
   _hhAngebot(d) {
     const { h, o } = d; const wer = o.by || h.name; const ich = this._person(); d.mit = d.mit || new Set();
     const zu = () => { this._grpDlg = null; this._grpEl = null; this._zeichnen(); };
-    const { el, sagen, knopf, unten } = fueSeite({ titel: o.shop ? `${wer} teilt die Einkaufsliste mit euch` : `${wer} teilt „${fueOhneEmoji(o.name)}“ mit dir`, bild: this._avatar(`h.${wer}`), mitte: true });
+    const { el, sagen, knopf, unten } = fueSeite({ titel: o.shop ? `${wer} teilt die Einkaufsliste mit euch` : `${wer} teilt „${fueOhneEmoji(fueListeT(o.name))}“ mit dir`, bild: this._avatar(`h.${wer}`), mitte: true });
     el.classList.add('hh'); el._d = d;
     const zahl = o.shop ? `${o.count} Artikel` : o.count === 1 ? '1 Aufgabe' : `${o.count} Aufgaben`;
     el.append(fueText('p', '', `${zahl} · Haushalt „${h.name}“`),
@@ -234,7 +234,7 @@ const FUE_AG_HAUSHALTE = {
       knoepfe.forEach((k) => { k.disabled = true; }); sagen('Einen Moment …');
       antwort(ja).then(dann, (e) => {
         // Den Namen gibt es hier schon: unter einem anderen annehmen
-        const doppelt = e.translation_key === 'list_exists'; if (doppelt && r.hidden) { r.hidden = false; i.value = `${o.name} ${wer}`; }
+        const doppelt = e.translation_key === 'list_exists'; if (doppelt && r.hidden) { r.hidden = false; i.value = `${fueListeT(o.name)} ${wer}`; }
         knoepfe.forEach((k) => { k.disabled = false; }); sagen(this._hhFehler(doppelt ? { translation_key: 'hh_name' } : e), true); fueHaptik('warning');
       });
     };
@@ -245,7 +245,7 @@ const FUE_AG_HAUSHALTE = {
     unten(...knoepfe); return el;
   },
   _hhDa(d) {
-    const { el, knopf, unten } = fueSeite({ titel: `„${fueOhneEmoji(d.name)}“ ist da`, bild: fueSym('mdi:check', 48), mitte: true }); el._d = d; el.classList.add('hh');
+    const { el, knopf, unten } = fueSeite({ titel: `„${fueOhneEmoji(fueListeT(d.name))}“ ist da`, bild: fueSym('mdi:check', 48), mitte: true }); el._d = d; el.classList.add('hh');
     el.append(fueText('p', '', 'Du findest die Liste im Menü unter „Geteilt“, hier und überall sonst, wo du TodoBear nutzt.'));
     unten(knopf('Liste öffnen', () => {
       this._grpDlg = null; this._grpEl = null;
@@ -258,7 +258,7 @@ const FUE_AG_HAUSHALTE = {
   _hhMenue() {
     return this._hhAngebote().map(({ h, o }) => {
       const e = document.createElement('div'); e.className = 'li hha';
-      e.append(fueSym('mdi:home-import-outline'), fueText('span', '', `${o.by || h.name} teilt „${fueOhneEmoji(o.name)}“`));
+      e.append(fueSym('mdi:home-import-outline'), fueText('span', '', `${o.by || h.name} teilt „${fueOhneEmoji(fueListeT(o.name))}“`));
       e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._drueberZu(); this._grpDialog({ art: 'hh-angebot', ganz: true, h, o }); });
       return e;
     });

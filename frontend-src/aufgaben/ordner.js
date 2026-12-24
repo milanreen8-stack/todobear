@@ -165,7 +165,7 @@ const FUE_AG_ORDNER = {
     const hin = document.createElement('div'); hin.className = 'nlh';
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = d.art === 'um' ? 'Speichern' : 'Anlegen';
-    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${fueOhneEmoji(this._kurz(d.l))}“ kommt in die neue Gruppe.` : 'Du kannst die Gruppe auch leer anlegen und Listen später im Menü hineinziehen.';
+    const grundText = d.art === 'um' ? 'Alle Listen der Gruppe ziehen mit um.' : d.art === 'liste' ? `„${fueOhneEmoji(fueListeT(this._kurz(d.l)))}“ kommt in die neue Gruppe.` : 'Du kannst die Gruppe auch leer anlegen und Listen später im Menü hineinziehen.';
     const pruef = () => {
       const g = sauber(ig._wert());
       let f = '';
@@ -279,7 +279,7 @@ const FUE_AG_ORDNER = {
     const gIst = sicht.startsWith('g:');
     const gAlle = this._gAlle();
     const gL = gIst ? gl.find((l) => 'g:' + l.n === sicht) : null;
-    const titel = gIst ? this._titel(sicht) : this._kurz(sicht);
+    const roh = gIst ? this._titel(sicht) : this._kurz(sicht); const titel = fueListeT(roh);
     const sauber = (v) => v.trim().replace(/ \/ /g, ' ');
     const zu = () => { this._listMenue = null; this._leEl = null; this._zeichnen(); };
     const box = document.createElement('div'); box.className = 'nl le'; box._s = sicht;
@@ -355,8 +355,9 @@ const FUE_AG_ORDNER = {
         gruppe ? 'Geteilte Listen stehen in keiner Gruppe.' : ''].filter(Boolean).flatMap((s) => [fueText('span', '', s), ' ']);
     };
     const pruef = () => {
-      const kurz = sauber(ew.wert());
-      const neu = gIst ? ew.wert().trim() : (gruppe ? `${gruppe} / ${kurz}` : kurz);
+      const wert = ew.wert().trim() === titel ? roh : ew.wert().trim();
+      const kurz = sauber(wert);
+      const neu = gIst ? wert : (gruppe ? `${gruppe} / ${kurz}` : kurz);
       const alt = gIst ? this._titel(sicht) : sicht;
       let f = '';
       if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik')) f = 'Dieser Name ist reserviert.';
