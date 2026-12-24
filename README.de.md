@@ -217,10 +217,12 @@ TodoBear übernimmt die Listen eines Sprachassistenten als Eingangslisten: Alle 
 App. Wundere dich also nicht, wenn sie in der Alexa- oder Google-App leer sind.
 
 1. **Listen als To-do-Listen in Home Assistant holen:**
-   - **Alexa:** Integration **Alexa Devices** hinzufügen (ab Home Assistant 2026.7; das Amazon-Konto braucht eine
-     Authenticator-App als zweiten Faktor). Alexa-Einkaufsliste und Alexa-To-do-Liste erscheinen als To-do-Listen.
+   - **Alexa:** in TodoBear auf dein Profilbild tippen, dann **Einstellungen → Alexa**, und mit deinem Amazon-Konto anmelden
+     (ab Home Assistant 2026.7; das Amazon-Konto braucht eine Authenticator-App als zweiten Faktor). TodoBear richtet damit
+     die Integration **Alexa Devices** ein und schlägt dir Alexas Einkaufsliste und To-do-Liste gleich vor. Hast du die
+     Integration schon, findet TodoBear sie von selbst.
    - **Google Tasks:** Integration **Google Tasks** hinzufügen (braucht ein Google-Cloud-Projekt mit der Tasks-API,
-     die Seite der Integration erklärt es Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
+     TodoBear erklärt es unter **Einstellungen → Google Tasks** Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
    - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten
      legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration.
 2. **In TodoBear verbinden:** auf dein Profilbild tippen, dann **Einstellungen → Sprache**. Dort schaltest du die Listen ein,

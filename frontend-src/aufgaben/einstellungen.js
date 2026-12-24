@@ -24,7 +24,7 @@ const FUE_AG_EINST = {
     // Am PC steht das Menü daneben, zurück braucht es dort nur auf den Unterseiten
     const seite = fueSeite({ titel, zurueck: this.clientWidth <= 720 || d.von !== 'zu' ? zurueck : null });
     const inhalt = document.createElement('div'); seite.el._d = d; seite.el.append(inhalt, seite.hin);
-    const malen = (s) => { if (s) this._einDaten = s; inhalt.replaceChildren(...this[teile[d.art]](d, this._einDaten || {}, { ...seite, zurueck, malen, tun }).filter(Boolean)); };
+    const malen = (s) => { if (s) this._einDaten = s; const neu = this[teile[d.art]](d, this._einDaten || {}, { ...seite, zurueck, malen, tun }).filter(Boolean); if (neu.length !== 1 || inhalt.firstChild !== neu[0]) inhalt.replaceChildren(...neu); /* sonst verlöre ein Formular den Cursor */ };
     /** Ändern: Antwortet Home Assistant mit einem Fehler, steht alles wieder wie vorher */
     const tun = (typ, daten) => { seite.sagen(''); return this._einRuf(typ, daten).then((s) => { setTimeout(() => { if (this._grpDlg === d) malen(s); }, 200); return s; }, (e) => { seite.sagen(this._einFehler(e), true); fueHaptik('warning'); malen(); throw e; }); };
     malen();
@@ -96,15 +96,17 @@ const FUE_AG_EINST = {
     return Object.entries(FUE_SPRACHE).map(([was, { name, icon }]) => {
       const v = (s.voice || {})[was]; if (!v || (was === 'shopping_list' && !v.lists.length)) return null;
       const n = v.lists.length; const an = v.lists.filter((x) => x.on).length;
-      const klein = was === 'shopping_list' ? (an ? 'Verbunden' : 'Einkaufsliste von Home Assistant gefunden, noch nicht verbunden')
+      const klein = v.renew ? 'Anmeldung abgelaufen' : was === 'shopping_list' ? (an ? 'Verbunden' : 'Einkaufsliste von Home Assistant gefunden, noch nicht verbunden')
         : an ? (an === 1 ? '1 Liste verbunden' : `${an} Listen verbunden`) : n ? (n === 1 ? '1 Liste gefunden, noch nicht verbunden' : `${n} Listen gefunden, noch nicht verbunden`) : v.set_up ? 'Eingerichtet, aber ohne Listen' : 'Nicht eingerichtet';
-      return { bild: fueKreis(icon), name, klein, knopf: an ? 'Ändern' : n ? 'Verbinden' : 'Anleitung', tun: () => this._einAuf({ art: 'ei-liste', was, von: this._grpDlg && this._grpDlg.art === 'ei-sprache' ? 'ei-sprache' : 'ei-start' }) };
+      return { bild: fueKreis(icon), name, klein, knopf: v.renew ? 'Neu anmelden' : an ? 'Ändern' : n ? 'Verbinden' : v.possible && !v.set_up ? 'Einrichten' : 'Anleitung', tun: () => this._einAuf({ art: 'ei-liste', was, von: this._grpDlg && this._grpDlg.art === 'ei-sprache' ? 'ei-sprache' : 'ei-start' }) };
     });
   },
   _eiSprache(d, s) { return [fueText('p', '', 'Was du Alexa, Google oder Assist sagst, landet in TodoBear.'), s.voice ? fueKasten(this._einSprachZeilen(s)) : null]; },
   /** Listen eines Sprachdienstes an- und abwählen, oder die Anleitung, wenn es keine gibt */
-  _eiListe(d, s, { tun }) {
+  _eiListe(d, s, seite) {
+    const { tun } = seite;
     const v = (s.voice || {})[d.was]; if (!v) return [];
+    const alexa = d.was === 'alexa_devices' && this._alexaSeite(d, s, v, seite); if (alexa) return alexa;
     if (!v.lists.length) return this._einAnleitung(d.was, v);
     const senden = (liste, an) => {
       const alle = Object.values(s.voice).flatMap((x) => x.lists).map((x) => (x.id === liste.id ? { ...x, on: an } : x));
@@ -112,19 +114,20 @@ const FUE_AG_EINST = {
       tun('setup_save', { inbox_shopping_lists: von('inbox_shopping_lists'), inbox_tasks_lists: von('inbox_tasks_lists') }).catch(() => {});
     };
     const out = [fueText('p', '', 'TodoBear holt die Einträge alle 2 Minuten ab. Die verbundenen Listen sind danach dort leer, auch in der App des Anbieters.'),
-      fueKasten(v.lists.map((x) => ({ bild: fueKreis(x.kind === 'inbox_shopping_lists' ? 'mdi:cart-outline' : 'mdi:format-list-checks'), name: x.name, klein: x.kind === 'inbox_shopping_lists' ? 'Kommt auf die Einkaufsliste' : 'Wird zu Aufgaben', an: x.on, tun: (an) => senden(x, an) })))];
+      fueKasten(v.lists.map((x) => this._einListenZeile(x, x.on, (an) => senden(x, an))))];
     if (Object.values(s.voice).some((y) => y.lists.some((x) => x.on && x.kind === 'inbox_tasks_lists')) && s.persons.length > 1) {
       out.push(fueText('div', 'ab', 'Wer bekommt Aufgaben ohne Namen?'), fueKasten(s.persons.map((p) => ({ bild: this._avatar(p), name: this._teilName(p), an: p === s.inbox_person, wahl: 'fuer', tun: () => tun('setup_save', { inbox_person: p }).catch(() => {}) }))),
         fueText('p', 'kl', 'Mit Namen geht es direkt: „Anna: Zahnarzt anrufen morgen“.'));
     }
     return out;
   },
+  _einListenZeile(x, an, tun) { const ek = x.kind === 'inbox_shopping_lists'; return { bild: fueKreis(ek ? 'mdi:cart-outline' : 'mdi:format-list-checks'), name: x.name, klein: ek ? 'Kommt auf die Einkaufsliste' : 'Wird zu Aufgaben', an, tun }; },
   _einAnleitung(was, v) {
     const ol = document.createElement('ol');
     const schritt = (text, ziel, wort) => { const li = document.createElement('li'); li.append(fueText('span', '', text)); if (ziel) { const a = document.createElement('a'); a.href = ziel; if (!ziel.startsWith('/') || fueKiosk()) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = wort; li.append(document.createElement('br'), a); } ol.append(li); };
     const ha = `/_my_redirect/config_flow_start?domain=${was}`;
     if (was === 'alexa_devices') {
-      if (v.set_up) return [fueText('p', '', 'Alexa ist eingerichtet, zeigt aber keine Listen. Die gibt es ab Home Assistant 2026.7.')];
+      if (v.set_up) return [fueText('p', '', v.possible ? 'Alexa ist eingerichtet, zeigt aber noch keine Listen. Gleich nach dem Einrichten kann das ein paar Minuten dauern.' : 'Alexa ist eingerichtet, zeigt aber keine Listen. Die gibt es ab Home Assistant 2026.7.')];
       schritt('Im Amazon-Konto die Zwei-Schritt-Verifizierung mit einer Authenticator-App einschalten und als bevorzugt festlegen. Codes per SMS funktionieren nicht.');
       schritt('In Home Assistant „Alexa Devices“ hinzufügen und mit E-Mail, Passwort und dem Code aus der Authenticator-App anmelden.', ha, 'Alexa Devices einrichten');
       schritt('Danach hierher zurückkommen und die Listen einschalten. Dafür braucht es Home Assistant 2026.7 oder neuer.');

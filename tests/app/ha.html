@@ -32,7 +32,7 @@ const bauen = () => {
   Object.entries(s.listen).forEach(([e, l]) => { states[e] = { ...states[e], state: String(l.filter((i) => i.status === 'needs_action').length) }; });
   hass = {
     states, entities: s.entities, user: s.user, connected: true, language: 'de', locale: { language: 'de' }, config: { state: 'RUNNING' },
-    themes: { darkMode: true }, selectedTheme: null, panels: {},
+    themes: { darkMode: true }, selectedTheme: null, panels: {}, auth: { expired: false, data: { access_token: 'x' } },
     connection: {
       connected: true, reconnect() {}, addEventListener(t, f) { (hoerer[t] ||= new Set()).add(f); }, removeEventListener(t, f) { (hoerer[t] ||= new Set()).delete(f); },
       subscribeMessage(cb, m) { if (m.type !== 'todo/item/subscribe') return Promise.resolve(() => {}); const a = { e: m.entity_id, cb }; abos.add(a); setTimeout(() => cb({ items: items(a.e) }), 20); return Promise.resolve(() => abos.delete(a)); },

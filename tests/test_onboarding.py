@@ -7,11 +7,20 @@ import io
 import json
 from typing import Any
 
+from awesomeversion import AwesomeVersion
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    MockModule,
+    mock_config_flow,
+    mock_integration,
+    mock_platform,
+)
 
 
 from .test_integration import add, fresh, install, items, local_list, prepare
@@ -199,6 +208,39 @@ async def test_voice_lists(hass: HomeAssistant, tmp_path, page) -> None:
     assert entry.options == {"persons": ["person.anna", "person.ben"], "inbox_shopping_lists": ["todo.alexa_shop"], "inbox_person": "person.ben"}
     assert [x["on"] for x in state["voice"]["alexa_devices"]["lists"]] == [True, False] and state["inbox_person"] == "person.ben"
     assert attributes(hass)["inbox"] is True and "todo.alexa_shop" in entry.runtime_data._watched
+
+
+async def test_alexa_found_later_and_sign_in_expired(hass: HomeAssistant, tmp_path, page) -> None:
+    """Alexa Devices may come before or after TodoBear; an expired sign-in is continued in the dialog Home Assistant opened."""
+    await prepare(hass, tmp_path)
+    await install(hass, {"persons": ["person.anna"]})
+    admin = await page()
+    alexa = (await admin("setup"))["voice"]["alexa_devices"]
+    assert not alexa["set_up"] and alexa["lists"] == [] and alexa["renew"] is None
+    assert alexa["possible"] is (AwesomeVersion(HA_VERSION) >= "2026.7")
+
+    entry = MockConfigEntry(domain="alexa_devices", title="anna@example.com")
+    entry.add_to_hass(hass)
+    reg = er.async_get(hass)
+    for key in ("shop", "todo", None):
+        reg.async_get_or_create("todo", "alexa_devices", str(key), translation_key=key, original_name="Camping", config_entry=entry)
+    alexa = (await admin("setup"))["voice"]["alexa_devices"]
+    assert alexa["set_up"] and [(x["main"], x["on"]) for x in alexa["lists"]] == [(True, False), (True, False), (False, False)]
+
+    class Flow(ConfigFlow):
+        async def async_step_reauth(self, _data: Any) -> ConfigFlowResult:
+            return self.async_show_form(step_id="reauth_confirm")
+
+        async def async_step_reauth_confirm(self, _data: Any = None) -> ConfigFlowResult:
+            return self.async_abort(reason="reauth_successful")
+
+    mock_integration(hass, MockModule("alexa_devices"))
+    mock_platform(hass, "alexa_devices.config_flow", None)
+    with mock_config_flow("alexa_devices", Flow):
+        flow = await entry.start_reauth_flow(hass)
+        assert (await admin("setup"))["voice"]["alexa_devices"]["renew"] == {"flow": flow["flow_id"], "account": "anna@example.com"}
+        await hass.config_entries.flow.async_configure(flow["flow_id"], {})
+        assert (await admin("setup"))["voice"]["alexa_devices"]["renew"] is None
 
 
 async def test_profile_color(hass: HomeAssistant, tmp_path, page, hass_admin_user, hass_read_only_access_token) -> None:

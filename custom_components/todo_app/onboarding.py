@@ -12,12 +12,16 @@ import io
 import logging
 from typing import Any
 
+from awesomeversion import AwesomeVersion
 from homeassistant.components import person as ha_person
+from homeassistant.config_entries import SOURCE_REAUTH
+from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from .const import (
+    ALEXA,
     CONF_BEARS_PUSH,
     CONF_INBOX_PERSON,
     CONF_INBOX_SHOPPING_LISTS,
@@ -39,6 +43,8 @@ _LOGGER = logging.getLogger(__name__)
 
 SWITCHES = (CONF_SHOPPING_PUSH, CONF_BEARS_PUSH)
 VOICE_LISTS = (CONF_INBOX_SHOPPING_LISTS, CONF_INBOX_TASKS_LISTS)
+# Alexa Devices has lists since this version
+ALEXA_LISTS_SINCE = "2026.7"
 
 
 def _error(key: str) -> ServiceValidationError:
@@ -100,7 +106,17 @@ class Onboarding(Notices):
                 "id": e.entity_id, "name": (st.attributes.get("friendly_name") if st else None) or e.name or e.original_name or e.entity_id,
                 "kind": kind or (CONF_INBOX_SHOPPING_LISTS if e.translation_key == "shop" or e.platform == HA_SHOPPING else CONF_INBOX_TASKS_LISTS),
                 "on": bool(kind),
+                # Alexa's own two lists, not one the user made there
+                "main": e.platform == ALEXA and e.translation_key in ("shop", "todo"),
             })
+        # The page signs in to Amazon itself, through the dialog of Home Assistant (frontend-src/aufgaben/alexa.js). When the
+        # sign-in has expired, Home Assistant has already opened a dialog for it, the page continues that one.
+        out[ALEXA]["possible"] = AwesomeVersion(HA_VERSION) >= ALEXA_LISTS_SINCE
+        out[ALEXA]["renew"] = next((
+            {"flow": f["flow_id"], "account": entry.title}
+            for f in self.hass.config_entries.flow.async_progress_by_handler(ALEXA, match_context={"source": SOURCE_REAUTH})
+            if (entry := self.hass.config_entries.async_get_entry(f["context"].get("entry_id", "")))
+        ), None)
         return out
 
     # Changing the options

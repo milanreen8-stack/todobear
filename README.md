@@ -208,10 +208,12 @@ TodoBear takes over the lists of a voice assistant as inbox lists: every 2 minut
 and empties them. So don't be surprised if they are empty in the Alexa or Google app.
 
 1. **Bring the lists into Home Assistant as to-do lists:**
-   - **Alexa:** add the integration **Alexa Devices** (Home Assistant 2026.7 or later; the Amazon account needs an
-     authenticator app as second factor). Your Alexa shopping list and to-do list appear as to-do lists.
-   - **Google Tasks:** add the integration **Google Tasks** (needs a Google Cloud project with the Tasks API, the
-     integration's page explains it step by step). Every task list appears as a to-do list.
+   - **Alexa:** in TodoBear tap your profile picture, then **Settings → Alexa**, and sign in with your Amazon account
+     (Home Assistant 2026.7 or later; the Amazon account needs an authenticator app as second factor). TodoBear uses this to
+     set up the integration **Alexa Devices** and suggests Alexa's shopping list and to-do list right away. If you already
+     have the integration, TodoBear finds it by itself.
+   - **Google Tasks:** add the integration **Google Tasks** (needs a Google Cloud project with the Tasks API,
+     TodoBear explains it step by step under **Settings → Google Tasks**). Every task list appears as a to-do list.
    - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with
      Gemini go to Google Keep, which Home Assistant has no built-in integration for.
 2. **Connect them in TodoBear:** tap your profile picture, then **Settings → Voice**. Switch on the lists there; they are only

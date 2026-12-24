@@ -72,6 +72,7 @@ aufgaben/ordner.js
 aufgaben/haushalte.js
 aufgaben/teilen.js
 aufgaben/start.js
+aufgaben/alexa.js
 aufgaben/einstellungen.js
 aufgaben/leiste.js
 aufgaben/menue.js

@@ -35,6 +35,20 @@ const FUE_SEITE_CSS = `
   .gz .add.nlf{height:56px;box-sizing:border-box;margin:0;padding:0 20px;border-radius:28px;background:var(--m-sfh);display:flex;align-items:center}
   .gz .add.nlf[hidden]{display:none}
   .gz .add.nlf input{flex:1;min-width:0;border:none;background:none;outline:none;color:inherit;font:inherit;font-size:16px;padding:0}
+  .gz .fw{display:block;margin:0 0 16px}
+  .gz .fl{display:block;font-size:14px;line-height:20px;font-weight:600;margin:0 4px 6px}
+  .gz .fw .nlf:focus-within{outline:2px solid var(--m-p)}
+  .gz .fw input:read-only{color:var(--m-onv)}
+  .gz .auge{flex:none;width:48px;height:48px;margin-right:-14px;border:none;border-radius:24px;background:none;color:var(--m-onv);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .gz .vor{display:flex;gap:12px;background:var(--m-sfl);border-radius:24px;padding:14px 16px;margin:0 0 20px;font-size:14px;line-height:20px;color:var(--m-onv)}
+  .gz .vor ha-icon{flex:none;color:var(--m-p)}
+  .gz .vor b{display:block;font-weight:600;color:var(--m-on)}
+  .gz .gzu .nlb[hidden]{display:none}
+  .gz .wart{text-align:center;padding-top:72px}
+  .gz .wart h2{font-size:24px;line-height:32px;font-weight:600;margin:0 0 8px}
+  .gz .rad{width:56px;height:56px;border-radius:50%;border:5px solid var(--m-sc);border-top-color:var(--m-p);box-sizing:border-box;margin:0 auto 28px;animation:gzrad 1.1s linear infinite}
+  @keyframes gzrad{to{transform:rotate(1turn)}}
+  @media (prefers-reduced-motion:reduce){.gz .rad{animation-duration:4s}}
   .gz ol{list-style:none;margin:0 0 16px;padding:0;counter-reset:s}
   .gz li{counter-increment:s;position:relative;padding:4px 0 12px 44px;font-size:16px;line-height:24px}
   .gz li::before{content:counter(s);position:absolute;left:0;top:2px;width:28px;height:28px;border-radius:50%;background:var(--m-sc);color:var(--m-onsc);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
