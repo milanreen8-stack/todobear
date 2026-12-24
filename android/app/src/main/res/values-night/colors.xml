@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="flaeche">#1a1c20</color>
+    <color name="karte">#292a2f</color>
+    <color name="feld">#33353a</color>
+    <color name="text">#e3e2e6</color>
+    <color name="leise">#c4c6d0</color>
+    <color name="blau">#a6c8ff</color>
+    <color name="auf_blau">#003061</color>
+    <color name="ton">#3d4758</color>
+    <color name="auf_ton">#d8e3f8</color>
+    <color name="pfirsich">#ffb68d</color>
+    <color name="auf_pfirsich">#542200</color>
+    <color name="warnung">#ffb4ab</color>
+</resources>

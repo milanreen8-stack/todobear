@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wurzel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <ImageView
+            android:layout_width="112dp"
+            android:layout_height="112dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/baer_gross" />
+
+        <LinearLayout
+            android:id="@+id/teil_anmelden"
+            style="@style/Karte"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Ueberschrift"
+                android:text="@string/willkommen" />
+
+            <TextView
+                style="@style/Text"
+                android:text="@string/willkommen_text" />
+
+            <EditText
+                android:id="@+id/adresse"
+                style="@style/Feld"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:autofillHints=""
+                android:hint="@string/adresse_bsp"
+                android:imeOptions="actionGo"
+                android:inputType="textUri"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/fehler"
+                style="@style/Text"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/warnung"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/verbinden"
+                style="@style/Knopf"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/knopf_blau"
+                android:text="@string/verbinden"
+                android:textColor="@color/auf_blau" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/teil_verbunden"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout style="@style/Karte">
+
+                <TextView
+                    android:id="@+id/server"
+                    style="@style/Ueberschrift" />
+
+                <TextView
+                    android:id="@+id/zustand"
+                    style="@style/Text"
+                    android:accessibilityLiveRegion="polite" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/karte_wer"
+                style="@style/Karte">
+
+                <TextView
+                    style="@style/Ueberschrift"
+                    android:text="@string/wer" />
+
+                <TextView
+                    style="@style/Text"
+                    android:text="@string/wer_text" />
+
+                <RadioGroup
+                    android:id="@+id/personen"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/karte_widgets"
+                style="@style/Karte">
+
+                <TextView
+                    style="@style/Ueberschrift"
+                    android:text="@string/widgets" />
+
+                <TextView
+                    android:id="@+id/widgets_text"
+                    style="@style/Text"
+                    android:text="@string/widgets_text" />
+
+                <TextView
+                    android:id="@+id/widget_tag"
+                    style="@style/Knopf"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/widget_tag" />
+
+                <TextView
+                    android:id="@+id/widget_einkauf"
+                    style="@style/Knopf"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/widget_einkauf" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/trennen"
+                style="@style/Knopf"
+                android:layout_marginTop="16dp"
+                android:background="@null"
+                android:text="@string/trennen"
+                android:textColor="@color/warnung" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/version"
+            style="@style/Text"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>

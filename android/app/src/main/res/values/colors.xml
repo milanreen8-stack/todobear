@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Die Standardfarben der Karten (frontend-src/design/farben.js) -->
+<resources>
+    <color name="symbol_hg">#a6c8ff</color>
+    <color name="rot_fest">#dc2626</color>
+    <color name="flaeche">#f9f9ff</color>
+    <color name="karte">#ededf4</color>
+    <color name="feld">#e7e8ee</color>
+    <color name="text">#191c20</color>
+    <color name="leise">#44474e</color>
+    <color name="blau">#2d5da1</color>
+    <color name="auf_blau">#ffffff</color>
+    <color name="ton">#d8e3f8</color>
+    <color name="auf_ton">#111c2b</color>
+    <color name="pfirsich">#ffdbc9</color>
+    <color name="auf_pfirsich">#331200</color>
+    <color name="warnung">#ba1a1a</color>
+</resources>

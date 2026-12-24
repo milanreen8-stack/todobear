@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">TodoBear Widgets</string>
+    <string name="mein_tag">My Day</string>
+    <string name="einkauf">Shopping</string>
+    <string name="tag_info">Today\'s tasks to tick off</string>
+    <string name="einkauf_info">Shopping list by department</string>
+    <string name="stand">%1$d of %2$d done</string>
+    <string name="offen">%1$d open</string>
+    <string name="alle_laeden">All stores</string>
+    <string name="laden_waehlen">Which store should the widget show?</string>
+    <string name="nichts_heute">Nothing planned for today</string>
+    <string name="nichts_kaufen">Nothing to buy</string>
+    <string name="verbinden_tippen">Tap here to connect to Home Assistant</string>
+    <string name="neu_anmelden">Signed out. Tap here to sign in again</string>
+    <string name="neu_anmelden_app">You were signed out in Home Assistant. Please sign in again.</string>
+    <string name="laedt">Loading …</string>
+    <string name="kein_todobear">TodoBear was not found in Home Assistant</string>
+    <string name="noch">%1$d more in TodoBear</string>
+    <string name="hinzufuegen">Add</string>
+    <string name="aktualisieren">Refresh</string>
+    <string name="oeffnen">Open TodoBear</string>
+    <string name="abhaken">Tick off %1$s</string>
+    <string name="zurueck">Set %1$s back to open</string>
+    <string name="neue_aufgabe">New task for My Day</string>
+    <string name="neuer_artikel">Add to shopping</string>
+    <string name="bsp_aufgabe">e.g. pick up parcel tomorrow 6 pm</string>
+    <string name="bsp_artikel">e.g. 2 liters of milk</string>
+    <string name="gemerkt">“%1$s” added</string>
+    <string name="willkommen">Your lists on the home screen</string>
+    <string name="willkommen_text">Enter the address of your Home Assistant. If you have one that also works away from home, use that one. You then sign in on the page of Home Assistant.</string>
+    <string name="adresse">Address</string>
+    <string name="adresse_bsp">https://home.example.com</string>
+    <string name="verbinden">Connect</string>
+    <string name="verbinde">Connecting …</string>
+    <string name="kein_ha">No Home Assistant answers at this address. Check the spelling and whether your phone is on the right network.</string>
+    <string name="zertifikat">The certificate of this address is not valid, so the connection would not be secure.</string>
+    <string name="anmeldung_fehler">Signing in did not work. Please try again.</string>
+    <string name="verbunden">Connected to %1$s</string>
+    <string name="zuletzt">Last updated %1$s</string>
+    <string name="nicht_erreichbar">Home Assistant cannot be reached right now. What you tick off or add is sent later.</string>
+    <string name="wer">Who are you?</string>
+    <string name="wer_text">“My Day” shows the tasks of this person.</string>
+    <string name="widgets">Add widgets</string>
+    <string name="widgets_text">You can move the widget afterwards and make it bigger or smaller.</string>
+    <string name="widget_tag">Add My Day</string>
+    <string name="widget_einkauf">Add Shopping</string>
+    <string name="widget_selbst">Your home screen does not allow this. Hold an empty spot on it and choose “Widgets”, then “TodoBear Widgets”.</string>
+    <string name="trennen">Disconnect</string>
+    <string name="sicher">Sure?</string>
+    <string name="beta">Beta, version %1$s</string>
+    <string name="im_wagen">In the cart</string>
+    <string name="heute">Today</string>
+    <string name="faellig">due %1$s</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beispiele für das Bild in der Widget-Auswahl -->
+<resources>
+    <string name="v_stand">1 of 3 done</string>
+    <string name="v_muell">Take out the trash</string>
+    <string name="v_haushalt">Household · Today</string>
+    <string name="v_rad">Clean the bike</string>
+    <string name="v_aufgaben">Tasks</string>
+    <string name="v_paket">Take parcel to the post office</string>
+    <string name="v_offen">3 open</string>
+    <string name="v_obst">Fruit &amp; vegetables</string>
+    <string name="v_aepfel">Apples</string>
+    <string name="v_bananen">Bananas</string>
+    <string name="v_kuehl">Fridge</string>
+    <string name="v_milch">Milk</string>
+</resources>
