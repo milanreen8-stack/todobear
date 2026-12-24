@@ -233,11 +233,13 @@ const FUE_AG_ORDNER = {
     const nEw = fueEmojiWahl(ni, () => { this._neuName = nEw.wert(); pruef(); });
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Anlegen';
-    const pruef = () => { const v = nEw.wert().trim(); ok.disabled = !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
+    const hin = document.createElement('div'); hin.className = 'nlh'; hin.style.color = 'var(--m-err)';
+    const pruef = () => { const v = nEw.wert().trim(); const doppelt = this._neuMit.size > 0 && this._gAlle().some((l) => l.n === v);
+      hin.textContent = doppelt ? `Eine geteilte Liste „${fueOhneEmoji(v)}“ gibt es schon.` : ''; ok.disabled = doppelt || !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
     ni.addEventListener('input', () => { this._neuName = nEw.wert(); pruef(); });
     const anlegen = () => {
       const n = nEw.wert().trim(); const mit = [...this._neuMit]; const hh = this._neuHh; const ich = this._person(); const gruppe = mit.length || hh ? null : this._neuGruppe;
-      if (!ni.value.trim() || n === 'Mein Tag' || n === 'Einkauf' || n === 'Statistik') return;
+      pruef(); if (ok.disabled) return;
       this._neuOffen = false; this._neuName = ''; this._neuGruppe = null; this._neuMit = new Set(); this._neuHh = null; this._sel = null;
       const gAlle = this._gAlle();
       if (mit.length && this._gEnt) {
@@ -261,11 +263,11 @@ const FUE_AG_ORDNER = {
     const zeilen = this._gEnt ? [...this._teilPersonen(andere, this._neuMit), ...this._hhNeueListe()] : [];
     if (zeilen.length) {
       const namen = () => [...[...this._neuMit].map((p) => this._teilName(p)), ...(!this._neuHh ? [] : this._neuHh === 'neu' ? [this._teilEinem()] : (this._hh() || []).filter((x) => x.id === this._neuHh).map((x) => this._hhName(x)))];
-      const text = () => { ok.textContent = !this._neuHh ? 'Anlegen' : this._neuHh === 'neu' ? 'Anlegen und einladen' : 'Anlegen und anbieten'; if (grw) { const aus = this._neuMit.size > 0 || !!this._neuHh; grw.classList.toggle('aus', aus); grw.inert = aus; } };
+      const text = () => { ok.textContent = !this._neuHh ? 'Anlegen' : this._neuHh === 'neu' ? 'Anlegen und einladen' : 'Anlegen und anbieten'; if (grw) { const aus = this._neuMit.size > 0 || !!this._neuHh; grw.classList.toggle('aus', aus); grw.inert = aus; } pruef(); };
       box.appendChild(this._teilKasten(zeilen, () => this._teilStand(namen(), false), text)); text();
     }
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
-    box.append(knoepfe);
+    box.append(hin, knoepfe);
     pruef();
     return box;
   },
@@ -319,9 +321,15 @@ const FUE_AG_ORDNER = {
       });
       box.appendChild(kasten); box._hhMalen = kasten.malen;
     }
-    const teil = this._aufgaben().filter((y) => y.k === sicht);
-    const offen = teil.filter((y) => y.it.status === 'needs_action').length; const fertig = teil.length - offen;
-    const anzahl = [offen ? `${offen} offenen` : '', fertig ? `${fertig} erledigten` : ''].filter(Boolean).join(' und ') + (teil.length === 1 ? ' Aufgabe' : ' Aufgaben');
+    // Immer im neuesten Stand: Solange die Seite offen ist, können andere Aufgaben eintragen oder verschieben
+    let teil; let anzahl;
+    const zaehlen = () => {
+      teil = this._aufgaben().filter((y) => y.k === sicht);
+      const offen = teil.filter((y) => y.it.status === 'needs_action').length; const fertig = teil.length - offen;
+      anzahl = [offen ? `${offen} offenen` : '', fertig ? `${fertig} erledigten` : ''].filter(Boolean).join(' und ') + (teil.length === 1 ? ' Aufgabe' : ' Aufgaben');
+      return teil.map((y) => y.it.uid + y.it.status).sort().join();
+    };
+    zaehlen();
     const hin = document.createElement('div'); hin.className = 'nlh';
     const los = document.createElement('button'); los.className = 'nlb rot';
     const losT = document.createElement('span'); losT.textContent = 'Löschen'; los.append(fueSym('mdi:trash-can-outline'), losT);
@@ -362,8 +370,10 @@ const FUE_AG_ORDNER = {
     ni.addEventListener('input', pruef);
     ni.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') zu(); });
     los.addEventListener('click', () => {
-      if (!los.classList.contains('an')) {
-        los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
+      const stand = zaehlen();
+      // Seit der Rückfrage etwas dazugekommen oder verschoben: mit der neuen Zahl noch einmal fragen
+      if (!los.classList.contains('an') || los._stand !== stand) {
+        los._stand = stand; los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
         hin.textContent = teil.length ? `Löscht „${fueOhneEmoji(titel)}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${fueOhneEmoji(titel)}“.`;
         if (hh && hh.h) hin.replaceChildren(fueText('span', '', hin.textContent), ' ', fueText('span', '', `Bei ${this._hhName(hh.h, gL)} bleibt sie.`));
         hin.style.color = fehler;
@@ -381,7 +391,7 @@ const FUE_AG_ORDNER = {
     });
     ok.addEventListener('click', () => {
       if (ok.disabled) return;
-      const neu = box._neu; const alt = gIst ? gL.n : sicht;
+      const neu = box._neu; const alt = gIst ? gL.n : sicht; zaehlen();
       if (teilen.size) { this._listeUmziehen(box, sicht, 'g:' + box._kurz, 'share_list', { list: sicht, name: box._kurz, persons: [...teilen] }); return; }
       if (allein()) { this._listeUmziehen(box, sicht, box._kurz, 'unshare_list', { list: gL.n, name: box._kurz }); return; }
       if (hhAb() && !box._hhWeg) {

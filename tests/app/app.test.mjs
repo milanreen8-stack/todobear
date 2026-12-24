@@ -1063,3 +1063,30 @@ mit('Tastatur: lange Notiz zeigt die Schreibmarke und bleibt beim Weiterrollen s
   const such = `${det}.querySelector('input.abs')`; await h.wert(`${such}.scrollIntoView({ block: 'center' })`); await h.tipp(such); await h.tastatur(true); await h.p.waitForTimeout(1500);
   const lage = await h.wert(`[__ort(${such}).y, __ort(${det}.querySelector('.dhandle')).unten]`); assert.ok(lage[0] >= lage[1], `Feld bei ${lage[0]}, Griffstreifen bis ${lage[1]}`);
 });
+
+const eintrag = (uid, n, m) => ({ uid, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ s: 'Offen', sub: [], no: '', c: '2026-12-01T10:00:00Z', cp: 'person.anna', ...m }) });
+const merker = (l) => ({ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) });
+const tagHeute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const listenDazu = (l) => () => ({ listen: { 'todo.anna': [eintrag('h', 'Heute', { l: 'Aufgaben', day: tagHeute() })], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [], ...l } });
+
+mit('Liste löschen: Was andere inzwischen verschoben haben, bleibt, für Neues wird noch einmal gefragt', async (h) => {
+  const rot = `${R}.querySelector('.nlb.rot')`; const da = async () => (await h.liste('todo.geteilt')).filter((i) => i.uid !== 'mk').map((i) => i.summary);
+  const vonBen = (dienst, d) => h.p.evaluate(([s, x]) => document.querySelector('iframe#live').contentDocument.querySelector('home-assistant').hass.callService('todo', s, { entity_id: 'todo.geteilt', ...x }), [dienst, d]);
+  await h.wert(`(() => { const k = __k(); k._sicht = k._listMenue = 'g:Garten'; k._zeichnen(); })()`); await h.bis(`!!${rot}`); await h.wert(`${rot}.click()`);
+  await vonBen('update_item', { item: 't1', description: eintrag('', '', { l: 'Haus' }).description }); await vonBen('add_item', { item: 'Neu', description: eintrag('', '', { l: 'Garten' }).description });
+  await h.bis(`__k()._aufgaben().some((x) => x.it.summary === 'Neu')`);
+  await h.wert(`${rot}.click()`); await h.p.waitForTimeout(300);
+  assert.deepEqual((await da()).sort(), ['Hecke', 'Neu', 'Rasen'], 'erst noch einmal fragen'); assert.ok(await h.wert(`${rot}.classList.contains('an')`));
+  await h.wert(`${rot}.click()`); await h.bis(`JSON.parse(localStorage.getItem('test-ha')).listen['todo.geteilt'].length === 2`);
+  assert.deepEqual(await da(), ['Rasen']);
+}, { daten: listenDazu({ 'todo.geteilt': [merker([{ n: 'Garten', p: ['person.anna'] }, { n: 'Haus', p: ['person.anna'] }]), eintrag('t1', 'Rasen', { l: 'Garten' }), eintrag('t2', 'Hecke', { l: 'Garten' })] }) });
+
+mit('Neue geteilte Liste: Ist der Name vergeben, sagt die Seite es und legt nichts an', async (h) => {
+  const ok = `${R}.querySelector('.nl .nlk .nlb.an')`;
+  await h.wert(`(() => { const k = __k(); k._neuOffen = true; k._neuName = 'Geschenke'; k._neuMit = new Set(['person.ben']); k._zeichnen(); })()`); await h.bis(`!!${ok}`);
+  assert.equal(await h.wert(`${ok}.disabled`), true); assert.match(await h.wert(`${R}.querySelector('.nl .nlh').textContent`), /gibt es schon/);
+}, { daten: listenDazu({ 'todo.geteilt': [merker([{ n: 'Geschenke', p: ['person.ben'] }])] }) });
+
+mit('Einkauf: Artikel für jemanden, der nicht mehr dabei ist, steht in der Liste', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 2");
+}, { daten: listenDazu({ 'todo.ek': [['e1', 'Milch', ''], ['e2', 'Bier', 'person.weg']].map(([u2, n, p]) => ({ uid: u2, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a: 'Kühlregal', p }) })) }) });

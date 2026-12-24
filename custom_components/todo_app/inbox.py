@@ -103,14 +103,21 @@ class Inbox(Tasks):
         if not shop or not available(self.hass.states.get(shop)):
             return
         note = (item.get("description") or "").strip()
-        await self._todo("add_item", shop, item=text, description=f"source:{origin}" + (f"\n{note}" if note else ""))
-        await self._remove(src, item["uid"])
+        await self._hand_over(src, item, shop, text, f"source:{origin}" + (f"\n{note}" if note else ""))
 
-    async def _remove(self, src: str, uid: str) -> None:
+    async def _hand_over(self, src: str, item: dict[str, Any], eid: str, text: str, description: str) -> None:
+        """Add it here, then take it out there. If Amazon or Google refuses to delete it, only that is tried again in the
+        next rounds: otherwise the item would arrive once more every time."""
+        key = (src, item["uid"], item["summary"])
         try:
-            await self._todo("remove_item", src, item=uid)
+            if key not in self._handed:
+                await self._todo("add_item", eid, item=text, description=description)
+                self._handed.add(key)
+            await self._todo("remove_item", src, item=item["uid"])
         except Exception:  # noqa: BLE001
-            _LOGGER.debug("Could not remove %s from %s", uid, src, exc_info=True)
+            _LOGGER.debug("Could not move %s out of %s", item["uid"], src, exc_info=True)
+        else:
+            self._handed.discard(key)
 
     async def _task_inbox(self, sources: list[str], google: list[str]) -> None:
         shop, shared = self.list_id("shopping"), self.list_id("shared")
@@ -144,5 +151,4 @@ class Inbox(Tasks):
                         "sub": [], "no": i.get("description") or "", "c": dt_util.now().isoformat(),
                         "cp": person, "q": origin}
                 if d["n"] and eid and available(self.hass.states.get(eid)):
-                    await self._todo("add_item", eid, item=d["n"], description=write_meta(meta))
-                    await self._remove(src, i["uid"])
+                    await self._hand_over(src, i, eid, d["n"], write_meta(meta))

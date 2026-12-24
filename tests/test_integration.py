@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er, issue_registry as ir, label_registry as lr
 from homeassistant.util import dt as dt_util
@@ -980,3 +981,33 @@ async def test_myday_waits_for_a_list(hass: HomeAssistant, setup, freezer) -> No
     freezer.move_to(night + timedelta(days=1, hours=6))
     await app.async_record_myday(day + timedelta(days=1))
     assert app.data["myday_at"] == (day + timedelta(days=1)).isoformat()
+
+
+async def test_inbox_item_that_cannot_be_deleted(hass: HomeAssistant, setup, monkeypatch) -> None:
+    """Amazon refuses to delete an item: it arrives once, and everything behind it still comes in."""
+    app = setup["entry"].runtime_data
+    for name in ("Alexa", "Google"):
+        await local_list(hass, name)
+    sources = {"inbox_shopping_label": ["todo.alexa"], "inbox_tasks_label": ["todo.google"]}
+    monkeypatch.setattr(app, "_inbox_sources", sources.get)
+    for eid, text in (("todo.alexa", "Milch"), ("todo.alexa", "Brot"), ("todo.google", "Müll rausbringen")):
+        await add(hass, eid, text)
+    todo, refuse = app._todo, True
+
+    async def refusing(service: str, eid: str, **data: Any) -> None:
+        if refuse and service == "remove_item" and eid in ("todo.alexa", "todo.google"):
+            raise HomeAssistantError("no")
+        await todo(service, eid, **data)
+
+    monkeypatch.setattr(app, "_todo", refusing)
+    for refuse in (True, True, False):
+        await app.async_fetch_inbox()
+        await hass.async_block_till_done()
+    assert sorted((meta(i)["n"], meta(i)["q"]) for i in await items(hass, "todo.einkauf")) == [("Brot", ""), ("Milch", "")]
+    assert [i["summary"] for i in await items(hass, "todo.aufgaben_anna")] == ["Müll rausbringen"]
+    assert [await items(hass, e) for e in sources["inbox_shopping_label"] + sources["inbox_tasks_label"]] == [[], []]
+    # The same words again are a new item
+    await add(hass, "todo.alexa", "Eier")
+    await app.async_fetch_inbox()
+    await hass.async_block_till_done()
+    assert "Eier" in {meta(i)["n"] for i in await items(hass, "todo.einkauf")}

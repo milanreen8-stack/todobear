@@ -127,6 +127,7 @@ class Core:
         self._ready = False
         self._sharing = False
         self._inbox_lock = asyncio.Lock()
+        self._handed: set[tuple[str, str, str]] = set()  # inbox items already here, but not yet deleted there
         self._unsubs: list[Callable[[], None]] = []
         self._listeners: list[Callable[[], None]] = []
         self._watched: set[str] = set()

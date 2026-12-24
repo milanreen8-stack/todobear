@@ -40,7 +40,7 @@ class FueEinkauf extends HTMLElement {
     this._el.modus.addEventListener('click', () => this._modus(!this._gross, true));
     this._el.wahl.addEventListener('click', () => this._awStart());
     this._el.card.addEventListener('pointerdown', () => { if (this._gross) this._beruehrt(); }, { passive: true });
-    this._pf = null;
+    this._pf = new Set(); // ausgeblendete Personen. Wer nicht (mehr) dabei ist, lässt sich nicht einblenden und zählt darum nie dazu
   }
   set hass(hass) {
     fueSprache(hass); fueI18n(this.shadowRoot); fueNeueVersion.hass(hass);
@@ -231,7 +231,7 @@ class FueEinkauf extends HTMLElement {
     const laeden = ka.laeden;
     const std = ka.standard || Object.keys(laeden)[0];
     const pers = this._personen();
-    if (!this._pf) this._pf = new Set(['', ...pers.map((p) => p.id)]);
+    const aus = new Set(pers.map((p) => p.id).filter((id) => pers.length > 1 && this._pf.has(id)));
     if (!this._tab || (this._tab !== 'Alle' && Object.keys(laeden).length && !(this._tab in laeden))) this._tab = std;
     const alle = this._items.map((it) => {
       const m = this._meta(it); const v = it.vorl || {};
@@ -265,13 +265,13 @@ class FueEinkauf extends HTMLElement {
     else if (pers.length > 1) {
       const f = [document.createTextNode('Für:')];
       pers.forEach((p) => {
-        const a = this._av(p.id); a.classList.toggle('an', this._pf.has(p.id)); fueTaste(a); a.setAttribute('aria-pressed', this._pf.has(p.id) ? 'true' : 'false'); a.setAttribute('aria-label', p.n);
+        const a = this._av(p.id); a.classList.toggle('an', !aus.has(p.id)); fueTaste(a); a.setAttribute('aria-pressed', aus.has(p.id) ? 'false' : 'true'); a.setAttribute('aria-label', p.n);
         a.addEventListener('click', () => { this._pf.has(p.id) ? this._pf.delete(p.id) : this._pf.add(p.id); this._zeichnen(); });
         f.push(a);
       });
       this._el.fil.replaceChildren(...f);
     }
-    const sicht = alle.filter((x) => (this._tab === 'Alle' || x.m.l === this._tab) && (this._config.haus || this._pf.has(x.m.p || '')));
+    const sicht = alle.filter((x) => (this._tab === 'Alle' || x.m.l === this._tab) && (this._config.haus || !aus.has(x.m.p)));
     const offen = sicht.filter((x) => x.it.status === 'needs_action');
     this._offenSicht = offen.map((x) => x.it.uid);
     const grenze = this._wagenBis();

@@ -240,8 +240,10 @@ const fueOffline = (() => {
               } else if (!op.dom && op.s === 'add_item') {
                 // Neue uid merken, damit spätere Änderungen an diesem Eintrag ihn finden. op.v: was vor dem ersten Senden
                 // da war; brach die Verbindung danach ab, zeigt das, ob der Eintrag schon angekommen ist.
-                const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
-                let it = op.v ? neu(da, op.v).find((i) => i.summary === d.item) : null;
+                const cfg = lies(CK, {}); const neu = (l, vor) => l.filter((i) => !vor.includes(i.uid));
+                // Einkauf: Inzwischen kann er schon eingeordnet sein und anders heißen („Butter · Rewe“)
+                const ein = (i) => { const m = [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent) && metaLesen(i.description); return !!(m && m.n) && d.item.toLowerCase().includes(String(m.n).toLowerCase()); };
+                let it = op.v ? neu(da, op.v).find((i) => i.summary === d.item) || neu(da, op.v).find(ein) : null;
                 if (!it) {
                   const vor = da.map((i) => i.uid); merke(op, { v: vor });
                   await hass.callService('todo', 'add_item', d);
@@ -249,7 +251,7 @@ const fueOffline = (() => {
                   it = n.find((i) => i.summary === d.item) || (n.length === 1 ? n[0] : null);
                 }
                 // Im Einkauf nicht zu finden heißt: angekommen, aber gleich zusammengelegt. Was darauf wartet (nach), darf los
-                const cfg = lies(CK, {}); const uid = it ? it.uid : [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent) ? op.tmp : '';
+                const uid = it ? it.uid : [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent) ? op.tmp : '';
                 if (uid && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: uid });
                 if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
               } else {

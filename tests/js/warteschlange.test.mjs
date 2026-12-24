@@ -209,3 +209,12 @@ test('zwei offene Fenster: Ein offline angelegter Eintrag kommt nur einmal an', 
   await Promise.all([a.off.leeren(), b.off.leeren()]);
   assert.deepEqual(a.namen(), ['Milch', 'Brot']); assert.equal(a.schlange().length, 0);
 });
+
+test('Einkauf: Verbindung bricht ab, nachdem HA den Artikel angenommen und eingeordnet hat: nicht noch einmal senden', async () => {
+  const a = aufbau(); await offlineDann(a, ['add_item', { item: '2 Butter bei Rewe' }]);
+  const echt = a.hass.callService; a.hass.callService = async (...x) => { await echt(...x); a.conn.connected = false; throw new Error('weg'); };
+  await a.off.leeren(); assert.equal(a.schlange().length, 1);
+  Object.assign(a.ha.listen[EK][0], { summary: 'Butter · 2× · Rewe', description: '⚙ {"n":"Butter","q":"2×","l":"Rewe"}' });
+  a.hass.callService = echt; a.conn.connected = true; await a.off.leeren();
+  assert.deepEqual(a.namen(), ['Butter · 2× · Rewe']); assert.equal(a.schlange().length, 0);
+});
