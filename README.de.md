@@ -50,7 +50,8 @@ lieber ruhig hat, schaltet ihn auf dem Gerät ab.
 
 ### Aufgaben
 
-Du tippst „Reifen wechseln morgen 9 Uhr“, und das Datum sitzt. Morgens suchst du dir aus, was du heute schaffen willst,
+Du tippst „Reifen wechseln morgen 9 Uhr“ oder „Müll rausbringen jeden Montag“, und das Datum sitzt. Was TodoBear verstanden
+hat, steht unter dem Feld und geht mit einem Tipp wieder weg. Morgens suchst du dir aus, was du heute schaffen willst,
 das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum und eine
 Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 
@@ -58,6 +59,12 @@ Aufgaben können sich auch wiederholen: täglich, werktags, wöchentlich, alle z
 Rhythmus. Hakst du eine ab, steht die nächste mit dem neuen Datum da und bringt Notiz, Dateien, Schritte und
 Erinnerung mit. Hast du ein paar Wochen verpasst, kommt trotzdem nur eine. Auf Wunsch zählt der Rhythmus ab dem Tag, an
 dem du sie erledigt hast.
+
+In einer geteilten Liste kannst du eine
+Aufgabe jemandem geben. Wer sie bekommt, erfährt es per Push, und mit „Für mich“ siehst du nur deine.
+
+Zu früh abgehakt, das Falsche gelöscht oder verschoben? Ein paar Sekunden lang holt „Rückgängig“ alles zurück, bei Aufgaben und
+im Einkauf. Am Computer geht das auch mit Strg+Z, N beginnt eine neue Aufgabe und / öffnet die Suche.
 
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
 wenn sie schon voll ist, und das Teilen wieder beenden. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
@@ -293,7 +300,7 @@ Listen ohne Link anbieten.
 
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
-die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
+die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Aufgaben könnt ihr euch auch gegenseitig geben, wenn beide Seiten auf dem neuesten Stand sind. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
 
 Der verbundene Haushalt sieht den Namen deines Home Assistant, die Vornamen und Profilfarben der Personen in TodoBear und

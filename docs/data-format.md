@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.9** (TodoBear 0.29.2).
+Current versions: **⚙ format 2**, **storage 1.10** (next version).
 
 ## Lists
 
@@ -55,13 +55,15 @@ it came from.
 | `rr` | Repeats: `{"u": "d", "w", "m" or "y", "n": every n-th}`, plus `"w": [weekdays, Monday is 1]` for weeks, `"t": day` for months and years, or `"a": 1` instead if it counts from the day the task was done. On a completed task: the next one is still to be added |
 | `rd` | Only on a later task of such a series: its date in the rhythm. `d` can be moved without changing the rhythm |
 | `rz` | Reminder relative to the date in the rhythm, `[days, "HH:MM"]`, so that postponing it does not last |
+| `p` | Only in shared lists: who has the task (`person.…`); missing or `""` = everyone. Reminders go to this person |
+| `pv` | Who gave it to that person |
 | `rv` | Uid of the task before it in the series |
 | `ro` | On a completed task: the rhythm it had, for when it is unchecked |
 | `rh` | On a completed task: what the next one looked like when it was added. If it still does, unchecking removes it |
 | `g` | Only in lists shared with another household: the id of the task that is the same in both (Local To-do gives each copy its own uid) |
 | `fh` | Only there: how many files the task has in the other household. The files themselves stay there |
 
-In a list shared with another household, `x` and `cp` can also be `h.Name`: someone of the other household, who has no
+In a list shared with another household, `x`, `cp`, `p` and `pv` can also be `h.Name`: someone of the other household, who has no
 person here.
 
 ### Shopping items
@@ -100,7 +102,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.9**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.10**:
 
 | Key | Meaning |
 |---|---|
@@ -120,6 +122,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones. A shopping list has `shop` (`own` or `guest`) and `conf` (its stores), and as `guest` also `eid` and `entry` (the to-do list that mirrors it). `via`: links that led to this household again, `via_offer`: the list of the last one. Deleted ones are forgotten after a year (shopping: 90 days) |
 | `restored` | Lists brought back from their copy (see below) in the last 7 days: `{"todo.tasks_anna": time}` |
 | `notified` | Reminders that are on phones, `{"todo.tasks_anna|uid": ["person.anna"]}`, to take them off once the task is done |
+| `assigned` | Open tasks of the shared lists that someone has, `{uid: ["person.anna", 1]}` (1: a push went out, it is taken off once the task is done); `null` = not looked yet |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
 
 `households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
@@ -183,3 +186,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.28.0 | Tasks: `rr`, `rd`, `rz`, `rv`, `ro`, `rh`. Between households: the field `repeat` |
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
 | 0.29.2 | Storage 1.9: `restored`, `notified`. Copies of the lists |
+| next | Tasks: `p`, `pv`. Storage 1.10: `assigned`. Between households: the field `for` |

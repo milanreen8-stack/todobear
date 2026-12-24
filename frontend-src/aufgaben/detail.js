@@ -19,7 +19,7 @@ const FUE_AG_DETAIL = {
         clearTimeout(dhin._t); dhin._t = setTimeout(() => dhin.classList.remove('an'), 4000); return;
       }
       dhin.classList.remove('an');
-      fueHaptik(fertig ? 'success' : 'light');
+      fueHaptik(fertig ? 'success' : 'light'); if (fertig) this._rueckFertig([x]);
       Object.assign(m, { s: fertig ? 'Erledigt' : 'Offen', x: fertig ? fueIch(this._hass) : '', xt: fertig ? new Date().toISOString() : '' });
       sp({ status: fertig ? 'completed' : 'needs_action' });
     });
@@ -41,12 +41,14 @@ const FUE_AG_DETAIL = {
     const g2 = document.createElement('div'); g2.className = 'dg2';
     const sel = document.createElement('select');
     const lw = document.createElement('div'); lw.append(lbl('Liste'), sel);
-    sel.addEventListener('change', () => this._umziehen(x, m, sel.value));
+    sel.addEventListener('change', () => { if (sel.value !== x.k) this._verschieben([x], sel.value); });
     const fsel = document.createElement('select');
     const fdat = document.createElement('input'); fdat.type = 'date'; fdat.className = 'vers'; fdat.setAttribute('aria-label', 'Fällig'); fdat.tabIndex = -1;
     fdat.addEventListener('change', () => { fueWdhFaellig(m, fdat.value); ui(); sp(); });
     const fw = document.createElement('div'); fw.className = 'mitvers'; fw.append(lbl('Fällig'), fsel, fdat);
     g2.append(lw, fw); d.appendChild(g2);
+    const leute = this._werKann(x.k); let wer = null;
+    if (leute.length) { wer = this._werFeld(leute, () => m.p || '', (p) => { m.p = p; m.pv = fueIch(this._hass); sp(); }); d.append(lbl('Für'), wer); }
     const rsel = document.createElement('select');
     const rdat = document.createElement('input'); rdat.type = 'datetime-local'; rdat.className = 'vers'; rdat.setAttribute('aria-label', 'Erinnerung'); rdat.tabIndex = -1;
     const rSetz = (v) => { m.r = v; m.rn = 0; m.rp = v ? this._person() : ''; if (v && !m.d) m.d = v.slice(0, 10); fueWdhErinnerung(m); ui(); sp(); };
@@ -125,7 +127,7 @@ const FUE_AG_DETAIL = {
       // Handy: Blatt fährt herunter, die Zeile klappt dabei zu; am PC verschwindet das Detail wie bisher
       fueZuklappen(this._wrVon(x.it.uid));
       if (d.isConnected && getComputedStyle(d).position === 'fixed') this._blatt.schliessen(d); else this._sel = null;
-      this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid });
+      this._loeschen([x]);
     });
     fuss.append(info, del); d.appendChild(fuss);
     const ui = () => {
@@ -167,6 +169,7 @@ const FUE_AG_DETAIL = {
       else schritte._malen();
       if (d.getRootNode().activeElement !== titel && titel.value !== nx.it.summary) { titel.value = nx.it.summary; titel._hoehe(); }
       if (notiz._sync) notiz._sync();
+      if (wer) wer._malen();
       dateien._malen();
       ui();
       d.querySelectorAll('.wahlk').forEach((b) => b._sync && b._sync());

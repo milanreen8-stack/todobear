@@ -15,6 +15,7 @@ baeren/buehne.js
 bausteine/bewegung.js
 bausteine/wegziehen.js
 bausteine/sicher.js
+bausteine/rueckgaengig.js
 bausteine/auswahl.js
 baeren/abhaken.js
 baeren/balken.js
@@ -57,6 +58,7 @@ einkauf/haus.js
 einkauf/vorschlaege.js
 einkauf/menge.js
 einkauf/ziehen.js
+einkauf/rueckgaengig.js
 einkauf/zeilen.js
 einkauf/karte.js
 aufgaben/notiz-text.js
@@ -80,6 +82,9 @@ aufgaben/zeilen.js
 aufgaben/ziehen.js
 aufgaben/sortieren.js
 aufgaben/auswahl.js
+aufgaben/rueckgaengig.js
+aufgaben/zuweisen.js
+aufgaben/tasten.js
 aufgaben/detail-gestaltung.js
 aufgaben/schritte.js
 aufgaben/wiederholen.js

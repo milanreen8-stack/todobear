@@ -36,23 +36,30 @@ const FUE_EK_ZEILEN = {
       const imModus = this._gross;
       this._abhaken.add(it.uid);
       e.classList.add('ok', 'tick'); cb.innerHTML = haken;
+      // „Rückgängig“, solange noch nichts gespeichert ist: gar nicht erst speichern
+      let stand = ''; const ab = () => stand === 'ab';
+      this._ekRueckFertig([it], () => {
+        if (stand) return false; stand = 'ab';
+        this._abhaken.delete(it.uid); if (this._abZ) this._abZ.delete(it.uid); if (this._abW) this._abW.delete(it.uid); this._zeichnen(); return true;
+      });
       const zst = (z) => { (this._abZ = this._abZ || new Map()).set(it.uid, z); };
       const akt = () => { const w = this._abW && this._abW.get(it.uid); return w && w.isConnected ? w : wr; };
-      setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .it') || e).classList.add('raus'); }, 200);
+      setTimeout(() => { if (ab()) return; zst('raus'); (akt().querySelector(':scope > .it') || e).classList.add('raus'); }, 200);
       setTimeout(() => {
-        zst('zu'); fueKopfZu(akt(), 'grp');
-        fueZuklappen(akt()).then(() => this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'completed', ...mitWer(fueIch(this._hass), new Date().toISOString()) })
+        if (ab()) return; zst('zu'); fueKopfZu(akt(), 'grp');
+        fueZuklappen(akt()).then(() => { if (ab()) return; stand = 'gespeichert'; this._svc('todo', 'update_item', { entity_id: this._config.entity, item: it.uid, status: 'completed', ...mitWer(fueIch(this._hass), new Date().toISOString()) })
           .then(() => { if (imModus) this._einkaufMelden(roh ? this._laden(roh.l) : ''); })
-          .finally(() => { this._abhaken.delete(it.uid); this._abZ.delete(it.uid); if (this._abW) this._abW.delete(it.uid); this._bald(); }));
+          .finally(() => { this._abhaken.delete(it.uid); this._abZ.delete(it.uid); if (this._abW) this._abW.delete(it.uid); this._bald(); }); });
       }, 260);
     };
     const wr = document.createElement('div'); wr.className = 'wr'; wr.dataset.uid = it.uid;
+    this._heimMarke(it, wr);
     if (laeuft) { (this._abW = this._abW || new Map()).set(it.uid, wr); const z = this._abZ && this._abZ.get(it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
     if (this._flug && this._flug.phase !== 'fertig' && !this._flug.vorher.has(it.uid) && it.status === 'needs_action') { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
     const bg = document.createElement('div'); bg.className = 'wbg';
     const wl = document.createElement('span'); wl.className = 'wl'; wl.append(fueSym(it.status === 'completed' ? 'mdi:undo' : 'mdi:cart-check'), document.createTextNode(it.status === 'completed' ? 'zurück' : 'Im Wagen'));
     const wd = document.createElement('button'); wd.className = 'wd'; wd.textContent = 'Löschen';
-    wd.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; fueHaptik('light'); if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
+    wd.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; fueHaptik('light'); if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(wr).then(() => this._ekLoeschen([it])); });
     bg.append(wl, wd); wr.append(bg, e);
     if (ziehbar && !this._gross) this._ezGriff(mehr, wr, it, m);
     if (this._offenWisch === it.uid) { e.style.transform = 'translateX(-96px)'; bg.classList.add('rot'); }
@@ -144,7 +151,7 @@ const FUE_EK_ZEILEN = {
     fl.addEventListener('click', () => { fueHaptik('light'); setz('u', m.u ? 0 : 1); }); ende.appendChild(fl);
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Löschen');
     del.innerHTML = '<ha-icon icon="mdi:trash-can-outline"></ha-icon>';
-    fueSicherKnopf(del, () => { this._offen = null; if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(ed); fueZuklappen(wr); this._svc('todo', 'remove_item', { entity_id: this._config.entity, item: it.uid }); });
+    fueSicherKnopf(del, () => { this._offen = null; if (it.status === 'needs_action') fueKopfZu(wr, 'grp'); fueZuklappen(ed); fueZuklappen(wr).then(() => this._ekLoeschen([it])); });
     ende.appendChild(del);
     ed.append(nr, g2);
     // Notiz aus einer anderen App oder einer übernommenen Liste: zeigen, ändern, leeren
@@ -177,7 +184,7 @@ const FUE_EK_ZEILEN = {
           const los = xs.filter((i) => i.status === 'needs_action').map((i) => i.uid);
           fueHaptik('success'); los.forEach((u) => this._abhaken.add(u));
           if (!(this._offenSicht || []).some((u) => !this._abhaken.has(u))) setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450);
-          this._awEnde(); this._awAbhaken(los, '.it', (u) => haken(u, true), (w) => fueKopfZu(w, 'grp'));
+          this._awEnde(); this._ekRueckFertig(xs.filter((i) => los.includes(i.uid)), this._awAbhaken(los, '.it', (u) => haken(u, true), (w) => fueKopfZu(w, 'grp')));
         }],
       ziel: ['mdi:store-outline', 'Laden'],
       titel: xs.length === 1 ? '1 Artikel in anderen Laden' : `${xs.length} Artikel in anderen Laden`,
@@ -186,12 +193,13 @@ const FUE_EK_ZEILEN = {
         const los = xs.filter((i) => { const m = this._meta(i); return m && this._laden(m.l) !== l; });
         fueHaptik('light'); this._awEnde();
         if (this._tab !== 'Alle' && this._tab !== l) { const ws = los.map((i) => this._wrVon(i.uid)); ws.forEach((w) => fueZuklappen(w)); ws.forEach((w) => fueKopfZu(w, 'grp')); }
-        this._awNacheinander(los, (i) => this._svc('todo_app', 'update_shopping_item', { item: i.uid, field: FUE_FELD.l, value: l }));
+        const setz = (i, v) => this._svc('todo_app', 'update_shopping_item', { item: i.uid, field: FUE_FELD.l, value: v }); const fertig = this._awNacheinander(los, (i) => setz(i, l));
+        this._ekRueck(los, 'mdi:store-outline', `Jetzt bei ${l}`, () => fertig.then(() => this._awNacheinander(los, (i) => setz(i, this._meta(i).l))));
       },
       weg: () => {
         this._awEnde(); const ws = uids.map((u) => this._wrVon(u)); const offen = xs.map((i) => i.status === 'needs_action');
-        ws.forEach((w) => fueZuklappen(w)); ws.forEach((w, i) => { if (offen[i]) fueKopfZu(w, 'grp'); });
-        this._awLoeschen(this._config.entity, uids);
+        const zu2 = ws.map((w) => fueZuklappen(w)); ws.forEach((w, i) => { if (offen[i]) fueKopfZu(w, 'grp'); });
+        Promise.all(zu2).then(() => this._ekLoeschen(xs));
       },
     };
   },

@@ -2,6 +2,9 @@
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_EINGABE_CSS = `
   .add{margin-bottom:18px}
+  @media (max-width:720px){
+    .add .opt{flex-wrap:wrap;gap:6px 4px}
+  }
   @media (min-width:721px){
     .add{margin-bottom:12px}
     .add .omen{margin:0}
@@ -62,8 +65,21 @@ const FUE_AG_EINGABE = {
     const dat = document.createElement('input'); dat.type = 'date'; dat.className = 'odat'; dat.setAttribute('aria-label', 'Fällig'); dat.tabIndex = -1;
     dat.addEventListener('change', () => { this._addFaellig = dat.value; this._addOptZeichnen(); });
     const weg = document.createElement('span'); weg.className = 'ox'; weg.appendChild(fueSym('mdi:close')); weg.setAttribute('aria-label', 'Entfernen');
-    tippen(weg, () => { this._addFaellig = ''; zu(); this._addOptZeichnen(); });
+    // Erkanntes (Fälligkeit, Uhrzeit, Wiederholung) geht mit einem Tipp zurück in den Titel
+    const zurueck = (art) => { this._addOhne = [...(this._addOhne || []), ...fueSatz(inp.value, fueDe(), this._satzWahl()).teile.filter((t) => t.art === art).map((t) => t.text.toLowerCase())]; };
+    tippen(weg, () => { if (this._addFaellig) this._addFaellig = ''; else zurueck('tag'); zu(); this._addOptZeichnen(); });
     cd.c.append(weg, dat);
+    const erkannt = (icon, art) => {
+      const c = chip(icon); c.c.classList.add('an'); c.c.style.display = 'none';
+      const x = document.createElement('span'); x.className = 'ox'; x.appendChild(fueSym('mdi:close')); x.setAttribute('aria-label', 'Entfernen'); c.c.appendChild(x);
+      tippen(c.c, () => { fueHaptik('light'); zurueck(art); zu(); this._addOptZeichnen(); }); return c;
+    };
+    const cz = erkannt('mdi:bell-outline', 'zeit'); const cw = erkannt('mdi:repeat', 'wdh');
+    const cp = chip('mdi:account-outline');
+    tippen(cp.c, () => {
+      if (menue.style.display === 'block' && menue._art === 'p') { zu(); return; }
+      zeigen(cp.c, ['', ...this._werKann(this._addZiel())].map((p) => ({ icon: p ? 'mdi:account-outline' : 'mdi:account-multiple-outline', text: p ? this._werName(p) : 'Alle', an: (this._addWer || '') === p, fn: () => { this._addWer = p; this._addOptZeichnen(); } }))); menue._art = 'p';
+    });
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const wt = (d) => d.toLocaleDateString(fueLoc(), { weekday: 'long' });
     tippen(cl.c, () => {
@@ -88,19 +104,25 @@ const FUE_AG_EINGABE = {
         { icon: 'mdi:calendar-month-outline', text: 'Datum auswählen', fn: () => { try { dat.showPicker(); } catch (x) { dat.focus(); dat.click(); } } }
       ]); menue._art = 'd';
     });
-    opt.append(cl.c, cd.c);
+    opt.append(cl.c, cd.c, cz.c, cw.c, cp.c);
     this._addOptZeichnen = () => {
       const ziel = this._addZiel();
       const titel = this._zeilenName(ziel); cl.t.textContent = fueOhneEmoji(titel);
       cl.c.firstChild.replaceWith(fueListenSym(titel, ziel === 'Einkauf' ? 'mdi:cart-outline' : ziel.startsWith('g:') ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 16));
-      dat.value = this._addFaellig || '';
-      cd.t.textContent = this._addFaellig ? `Fällig ${this._datum(this._addFaellig)}` : 'Fällig';
-      cd.c.style.display = ziel === 'Einkauf' ? 'none' : '';
-      cd.c.classList.toggle('an', !!this._addFaellig); weg.style.display = this._addFaellig ? '' : 'none';
+      const p = this._addLesen(inp.value); const ek = ziel === 'Einkauf'; const teil = (art) => !ek && p.teile.some((t) => t.art === art);
+      dat.value = p.d;
+      cd.t.textContent = p.d ? `Fällig ${this._datum(p.d)}` : 'Fällig';
+      cd.c.style.display = ek ? 'none' : '';
+      cd.c.classList.toggle('an', !!p.d); weg.style.display = this._addFaellig || teil('tag') ? '' : 'none';
+      cz.c.style.display = teil('zeit') && p.r ? '' : 'none'; cz.t.textContent = p.r ? this._datum(p.r).split(' ').slice(p.r.startsWith(p.d) ? -1 : 0).join(' ') : '';
+      cw.c.style.display = teil('wdh') ? '' : 'none'; cw.t.textContent = p.rr ? fueWdhText(p.rr, p.d) : '';
+      const leute = ek ? [] : this._werKann(ziel); cp.c.style.display = leute.length ? '' : 'none';
+      cp.c.classList.toggle('an', !!p.wer); cp.t.textContent = p.wer ? (fueDe() ? `Für ${this._werName(p.wer) === 'Mich' ? 'mich' : this._werName(p.wer)}` : `For ${this._werName(p.wer) === 'Mich' ? 'me' : this._werName(p.wer)}`) : 'Für alle';
     };
     add.appendChild(menue);
     add.append(inp, ab, opt); this._addBox = add; this._addInp = inp;
     this._feld = fueEingabefeld(add, inp, () => this._feldLage());
+    inp.addEventListener('input', () => { if (!inp.value) this._addOhne = null; this._addOptZeichnen(); });
     inp.addEventListener('input', () => {
       if (!inp.value) { if (this._tippBaer) { this._tippBaer.ende(); this._tippBaer = null; } return; }
       if (this._tippBaer) { this._tippBaer.update(); return; }
@@ -110,6 +132,16 @@ const FUE_AG_EINGABE = {
     });
     inp.addEventListener('blur', () => setTimeout(() => { if (this._tippBaer && this.shadowRoot.activeElement !== inp) { this._tippBaer.ende(); this._tippBaer = null; } this._tippGeprueft = false; }, 300));
   },
+  _satzWahl() { return { ohne: this._addOhne || [], wdh: !!(fueApp(this._hass) || { a: {} }).a.repeat }; },
+  /** Was aus dem Satz und den Knöpfen darunter wird. Ein von Hand gewähltes Datum geht vor */
+  _addLesen(text) {
+    const p = fueSatz(text, fueDe(), this._satzWahl()); const zeit = p.r.slice(10);
+    if (this._addFaellig) { const m = { d: p.d, rr: p.rr, r: '' }; fueWdhFaellig(m, this._addFaellig); p.d = m.d; p.rr = m.rr || null; p.r = zeit ? p.d + zeit : ''; }
+    const wer = this._addWer || ''; p.wer = this._werKann(this._addZiel()).includes(wer) ? wer : '';
+    return p;
+  },
+  /** Nach dem Hinzufügen: Knöpfe wieder leer */
+  _addWeg() { this._addFaellig = ''; this._addOhne = null; this._addWer = ''; if (this._addOptZeichnen) this._addOptZeichnen(); },
   /** Leiste macht Platz, solange das Feld der sichtbaren Ansicht offen ist */
   _feldLage() {
     const f = this._ekSicht() ? this._ek && this._ek._feld : this._feld;

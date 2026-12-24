@@ -85,6 +85,9 @@ class AppStore(Store[dict[str, Any]]):
             # 1.9: lists brought back from their copy, and when (safety.py); reminders shown on phones (tasks.py)
             data.setdefault("restored", {})
             data.setdefault("notified", {})
+        if old_minor < 10:
+            # 1.10: who has which task of the shared lists (assigning.py); None = not looked yet
+            data.setdefault("assigned", None)
         return data
 
 
@@ -187,6 +190,7 @@ class Core:
             "colors": {},
             "restored": {},
             "notified": {},
+            "assigned": None,
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

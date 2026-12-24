@@ -110,7 +110,7 @@ export const starten = async () => {
         return () => p.evaluate(() => { const l = window.__bilder; window.__bilder = null; return l; });
       },
       wert: (ausdruck) => p.evaluate((a) => (0, eval)(a), ausdruck),
-      bis: (ausdruck, was = ausdruck) => p.waitForFunction((a) => { try { return (0, eval)(a); } catch (e) { return false; } }, ausdruck, { timeout: 6000 }).catch(() => { throw new Error(`Nicht eingetreten: ${was}`); }),
+      bis: (ausdruck, was = ausdruck, frist = 6000) => p.waitForFunction((a) => { try { return (0, eval)(a); } catch (e) { return false; } }, ausdruck, { timeout: frist }).catch(() => { throw new Error(`Nicht eingetreten: ${was}`); }),
       rufe: () => p.evaluate(() => JSON.parse(localStorage.getItem('test-rufe') || '[]')),
       liste: (e) => p.evaluate((x) => JSON.parse(localStorage.getItem('test-ha')).listen[x], e),
       zu: () => kontext.close(),

@@ -11,7 +11,8 @@ import { fileURLToPath } from 'url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIR = path.join(ROOT, 'frontend-src');
 const DICT = path.join(DIR, 'i18n-en.js');
-const QUELLEN = fs.readFileSync(path.join(DIR, 'reihenfolge.txt'), 'utf8').split('\n').map((z) => z.trim()).filter((z) => z && !z.startsWith('#') && z !== 'i18n-en.js');
+// kern/satz.js enthält nur Muster, nach denen gesucht wird, keine sichtbaren Texte
+const QUELLEN = fs.readFileSync(path.join(DIR, 'reihenfolge.txt'), 'utf8').split('\n').map((z) => z.trim()).filter((z) => z && !z.startsWith('#') && !['i18n-en.js', 'kern/satz.js'].includes(z));
 
 // Kein sichtbarer Text (Klassen, CSS, Medienabfragen, Konsole) oder in beiden Sprachen gleich (Eigennamen)
 const AUSNAHMEN = new Set([

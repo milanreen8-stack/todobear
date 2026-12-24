@@ -165,8 +165,9 @@ const FUE_AG_MENUE = {
       e.append(i, s); if (mit) e.appendChild(this._minis(mit)); e.appendChild(z); e.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._zeige(sicht); });
       return e;
     };
+    const ekZahl = (st) => (st ? Math.max(0, (+st.state || 0) - fueOffline.zaehltNoch(st.entity_id)) || '' : '');
     if (eig) nav.push(eintrag('Mein Tag', 'mdi:white-balance-sunny', this._zaehl('Mein Tag')));
-    nav.push(eintrag('Einkauf', 'mdi:cart-outline', ek ? ek.state : ''));
+    nav.push(eintrag('Einkauf', 'mdi:cart-outline', ekZahl(ek)));
     if (eig) {
       const tr = document.createElement('div'); tr.className = 'trenn'; nav.push(tr);
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
@@ -181,7 +182,7 @@ const FUE_AG_MENUE = {
       if (gl.length || haeuser.length) {
         const gh = document.createElement('div'); gh.className = 'gh'; gh.textContent = 'Geteilt'; nav.push(gh);
         gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
-        haeuser.forEach((x) => { const st = this._hass.states[x.list]; nav.push(eintrag(`ek:${x.id}`, 'mdi:cart-outline', st && st.state > 0 ? st.state : '', (x.who || []).slice(0, 3).map((n) => `h.${n}`))); });
+        haeuser.forEach((x) => { const st = this._hass.states[x.list]; nav.push(eintrag(`ek:${x.id}`, 'mdi:cart-outline', ekZahl(st), (x.who || []).slice(0, 3).map((n) => `h.${n}`))); });
       }
       nav.push(...this._hhMenue(), this._neuListe(listen));
       const wz = this._windowsZiel();
@@ -215,7 +216,7 @@ const FUE_AG_MENUE = {
     this._el.chips.replaceChildren(...[...(eig ? ['Mein Tag'] : []), 'Einkauf', ...(eig ? ['Statistik'] : []), ...listen, ...gk, ...(eig ? fueEkHaeuser(this._hass).map((x) => `ek:${x.id}`) : []), ...(eig ? ['+'] : [])].map((l) => {
       const c = document.createElement('div'); c.className = 'chp' + ((l === '+' ? this._neuOffen : l === this._sicht && !this._neuOffen) ? ' an' : '');
       const hl = l.startsWith('ek:') && this._ekHaus(l); const hst = hl && this._hass.states[hl.list];
-      const z = hl ? (hst && hst.state > 0 ? hst.state : '') : l === 'Einkauf' ? (ek ? ek.state : '') : l === '+' || l === 'Statistik' ? '' : this._zaehl(l);
+      const z = hl ? ekZahl(hst) : l === 'Einkauf' ? ekZahl(ek) : l === '+' || l === 'Statistik' ? '' : this._zaehl(l);
       if (l === '+') c.textContent = '+ Liste';
       else { c.appendChild(fueTitelEl(this._titel(l), 16)); if (l.startsWith('g:')) c.insertBefore(fueSym('mdi:account-multiple-outline', 16), c.firstChild); if (z) c.appendChild(document.createTextNode(' ' + z)); }
       if (listen.includes(l) || gk.includes(l)) { c.classList.add('sort'); c.dataset.key = l; }

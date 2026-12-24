@@ -6,7 +6,7 @@ class FueListen extends HTMLElement {
     this._sicht = fueMerk('fue-listen-sicht'); this._sel = null; this._items = []; this._gItems = []; this._neuMit = new Set(); this._laeuft = 0;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_SEITE_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_WDH_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_SEITE_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_WDH_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}${FUE_RUECK_CSS}${FUE_AG_WER_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -93,6 +93,7 @@ class FueListen extends HTMLElement {
     window.addEventListener('fue-hinweis', this._hinwH);
     // Ohne Home Assistant bekommt die Karte hass, bevor sie im Dokument hängt: Fläche erst jetzt messbar
     this._flaecheGemeldet = undefined; if (this._hass) fueFlaecheMelden(this, this._hass);
+    this._tastenAn();
     if (!this._rbWeg) this._rbWeg = fueRollbalken(this, this._el.card);
   }
   _aktualisieren() {
@@ -104,6 +105,7 @@ class FueListen extends HTMLElement {
   }
   disconnectedCallback() {
     if (this._rbWeg) { this._rbWeg(); this._rbWeg = null; }
+    this._tastenAus();
     if (window.__fueNetzZiel === this._netzZiel) window.__fueNetzZiel = null;
     window.removeEventListener('fue-hinweis', this._hinwH);
     if (this._groesse) { window.removeEventListener('resize', this._groesse); this._breitWacht.disconnect(); }
@@ -114,7 +116,7 @@ class FueListen extends HTMLElement {
   }
   _offAn() {
     fueOffline.anmelden(this._hass);
-    fueOffline.konfig({ aufgaben: this._ent, geteilt: this._gEnt || '', ich: this._person() || '', einkauf: this._config.einkauf, haeuser: fueEkHaeuser(this._hass).map((x) => x.list) });
+    fueOffline.konfig({ aufgaben: this._ent, geteilt: this._gEnt || '', ich: this._person() || '', wdh: this._satzWahl().wdh, einkauf: this._config.einkauf, haeuser: fueEkHaeuser(this._hass).map((x) => x.list) });
     if (!this._offH) {
       this._offH = () => { if (this._ent) this._items = fueOffline.sicht(this._ent); if (this._gEnt) this._gItems = fueOffline.sicht(this._gEnt); this._bald(); this._dateienMalen(); };
       window.addEventListener('fue-offline', this._offH);
@@ -405,7 +407,7 @@ class FueListen extends HTMLElement {
       vb.addEventListener('click', () => { this._vorOffen = !this._vorOffen; this._zeichnen(); });
       kopf.appendChild(vb);
     }
-    const su = document.createElement('button'); su.className = 'knopf'; su.title = 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
+    const su = document.createElement('button'); su.className = 'knopf'; su.title = matchMedia('(hover:hover)').matches ? 'Suchen (/)' : 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
     const ord = this._ord();
@@ -439,7 +441,7 @@ class FueListen extends HTMLElement {
     this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + fueOhneEmoji(this._name(sicht))}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
     if (!handy) out.push(add);
     const sort = (a, b2) => ((a.m.d || '9') < (b2.m.d || '9') ? -1 : (a.m.d || '9') > (b2.m.d || '9') ? 1 : 0);
-    let offen = teil.filter((x) => x.it.status === 'needs_action');
+    const fl = this._filter(sicht, teil.filter((x) => x.it.status === 'needs_action')); let offen = fl.offen; if (fl.leiste) out.push(fl.leiste);
     if (sicht === 'Mein Tag') {
       const mitternacht = new Date(); mitternacht.setHours(0, 0, 0, 0);
       const neu = (x) => (x.m.c && new Date(x.m.c) >= mitternacht ? x.m.c : '');
@@ -456,7 +458,7 @@ class FueListen extends HTMLElement {
     else if (fi > 0) offen.unshift(...offen.splice(fi, 1));
     if (ord && offen.length) out.push(this._ordMarke());
     offen.forEach((x) => out.push(...this._zeile(x, sicht === 'Mein Tag' || grpIst, !grpIst)));
-    if (!offen.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = sicht === 'Mein Tag' ? 'Nichts für heute geplant' : 'Alles erledigt'; out.push(l); }
+    if (!offen.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = sicht === 'Mein Tag' ? 'Nichts für heute geplant' : fl.leiste && this._nurIch ? 'Nichts für dich' : 'Alles erledigt'; out.push(l); }
     if (fertig.length) {
       const z = document.createElement('div'); z.className = 'zw'; fueTaste(z); z.setAttribute('aria-expanded', this._fertigAuf ? 'true' : 'false');
       const za = document.createElement('span'); za.className = 'anz'; za.textContent = fertig.length;
@@ -514,5 +516,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_TEILEN, FUE_AG_START, FUE_AG_ALEXA, FUE_AG_EINST, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_NEUERUNGEN, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_TEILEN, FUE_AG_START, FUE_AG_ALEXA, FUE_AG_EINST, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_RUECK, FUE_AG_WER, FUE_AG_TASTEN, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_NEUERUNGEN, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

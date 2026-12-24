@@ -59,14 +59,20 @@ const zeigeSchnell = (art) => {
   if (!ent) { hin.textContent = 'TodoBear bitte einmal normal öffnen, dann klappt das Schnell-Hinzufügen.'; inp.disabled = true; return; }
   hin.textContent = ek ? 'Landet in der Einkaufsliste und wird automatisch einsortiert.' : 'Landet in Mein Tag.';
   const zeile = (text) => { const d = document.createElement('div'); const n = document.createElement('b'); n.style.fontWeight = '400'; n.textContent = text; const st = document.createElement('span'); st.textContent = 'wird gesendet …'; d.append(n, st); liste.prepend(d); return st; };
+  // Datum, Uhrzeit und Wiederholung im Satz erkennen wie das Eingabefeld der App
+  const lesen = (t) => fueSatz(t, DE, { wdh: !!cfg.wdh });
+  const hinweis = () => {
+    if (ek) return;
+    const teile = lesen(inp.value).teile.map((x) => x.text); hin.textContent = teile.length ? `Erkannt: ${teile.join(', ')}` : 'Landet in Mein Tag.';
+  };
+  inp.addEventListener('input', hinweis);
   const los = async () => {
-    const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus();
-    // Datum und Uhrzeit im Satz erkennen wie das Eingabefeld der App
-    const p = ek ? null : fueSatz(t, DE);
+    const t = inp.value.trim(); if (!t) return; inp.value = ''; inp.focus(); hinweis();
+    const p = ek ? null : lesen(t);
     const da = ek ? einreihen({ entity_id: ent, item: t })
-      : einreihen({ entity_id: ent, item: p.n || t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), day: heute(), d: p.d, r: p.r, rn: 0, ...(p.r ? { rp: cfg.ich || '' } : {}), s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
+      : einreihen({ entity_id: ent, item: p.n || t, description: '⚙ ' + JSON.stringify({ l: ersteListe(ent), day: heute(), d: p.d, r: p.r, rn: 0, ...(p.rr ? { rr: p.rr } : {}), ...(p.r ? { rp: cfg.ich || '' } : {}), s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: cfg.ich || '' }) });
     const st = zeile(t);
-    if (!da) { st.textContent = 'Speicher voll, nicht gespeichert'; inp.value = t; return; }
+    if (!da) { st.textContent = 'Speicher voll, nicht gespeichert'; inp.value = t; hinweis(); return; }
     let ok = await senden();
     if (!ok && navigator.onLine !== false && await erreichbar(2500)) ok = await ueberApp();
     st.textContent = ok ? 'gespeichert ✓' : 'wartet, wird gesendet, sobald Netz da ist'; st.className = ok ? 'ok' : '';

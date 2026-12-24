@@ -47,6 +47,12 @@ def _repeat(v: Any) -> bool:
                        and isinstance(v[1], str) and (v[1] == "" or bool(DATE.match(v[1]))))
 
 
+def _for(v: Any) -> bool:
+    """[] or [who has the task, household of that person ("a" or "b"), who gave it (or ""), household of that person]"""
+    return v == [] or (isinstance(v, list) and len(v) == 4 and all(isinstance(n, str) and len(n) <= 100 for n in v)
+                       and v[0] != "" and v[1] in ("a", "b") and v[3] in ("a", "b", ""))
+
+
 # Field → is this a proper value? What another household sends is checked before it touches a list.
 FIELDS: dict[str, Any] = {
     "title": lambda v: isinstance(v, str) and 0 < len(v.strip()) and len(v) <= MAX_TITLE and not v.startswith("⚙"),
@@ -57,9 +63,12 @@ FIELDS: dict[str, Any] = {
     "wait": lambda v: isinstance(v, list) and len(v) <= MAX_WAIT and all(isinstance(g, str) and GID.match(g) for g in v),
     "made": lambda v: isinstance(v, list) and len(v) == 2 and _text(100)(v[0]) and _text(40)(v[1]),
     "files": lambda v: isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 1000,
-    # Since 0.28.0. Only between households that both know it (households.ABILITIES), or they would never agree
+    # Added later. Only between households that both know it (households.ABILITIES), or they would never agree
     "repeat": _repeat,
+    "for": _for,
 }
+# Field → ability the other household needs for it
+NEEDS = {"repeat": "repeat", "for": "assign"}
 
 
 # The same for an item of a shopping list (household_shopping.py)

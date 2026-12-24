@@ -32,6 +32,7 @@ const EN = new Map(Object.entries({
 }));
 const EN_RX = [
   [/^App (v\d+)(?: · Speicher (.+))?$/, (m, v, k) => `App ${v}${k ? ` · cache ${k}` : ''}`],
+  [/^Erkannt: (.+)$/, 'Recognized: $1'],
 ];
 const T = (s) => {
   if (DE || typeof s !== 'string') return s;

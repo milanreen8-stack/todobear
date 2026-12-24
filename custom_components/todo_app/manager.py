@@ -1,6 +1,6 @@
 """Runtime of TodoBear: puts the parts together and hooks them up to Home Assistant (start, timers, events).
 
-The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, recurring.py, inbox.py, notices.py, onboarding.py, statistics.py and safety.py. Each builds
+The parts: core.py, lists.py, push.py, shopping.py, tasks.py, moving.py, households.py, recurring.py, assigning.py, inbox.py, notices.py, onboarding.py, statistics.py and safety.py. Each builds
 only on the ones it names as its base.
 
 All list contents stay in ordinary to-do entities (Local To-do by default). Items carry their details as a JSON block
@@ -23,6 +23,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util, slugify
 
 from .alexa import AlexaCode
+from .assigning import Assigning
 from .const import (
     DOMAIN,
     PANEL_URL,
@@ -41,7 +42,7 @@ from .statistics import Statistics
 INBOX_INTERVAL = timedelta(minutes=2)
 
 
-class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics, Safety):
+class ToDoApp(HouseholdShopping, Recurring, Assigning, Onboarding, Statistics, Safety):
     """Lists, sorting, reminders, inbox and push for one config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -81,10 +82,12 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics, Safety):
         await self._myday_catch_up()
         await self._migrate_items()
         await self.async_check_shares()
+        await self.async_check_assigned()
         self._introduced = self.persons()
         await self.async_drop_marks()
         self.async_start_households()
         self.async_start_recurring()
+        self.async_start_assigning()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -117,6 +120,7 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics, Safety):
         self.hass.async_create_task(self.async_check_files(), eager_start=True)
         self.hass.async_create_task(self.async_check_reminders(), eager_start=True)
         self.hass.async_create_task(self.async_check_shares(), eager_start=True)
+        self.hass.async_create_task(self.async_check_assigned(), eager_start=True)
         if self.data["households"]:
             # Changes are noticed at once (households.py), this is for what came another way
             self.hass.async_create_task(self.async_sync_all(), eager_start=True)
@@ -226,6 +230,8 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics, Safety):
             "invites": self.invites_attribute(),
             # Repeating tasks (recurring.py). The cards offer them only if this is here.
             "repeat": 1,
+            # Tasks of a shared list can be given to someone (assigning.py). The cards offer it only if this is here.
+            "assign": 1,
             # The shopping list can be shared with a household too
             "household_shop": 1,
             # There are the commands of the setup in the app (services.py). "open": nobody has said yet who takes part.

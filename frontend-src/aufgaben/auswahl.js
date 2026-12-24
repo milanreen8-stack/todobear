@@ -41,7 +41,7 @@ const FUE_AG_AUSWAHL = {
           if (fr && fr.width && fr.top >= 0 && fr.bottom <= window.innerHeight && !fueRuhig() && fueZaehl('fue-baer-ab')) {
             fueBaerBalken(this.shadowRoot, fo, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + los.length) / fo.gesamt) : 1);
           }
-          this._awAbhaken(los, '.t', (u) => status(u, true));
+          this._rueckFertig(offen.filter((x) => los.includes(uid(x))), this._awAbhaken(los, '.t', (u) => status(u, true)));
         }],
       ziel: ['mdi:folder-move-outline', 'Verschieben'],
       titel: n === 1 ? '1 Aufgabe verschieben nach' : `${n} Aufgaben verschieben nach`,
@@ -55,11 +55,10 @@ const FUE_AG_AUSWAHL = {
         if (rest.length) fueOffline.hinweis(rest.length === 1 ? '1 erledigte Aufgabe bleibt in ihrer Liste' : `${rest.length} erledigte Aufgaben bleiben in ihrer Liste`, 5000);
         fueHaptik('light'); this._awNach(rest);
         los.forEach((x) => (ziel === '@einkauf' ? fueZuklappen(this._wrVon(uid(x))) : this._rausKlappen(x, x.m, ziel)));
-        this._awNacheinander(los.map(uid), (u) => { const y = da(u); return y ? this._umziehen(y, this._kopie(y.m), ziel) : null; });
+        this._verschieben(los, ziel);
       },
       weg: () => {
-        this._awEnde(); xs.forEach((x) => fueZuklappen(this._wrVon(uid(x))));
-        [...new Set(xs.map((x) => x.e))].forEach((ent) => this._awLoeschen(ent, xs.filter((x) => x.e === ent).map(uid)));
+        this._awEnde(); Promise.all(xs.map((x) => fueZuklappen(this._wrVon(uid(x))))).then(() => this._loeschen(xs));
       },
     };
   },

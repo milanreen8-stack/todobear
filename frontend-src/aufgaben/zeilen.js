@@ -161,7 +161,13 @@ const FUE_AG_ZEILEN = {
       this._abhaken.add(x.it.uid);
       const uid = x.it.uid; const zst = (z) => { (this._abZ = this._abZ || new Map()).set(uid, z); };
       const akt = () => { const w = this._abW && this._abW.get(uid); return w && w.isConnected ? w : (e.parentNode || e); };
-      const fertigMachen = () => { zst('zu'); fueZuklappen(akt()).then(() => daten().finally(() => { this._abhaken.delete(uid); this._abZ.delete(uid); if (this._abW) this._abW.delete(uid); this._bald(); })); };
+      // „Rückgängig“, solange noch nichts gespeichert ist: gar nicht erst speichern
+      let stand = ''; const ab = () => stand === 'ab';
+      this._rueckFertig([x], () => {
+        if (stand) return false; stand = 'ab';
+        this._abhaken.delete(uid); if (this._abZ) this._abZ.delete(uid); if (this._abW) this._abW.delete(uid); this._zeichnen(); return true;
+      });
+      const fertigMachen = () => { if (ab()) return; zst('zu'); fueZuklappen(akt()).then(() => { if (ab()) return; stand = 'gespeichert'; daten().finally(() => { this._abhaken.delete(uid); this._abZ.delete(uid); if (this._abW) this._abW.delete(uid); this._bald(); }); }); };
       if (!fueRuhig() && fueZaehl('fue-baer-ab')) {
         // In „Mein Tag“ mit sichtbarem Balken wird etwa jede zweite Abhak-Szene zum Balken-Bären; die Zeile hakt dann
         // wie ohne Bär ab und der Bär kümmert sich um den Balken.
@@ -169,13 +175,13 @@ const FUE_AG_ZEILEN = {
         if (fr && fr.width && fr.top >= 0 && fr.bottom <= window.innerHeight && Math.random() < 0.5) {
           fueBaerBalken(this.shadowRoot, fo, FUE_BALKEN_ARTEN[Math.floor(Math.random() * FUE_BALKEN_ARTEN.length)], fo.gesamt ? Math.min(1, (fo.fertig + 1) / fo.gesamt) : 1);
         } else {
-          let getickt = false; const tick = () => { if (getickt) return; getickt = true; e.classList.add('ok', 'tick'); cb.innerHTML = haken; };
+          let getickt = false; const tick = () => { if (getickt || ab()) return; getickt = true; e.classList.add('ok', 'tick'); cb.innerHTML = haken; };
           fueBaerAbhaken(this.shadowRoot, e.parentNode || e, e, tick).then(fertigMachen, fertigMachen);
           return;
         }
       }
       e.classList.add('ok', 'tick'); cb.innerHTML = haken;
-      setTimeout(() => { zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
+      setTimeout(() => { if (ab()) return; zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
       setTimeout(fertigMachen, 260);
     });
     const tt = document.createElement('div'); tt.className = 'tt'; tt.append(fueText('div', 'tz', x.it.summary), this._metaZeile(x, mitListe, !mitListe && x.it.status === 'needs_action'));
@@ -187,6 +193,7 @@ const FUE_AG_ZEILEN = {
     so.appendChild(fueSym('mdi:white-balance-sunny')); so.title = heuteAn ? 'Aus „Mein Tag“ entfernen' : 'Zu „Mein Tag“ hinzufügen'; so.setAttribute('aria-label', so.title); so.setAttribute('role', 'button');
     so.addEventListener('click', (ev) => { ev.stopPropagation(); fueHaptik('light'); this._speichern(x.it, { ...x.m, day: heuteAn ? '' : this._heute() }); });
     if (!mitListe && x.it.status === 'needs_action') e.append(cb, tt, so); else e.append(cb, tt);
+    if (x.m.p && x.k.startsWith('g:')) tt.after(this._werAvatar(x.m.p));
     if (ziehbar) {
       const g = document.createElement('span'); g.className = 'griff'; g.innerHTML = '<ha-icon icon="mdi:drag"></ha-icon>'; g.setAttribute('aria-hidden', 'true');
       g.addEventListener('click', (ev) => ev.stopPropagation());
@@ -194,6 +201,7 @@ const FUE_AG_ZEILEN = {
     }
     const wr = document.createElement('div'); wr.className = 'wr'; wr.dataset.uid = x.it.uid;
     if (laeuft) { (this._abW = this._abW || new Map()).set(x.it.uid, wr); const z = this._abZ && this._abZ.get(x.it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
+    this._heimMarke(x, wr);
     if (ziehbar) { wr.classList.add('sort'); wr.dataset.key = x.it.uid; }
     if (gesp) {
       const sp2 = this._sperre(x); hinEl = document.createElement('div'); hinEl.className = 'hin';
@@ -208,7 +216,7 @@ const FUE_AG_ZEILEN = {
     const bg = document.createElement('div'); bg.className = 'wbg';
     const links = document.createElement('span'); links.className = 'wl'; links.append(fueSym('mdi:white-balance-sunny'), document.createTextNode(x.m.day === this._heute() ? 'aus Mein Tag' : 'Mein Tag'));
     const rechts = document.createElement('button'); rechts.className = 'wd'; rechts.textContent = 'Löschen';
-    rechts.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; this._sel = null; fueZuklappen(this._wrVon(x.it.uid) || wr); this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }); });
+    rechts.addEventListener('click', (ev) => { ev.stopPropagation(); this._offenWisch = null; this._sel = null; fueZuklappen(this._wrVon(x.it.uid) || wr).then(() => this._loeschen([x])); });
     bg.append(links, rechts); wr.append(bg, e);
     if (hinEl) wr.appendChild(hinEl);
     if (this._offenWisch === x.it.uid) { e.style.transform = 'translateX(-96px)'; bg.classList.add('rot'); }
@@ -340,7 +348,7 @@ const FUE_AG_ZEILEN = {
     const ll = [...this._listen().map((l) => [l, l]), ...this._geteilt().map((l) => ['g:' + l.n, l.n + ' (geteilt)']), ...(this._config.einkauf && offen ? [['@einkauf', '🛒 Einkaufsliste']] : [])];
     const uw = document.createElement('div'); uw.className = 'kmu'; uw.hidden = true;
     ll.forEach(([v, t]) => {
-      const b = knopf(v === x.k ? 'mdi:check' : fueListenSym(t, 'mdi:format-list-bulleted'), fueOhneEmoji(t), () => { zu(); if (v !== x.k) { this._rausKlappen(x, x.m, v); this._umziehen(x, this._kopie(x.m), v); } }, v === x.k ? 'akt' : '');
+      const b = knopf(v === x.k ? 'mdi:check' : fueListenSym(t, 'mdi:format-list-bulleted'), fueOhneEmoji(t), () => { zu(); if (v !== x.k) { this._rausKlappen(x, x.m, v); this._verschieben([x], v); } }, v === x.k ? 'akt' : '');
       uw.appendChild(b);
     });
     const vb = knopf('mdi:folder-move-outline', 'Verschieben nach …', (b) => { uw.hidden = !uw.hidden; b.classList.toggle('offen', !uw.hidden); this._kontextLage(rect, mn, kl); });
@@ -352,7 +360,7 @@ const FUE_AG_ZEILEN = {
     const tr2 = document.createElement('div'); tr2.className = 'kmt'; mn.appendChild(tr2);
     mn.appendChild(knopf('mdi:trash-can-outline', 'Löschen', (b) => {
       if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.querySelector('span').textContent = 'Sicher?'; fueHaptik('warning'); return; }
-      zu(); fueZuklappen(this._wrVon(x.it.uid)); this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid });
+      zu(); fueZuklappen(this._wrVon(x.it.uid)).then(() => this._loeschen([x]));
     }, 'rot'));
     zeigen();
   },

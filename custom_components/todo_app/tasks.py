@@ -197,10 +197,12 @@ class Tasks(Push):
         return out
 
     def _reminder_targets(self, owner: str | None, m: dict[str, Any]) -> list[str]:
-        """Who a reminder is for: the person who set it, else the owner of the list, else everyone.
+        """Who a reminder is for: who has the task (shared lists), else who set it, else the owner of the list, else everyone.
         Nobody, if that person does not take part any more."""
-        target = m.get("rp") or owner or m.get("cp")
         persons = self.persons()
+        if not owner and m.get("p") in persons:
+            return [m["p"]]
+        target = m.get("rp") or owner or m.get("cp")
         return [p for p in persons if p == target] if target else persons
 
     @callback

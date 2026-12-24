@@ -35,6 +35,7 @@ const FUE_AG_DATEN = {
   _fuerEnt(m, ent) {
     const mm = this._kopie(m);
     if (ent === this._gEnt) { const sl = this._slug(); if (m.day) mm.dy[sl] = m.day; else delete mm.dy[sl]; delete mm.day; if (m.mo) mm.mdo[sl] = m.mo; else delete mm.mdo[sl]; delete mm.mo; } else { delete mm.dy; delete mm.mdo; }
+    if (!mm.p || ent !== this._gEnt) { delete mm.p; delete mm.pv; }
     if (!mm.mo) delete mm.mo; if (mm.mdo && !Object.keys(mm.mdo).length) delete mm.mdo; if (!mm.nach || !mm.nach.length) delete mm.nach;
     delete mm.st; // seit Format 2 entfallen (docs/data-format.md)
     return mm;
@@ -158,6 +159,7 @@ const FUE_AG_DATEN = {
     }
     const ent = ziel.startsWith('g:') ? this._gEnt : this._ent;
     const nm = this._kopie(m); nm.l = ziel.startsWith('g:') ? ziel.slice(2) : ziel;
+    if (nm.p && !this._werKann(ziel).includes(nm.p)) nm.p = '';
     if (ent === x.e) return this._speichern(x.it, nm);
     nm.rn = 0; if (nm.r) nm.rp = this._person();
     this._sel = null;
@@ -185,12 +187,12 @@ const FUE_AG_DATEN = {
       this._svc('todo', 'add_item', { entity_id: this._config.einkauf, item: t });
       inp.value = ''; return;
     }
-    const p = fueSatz(t, fueDe()); if (!p.n) return;
-    const k = this._addZiel() ;
+    const p = this._addLesen(t); const k = this._addZiel();
     const ent = k.startsWith('g:') ? this._gEnt : this._ent;
-    const m = { l: k.startsWith('g:') ? k.slice(2) : k, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d || this._addFaellig || '', r: p.r, rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };
-    this._addFaellig = ''; if (this._addOptZeichnen) this._addOptZeichnen();
+    const m = { l: k.startsWith('g:') ? k.slice(2) : k, day: this._sicht === 'Mein Tag' ? this._heute() : '', d: p.d, r: p.r, rn: 0, s: 'Offen', sub: [], no: '', c: new Date().toISOString(), cp: fueIch(this._hass) };
+    if (p.rr) { m.rr = p.rr; fueWdhErinnerung(m); }
     if (p.r) m.rp = this._person();
+    if (p.wer) { m.p = p.wer; m.pv = m.cp; }
     this._nachOben = { ent, n: p.n, c: m.c, t: Date.now() };
     this._frisch = { n: p.n, c: m.c, t: Date.now() };
     if (!fueRuhig()) {
@@ -198,12 +200,12 @@ const FUE_AG_DATEN = {
       setTimeout(() => { if (this._flug === f && f.phase === 'warten') { this._flug = null; fueFlugVerpuffen(this.shadowRoot, f); } }, 2500);
     }
     this._svc('todo', 'add_item', { entity_id: ent, item: p.n, description: '⚙ ' + JSON.stringify(this._fuerEnt(m, ent)) }, { oben: true });
-    inp.value = '';
+    inp.value = ''; this._addWeg();
   },
   _addZiel() {
     const listen = this._listen(); const g = this._geteilt().map((l) => 'g:' + l.n);
     const gs = this._sicht.startsWith('grp:') ? listen.find((l) => this._gruppe(l) === this._sicht.slice(4)) : null;
-    const std = gs || (this._sicht === 'Mein Tag' || this._ekSicht() || this._sicht === 'Statistik' ? listen[0] : this._sicht);
+    const std = gs || (['Mein Tag', 'Statistik'].includes(this._sicht) || this._ekSicht() ? listen[0] : this._sicht);
     const w = this._addListe && this._addListe.sicht === this._sicht ? this._addListe.k : std;
     return [...listen, ...g, 'Einkauf'].includes(w) ? w : listen[0];
   },

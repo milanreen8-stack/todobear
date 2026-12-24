@@ -16,12 +16,6 @@ const FUE_EZ_CSS = `
   .ezl div{display:flex;flex-wrap:wrap;gap:8px}
   .ezl span{height:44px;box-sizing:border-box;display:flex;align-items:center;padding:0 14px;border:1.5px dashed var(--m-ol,var(--m-olv));border-radius:14px;font-size:15px;font-weight:500;color:var(--m-on)}
   .ezl span.an{border:2px solid var(--m-p);background:var(--m-p);color:var(--m-onp)}
-  .ezr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom, 0px));z-index:9;box-sizing:border-box;display:flex;align-items:center;gap:4px;min-height:48px;width:max-content;max-width:min(560px,calc(100vw - 32px));padding:4px 4px 4px 18px;border-radius:16px;background:var(--m-on);color:var(--m-sf);font-size:14px;line-height:20px;box-shadow:var(--m-sch3)}
-  .ezr span{flex:1;min-width:0;padding:6px 0}
-  .ezr button{flex:none;height:40px;padding:0 14px;border:none;border-radius:20px;background:none;color:color-mix(in srgb,var(--m-p) 45%,var(--m-sf));font:inherit;font-weight:700;cursor:pointer}
-  @media (max-width:720px){
-    :host([leiste]) .ezr{bottom:calc(100px + env(safe-area-inset-bottom, 0px))}
-  }
 `;
 const FUE_EK_ZIEHEN = {
   /** griff: Knopf rechts in der Zeile wr; ein Tipp ohne Bewegung bleibt ein Klick */
@@ -48,7 +42,7 @@ const FUE_EK_ZIEHEN = {
   },
   _ezLos(wr, it, m, y0) {
     if (!wr.isConnected) return;
-    if (this._ezRWeg) this._ezRWeg();
+    fueRueck.weg();
     const r = wr.getBoundingClientRect(); const lr = this._el.liste.getBoundingClientRect();
     const laeden = fueKA(this._hass.states[this._config.konfig]).laeden;
     const alle = laeden[m.l] || []; const da = new Set();
@@ -129,7 +123,7 @@ const FUE_EK_ZIEHEN = {
     const ab = this._ezAb = { uid: z.it.uid, a: ziel, bild: z.bild }; ab.uhr = setTimeout(() => { if (this._ezAb === ab) { this._ezFertig(); this._bald(); } }, 1500);
     const setz = (v) => this._svc('todo_app', 'update_shopping_item', { item: z.it.uid, field: FUE_FELD.a, value: v });
     fueHaptik('success');
-    Promise.resolve(setz(ziel)).then(() => this._ezRueck(`${z.m.n} jetzt bei ${ziel}`, () => setz(alt)), () => { if (this._ezAb === ab) this._ezFertig(); this._bald(); });
+    Promise.resolve(setz(ziel)).then(() => this._ekRueck([z.it], 'mdi:swap-vertical', `Jetzt bei ${ziel}`, () => setz(alt)), () => { if (this._ezAb === ab) this._ezFertig(); this._bald(); });
     nachholen();
   },
   _ezFertig() {
@@ -145,16 +139,6 @@ const FUE_EK_ZIEHEN = {
     this._ezFertig();
   },
   _ezNachBau() { if (this._ezAb) { const w = this._wrVon(this._ezAb.uid); if (w) w.classList.add('ezq'); } },
-  _ezRueck(text, zurueck) {
-    if (this._ezRWeg) this._ezRWeg(); if (!this.isConnected) return;
-    const el = document.createElement('div'); el.className = 'ezr'; el.setAttribute('role', 'status');
-    const s = document.createElement('span'); s.textContent = text; const b = document.createElement('button'); b.textContent = 'Rückgängig';
-    const weg = () => { clearTimeout(uhr); el.remove(); if (this._ezRWeg === weg) this._ezRWeg = null; };
-    const uhr = setTimeout(weg, 6000); this._ezRWeg = weg;
-    b.addEventListener('click', () => { weg(); fueHaptik('light'); zurueck(); });
-    el.append(s, b); this._el.card.appendChild(el);
-    if (!fueRuhig()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
-  },
   /** Karte verschwindet oder wechselt die Ansicht: laufendes Ziehen abbrechen */
-  _ezAbbruch() { if (this._zug) this._ezEnde(false); if (this._ezAb) this._ezFertig(); if (this._ezRWeg) this._ezRWeg(); },
+  _ezAbbruch() { if (this._zug) this._ezEnde(false); if (this._ezAb) this._ezFertig(); },
 };

@@ -9,7 +9,7 @@ const fueWartet = () => {
 // Liste und ein Abbild der nötigen Teile von hass (Personen, Listen, Einstellungen der Integration): Damit startet
 // die Handy- und Windows-App die Karten auch ganz ohne Home Assistant (window.__fueHuelle, siehe app/index.html).
 const fueOffline = (() => {
-  const QK = 'fue-off-queue'; const IK = 'fue-off-items'; const CK = 'fue-off-cfg'; const HK = 'fue-off-hass'; const UK = 'fue-off-uids';
+  const QK = 'fue-off-queue'; const IK = 'fue-off-items'; const CK = 'fue-off-cfg'; const HK = 'fue-off-hass'; const UK = 'fue-off-uids'; const LK = 'fue-off-weg';
   const lies = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const legeAb = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
   // Speicher voll: die gemerkte Einkaufs-Historie weglassen (nur für Vorschläge und Statistik ohne Netz), dann nochmal
@@ -26,7 +26,7 @@ const fueOffline = (() => {
   // dazu, die Warteschlange und ihr Besitzer (WK) nur beim Nutzerwechsel.
   const WK = 'fue-off-wer';
   const PERSOENLICH = [IK, CK, HK, UK, 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-einkauf-tab-haus', 'fue-statistik'];
-  const vergessen = (auchWartende) => { try { [...PERSOENLICH, ...(auchWartende ? [QK, WK] : [])].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* egal */ } };
+  const vergessen = (auchWartende) => { try { [...PERSOENLICH, ...(auchWartende ? [QK, WK, LK] : [])].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* egal */ } };
   // Meldet sich im selben Browser jemand anderes an: Stand und wartende Änderungen des vorigen Nutzers löschen, bevor
   // etwas angezeigt oder abgeglichen wird
   let werGeprueft = '';
@@ -152,8 +152,28 @@ const fueOffline = (() => {
     const eingeordnet = (i) => { const m = metaLesen(i.description); return !!(m && m.n) && d.item.toLowerCase().includes(String(m.n).toLowerCase()); };
     return n.find((i) => i.summary === d.item && (!c(d.description) || c(i.description) === c(d.description))) || (einkauf && n.find(eingeordnet)) || null;
   }
+  // Gelöschtes verschwindet gleich, in Home Assistant aber erst, wenn „Rückgängig“ nicht mehr geht: So kommt der Eintrag
+  // mit allem zurück (Platz, Dateien, wer auf ihn wartet). Gemerkt in localStorage, damit das Löschen nicht verloren geht,
+  // wenn die App vorher verschwindet: [{ e Liste, u uids, o davon offen, t seit wann, l seit wann es läuft }]
+  const WEG_FRIST = 8000; let wegUhr = null;
+  const weggelegt = (ent) => lies(LK, []).filter((x) => x.e === ent);
+  async function wegEndgueltig(alle) {
+    clearTimeout(wegUhr); wegUhr = null; if (!hass) return; const jetzt = Date.now(); const l = lies(LK, []);
+    const dran = l.filter((x) => (alle || jetzt - x.t >= WEG_FRIST) && !(x.l && jetzt - x.l < 15000));
+    schreib(LK, l.map((x) => (dran.includes(x) ? { ...x, l: jetzt } : x)));
+    const rest = l.filter((x) => !dran.includes(x) && !x.l);
+    if (rest.length) wegUhr = setTimeout(wegEndgueltig, Math.max(50, Math.min(...rest.map((x) => x.t)) + WEG_FRIST - jetzt));
+    await Promise.all(dran.map(async (x) => {
+      const weg = (u) => api.svc(hass, 'todo', 'remove_item', { entity_id: x.e, item: u });
+      // Ist einer davon schon weg, lehnt HA alles ab: dann einzeln
+      try { await weg(x.u.length === 1 ? x.u[0] : x.u); } catch (e) { for (const u of x.u) { try { await weg(u); } catch (e2) { /* schon weg */ } } }
+      // Der neue Stand der Liste kommt kurz nach der Antwort
+      setTimeout(() => { schreib(LK, lies(LK, []).filter((y) => !(y.e === x.e && y.t === x.t))); melden(); }, 1500);
+    }));
+  }
   function sicht(ent) {
-    const basis = (!huelle() && roh[ent]) || ((lies(IK, {})[ent]) || {}).items || [];
+    const verborgen = new Set(weggelegt(ent).flatMap((x) => x.u));
+    const basis = ((!huelle() && roh[ent]) || ((lies(IK, {})[ent]) || {}).items || []).filter((i) => !verborgen.has(i.uid));
     const l = basis.map((i) => ({ ...i }));
     // schon: offline angelegte Einträge, die inzwischen da sind; was noch auf sie wartet, soll weiter zu sehen sein
     const schon = { ...lies(UK, {}) }; const finde = (k0) => { const k = schon[k0] || k0; return l.findIndex((x) => x.uid === k || x.summary === k); };
@@ -170,6 +190,7 @@ const fueOffline = (() => {
         const da = angekommen(op, l); if (da) { schon[op.tmp] = da.uid; continue; }
         const it = { uid: op.tmp, summary: op.d.item, description: op.d.description || '', status: 'needs_action', due: op.d.due_date, wartet: 1 }; if (haengt(op)) it.haengt = 1;
         if (!it.description) it.vorl = vorlaeufig(ent, op.d.item);
+        if (verborgen.has(it.uid)) continue;
         if (op.oben) l.unshift(it); else l.push(it);
         continue;
       }
@@ -319,6 +340,7 @@ const fueOffline = (() => {
       c.addEventListener('reconnect-error', (_c, fehler) => { if (fehler === 2) vergessen(false); });
     }
     if (queue().length) setTimeout(leeren, 300); else zeigen();
+    if (!wegUhr && lies(LK, []).length) wegUhr = setTimeout(wegEndgueltig, 1000);
   }
   // Abbild der Teile von hass, die die Karten brauchen; ohne Standorte o. Ä. der Personen
   let abbildText = ''; let abbildZeit = 0; let abbildUhr = null;
@@ -349,9 +371,10 @@ const fueOffline = (() => {
   window.addEventListener('offline', () => zeigen());
   window.addEventListener('fue-netz', () => zeigen());
   // In den Hintergrund und zurück: Hinweis ausblenden bzw. die Frist neu starten (siehe zeigen)
-  document.addEventListener('visibilitychange', () => zeigen());
+  document.addEventListener('visibilitychange', () => { zeigen(); if (document.visibilityState === 'hidden' && lies(LK, []).length) wegEndgueltig(true); });
+  if (!huelle()) window.addEventListener('storage', (e) => { if (e.key === LK) melden(); });
   // In der App ohne HA: was die eingebettete HA-Seite im Hintergrund abgleicht, sofort hier anzeigen
-  if (huelle()) window.addEventListener('storage', (e) => { if (e.key === QK || e.key === IK) melden(); });
+  if (huelle()) window.addEventListener('storage', (e) => { if ([QK, IK, LK].includes(e.key)) melden(); });
   // Umgekehrt: Diese Seite liegt noch hinter den Karten der Hülle, dort kam etwas dazu: gleich abgleichen, nicht erst auf
   // Nachfrage. Nur mit Web Locks, sonst könnten zwei offene Fenster dasselbe senden.
   else if (window.parent !== window && navigator.locks) window.addEventListener('storage', (e) => { if (e.key === QK && queue().length) leeren(); });
@@ -397,6 +420,18 @@ const fueOffline = (() => {
       }
       const r = merken(); leeren(); return Promise.resolve(r);
     },
+    /** Einträge löschen, eine kurze Zeit noch zurückzuholen: gibt die Funktion dafür zurück */
+    loeschen(h, ent, uids) {
+      if (h) anmelden(h);
+      const da = sicht(ent).filter((i) => uids.includes(i.uid)); const t = Date.now() + Math.random();
+      const eintrag = { e: ent, u: uids, o: da.filter((i) => i.status === 'needs_action').length, t };
+      if (!uids.length) return () => {};
+      if (!schreib(LK, [...lies(LK, []), eintrag])) { this.svc(h, 'todo', 'remove_item', { entity_id: ent, item: uids }).catch(() => {}); return () => {}; }
+      clearTimeout(wegUhr); wegUhr = setTimeout(wegEndgueltig, WEG_FRIST); melden();
+      return () => { schreib(LK, lies(LK, []).filter((x) => !(x.e === ent && x.t === t && !x.l))); melden(); };
+    },
+    /** offene Einträge, die Home Assistant noch zählt, obwohl sie hier schon gelöscht sind */
+    zaehltNoch: (ent) => weggelegt(ent).reduce((n, x) => n + (x.o || 0), 0),
     // Eintrag in eine andere Liste umziehen: Der alte wird erst gelöscht, wenn der neue angekommen ist, auch wenn beides
     // wartet. HA legt neue Einträge immer offen an, ein erledigter geht darum immer über die Warteschlange: nur sie kennt
     // die uid des neuen Eintrags.

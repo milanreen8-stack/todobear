@@ -110,6 +110,9 @@ def own_meta(item: Item, name: str, person: str) -> dict[str, Any]:
             m[own] = value[slug]
     # The others do not see the task any more, so reminders come to the owner of the list
     m.pop("rp", None)
+    # Nor is there anyone else to give it to
+    m.pop("p", None)
+    m.pop("pv", None)
     return m
 
 

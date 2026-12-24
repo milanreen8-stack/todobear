@@ -193,22 +193,21 @@ const FUE_AUSWAHL = {
     for (const x of xs) { try { await tu(x); } catch (e) { fehler++; } }
     if (fehler) fueOffline.hinweis('Nicht alles gespeichert', 5000);
   },
-  /** Alle auf einmal löschen (ein Aufruf je Liste). Ist einer davon schon weg, lehnt HA alles ab: dann einzeln. */
-  _awLoeschen(ent, uids) {
-    return this._svc('todo', 'remove_item', { entity_id: ent, item: uids })
-      .catch(() => this._awNacheinander(uids, (u) => (fueOffline.sicht(ent).some((i) => i.uid === u) ? this._svc('todo', 'remove_item', { entity_id: ent, item: u }) : null)));
-  },
-  /** Abhaken wie bei einer einzelnen Zeile (Haken, hinaus, zuklappen), nur für alle zugleich; gespeichert wird danach */
+  /** Abhaken wie bei einer einzelnen Zeile (Haken, hinaus, zuklappen), nur für alle zugleich; gespeichert wird danach.
+   *  Zurück kommt die Funktion, die einen davon anhält, solange er noch nicht gespeichert ist (dann true) */
   _awAbhaken(uids, zeile, speichern, beimZuklappen) {
+    const ab = new Set(); const los = new Set(); const fertig = (u) => { this._abhaken.delete(u); this._abZ.delete(u); this._abW.delete(u); this._bald(); };
     this._abhaken = this._abhaken || new Set(); this._abZ = this._abZ || new Map(); this._abW = this._abW || new Map();
     const wr = (u) => { const w = this._abW.get(u); return w && w.isConnected ? w : null; };
-    setTimeout(() => uids.forEach((u) => { this._abZ.set(u, 'raus'); const w = wr(u); const e = w && w.querySelector(`:scope > ${zeile}`); if (e) e.classList.add('raus'); }), 200);
+    setTimeout(() => uids.forEach((u) => { if (ab.has(u)) return; this._abZ.set(u, 'raus'); const w = wr(u); const e = w && w.querySelector(`:scope > ${zeile}`); if (e) e.classList.add('raus'); }), 200);
     setTimeout(() => {
-      const ws = uids.map((u) => { this._abZ.set(u, 'zu'); return wr(u); });
+      const ws = uids.filter((u) => !ab.has(u)).map((u) => { this._abZ.set(u, 'zu'); return wr(u); });
       const zu = ws.map((w) => fueZuklappen(w)); if (beimZuklappen) ws.forEach((w) => w && beimZuklappen(w));
       Promise.all(zu).then(() => this._awNacheinander(uids, async (u) => {
-        try { await speichern(u); } finally { this._abhaken.delete(u); this._abZ.delete(u); this._abW.delete(u); this._bald(); }
+        if (ab.has(u)) return; los.add(u);
+        try { await speichern(u); } finally { fertig(u); }
       }));
     }, 260);
+    return (u) => { if (los.has(u)) return false; ab.add(u); fertig(u); return true; };
   },
 };

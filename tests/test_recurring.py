@@ -313,14 +313,14 @@ async def test_other_household_has_an_older_version(shared) -> None:  # noqa: F8
         async def tasks_all(h=h):
             return [i for i in await items(h.hass, SHARED) if i["summary"] != "⚙ Listen"]
         h.tasks_all = tasks_all
-    old_fields = {k: v for k, v in merge.FIELDS.items() if k != "repeat"}
+    old_fields = {k: v for k, v in merge.FIELDS.items() if k not in merge.NEEDS}
     real_take, real_part = b.app._take, b.app._shared_part
 
     async def take(h, lid, m):
         await real_take(h, lid, {**m, "x": {g: {k: v for k, v in f.items() if k in old_fields} for g, f in (m.get("x") or {}).items()}})
 
     b.app._take = take
-    b.app._shared_part = lambda i, g: {k: v for k, v in real_part(i, g).items() if k in old_fields}
+    b.app._shared_part = lambda i, g, r: {k: v for k, v in real_part(i, g, r).items() if k in old_fields}
     b.app._digest = lambda h, x: merge.digest(x["tasks"], {}, old_fields)
     b.app._repeat_list = lambda _eid: asyncio.sleep(0)
     next(iter(a.app.data["households"].values()))["can"] = ["shop", "trim"]

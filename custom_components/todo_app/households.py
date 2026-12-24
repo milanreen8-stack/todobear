@@ -36,7 +36,7 @@ from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
 from .const import COLORS, DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
 from .lexicon import lex, list_shown
-from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, SHOP, Record, digest, merge, stamp_ok
+from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, NEEDS, SHOP, Record, digest, merge, stamp_ok
 from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
@@ -57,7 +57,8 @@ MAX_LISTS, MAX_TASKS = 50, 5000
 # What this version understands beyond lists of tasks. Older ones do not say anything here
 # "trim": deleted tasks are forgotten after KEEP_DELETED, so they do not count when the lists are compared
 # "repeat": repeating tasks (recurring.py)
-ABILITIES = ["shop", "trim", "repeat"]
+# "assign": tasks given to one person (assigning.py)
+ABILITIES = ["shop", "trim", "repeat", "assign"]
 KEEP_DELETED = 365 * 24 * 3600 * 1000  # milliseconds
 # What a task has only in this household. Kept while a task moves to another list, which here is deleting and adding
 LOCAL = ("dy", "mdo", "r", "rn", "rp", "f", "k", "mv", "rz", "ro", "rv", "rh")
@@ -178,6 +179,8 @@ class Households(Moving):
                 "who": {lid: x["who"] for lid, x in h["lists"].items() if x["state"] == "on" and x.get("who") and "shop" not in x},
                 "asked": [x["name"] for x in h["lists"].values() if x["state"] == "asked" and "shop" not in x],
                 "offers": self._offers(h),
+                # Tasks can be given to people there
+                **({"assign": 1} if "assign" in h.get("can", []) else {}),
             })
         return out
 
@@ -819,7 +822,7 @@ class Households(Moving):
         # Deleted ones are forgotten at different times, so only what is there counts. Older versions count them
         if "shop" in x:
             return digest(x["tasks"], {}, SHOP)
-        fields = FIELDS if "repeat" in h.get("can", []) else {k: v for k, v in FIELDS.items() if k != "repeat"}
+        fields = {k: v for k, v in FIELDS.items() if k not in NEEDS or NEEDS[k] in h.get("can", [])}
         return digest(x["tasks"], {} if "trim" in h.get("can", []) else x["gone"], fields)
 
     @callback
@@ -1071,9 +1074,9 @@ class Households(Moving):
             if gid in x["gone"]:
                 continue
             rec: Record = x["tasks"].setdefault(gid, {})
-            for name, value in self._shared_part(i, gids).items():
+            for name, value in self._shared_part(i, gids, h["role"]).items():
                 have = rec.get(name)
-                if name == "repeat" and not have and not value:
+                if name in NEEDS and not have and not value:
                     continue  # as good as nothing, and older records do not have it
                 if name == "wait" and have and sorted(g for g in have[0] if g in by_gid) == value:
                     continue  # the others are still on their way
@@ -1092,7 +1095,7 @@ class Households(Moving):
             for gid in [g for g, t in x["gone"].items() if t[0] < old and g not in x["apply"]]:
                 del x["gone"][gid]
 
-    def _shared_part(self, item: Item, gids: dict[str, str]) -> dict[str, Any]:
+    def _shared_part(self, item: Item, gids: dict[str, str], role: str) -> dict[str, Any]:
         """The fields of merge.FIELDS of an item."""
         m = read_meta(item.get("description")) or {}
         done = item.get("status") == "completed"
@@ -1110,7 +1113,26 @@ class Households(Moving):
             "files": min(len(m.get("f") or []) + int(m.get("fh") or 0), 1000),
             # A task that is done has handed it on to the next one
             "repeat": [rr, str(m.get("rd") or "")[:10]] if not done and (rr := rhythm(m.get("rr"))) else [],
+            "for": [*who, *(self._side_out(m.get("pv"), role) or ["", ""])] if (who := self._side_out(m.get("p"), role)) else [],
         }
+
+    def _side_out(self, person: Any, role: str) -> list[str]:
+        """[first name, household of that person] or []. Both households know someone by the same name."""
+        person = str(person or "")
+        if person.startswith("h."):
+            return [person[2:], "b" if role == "a" else "a"] if person[2:] else []
+        name = self._plain(self.first_name(person)) if person.startswith("person.") else ""
+        return [name, role] if name else []
+
+    def _side_in(self, h: dict[str, Any], name: str, side: str) -> str:
+        """The other way round. Someone who does not take part here any more is nobody: then nobody has the task."""
+        if side == h["role"]:
+            return next((p for p in self.persons() if self._plain(self.first_name(p)) == name), "")
+        return f"h.{name}" if side and (name := self._plain(name)) else ""
+
+    @staticmethod
+    def _plain(name: str) -> str:
+        return _short(name.replace(".", " "))
 
     def _name_out(self, person: Any) -> str:
         """Who did it, as the other household sees it: a first name, no entity."""
@@ -1254,6 +1276,12 @@ class Households(Moving):
                     # Done over there: the rhythm stays here until recurring.py has seen to the next one
                     m.pop("rr", None)
                     m.pop("rd", None)
+            elif name == "for":
+                m.pop("p", None)
+                m.pop("pv", None)
+                if value and (who := self._side_in(h, value[0], value[1])):
+                    m["p"] = who
+                    m.update({k: v for k, v in (("pv", self._side_in(h, value[2], value[3])),) if v})
             elif name == "files":
                 m["fh"] = max(0, value - len(m.get("f") or []))
         await self._todo("update_item", eid, item=item["uid"], description=write_meta(m), **data)

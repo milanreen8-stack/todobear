@@ -53,7 +53,7 @@ def _print(title: str, m: dict[str, Any]) -> str:
     """Changes when someone changes the task. Not with its list, which can be renamed or shared as a whole."""
     files = [f.get("i") for f in m.get("f") or [] if isinstance(f, dict)]
     what = [title, *(m.get(k) or "" for k in ("d", "r", "no", "day")), m.get("s") or "Offen", m.get("sub") or [],
-            m.get("dy") or {}, m.get("nach") or [], m.get("rr"), files]
+            m.get("dy") or {}, m.get("nach") or [], m.get("rr"), files, *([m["p"]] if m.get("p") else [])]
     return hashlib.sha256(json.dumps(what, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
 
 
@@ -206,7 +206,7 @@ class Recurring(Households):
         new = {"l": m.get("l") or "", "d": day.isoformat(), "r": "", "rn": 0, "s": "Offen",
                "sub": [[s[0], 0] for s in m.get("sub") or [] if isinstance(s, list) and s], "no": m.get("no") or "",
                "c": now_iso(), "rr": rr, "rd": day.isoformat(), "rv": item["uid"]}
-        new.update({k: m[k] for k in ("cp", "f", "k", "q") if m.get(k)})
+        new.update({k: m[k] for k in ("cp", "p", "pv", "f", "k", "q") if m.get(k)})
         if remind:
             new["rz"] = offset
             # Done so early that the next reminder would have been before: only this one is left out

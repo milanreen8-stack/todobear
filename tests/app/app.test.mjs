@@ -166,9 +166,58 @@ mit('Löschen mit Rückfrage: „Sicher?“ verschiebt nichts, erst das zweite T
     await h.bis("!__ek().querySelector('.eweg.sicher')", 'klappt nach 3 s wieder zu'); await h.p.waitForTimeout(300);
   }
   await h.tipp("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(400); await h.tipp("__ek().querySelector('.eweg')");
-  await h.bis("!JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].some((i) => i.uid === 'e2')", 'Artikel ist in Home Assistant gelöscht');
+  const nichtDa = "!__ek().querySelector('.liste').textContent.includes('Milch')"; const zurueck = `${R}.querySelector('.rueck button')`;
+  await h.bis(nichtDa, 'sofort nicht mehr zu sehen'); await h.bis(zurueck); await h.p.waitForTimeout(500); await h.tipp(zurueck);
+  await h.bis(`!(${nichtDa})`, '„Rückgängig“ holt ihn zurück'); assert.deepEqual((await h.rufe()).filter((r) => JSON.stringify(r).includes('remove_item')), [], 'Home Assistant erfährt nichts davon');
+  await h.wert(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr').click()`); await h.bis("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(600);
+  await h.tipp("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(400); await h.tipp("__ek().querySelector('.eweg')"); await h.bis(nichtDa);
+  await h.bis("!JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].some((i) => i.uid === 'e2')", 'Artikel ist danach in Home Assistant gelöscht', 12000);
   assert.equal((await h.liste('todo.ek')).length, 2);
 });
+
+mit('Rückgängig: nach dem Abhaken in Aufgaben und Einkauf, auch mehrere nacheinander', async (h) => {
+  const zurueck = `${R}.querySelector('.rueck button')`; const text = `(${R}.querySelector('.rueck') || {}).textContent`;
+  const stand = async (e, n) => (await h.liste(e)).find((i) => i.summary === n).status;
+  for (const n of ['Reifen wechseln', 'Heizung entlüften']) { await h.tipp(`${zeile(R, '.haupt .t', n)}.querySelector('.cb')`); await h.bis(`${text}.includes('${n}')`); await h.p.waitForTimeout(700); }
+  assert.deepEqual([await stand('todo.anna', 'Reifen wechseln'), await stand('todo.anna', 'Heizung entlüften')], ['completed', 'completed']);
+  await h.tipp(zurueck); await h.bis(`${text}.includes('Reifen wechseln')`, 'das davor steht wieder zur Wahl'); await h.p.waitForTimeout(500);
+  await h.tipp(zurueck); await h.bis(`!${R}.querySelector('.rueck:not(.geht)')`, 'nichts mehr zurückzuholen'); await h.p.waitForTimeout(700);
+  assert.deepEqual([await stand('todo.anna', 'Reifen wechseln'), await stand('todo.anna', 'Heizung entlüften')], ['needs_action', 'needs_action']);
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  await h.tipp(`${zeile('__ek()', '.liste > .wr', 'Milch')}.querySelector('.cb')`); await h.bis(`${text}.includes('Milch')`); await h.p.waitForTimeout(700); assert.equal(await stand('todo.ek', 'Milch'), 'completed');
+  await h.tipp(zurueck); await h.p.waitForTimeout(900); assert.equal(await stand('todo.ek', 'Milch'), 'needs_action');
+});
+
+mit('Neue Aufgabe: was im Satz erkannt wurde, steht unter dem Feld und geht mit einem Tipp zurück in den Titel', async (h) => {
+  const knoepfe = `[...__k()._addBox.querySelectorAll('.opt > *')].filter((c) => c.offsetWidth).map((c) => c.textContent)`;
+  const angekommen = (n) => `JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '${n}')`;
+  await h.tipp(`${R}.querySelector('.fab')`); await h.p.waitForTimeout(700); await h.p.keyboard.type('Müll rausbringen jeden Montag 18 Uhr'); await h.p.waitForTimeout(200);
+  const da = await h.wert(knoepfe); assert.ok(da.some((t) => t.includes('Mo., ')) && da.some((t) => t.includes('18:00')) && da.some((t) => t.includes('Wöchentlich')), da.join(' | '));
+  await h.tipp("[...__k()._addBox.querySelectorAll('.opt > *')].find((c) => c.offsetWidth && c.textContent.includes('18:00'))"); await h.p.waitForTimeout(200);
+  assert.ok(!(await h.wert(knoepfe)).some((t) => t.includes('18:00'))); await h.p.keyboard.press('Enter'); await h.bis(angekommen('Müll rausbringen 18 Uhr'));
+  const m = JSON.parse((await h.wert(angekommen('Müll rausbringen 18 Uhr'))).description.slice(2)); assert.deepEqual([m.r, m.rr], ['', { u: 'w', n: 1, w: [1] }]); assert.equal(new Date(`${m.d}T12:00`).getDay(), 1);
+});
+
+mit('Für mich: Aufgabe jemandem geben und in der geteilten Liste nur die eigenen sehen', async (h) => {
+  const sicht = (s) => h.wert(`__k()._zeige('${s}')`);
+  const namen = `[...${R}.querySelectorAll('.haupt .t')].map((t) => t.querySelector('.tt').firstElementChild.textContent)`;
+  await sicht('g:Haushalt'); await h.bis(`${namen}.length === 2`);
+  await h.wert(`[...${R}.querySelectorAll('.pfi .chp')].find((c) => c.textContent.startsWith('Für mich')).click()`); await h.bis(`${namen}.join() === 'Müll'`);
+  await h.wert(`[...${R}.querySelectorAll('.pfi .chp')].find((c) => c.textContent.startsWith('Alle')).click()`);
+  await h.tipp(`${zeile(R, '.haupt .t', 'Keller')}.querySelector('.tt')`); await h.bis(`${R}.querySelector('.wer')`); await h.p.waitForTimeout(700);
+  await h.tipp(zeile(R, '.wer .pp', 'Ben')); await h.p.waitForTimeout(900);
+  const m = JSON.parse((await h.liste('todo.geteilt')).find((i) => i.summary === 'Keller').description.slice(2)); assert.deepEqual([m.p, m.pv], ['person.ben', 'person.anna']);
+}, { daten: () => {
+  const tag = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const auf = (uid, summary, m) => ({ uid, summary, status: 'needs_action', description: '⚙ ' + JSON.stringify({ s: 'Offen', sub: [], c: '2026-01-05T10:00:00Z', ...m }) });
+  const st = (id, state, attributes) => [id, { entity_id: id, state, attributes, last_changed: '', last_updated: '' }]; const persons = ['person.anna', 'person.ben'];
+  return {
+    states: Object.fromEntries([st('person.anna', 'home', { friendly_name: 'Anna', user_id: 'u1' }), st('person.ben', 'home', { friendly_name: 'Ben', user_id: 'u2' }), st('todo.ek', '0', {}), st('todo.hist', '0', {}), st('todo.geteilt', '0', {}), st('todo.anna', '0', {}),
+      st('sensor.t', '0', { stores: [], shops: {}, default: '', emoji: '', persons, no_push: [], lists: { shopping: 'todo.ek', history: 'todo.hist', shared: 'todo.geteilt', persons: { 'person.anna': 'todo.anna' } }, repeat: 1, assign: 1, share: 2, setup: 'done' })]),
+    listen: { 'todo.anna': [auf('a1', 'Steuer', { l: 'Aufgaben', d: tag(-2) }), auf('a2', 'Zahnarzt', { l: 'Aufgaben', d: tag(1) }), auf('a3', 'Ohne Datum', { l: 'Aufgaben', day: tag(0) })], 'todo.ek': [], 'todo.hist': [],
+      'todo.geteilt': [{ uid: 'g0', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Haushalt', p: persons }]) }, auf('g1', 'Müll', { l: 'Haushalt', d: tag(0), p: 'person.anna', pv: 'person.ben' }), auf('g2', 'Keller', { l: 'Haushalt' })] },
+  };
+} });
 
 mit('Detailblatt: kurz gezogen federt es zurück, weit gezogen schließt es; Schritte lassen sich anlegen und abhaken', async (h) => {
   const det = `${R}.querySelector('.haupt > .det')`; const sub = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a1').description.replace('⚙ ', '')).sub;
@@ -236,7 +285,7 @@ mit('Ziehen im Einkauf: in eine Abteilung der Liste, in eine leere, Rückgängig
   await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e2').description.slice(2)).a === 'Obst & Gemüse'", 'Milch liegt bei Obst'); await h.p.waitForTimeout(700);
   assert.deepEqual(await h.wert("['.ezb', '.ezq', '.ezl', '.ezz'].map((s) => __ek().querySelectorAll(s).length)"), [0, 0, 0, 0], 'nichts bleibt liegen');
   assert.equal(await h.wert("!!__ek().querySelector('.ed')"), false, 'Ziehen klappt nichts auf');
-  await h.tipp("__ek().querySelector('.ezr button')"); await h.p.waitForTimeout(700); assert.equal(await abt('e2'), 'Kühlregal');
+  await h.tipp(`${R}.querySelector('.rueck button')`); await h.p.waitForTimeout(700); assert.equal(await abt('e2'), 'Kühlregal');
   await ziehen(griff('Joghurt'), "[...__ek().querySelectorAll('.ezl span')].find((s) => s.dataset.a === 'Sonstiges')"); await h.p.waitForTimeout(900);
   assert.equal(await abt('e3'), 'Sonstiges'); assert.ok(await h.wert("[...__ek().querySelectorAll('.grp')].some((g) => g.dataset.a === 'Sonstiges')"));
   const rufe = (await h.rufe()).length; await ziehen(griff('Milch'), "__ek().querySelector('.grp')", false); await h.p.waitForTimeout(600);
