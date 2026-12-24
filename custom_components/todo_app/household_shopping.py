@@ -367,6 +367,8 @@ class HouseholdShopping(Shopping, Households):
             items = await self._items(eid)
         except Exception:  # noqa: BLE001 - next time
             return None
+        if not items and await self.is_lost(eid):
+            return None
         return [i for i in items if i.get("summary") != MARKER and read_meta(i.get("description"))] if available(self.hass.states.get(eid)) else None
 
     async def _look_shop(self, h: dict[str, Any], lid: str, eid: str, items: list[Item]) -> None:

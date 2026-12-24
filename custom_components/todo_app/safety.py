@@ -10,6 +10,7 @@ Until a list is back it is in _held: nobody may take what is missing for deleted
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from pathlib import Path
@@ -79,7 +80,7 @@ class Safety(Core):
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
         self._copied: dict[str, tuple[int, int]] = {}  # config entry → its file as last copied (time, size)
-        self._checking = False
+        self._checking = asyncio.Lock()
 
     def _files(self) -> dict[str, tuple[ConfigEntry, Path]]:
         """The app's Local To-do lists with their config entry and file."""
@@ -91,19 +92,29 @@ class Safety(Core):
                 out[eid] = (entry, Path(self.hass.config.path(f".storage/local_todo.{key}.ics")))
         return out
 
+    async def is_lost(self, eid: str) -> bool:
+        """The list came up empty between two checks."""
+        if not (known := self._files().get(eid)):
+            return False
+        entry, path = known
+
+        def look() -> bool:
+            try:
+                st = path.stat()
+            except FileNotFoundError:
+                return _copy_path(path.parent, entry.entry_id).is_file()
+            return self._copied.get(entry.entry_id) != (st.st_mtime_ns, st.st_size) and _whole(path) is None
+
+        return await self.hass.async_add_executor_job(look)
+
     async def async_check_files(self) -> None:
         """Copy what changed, bring back what is lost."""
-        if self._checking:
-            return
-        self._checking = True
-        try:
+        async with self._checking:
             for eid, (entry, path) in self._files().items():
                 try:
                     await self._check_file(eid, entry, path)
                 except Exception:  # noqa: BLE001 - disk still full, list still starting: again in a minute
                     _LOGGER.debug("Could not check the file of %s", eid, exc_info=True)
-        finally:
-            self._checking = False
 
     async def _check_file(self, eid: str, entry: ConfigEntry, path: Path) -> None:
         run = self.hass.async_add_executor_job
@@ -122,7 +133,7 @@ class Safety(Core):
             return
         if sig and self._copied.get(entry.entry_id) == sig:
             return
-        if (text := await run(_read, path)) is not None:
+        if (text := await run(_read if sig else _whole, path)) is not None:
             if text != await run(_whole, copy):
                 await run(_write, copy, text, 0o600)
             if sig:

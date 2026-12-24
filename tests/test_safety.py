@@ -116,6 +116,8 @@ async def test_shared_shopping_list(shop, side, copied) -> None:  # noqa: F811
     assert set(before) == {"Milch", "Schrauben", "Butter"}
     told = [list(i) for _, i, _ in shop.a.app._arrived.values()]
     await lose(home.hass, home.app, eid)
+    # The other household writes before the check of every minute has seen it
+    await look(shop)
     await home.app.async_check_files()
     after = await together(shop)
     assert sorted(after) == sorted(before) and len(await items(shop.a.hass, OWN)) == 3

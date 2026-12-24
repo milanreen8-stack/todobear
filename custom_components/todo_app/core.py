@@ -240,3 +240,7 @@ class Core:
     def is_whole(self, eid: str) -> bool:
         """The list can be read and nothing is missing on it."""
         return self.is_available(eid) and eid not in self._held
+
+    async def is_lost(self, eid: str) -> bool:
+        """An empty list: not emptied by anyone, but its file is damaged (safety.py)."""
+        return False
