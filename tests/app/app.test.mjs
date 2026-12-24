@@ -468,6 +468,18 @@ mit('Gruppe im Menü: ihr Symbol sitzt auf dem Ordner, offen und zu, ohne Symbol
   assert.deepEqual(await lage('🏠 Haus'), { offen: false, zu: true, icon: 'mdi:home-outline', drin: true, name: 'Haus' });
 }, { daten: () => ({ listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Aufgaben', '🏠 Haus / Bad', 'Verein / Fest']) }, { uid: 'a', summary: 'Müll', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
 
+mit('Titel einer Liste in einer Gruppe: Gruppe klein darüber, Name ohne zerrissenes Wort, die Gruppe sonst nur bei doppeltem Namen', async (h) => {
+  const zeig = async (s) => { await h.wert(`__k()._zeige('${s}')`); await h.bis(`__k()._sicht === '${s}'`); await h.wert('document.fonts.ready.then(() => 1)'); };
+  const lage = () => h.wert(`(() => { const b = ${R}.querySelector('.haupt > .kopf b'); const t = b.querySelector('.tpt'); const c = getComputedStyle(b); return { titel: t.textContent, ueber: ${R}.querySelector('.haupt > .datum').textContent, zeilen: Math.round(t.clientHeight / parseFloat(c.lineHeight)), frei: t.scrollWidth <= t.clientWidth + 1, trennt: b.classList.contains('tk4'), klein: __k()._el.abt.querySelector('.tpt').textContent, leiste: ${knopf('Listen')}.querySelector('span').textContent, feld: __k()._addInp.placeholder }; })()`);
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.haupt .t .mt .lang b')].map((b) => b.textContent).sort()`), ['Haus / Garten', 'Smarthome Offen', 'Verein / Garten'], 'Mein Tag');
+  await zeig('Haus / 🤖 Smarthome Offen');
+  assert.deepEqual(await lage(), { titel: 'Smarthome Offen', ueber: 'Haus1 offen', zeilen: 1, frei: true, trennt: false, klein: 'Smarthome Offen', leiste: 'Smarthome Offen', feld: 'Aufgabe hinzufügen zu Smarthome Offen' });
+  await zeig('Renovierung Ferienwohnung und Garten im Frühjahr'); let l = await lage();
+  assert.deepEqual([l.ueber, l.zeilen, l.frei, l.trennt], ['0 offen', 2, true, false], 'langer Name: zwei Zeilen, ganze Wörter');
+  await zeig('Haus / 🎁 Geburtstagsvorbereitungen'); l = await lage(); assert.deepEqual([l.zeilen, l.frei, l.trennt], [1, true, false], 'langes Wort: kleiner statt getrennt');
+}, { daten: () => ({ listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Haus / 🤖 Smarthome Offen', 'Haus / Garten', 'Verein / Garten', 'Haus / 🎁 Geburtstagsvorbereitungen', 'Renovierung Ferienwohnung und Garten im Frühjahr']) },
+  ...['Haus / 🤖 Smarthome Offen', 'Haus / Garten', 'Verein / Garten'].map((l, i) => ({ uid: `a${i}`, summary: `Aufgabe ${i}`, status: 'needs_action', description: '⚙ ' + JSON.stringify({ l, s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }))], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
+
 mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste gleich in die Gruppe, löschen', async (h) => {
   const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen')?.description || '[]')";
   const taste = (t) => `[...${R}.querySelectorAll('.nl .nlb')].find((b) => b.textContent === '${t}')`;

@@ -179,7 +179,7 @@ class FueListen extends HTMLElement {
       this._listMenue = sicht; this._leEl = null; this._sel = null; this._zeichnen();
     };
   }
-  _abtZeichnen() { const s = this._sicht || 'Mein Tag'; const n = this._titel(s); fueTitelTipp(this._el.abt, fueTitelEl(n, 22), n, 'Liste bearbeiten', this._bearbeitbar(s)); }
+  _abtZeichnen() { const s = this._sicht || 'Mein Tag'; const n = this._name(s); fueTitelTipp(this._el.abt, fueTitelEl(n, 22), n, 'Liste bearbeiten', this._bearbeitbar(s)); this._el.abt.classList.toggle('lang', fueOhneEmoji(n).length > 9); }
   _rollZiel() {
     if (!this._titelleiste) return;
     if (this._ekSicht()) this._titelleiste.ziel((this._ek && this._ek.shadowRoot && this._ek.shadowRoot.querySelector('#titel')) || null, null);
@@ -253,7 +253,7 @@ class FueListen extends HTMLElement {
     if (!this._keep && this._addBox && fok && this._addBox.contains(fok) && !this._ekSicht()) this._keep = this._addBox;
     if (!this._keep && this._keepDet && this._keepDet.parentNode === this._el.haupt) this._keep = this._keepDet;
     this._detDa = false;
-    if (this._neuOffen) fueTitelTipp(this._el.abt, 'Neue Liste', '', '', null);
+    if (this._neuOffen) { fueTitelTipp(this._el.abt, 'Neue Liste', '', '', null); this._el.abt.classList.remove('lang'); }
     else this._abtZeichnen();
     this._menueZeichnen(eig, listen, gl);
     if (this._sicht && this._sicht.startsWith('g:') && !gk.includes(this._sicht) && this._gEnt && this._gItems.length && !(this._gNeuBis > Date.now())) { this._sicht = 'Mein Tag'; this._sel = null; }
@@ -391,7 +391,7 @@ class FueListen extends HTMLElement {
     const teil = alle.filter((x) => this._inSicht(x, sicht, h));
     const out = [];
     let kopf = document.createElement('div'); kopf.className = 'kopf';
-    const b = document.createElement('b'); fueTitelTipp(b, fueTitelEl(this._titel(sicht), 22), this._titel(sicht), 'Liste bearbeiten', this._bearbeitbar(sicht)); kopf.appendChild(b);
+    const b = document.createElement('b'); fueTitelTipp(b, fueTitelEl(this._name(sicht), 22), this._name(sicht), 'Liste bearbeiten', this._bearbeitbar(sicht)); kopf.appendChild(b);
     const tk = this._teilKnopf(sicht, gL); if (tk) kopf.appendChild(tk);
     const vorschlaege = sicht === 'Mein Tag' ? this._vorschlaege(alle) : null;
     if (vorschlaege) {
@@ -418,7 +418,13 @@ class FueListen extends HTMLElement {
     if (this._el.abk) this._el.abk.replaceChildren(...(!this._aw && this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [...kopf.children].filter((c) => c.tagName !== 'B') : []));
     const ab = this._appBanner(); if (ab) out.push(ab);
     const dt = document.createElement('div'); dt.className = 'datum';
-    dt.textContent = sicht === 'Mein Tag' ? new Date().toLocaleDateString(fueLoc(), { weekday: 'long', day: 'numeric', month: 'long' }) : `${teil.filter((x) => x.it.status === 'needs_action').length} offen`;
+    if (sicht === 'Mein Tag') dt.textContent = new Date().toLocaleDateString(fueLoc(), { weekday: 'long', day: 'numeric', month: 'long' });
+    else {
+      // Liste in einer Gruppe: der Name der Gruppe klein davor, im Titel steht nur die Liste
+      const gr = this._name(sicht) !== this._titel(sicht) && this._gruppe(sicht);
+      if (gr) { const g = document.createElement('span'); g.className = 'dgr'; g.textContent = fueOhneEmoji(gr); dt.append(g); }
+      const z = document.createElement('span'); z.textContent = `${teil.filter((x) => x.it.status === 'needs_action').length} offen`; dt.append(z);
+    }
     dt.classList.add('vor-kopf'); out.splice(out.indexOf(kopf), 0, dt);
     if (sicht === 'Mein Tag' && teil.length) { if (!this._fo) this._fo = fueFortschritt(); out.push(this._fo.stand(teil.filter((x) => x.it.status === 'completed').length, teil.length)); }
     else if (sicht !== 'Mein Tag') { const ab = document.createElement('div'); ab.style.height = '14px'; out.push(ab); }
@@ -428,7 +434,7 @@ class FueListen extends HTMLElement {
     const add = this._addBox;
     this._feld.unten(handy); this._feld.hinterFab(this._el.card.classList.contains('nv'));
     this._addOptZeichnen();
-    this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + fueOhneEmoji(this._titel(sicht))}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
+    this._addInp.placeholder = handy ? `Aufgabe hinzufügen${sicht === 'Mein Tag' ? '' : ' zu ' + fueOhneEmoji(this._name(sicht))}` : 'Aufgabe · z. B. „Reifen wechseln morgen 9 Uhr“';
     if (!handy) out.push(add);
     const sort = (a, b2) => ((a.m.d || '9') < (b2.m.d || '9') ? -1 : (a.m.d || '9') > (b2.m.d || '9') ? 1 : 0);
     let offen = teil.filter((x) => x.it.status === 'needs_action');

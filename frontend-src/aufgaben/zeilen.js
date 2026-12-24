@@ -108,7 +108,7 @@ const FUE_AG_ZEILEN = {
     if (x.it.status === 'completed' && x.m.x) add(fueWer(this._hass, x.m));
     if (x.it.status === 'needs_action' && x.m.c && (this._ord() || [])[0] === 'c') add(fueSeit(x.m.c), '', 'mdi:clock-plus-outline', 'Hinzugefügt');
     if (mitListe) {
-      const geteilt = x.k.startsWith('g:'); const name = geteilt ? x.k.slice(2) : x.k;
+      const geteilt = x.k.startsWith('g:'); const name = this._zeilenName(x.k);
       const s = document.createElement('span'); s.className = 'lang'; const t = document.createElement('b'); t.textContent = name.split(' / ').map(fueOhneEmoji).join(' / ');
       s.append(fueListenSym(this._kurz(name), geteilt ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 14), t); mt.appendChild(s);
     }

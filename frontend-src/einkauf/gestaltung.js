@@ -111,7 +111,7 @@ const FUE_M3_EINKAUF = `
     :host([seite]) .hd{position:sticky;top:8px;z-index:4;background:var(--m-sf);box-shadow:0 -8px 0 var(--m-sf)}
     :host([seite]) .hd::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;background:linear-gradient(var(--m-sf),transparent);opacity:0}
   }
-  .hd b{font-size:var(--m-hl);line-height:40px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.2px;min-width:0;hyphens:auto;-webkit-hyphens:auto;display:flex;align-items:center;gap:12px;flex:1 1 auto}
+  .hd b{font-size:var(--m-hl);line-height:40px;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.2px;min-width:0;display:flex;align-items:center;gap:12px;flex:1 1 auto}
   .hd b .emo{width:auto;--mdc-icon-size:30px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:28px;line-height:1}
   .knopf{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-ll);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;--mdc-icon-size:22px;transition:border-radius .3s var(--m-feder),background-color .2s}
   .knopf:active{border-radius:12px}

@@ -215,6 +215,10 @@ const FUE_AG_DATEN = {
     return s.length > 10 ? `${tag} ${d.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' })}` : tag;
   },
   _kurz(l) { const i = (l || '').indexOf(' / '); return i > 0 ? l.slice(i + 3) : l; },
+  /** Name einer Ansicht ohne die Gruppe davor. Geteilte Listen liegen in keiner Gruppe, ihr Name bleibt ganz */
+  _name(k) { return this._ekSicht(k) || /^(g|grp):/.test(k) ? this._titel(k) : this._kurz(k); },
+  /** Für kleine Zeilen: nur die Liste, die Gruppe davor nur, wenn eine zweite Liste genauso heißt */
+  _zeilenName(k) { const n = this._name(k); return this._listen().filter((l) => this._kurz(l) === n).length > 1 ? this._titel(k) : n; },
   _inSicht(x, sicht, h) {
     if (sicht === 'Mein Tag') {
       if (x.m.day === h) return true;

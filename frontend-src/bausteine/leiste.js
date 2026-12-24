@@ -14,7 +14,7 @@ const FUE_LEISTE_CSS = `
     .lb.an{background:var(--m-sc);color:var(--m-onsc);padding:0 16px 0 12px;--mdc-icon-size:22px;min-width:0}
     .lb ha-icon,.lb span{flex:none}
     .lb:not(.an,.geht) span{display:none}
-    .lb span{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .lb span{max-width:clamp(92px,100vw - 288px,140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .fab{flex:none;width:64px;height:64px;border:none;border-radius:20px;background:var(--m-tc);color:var(--m-ontc);display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:28px;box-shadow:var(--m-schatten);transition:border-radius .3s var(--m-feder)}
     .fab:active{border-radius:32px}
     .fab.lt-aus{display:none}

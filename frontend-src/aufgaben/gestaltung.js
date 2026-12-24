@@ -104,6 +104,10 @@ const FUE_M3_LISTEN = `
   .kopf b .emo{width:auto;--mdc-icon-size:40px !important;margin-right:0 !important;vertical-align:0 !important;color:var(--m-onv);flex:none;font-size:36px;line-height:1}
   .datum{font-size:14px;line-height:20px;color:var(--m-onv);margin:0 0 14px}
   .datum.vor-kopf{margin:0 0 2px}
+  .datum:has(> .dgr){display:flex;white-space:nowrap}
+  .datum .dgr{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .datum .dgr + span{flex:none}
+  .datum .dgr + span::before{content:'\\00b7';margin:0 6px}
   .knopf{height:40px;min-width:40px;padding:0 14px;border-radius:20px;background:var(--m-sfh);color:var(--m-on);font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;--mdc-icon-size:20px;transition:border-radius .3s var(--m-feder),background-color .2s}
   .knopf:active{border-radius:12px}
   .knopf.vbk.an{outline:none;background:var(--m-p);color:var(--m-onp)}
@@ -129,6 +133,8 @@ const FUE_M3_LISTEN = `
     .w,.w.mitdet{grid-template-columns:312px minmax(0,1fr)}
     .haupt{padding:14px 16px 24px}
     .kopf b{font-size:32px;line-height:40px;letter-spacing:-.2px}
+    .haupt > .kopf:not(.eng):has(> b.tipp){flex-wrap:nowrap}
+    .haupt > .kopf:not(.eng):has(> b.tipp) > .knopf{flex:none}
     .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
     .datum{font-size:14px;line-height:20px;margin:0 0 10px}
     .knopf{height:34px;min-width:34px;padding:0 12px;font-size:14px;--mdc-icon-size:20px}
@@ -163,7 +169,7 @@ const FUE_M3_LISTEN = `
   @media (max-width:720px){
     .w,.w.mitdet{padding:0;gap:0;grid-template-columns:minmax(0,1fr)}
     .haupt{padding:8px 16px 28px}
-    .kopf b{font-size:32px;line-height:40px;hyphens:auto;-webkit-hyphens:auto}
+    .kopf b{font-size:32px;line-height:40px}
     .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
     .wr:has(.t.sel){border-radius:6px}
     .t.sel{border-color:transparent;border-radius:inherit}

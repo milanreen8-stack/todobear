@@ -20,9 +20,19 @@ const FUE_TITELTIPP_CSS = `
   .tipp .tpf{flex:none;color:var(--m-onv);opacity:.55;margin-left:-8px;transition:transform .2s,opacity .2s}
   .tipp:active .tpf{transform:translateX(3px)}
   .tpt{display:flex;align-items:center;gap:12px;min-width:0}
+  /* Umbruch nur zwischen Wörtern und möglichst gleich lange Zeilen; die Größe dazu wählt fueTitelPassen */
+  :is(.kopf,.hd) b{text-wrap:balance}
+  :is(.kopf,.hd) b.tk1{font-size:28px;line-height:34px}
+  :is(.kopf,.hd) b.tk2{font-size:24px;line-height:30px}
+  :is(.kopf,.hd) b.tk3{font-size:20px;line-height:26px}
+  :is(.kopf,.hd) b.tk4{font-size:24px;line-height:30px;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto}
   :is(.kopf,.hd) b.tipp{flex:0 1 auto;margin-right:auto}
   .appbar .abt.tipp{display:flex;align-items:center;border-radius:0}
   .appbar .abt.tipp .tpt{display:block;overflow:hidden;text-overflow:ellipsis}
+  /* Neben den Knöpfen ist wenig Platz: längere Namen kleiner, ohne Symbol und auf zwei Zeilen */
+  .appbar .abt.lang{font-size:17px;line-height:20px;white-space:normal}
+  .appbar .abt.lang .emo{display:none}
+  .appbar .abt.lang .tpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
   .appbar .abt.tipp .tpf{margin-left:2px}
   @media (hover:hover){.tipp:hover .tpf{opacity:1}}
 `;
@@ -34,6 +44,21 @@ const fueTitelTipp = (el, inhalt, name, was, tun) => {
   el.tabIndex = 0; el.setAttribute('role', 'button'); el.title = fueT(was); el.setAttribute('aria-label', `${name}, ${fueT(was)}`);
   const t = document.createElement('span'); t.className = 'tpt'; t.append(inhalt);
   const pf = fueSym('mdi:chevron-right', 18); pf.classList.add('tpf'); el.replaceChildren(t, pf);
+};
+/** Größe des Titels nach der Länge: erst eine Zeile (32, sonst 28 px), dann zwei Zeilen ohne zerrissenes Wort (28, sonst
+ *  24, sonst 20 px). Nur ein Wort, das auch dann nicht passt, wird getrennt (tk4). Gemerkt je Text und Breite. */
+const FUE_TITEL_STUFEN = ['', 'tk1', 'tk2', 'tk3', 'tk4'];
+const fueTitelPassen = (el, merker) => {
+  const setzen = (s) => FUE_TITEL_STUFEN.forEach((k) => k && el.classList.toggle(k, k === s));
+  const text = [...(el.querySelector('.tpt') || el).childNodes].find((n) => n.nodeType === 3); const breite = el.parentElement.clientWidth; if (!text || !breite) return;
+  el.parentElement.classList.toggle('eng', breite < 400); // Spalte hinter einer offenen Aufgabe: Knöpfe dürfen umbrechen
+  const key = `${breite}|${el.parentElement.childElementCount}|${text.nodeValue}`; const da = merker.get(key); if (da !== undefined) { setzen(da); return; }
+  // clientHeight und nicht das gemalte Rechteck: Am PC ist der Titel beim Rollen verkleinert
+  const kasten = text.parentElement;
+  const mass = (s) => { setzen(s); const zeilen = Math.round(kasten.clientHeight / parseFloat(getComputedStyle(el).lineHeight)); return { zeilen, passt: kasten.scrollWidth <= kasten.clientWidth + 1 && el.scrollWidth <= el.clientWidth + 1 }; };
+  const m = ['', 'tk1', 'tk2', 'tk3'].map((s) => ({ s, ...mass(s) }));
+  const w = m.slice(0, 2).find((x) => x.passt && x.zeilen <= 1) || m.slice(1).find((x) => x.passt && x.zeilen <= 2) || m.slice(2).find((x) => x.passt);
+  const s = w ? w.s : 'tk4'; merker.set(key, s); setzen(s);
 };
 /** leiste: die Leiste oben, klein: ihr Titel. ziel(titel, zeile) nennt nach jedem Zeichnen den großen Titel der Ansicht
  *  (oder null) und die kleine Zeile darüber (Datum, „13 offen“). */
@@ -74,11 +99,17 @@ const fueTitelleiste = (karte, leiste, klein) => {
     an(klein, ruhig ? [{ opacity: 0, visibility: 'hidden' }, { opacity: 1, visibility: 'visible' }] : [{ opacity: 0, visibility: 'hidden', transform: 'translateY(10px)' }, { opacity: 1, visibility: 'visible', transform: 'none' }], t, 'exit 50%', 'exit 100%');
     if (t.source) an(leiste, [{ opacity: 0 }, { opacity: 1 }], new ScrollTimeline({ source: t.source }), '0px', '24px', { pseudoElement: '::after' });
   };
+  const groessen = new Map();
+  const passen = () => { if (titel && titel.isConnected) fueTitelPassen(titel, groessen); };
+  // Neue Breite neben oder nach einer offenen Aufgabe, auch ohne neues Zeichnen
+  const zr = new ResizeObserver(passen); let zeileKopf = null;
+  const folgen = () => { const k = titel && titel.parentElement; if (k === zeileKopf) return; zr.disconnect(); zeileKopf = k; if (k) zr.observe(k); };
+  if (document.fonts) document.fonts.addEventListener('loadingdone', () => { groessen.clear(); passen(); });
   let stand = '';
   const ro = new ResizeObserver(() => {
     const h = leiste.offsetHeight; const s = `${h}|${innerWidth > 720}`; if (s === stand) return;
     stand = s; hoehe = h; if (karte.classList.contains('app')) karte.style.setProperty('--abh', h + 'px'); binden();
   });
   ro.observe(leiste); ro.observe(karte);
-  return { ziel: (t, z) => { if (t === titel && z === zeile) return; titel = t; zeile = z; binden(); } };
+  return { ziel: (t, z) => { const gleich = t === titel && z === zeile; titel = t; zeile = z; passen(); folgen(); if (!gleich) binden(); } };
 };
