@@ -455,6 +455,19 @@ mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Eingabefeld i
   assert.equal(await h.wert(`Math.max(...[...${R}.querySelectorAll('.haupt > *')].map((e) => Math.round(e.getBoundingClientRect().width)))`), 900);
 });
 
+mit('Gruppe im Menü: ihr Symbol sitzt auf dem Ordner, offen und zu, ohne Symbol bleibt er leer', async (h) => {
+  await h.p.setViewportSize({ width: 1400, height: 800 });
+  await h.bis(`${R}.querySelectorAll('.nav .ogr').length === 2`);
+  const gr = (g) => `${R}.querySelector('.nav .ogr[data-g="${g}"]')`;
+  const lage = (g) => h.wert(`(() => { const o = ${gr(g)}; const f = o.querySelector('.fo'); const da = (s) => { const e = f.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; };
+    const s = f.querySelector('svg').getBoundingClientRect(); const e = f.querySelector('.emo') && f.querySelector('.emo').getBoundingClientRect();
+    return { offen: da('.fa'), zu: da('.fz'), icon: f.querySelector('.emo') && f.querySelector('.emo').getAttribute('icon'), drin: !!e && e.width > 8 && e.left > s.left && e.right < s.right && e.top > s.top && e.bottom < s.bottom, name: o.querySelector('.ordner > span').textContent }; })()`);
+  assert.deepEqual(await lage('🏠 Haus'), { offen: true, zu: false, icon: 'mdi:home-outline', drin: true, name: 'Haus' });
+  assert.deepEqual(await lage('Verein'), { offen: true, zu: false, icon: null, drin: false, name: 'Verein' });
+  await h.wert(`${gr('🏠 Haus')}.querySelector('.ordner').click()`);
+  assert.deepEqual(await lage('🏠 Haus'), { offen: false, zu: true, icon: 'mdi:home-outline', drin: true, name: 'Haus' });
+}, { daten: () => ({ listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Aufgaben', '🏠 Haus / Bad', 'Verein / Fest']) }, { uid: 'a', summary: 'Müll', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
+
 mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste gleich in die Gruppe, löschen', async (h) => {
   const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen')?.description || '[]')";
   const taste = (t) => `[...${R}.querySelectorAll('.nl .nlb')].find((b) => b.textContent === '${t}')`;
@@ -885,7 +898,7 @@ mit('Push „teilt mit dir“ angetippt: die geteilte Liste ist offen, auch wenn
 });
 
 const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const alteAufgabe = { listen: { 'todo.anna': [{ uid: 'alt', summary: 'Alte Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } };
+const alteAufgabe = () => ({ listen: { 'todo.anna': [{ uid: 'alt', summary: 'Alte Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } });
 const NU = `${R}.querySelector('.nu')`;
 /** App von vorn öffnen, ohne dass die Person das Blatt kennt; weiter, sobald ein Element da ist, noch vor dem Blatt */
 const neuOeffnen = async (h, wahl) => {
@@ -934,7 +947,7 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
   await h.wert(`${NU}.scrollTop = 0`);
   await h.ziehen(`${NU}.querySelector('h2')`, 300); await h.bis(`!${NU}`, 'Wegwischen schließt');
   await auf(); await h.wert('history.back()'); await h.bis(`!${NU}`, 'Zurück schließt nur das Blatt'); assert.equal(await h.wert(`__k()._sicht`), 'Mein Tag');
-}, { nutzer: {}, daten: { listen: { 'todo.anna': [{ uid: 'neu', summary: 'Neue Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2099-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } } });
+}, { nutzer: {}, daten: () => ({ listen: { 'todo.anna': [{ uid: 'neu', summary: 'Neue Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2099-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
 
 mit('Wiederholen: neben der Erinnerung wählen, eigener Rhythmus, ohne Datum endet es', async (h) => {
   const det = `${R}.querySelector('.haupt > .det')`; const wahl = `${R}.querySelector('.wahl')`;

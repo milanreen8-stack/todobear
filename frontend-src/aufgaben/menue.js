@@ -9,6 +9,14 @@ const FUE_AG_MENUE_CSS = `
   .ogr .ordner .pf{--mdc-icon-size:18px;margin-left:-8px;flex:none;color:var(--secondary-text-color);transition:transform .2s ease}
   .ogr.zu .ordner .pf{transform:rotate(-90deg)}
   .ogr .li.ordner>span:not(.mini){flex:0 1 auto}
+  /* Der Ordner ist größer als die anderen Symbole (sonst erkennt man das darauf nicht), nimmt aber nicht mehr Platz ein */
+  .fo{display:flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;color:var(--m-onv)}
+  .fo>span{position:relative;flex:none;width:26px;height:26px;margin:-3px}
+  .fo svg{display:block;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+  .ogr.zu .fo .fa,.ogr:not(.zu) .fo .fz{display:none}
+  .fo .emo{position:absolute;left:8.6px;top:8.6px;width:12px;height:12px;display:flex;align-items:center;justify-content:center;font-size:9px;line-height:1}
+  .fo ha-icon.emo{color:var(--m-on)}
+  .ogr.zu .fo .emo{left:7px;top:8px}
   .ogr .ordner .omk{position:relative;background:none;border:none;padding:0;margin-left:auto;width:20px;justify-content:center;flex:none;color:var(--secondary-text-color);cursor:pointer;display:flex;opacity:0;--mdc-icon-size:18px}
   .ogr .ordner .omk::after{content:'';position:absolute;inset:-12px -8px}
   .ogr .ordner:hover .omk,.ogr .ordner .omk.an{opacity:1}
@@ -74,6 +82,7 @@ const FUE_AG_MENUE_CSS = `
     .li{min-height:38px;padding:7px 14px;gap:12px;font-size:14px;border-radius:19px}
     .li ha-icon{--mdc-icon-size:20px}
     .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:20px;width:20px}
+    .fo{width:20px;height:20px}
     .trenn{margin:8px 14px}
     .neu{min-height:40px;padding:0 14px;gap:12px;font-size:14px}
     .gh{padding-left:14px}

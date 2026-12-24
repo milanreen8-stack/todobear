@@ -76,10 +76,11 @@ export const starten = async () => {
 
   /** Neues Handy mit frischen Daten; App ist offen und auf der Live-Seite. zoom = 1.2: Chrome hängt nach dem
    *  Desktopmodus auf 120 % (siehe Anfang von app/index.html): weniger CSS-Pixel als das Fenster, Tastatur geteilt.
+   *  daten: auch als Funktion, für alles mit dem heutigen Tag (sonst schlägt der Test über Mitternacht fehl)
    *  nutzer: Nutzerdaten in Home Assistant, ohne Angabe kennt die Person die Neuerungen schon */
   const handy = async ({ zoom = 1, daten = {}, nutzer = { 'fue-neuerungen': NEU } } = {}) => {
     const kontext = await browser.newContext({ viewport: { width: Math.round(412 / zoom), height: Math.round(870 / zoom) }, screen: { width: 412, height: 870 }, hasTouch: true, isMobile: true, colorScheme: 'dark', locale: 'de-DE', serviceWorkers: 'block' });
-    await kontext.addInitScript(vorab, { daten: { ...testdaten(), ...daten }, tastatur: Math.floor(TASTATUR / zoom), zoom, nutzer });
+    await kontext.addInitScript(vorab, { daten: { ...testdaten(), ...(typeof daten === 'function' ? daten() : daten) }, tastatur: Math.floor(TASTATUR / zoom), zoom, nutzer });
     const p = await kontext.newPage(); const cdp = await kontext.newCDPSession(p); const fehler = [];
     p.on('pageerror', (e) => fehler.push(e.message));
     p.on('console', (m) => { if (m.text().startsWith('TodoBear:')) fehler.push(m.text()); });

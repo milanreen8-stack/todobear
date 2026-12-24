@@ -1,15 +1,25 @@
 // Listen und Gruppen im Menü: anlegen, bearbeiten, sortieren
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
+/** Ordner vor einer Gruppe, darauf ihr Symbol (das Emoji vorn im Namen). Beide Formen liegen im Element, .ogr.zu wählt aus.
+ *  Selbst gezeichnet: Beim offenen Ordner von MDI ist vorn kein Platz für ein Symbol. */
+const fueOrdnerEl = (g) => {
+  const el = document.createElement('div'); el.className = 'fo';
+  el.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true">'
+    + '<path class="fz" d="M3 18V6a1.2 1.2 0 0 1 1.2-1.2h5.4l2 2h8.2A1.2 1.2 0 0 1 21 8v10a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 18Z"/>'
+    + '<path class="fa" d="M3 18V6a1.2 1.2 0 0 1 1.2-1.2h5.4l2 2h7.2A1.2 1.2 0 0 1 20 8v1.2M3.2 19.2 6 10.2a1.4 1.4 0 0 1 1.3-1h14.6a1 1 0 0 1 1 1.3l-2.3 7.7a1.4 1.4 0 0 1-1.3 1H4.2A1.2 1.2 0 0 1 3 18"/>'
+    + '</svg></span>';
+  const { e } = fueEmoji(g); if (e) el.firstChild.appendChild(fueEmoEl(e, 12));
+  return el;
+};
 const FUE_AG_ORDNER = {
   _ordner(g, kinder, offen, eintrag) {
     const w = document.createElement('div'); w.className = 'ogr sort' + (offen ? '' : ' zu'); w.dataset.key = 'grp:' + g; w.dataset.g = g;
     const k = document.createElement('div'); k.className = 'li ordner';
-    const ic = document.createElement('ha-icon'); ic.setAttribute('icon', offen ? 'mdi:folder-open-outline' : 'mdi:folder-outline');
     const s = document.createElement('span'); s.textContent = fueOhneEmoji(g);
     const z = document.createElement('i'); const n = kinder.reduce((a, x) => a + this._zaehl(x), 0); z.textContent = n || '';
     const mk = document.createElement('button'); mk.className = 'omk' + (this._oMenue === g ? ' an' : ''); mk.title = 'Gruppe bearbeiten'; mk.setAttribute('aria-label', 'Gruppe bearbeiten'); mk.innerHTML = '<ha-icon icon="mdi:dots-horizontal"></ha-icon>';
     const pf = document.createElement('ha-icon'); pf.className = 'pf'; pf.setAttribute('icon', 'mdi:chevron-down');
-    k.append(ic, s, pf, mk, z);
+    k.append(fueOrdnerEl(g), s, pf, mk, z);
     const kids = document.createElement('div'); kids.className = 'okids';
     kinder.forEach((x) => {
       const e = eintrag(x, 'mdi:format-list-bulleted', this._zaehl(x)); e.classList.add('sort'); e.dataset.key = x;
@@ -28,7 +38,6 @@ const FUE_AG_ORDNER = {
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
       const jetztZu = !w.classList.contains('zu');
       fueMerk('fue-listen-zu', JSON.stringify(jetztZu ? [...zu.filter((x) => x !== g), g] : zu.filter((x) => x !== g)));
-      ic.setAttribute('icon', jetztZu ? 'mdi:folder-outline' : 'mdi:folder-open-outline');
       const hoch = kids.scrollHeight;
       if (jetztZu) { kids.style.maxHeight = hoch + 'px'; void kids.offsetHeight; w.classList.add('zu'); kids.style.maxHeight = '0px'; }
       else { kids.style.maxHeight = '0px'; void kids.offsetHeight; w.classList.remove('zu'); kids.style.maxHeight = hoch + 'px'; setTimeout(() => { if (!w.classList.contains('zu')) kids.style.maxHeight = 'none'; }, 260); }
