@@ -42,14 +42,14 @@ DEPARTMENTS: dict[str, dict[str, str]] = {
 # Keywords per language and department (lower case, matched inside the item name; the longest match wins)
 WORDS: dict[str, dict[str, list[str]]] = {
     "de": {
-        "produce": ["apfel", "äpfel", "banane", "birne", "orange", "zitrone", "limette", "trauben", "beeren", "erdbeer", "heidelbeer", "himbeer", "mango", "ananas", "avocado", "kiwi", "melone", "tomate", "gurke", "paprika", "zwiebel", "knoblauch", "kartoffel", "karotte", "möhre", "salat", "rucola", "spinat", "brokkoli", "blumenkohl", "zucchini", "aubergine", "pilz", "champignon", "lauch", "porree", "ingwer", "kräuter", "petersilie", "basilikum", "schnittlauch", "koriander", "sellerie", "kohl", "radieschen", "süßkartoffel", "mais", "frühlingszwiebel", "obst", "gemüse"],
+        "produce": ["obst", "gemüse", "apfel", "äpfel", "banane", "birne", "orange", "zitrone", "limette", "trauben", "beeren", "erdbeer", "heidelbeer", "himbeer", "mango", "ananas", "avocado", "kiwi", "melone", "tomate", "gurke", "paprika", "zwiebel", "knoblauch", "kartoffel", "karotte", "möhre", "salat", "rucola", "spinat", "brokkoli", "blumenkohl", "zucchini", "aubergine", "pilz", "champignon", "lauch", "porree", "ingwer", "kräuter", "petersilie", "basilikum", "schnittlauch", "koriander", "sellerie", "kohl", "radieschen", "süßkartoffel", "mais", "frühlingszwiebel", "obst", "gemüse"],
         "bakery": ["brot", "brötchen", "semmel", "toast", "baguette", "croissant", "brezel", "laugen", "kuchen", "wrap", "tortilla", "knäcke"],
         "chilled": ["milch", "joghurt", "quark", "butter", "käse", "mozzarella", "feta", "parmesan", "gouda", "sahne", "schmand", "creme fraiche", "frischkäse", "eier", " ei ", "skyr", "tofu", "hummus", "pudding", "margarine", "kefir", "buttermilch", "mascarpone", "ricotta"],
         "meat": ["hähnchen", "huhn", "hühnchen", "pute", "rind", "hack", "schwein", "steak", "schnitzel", "wurst", "salami", "schinken", "speck", "bacon", "würstchen", "lachs", "fisch", "thunfisch", "garnelen", "aufschnitt", "chorizo"],
         "pantry": ["nudeln", "pasta", "spaghetti", "reis", "mehl", "zucker", "salz", "pfeffer", "gewürz", "öl", "essig", "kaffee", "tee", "müsli", "haferflocken", "cornflakes", "konserve", "dose", "tomatenmark", "passierte", "linsen", "bohnen", "kichererbsen", "brühe", "senf", "ketchup", "mayo", "pesto", "soße", "sauce", "honig", "marmelade", "nutella", "erdnussbutter", "backpulver", "hefe", "couscous", "bulgur", "quinoa", "nüsse", "mandeln"],
         "snacks": ["schokolade", "chips", "kekse", "gummibär", "süßigkeiten", "bonbon", "riegel", "popcorn", "cracker", "salzstangen", "eis am stiel"],
         "frozen": ["tiefkühl", "tk ", "pizza", "pommes", "eis", "erbsen", "spinat tk", "fischstäbchen", "gefroren"],
-        "drinks": ["wasser", "sprudel", "saft", "cola", "limo", "bier", "wein", "sekt", "prosecco", "schorle", "eistee", "mate", "energy", "tonic", "gin", "whisky", "rum", "vodka"],
+        "drinks": ["getränk", "wasser", "sprudel", "saft", "cola", "limo", "bier", "wein", "sekt", "prosecco", "schorle", "eistee", "mate", "energy", "tonic", "gin", "whisky", "rum", "vodka"],
         "care": ["zahnpasta", "zahnbürste", "zahnseide", "duschgel", "shampoo", "spülung", "seife", "deo", "creme", "lotion", "rasier", "klopapier", "toilettenpapier", "taschentücher", "watte", "wattestäbchen", "pflaster", "tampons", "binden", "kosmetik", "make-up", "sonnencreme", "nagellack", "haargummi", "tabletten", "vitamin"],
         "tools": ["hammer", "schraubendreher", "schraubenzieher", "bohrer", "bits", "säge", "zange", "wasserwaage", "akkuschrauber", "bohrmaschine", "cuttermesser", "cutter", "maßband", "zollstock", "inbus", "werkzeug"],
         "small_parts": ["schraube", "dübel", "nagel", "nägel", "unterlegscheibe", "kabelbinder", "klebeband", "panzerband", "gewebeband", "silikon", "montagekleber", "sekundenkleber", "kleber", "winkel", "scharnier", "gewindestange"],
@@ -69,14 +69,14 @@ WORDS: dict[str, dict[str, list[str]]] = {
         "household": ["spülmittel", "spültabs", "tabs", "waschmittel", "weichspüler", "müllbeutel", "müllsack", "küchenrolle", "alufolie", "frischhaltefolie", "backpapier", "schwamm", "reiniger", "putzmittel", "entkalker", "batterien", "kerzen", "glühbirne", "servietten", "gefrierbeutel", "filter"],
     },
     "en": {
-        "produce": ["apple", "banana", "pear", "orange", "lemon", "lime", "grape", "berries", "strawberr", "blueberr", "raspberr", "mango", "pineapple", "avocado", "kiwi", "melon", "tomato", "cucumber", "pepper", "onion", "garlic", "potato", "carrot", "lettuce", "salad", "rocket", "arugula", "spinach", "broccoli", "cauliflower", "zucchini", "courgette", "eggplant", "aubergine", "mushroom", "leek", "ginger", "herbs", "parsley", "basil", "chives", "coriander", "cilantro", "celery", "cabbage", "radish", "sweet potato", "corn", "spring onion", "fruit", "vegetable", "veggies"],
+        "produce": ["fruit", "vegetable", "apple", "banana", "pear", "orange", "lemon", "lime", "grape", "berries", "strawberr", "blueberr", "raspberr", "mango", "pineapple", "avocado", "kiwi", "melon", "tomato", "cucumber", "pepper", "onion", "garlic", "potato", "carrot", "lettuce", "salad", "rocket", "arugula", "spinach", "broccoli", "cauliflower", "zucchini", "courgette", "eggplant", "aubergine", "mushroom", "leek", "ginger", "herbs", "parsley", "basil", "chives", "coriander", "cilantro", "celery", "cabbage", "radish", "sweet potato", "corn", "spring onion", "fruit", "vegetable", "veggies"],
         "bakery": ["bread", "rolls", "bun", "toast", "baguette", "croissant", "pretzel", "bagel", "cake", "muffin", "wrap", "tortilla"],
         "chilled": ["milk", "yogurt", "yoghurt", "butter", "cheese", "mozzarella", "feta", "parmesan", "cheddar", "cream", "sour cream", "cream cheese", "eggs", " egg ", "tofu", "hummus", "pudding", "margarine", "kefir", "buttermilk", "mascarpone", "ricotta"],
         "meat": ["chicken", "turkey", "beef", "mince", "ground beef", "pork", "steak", "sausage", "salami", "ham", "bacon", "salmon", "fish", "tuna", "shrimp", "prawns", "cold cuts", "chorizo"],
         "pantry": ["noodles", "pasta", "spaghetti", "rice", "flour", "sugar", "salt", "black pepper", "spice", "oil", "vinegar", "coffee", "tea", "cereal", "oats", "porridge", "cornflakes", "canned", "tin", "tomato paste", "lentils", "beans", "chickpeas", "stock", "broth", "mustard", "ketchup", "mayo", "pesto", "sauce", "honey", "jam", "nutella", "peanut butter", "baking powder", "yeast", "couscous", "quinoa", "nuts", "almonds"],
         "snacks": ["chocolate", "chips", "crisps", "cookies", "biscuits", "gummy", "candy", "sweets", "bar", "popcorn", "crackers", "pretzels"],
         "frozen": ["frozen", "pizza", "fries", "ice cream", "peas", "fish fingers", "fish sticks"],
-        "drinks": ["water", "sparkling", "juice", "cola", "coke", "soda", "lemonade", "beer", "wine", "champagne", "prosecco", "iced tea", "energy drink", "tonic", "gin", "whisky", "whiskey", "rum", "vodka"],
+        "drinks": ["drinks", "water", "sparkling", "juice", "cola", "coke", "soda", "lemonade", "beer", "wine", "champagne", "prosecco", "iced tea", "energy drink", "tonic", "gin", "whisky", "whiskey", "rum", "vodka"],
         "care": ["toothpaste", "toothbrush", "floss", "shower gel", "body wash", "shampoo", "conditioner", "soap", "deodorant", "lotion", "razor", "shaving", "toilet paper", "tissues", "cotton", "plasters", "band-aid", "tampons", "pads", "makeup", "sunscreen", "nail polish", "hair tie", "tablets", "vitamin"],
         "tools": ["hammer", "screwdriver", "drill", "bits", "saw", "pliers", "spirit level", "utility knife", "tape measure", "allen key", "tool"],
         "small_parts": ["screw", "anchor", "dowel", "nail", "washer", "cable tie", "zip tie", "tape", "duct tape", "silicone", "glue", "superglue", "bracket", "hinge", "threaded rod"],
@@ -178,8 +178,20 @@ GRAMMAR: dict[str, dict[str, Any]] = {
         "day_prep": "bis|am|zum",
         "days": {"heute": 0, "morgen": 1, "übermorgen": 2},
         "weekdays": ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"],
-        "shop_detect": "(?i)\\s(ein)?kaufen$|\\sbesorgen$|einkaufsliste",
-        "shop_strip": "(?i)\\s+(ein)?kaufen$|\\s+besorgen$|\\s+(auf|zur|zu der) (die |meine )?einkaufsliste( setzen| hinzufügen)?$",
+        # Voice tasks that are shopping items (parser.py, shopping_from_task): shop always, shop_fetch only for groceries,
+        # because people and parcels are fetched too. The group is the item. "Kauf der Wohnung" is a noun, not "kauf Milch"
+        "shop": [
+            r"kaufe?\s+(?!(?:der|des|von|vom|einer|eines)\s)(.+?)(?:\s+ein)?",
+            r"(?:einkaufen|einkauf|einkaufsliste|kaufen)\s*:\s*(.+)",
+            r"(.+?)(?:\s+zu)?\s+(?:(?:ein)?kaufen|einzukaufen|besorgen)",
+            r"(?:(?:setze?|schreibe?|packe?|füge)\s+)?(.+?)\s+(?:auf|zur|zu der)\s+(?:(?:die|meine|unsere)\s+)?einkaufsliste(?:\s+(?:zu\s+)?(?:setzen|schreiben|packen|hinzu|hinzufügen))?",
+        ],
+        "shop_fetch": [r"hole?\s+(.+)", r"(.+?)(?:\s+zu)?\s+holen"],
+        "shop_filler": r"(?:(?:bitte|noch|mal|schnell)\s+)+",
+        # Any of these in it: fetched from or for somewhere, not bought
+        "fetch_from": "aus|von|vom|zum|zur|in|im|auf|bei|beim|für|mit|nach",
+        "word_start": r"(?:^|[\s-]|\w{3})", "word_end": "(?:n|en|e|er|s|es)?$",
+        "not_bought": ["watte"],  # Krawatte
         "list_shopping": "Einkauf",
         "list_history": "Einkauf Historie",
         "list_shared": "Aufgaben geteilt",
@@ -241,8 +253,16 @@ GRAMMAR: dict[str, dict[str, Any]] = {
         "day_prep": "by|on|until",
         "days": {"today": 0, "tomorrow": 1},
         "weekdays": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
-        "shop_detect": "(?i)^(buy|pick up)\\s|shopping list",
-        "shop_strip": "(?i)^(add\\s+)?(buy|pick up)\\s+|^add\\s+|\\s+(to|on) (the |my )?shopping list$",
+        "shop": [
+            r"(?:add\s+)?(?:to\s+)?buy\s+(.+)",
+            r"(?:shopping|shopping list|groceries|buy)\s*:\s*(.+)",
+            r"(?:(?:add|put)\s+)?(.+?)\s+(?:to|on)\s+(?:(?:the|my|our)\s+)?shopping list",
+        ],
+        "shop_fetch": [r"(?:to\s+)?(?:get|grab|fetch|pick up)\s+(.+)"],
+        "shop_filler": r"(?:(?:please|some|more)\s+)+",
+        "fetch_from": "from|for|at|with|to|off|in|on|out",
+        "word_start": r"(?:^|[\s-])", "word_end": "(?:s|es|y|ies)?$",
+        "not_bought": ["laundry"],
         "list_shopping": "Shopping",
         "list_history": "Shopping history",
         "list_shared": "Tasks shared",
@@ -301,12 +321,14 @@ lang_of = _lang
 
 
 def lex(language: str | None) -> dict[str, Any]:
-    """Grammar plus keywords by department name, and the name of the catch-all department, for one language."""
+    """Grammar plus keywords by department name and of groceries, and the name of the catch-all department, for one language."""
     lang = _lang(language)
     return {
         **GRAMMAR[lang],
         "other": DEPARTMENTS["other"][lang],
         "words": {DEPARTMENTS[i][lang]: words for i, words in WORDS[lang].items()},
+        # What a supermarket has, without things that are rather fetched
+        "groceries": [w.strip() for i in FOOD for w in WORDS[lang].get(i, []) if w not in GRAMMAR[lang]["not_bought"]],
     }
 
 

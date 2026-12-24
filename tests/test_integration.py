@@ -274,7 +274,7 @@ async def test_inbox_lists(hass: HomeAssistant, setup) -> None:
     await hass.async_block_till_done()
     m = [{"n": "Haushalt", "p": ["person.anna", "person.ben"]}]
     await add(hass, "todo.aufgaben_geteilt", "⚙ Listen", json.dumps(m))
-    for t in ("Anna: Zahnarzt anrufen morgen", "Fenster putzen für uns", "Müll rausbringen", "Milch kaufen"):
+    for t in ("Anna: Zahnarzt anrufen morgen", "Fenster putzen für uns", "Kinder von der Schule holen", "Milch kaufen", "Eier holen"):
         await add(hass, "todo.alexa_aufgaben", t)
     await hass.services.async_call(DOMAIN, "fetch_inbox", {}, blocking=True)
     await hass.async_block_till_done()
@@ -283,8 +283,8 @@ async def test_inbox_lists(hass: HomeAssistant, setup) -> None:
     assert [i["summary"] for i in anna] == ["Zahnarzt anrufen"] and meta(anna[0])["d"] and meta(anna[0])["q"] == "alexa"
     shared = [i for i in await items(hass, "todo.aufgaben_geteilt") if i["summary"] != "⚙ Listen"]
     assert [i["summary"] for i in shared] == ["Fenster putzen"] and meta(shared[0])["l"] == "Haushalt"
-    assert [i["summary"] for i in await items(hass, "todo.aufgaben_ben")] == ["Müll rausbringen"]
-    assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Milch · Rewe/Edeka"]
+    assert [i["summary"] for i in await items(hass, "todo.aufgaben_ben")] == ["Kinder von der Schule holen"]
+    assert [i["summary"] for i in await items(hass, "todo.einkauf")] == ["Milch · Rewe/Edeka", "Eier · Rewe/Edeka"]
 
 
 async def test_unload(hass: HomeAssistant, setup) -> None:

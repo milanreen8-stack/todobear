@@ -134,11 +134,12 @@ class Inbox(Tasks):
         # Full names first: with two people of the same first name, "Anna Jones: …" reaches the right one
         names = [(self._name(p), p) for p in persons if " " in self._name(p)] + [(self.first_name(p), p) for p in persons]
         today = dt_util.now().date()
+        stores, words, known = self.stores(), self._person_words(), self.known_words()
         for src in sources:
             origin = self._origin(src, google)
             for i in await self._open_inbox(src):
                 text = i["summary"]
-                buy = shopping_from_task(text, self.language)
+                buy = shopping_from_task(text, self.language, stores, words, known)
                 if buy and shop:
                     await self._to_shopping(src, i, buy, origin)
                     continue

@@ -75,6 +75,29 @@ def test_shopping_from_task():
     assert shopping_from_task("call mum", "en") == ""
 
 
+@pytest.mark.parametrize(("text", "language", "item"), [
+    ("Kaufe Milch", "de", "Milch"), ("Kauf bitte noch Milch ein", "de", "Milch"), ("Einkaufen: Milch", "de", "Milch"), ("Milch zu kaufen.", "de", "Milch"),
+    ("Setze Milch auf die Einkaufsliste", "de", "Milch"), ("Milch holen", "de", "Milch"), ("Hol Hafermilch und Eier", "de", "Hafermilch und Eier"),
+    ("2 Liter Milch holen", "de", "2 Liter Milch"), ("Milch bei Rewe holen", "de", "Milch bei Rewe"), ("Getränke holen", "de", "Getränke"),
+    ("Milch für Anna holen", "de", "Milch für Anna"), ("Fischfutter holen", "de", "Fischfutter"),
+    ("get some milk and eggs", "en", "milk and eggs"), ("pick up strawberries", "en", "strawberries"), ("Shopping: milk", "en", "milk"),
+])
+def test_more_ways_to_say_it(text, language, item):
+    stores = default_stores(language, "DE")
+    assert shopping_from_task(text, language, stores, {"Anna": "person.anna"}, {"fischfutter": "Haushalt"}) == item
+
+
+@pytest.mark.parametrize(("text", "language"), [
+    *((t, "de") for t in (
+        "Kinder von der Schule holen", "Kinder holen", "Kinder und Milch holen", "Paket abholen", "Paket holen", "Reisepass holen", "Kuchen von Oma holen",
+        "Anna vom Bahnhof holen", "Auto aus der Werkstatt holen", "Ausweis holen", "Krawatte holen", "Hol Oma ab", "Angebot einholen", "Fischfutter holen",
+        "Einkaufsliste schreiben", "Einkaufen gehen", "Kauf der Wohnung besprechen", "Kaufvertrag unterschreiben")),
+    *((t, "en") for t in ("pick up the kids", "pick up laundry", "pick up Anna from school", "get a haircut", "get bus tickets", "make a shopping list")),
+])
+def test_stays_a_task(text, language):
+    assert shopping_from_task(text, language, default_stores(language, "DE"), {"Anna": "person.anna"}, {}) == ""
+
+
 def test_meta_roundtrip_and_display():
     m = {"n": "Äpfel", "q": "2 kg", "l": "Aldi/Netto", "p": "", "a": "Obst & Gemüse", "u": 0}
     d = write_meta(m)

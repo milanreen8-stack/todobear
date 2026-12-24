@@ -215,7 +215,8 @@ and empties them. So don't be surprised if they are empty in the Alexa or Google
    - **Google Tasks:** add the integration **Google Tasks** (needs a Google Cloud project with the Tasks API,
      TodoBear explains it step by step under **Settings → Google Tasks**). Every task list appears as a to-do list.
    - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with
-     Gemini go to Google Keep, which Home Assistant has no built-in integration for.
+     Gemini go to Google Keep, which Home Assistant has no built-in integration for. So for shopping, say "create a task:
+     buy milk". "Get milk" and "pick up milk" go on the shopping list too, "pick up the kids" stays a task.
 2. **Connect them in TodoBear:** tap your profile picture, then **Settings → Voice assistants**. Switch on the lists there; they are only
    emptied after that. Under Settings → Devices & services → TodoBear → Configure → Voice assistants you can give labels
    instead: lists that get the label later are picked up automatically.

@@ -224,7 +224,9 @@ App. Wundere dich also nicht, wenn sie in der Alexa- oder Google-App leer sind.
    - **Google Tasks:** Integration **Google Tasks** hinzufügen (braucht ein Google-Cloud-Projekt mit der Tasks-API,
      TodoBear erklärt es unter **Einstellungen → Google Tasks** Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
    - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten
-     legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration.
+     legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration. Sag für den Einkauf deshalb
+     „Erstelle eine Aufgabe: Milch kaufen“. Auch „Kaufe Milch“ und „Milch holen“ kommen auf die Einkaufsliste, „Kinder holen“
+     bleibt eine Aufgabe.
 2. **In TodoBear verbinden:** auf dein Profilbild tippen, dann **Einstellungen → Sprachassistenten**. Dort schaltest du die Listen ein,
    erst danach werden sie geleert. Unter Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren → Sprachassistenten gehen
    statt der Auswahl auch Labels: Listen, die das Label später bekommen, kommen automatisch dazu.

@@ -195,13 +195,48 @@ def parse_task(text: str, language: str, persons: list[tuple[str, str]], today: 
     return {"n": _capital(t), "target": target, "d": due}
 
 
-def shopping_from_task(text: str, language: str) -> str:
-    """If a voice task is really a shopping item ("Milch kaufen", "buy milk"), return the item, else ""."""
+def _groceries(
+    text: str, language: str, stores: list[dict[str, Any]], persons: dict[str, str] | None, learned: dict[str, str] | None
+) -> bool:
+    """Whether every part ("Milch und Eier") is something from the supermarket. The keyword has to be the end of the part:
+    "Hafermilch", but not "Reisepass", which only contains "Reis"."""
     lx = lex(language)
-    s = text.strip()
-    if not re.search(lx["shop_detect"], s):
-        return ""
-    return re.sub(lx["shop_strip"], "", s).strip()
+    name = parse_item(text, language, stores, "", persons, learned)["n"].lower()
+    if re.search(rf"\b(?:{lx['fetch_from']})\b", name):
+        return False
+
+    def bought(part: str) -> bool:
+        if learned and part in learned:
+            return True
+        # Short ones like "eis" and "öl" only on their own
+        return any(
+            re.search(lx["word_start"] + re.escape(w) + lx["word_end"] if len(w) > 3 else rf"(?:^|\s){re.escape(w)}$", part)
+            for w in lx["groceries"]
+        )
+
+    return all(bought(p.strip()) for p in re.split(rf",|\s(?:{lx['and']})\s", name))
+
+
+def shopping_from_task(
+    text: str,
+    language: str,
+    stores: list[dict[str, Any]] | None = None,
+    persons: dict[str, str] | None = None,
+    learned: dict[str, str] | None = None,
+) -> str:
+    """If a voice task is really a shopping item ("Milch kaufen", "buy milk"), return the item, else "".
+
+    "Milch holen" counts only for groceries, "Kinder holen" stays a task."""
+    lx = lex(language)
+    s = re.sub(rf"^{lx['shop_filler']}", "", re.sub(r"\s+", " ", text).strip().rstrip(".!"), flags=re.I)
+    for key in ("shop", "shop_fetch"):
+        for rx in lx[key]:
+            if m := re.fullmatch(rx, s, re.I):
+                item = re.sub(rf"^{lx['shop_filler']}", "", m.group(1).strip(), flags=re.I)
+                if key == "shop" or _groceries(item, language, stores or [], persons, learned):
+                    return item
+    return ""
+
 
 _NOTE_LINK = re.compile(r"\[([^\]]+)\]\(\s*(?:[^\s()]|\([^\s()]*\))+\s*\)")
 _NOTE_MARK = re.compile(r"(?<![\\*~+])(\*\*\*|\*\*|\*|~~|\+\+)(?=\S)(.+?)(?<=\S)\1(?![*~+])")
