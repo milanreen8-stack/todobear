@@ -82,8 +82,9 @@ class AppStore(Store[dict[str, Any]]):
             # 1.8: profile color of each person
             data.setdefault("colors", {})
         if old_minor < 9:
-            # 1.9: lists brought back from their copy, and when (safety.py)
+            # 1.9: lists brought back from their copy, and when (safety.py); reminders shown on phones (tasks.py)
             data.setdefault("restored", {})
+            data.setdefault("notified", {})
         return data
 
 
@@ -143,6 +144,7 @@ class Core:
         self._told: dict[str, set[str]] = {}
         # Reminders sent, but not noted in the list yet: (list, item, time)
         self._reminded: set[tuple[str, str, str]] = set()
+        self._still_due: dict[str, set[str]] = {}  # list → tasks with a due reminder, at the last look
         self._no_push: list[str] | None = None
         self._stats: tuple[float, dict[str, Any]] | None = None
 
@@ -184,6 +186,7 @@ class Core:
             "invites": {},
             "colors": {},
             "restored": {},
+            "notified": {},
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

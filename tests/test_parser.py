@@ -187,3 +187,17 @@ def test_task_titles_stay_whole(text, language, title, target, due) -> None:
 def test_item_always_has_a_name(text, language, name, quantity) -> None:
     d = parse_item(text, language, [{"n": "Supermarkt", "w": ["rewe"], "a": []}], "Supermarkt", {"Anna": "person.anna"})
     assert (d["n"], d["q"], d["l"], d["p"], d["u"]) == (name, quantity, "Supermarkt", "", 0)
+
+
+@pytest.mark.parametrize(("text", "language", "name", "quantity", "department"), [
+    ("2 Kilo Kartoffeln", "de", "Kartoffeln", "2 Kilo", "Obst & Gemüse"), ("1/2 kg Hack", "de", "Hack", "0,5 kg", "Fleisch & Wurst"),
+    ("1 1/2 kg Mehl", "de", "Mehl", "1,5 kg", "Trockenware"), ("Bier 2 Kästen", "de", "Bier", "2 Kästen", "Getränke"),
+    ("Orangensaft", "de", "Orangensaft", "", "Getränke"), ("Paradeiser", "de", "Paradeiser", "", "Obst & Gemüse"),
+    ("Windeln", "de", "Windeln", "", "Drogerie"), ("Hundefutter", "de", "Hundefutter", "", "Haushalt"), ("2 Kopfhörer", "de", "Kopfhörer", "2×", "Sonstiges"),
+    ("a gallon of milk", "en", "Milk", "1 gallon", "Dairy & Chilled"), ("2 dozen eggs", "en", "Eggs", "2 dozen", "Dairy & Chilled"),
+    ("an avocado", "en", "Avocado", "1×", "Fruit & Vegetables"), ("6-pack coke", "en", "Coke", "6 pack", "Drinks"),
+    ("orange juice", "en", "Orange juice", "", "Drinks"), ("½ lb ham", "en", "Ham", "0.5 lb", "Meat & Fish"),
+])
+def test_units_and_words(text, language, name, quantity, department) -> None:
+    d = parse_item(text, language, [{"n": "Markt", "w": [], "a": []}], "Markt")
+    assert (d["n"], d["q"], d["a"]) == (name, quantity, department)

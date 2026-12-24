@@ -106,6 +106,10 @@ def parse_item(
         t, store, person, urgent = text.strip(), standard, "", 0
     t = re.sub(rf"^(?:{lx['few']})\s+(?=\S)", "", t, flags=re.I)
     t = re.sub(rf"^(?:{lx['dozen']})\s+(?=\S)", "12 ", t, flags=re.I)
+    # "1/2 kg", "1 ½ l": one number; "6-pack": two words
+    comma = "." if lx["qty_filler"] else ","
+    t = re.sub(r"^(?:(\d+)\s*)?(?:(?<!\d)1/2|½)\s*(?=[^\W\d])", lambda m: f"{m.group(1) or 0}{comma}5 ", t)
+    t = re.sub(r"^(\d+)-(?=pack)", r"\1 ", t, flags=re.I)
     words = t.split(" ")
     if words[0].lower() in lx["numbers"] and len(words) > 1:
         t = lx["numbers"][words[0].lower()] + t[len(words[0]):]

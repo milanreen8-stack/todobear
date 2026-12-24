@@ -155,7 +155,7 @@ class FueEinkauf extends HTMLElement {
   }
   _meta(it) {
     const d = it.description || '';
-    if (d.startsWith('⚙')) { try { return JSON.parse(d.slice(1).trim()); } catch (e) { /* roh */ } }
+    if (d.startsWith('⚙')) { try { return fueMetaSauber(JSON.parse(d.slice(1).trim())); } catch (e) { /* roh */ } }
     return null;
   }
   _personen() {

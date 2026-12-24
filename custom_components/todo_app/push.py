@@ -59,3 +59,11 @@ class Push(Lists):
                 await self.hass.services.async_call("notify", svc, {"title": full, "message": message, "data": data}, blocking=True)
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Push via notify.%s failed", svc, exc_info=True)
+
+    async def async_unpush(self, pid: str, tag: str) -> None:
+        """Take a notification off the person's phones."""
+        for svc in self.notify_services(pid):
+            try:
+                await self.hass.services.async_call("notify", svc, {"message": "clear_notification", "data": {"tag": tag}}, blocking=True)
+            except Exception:  # noqa: BLE001
+                _LOGGER.debug("Could not clear a notification via notify.%s", svc, exc_info=True)

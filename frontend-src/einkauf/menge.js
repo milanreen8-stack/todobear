@@ -20,16 +20,16 @@ const FUE_MG_CSS = `
 // Einheit: [Anzeige, Startwert, Schritt]. „Pack“ verstehen beide Sprachen des Parsers.
 const FUE_EINHEITEN = { '×': ['Stück', 1, 1], g: ['g', 500, 50], kg: ['kg', 1, 0.5], l: ['l', 1, 0.5], Pack: ['Pack', 1, 1] };
 // Wie GRAMMAR in lexicon.py (units_front, units_back, numbers), beide Sprachen zusammen
-const FUE_MG_VORN = 'x|×|mal|times|stück|stk|pcs|pc|pieces|piece|kg|gramm|grams|g|lbs|lb|oz|liter|litre|liters|litres|ml|l|packungen|packung|packs|pack|flaschen|flasche|dosen|dose|kisten|kiste|beutel|bund|becher|gläser|glas|bottles|bottle|cans|can|boxes|box|bags|bag|bunch|jars|jar';
-const FUE_MG_HINTEN = 'x|×|kg|g|lbs|lb|oz|liter|ml|l|stück|pcs';
-const FUE_MG_ZAHLWORT = { ein: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwölf: 12, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12 };
+const FUE_MG_VORN = 'packungen|flaschen|scheiben|kanister|päckchen|packung|flasche|stangen|scheibe|dutzend|bottles|bunches|gallons|cartons|kisten|beutel|becher|gläser|kasten|kästen|rollen|tafeln|stange|pakete|pieces|liters|litres|bottle|pounds|ounces|gallon|quarts|loaves|sticks|cloves|carton|slices|stück|gramm|liter|dosen|kiste|kilos|pfund|tüten|rolle|tafel|netze|köpfe|säcke|tuben|paket|eimer|times|piece|grams|litre|packs|boxes|bunch|pound|ounce|quart|pints|dozen|rolls|heads|clove|cases|tubes|pairs|pack|dose|bund|glas|kilo|tüte|netz|kopf|sack|tube|paar|cans|bags|jars|pint|cups|loaf|roll|case|tubs|pair|mal|stk|pcs|lbs|can|box|bag|jar|gal|tub|kg|ml|cl|dl|pc|lb|oz|qt|pt|x|×|g|l';
+const FUE_MG_HINTEN = 'packungen|flaschen|gallons|bottles|kisten|kästen|rollen|tafeln|beutel|gläser|pounds|gallon|quarts|loaves|gramm|pfund|liter|stück|dosen|tüten|grams|pints|packs|boxes|rolls|dozen|kilo|pack|cans|bags|jars|lbs|pcs|kg|ml|cl|dl|lb|oz|x|×|g|l';
+const FUE_MG_ZAHLWORT = { a: 1, an: 1, ein: 1, eine: 1, einen: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9, zehn: 10, zwölf: 12, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12 };
 const fueMgText = (m) => (!m ? '' : m.e === '×' ? `${m.z}×` : `${m.z} ${m.e}`);
 const FUE_EK_MENGE = {
   /** Menge im getippten Text: { z Zahl, e Einheit, rest Text ohne Menge } oder null */
   _mgLesen(text) {
     const einheit = (e) => { const k = (e || '').toLowerCase(); return !k || /^(x|×|mal|times|stück|stk|pcs?|pieces?)$/.test(k) ? '×' : k === 'pack' ? 'Pack' : e; };
     let t = text.trim(); const w = t.split(/\s+/)[0]; const zw = FUE_MG_ZAHLWORT[w.toLowerCase()];
-    if (zw && t.length > w.length && !/^\S+\s+(paar|dutzend)\s/i.test(t)) t = zw + t.slice(w.length);
+    if (zw && t.length > w.length && !/^\S+\s+(paar|dutzend|few|couple|dozen)\s/i.test(t)) t = zw + t.slice(w.length);
     let m = t.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)(?!\\s*%)\\s*(${FUE_MG_VORN})?\\s+(.+)$`, 'i'));
     if (m) return { z: m[1], e: einheit(m[2]), rest: m[3] };
     // Hinten: Laden, Person und „dringend“ dürfen noch folgen

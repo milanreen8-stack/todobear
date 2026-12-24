@@ -510,7 +510,8 @@ async def test_reminder_later_and_tomorrow(hass: HomeAssistant, setup) -> None:
     later = dt_util.parse_datetime(m["r"]).replace(tzinfo=dt_util.get_default_time_zone())
     assert 55 * 60 < (later - dt_util.now()).total_seconds() <= 3600 and m["rn"] == 0
     await app.async_check_reminders()
-    assert len(setup["pushes"]) == 1 and hass.states.get("sensor.todobear_erinnerungen_fallig").state == "0"
+    assert [p.data["message"] for p in setup["pushes"]] == ["Haushalt", "clear_notification"]
+    assert hass.states.get("sensor.todobear_erinnerungen_fallig").state == "0"
 
 
 async def test_shopping_trip(hass: HomeAssistant, setup) -> None:
@@ -989,6 +990,29 @@ async def test_reminder_once_with_a_full_disk(hass: HomeAssistant, setup, monkey
     await app._todo("update_item", "todo.aufgaben_anna", item=item["uid"], description='⚙ {"r":"2020-01-02T08:00","rn":0}')
     await app.async_check_reminders()
     assert len(setup["pushes"]) == 2
+
+
+async def test_reminder_leaves_the_phone(hass: HomeAssistant, setup) -> None:
+    """Done, deleted or postponed somewhere else: the notification goes. Not while the list cannot be read."""
+    app, pushes, eid = setup["entry"].runtime_data, setup["pushes"], "todo.aufgaben_anna"
+    for name in ("A", "B", "C", "D"):
+        await add(hass, eid, name, '⚙ {"r":"2020-01-01T08:00","rn":0,"l":5}')
+    uids = {i["summary"]: i["uid"] for i in await items(hass, eid)}
+    await app.async_check_reminders()
+    await app.async_check_reminders()
+    assert len(pushes) == 4 and len(app.data["notified"]) == 4
+    await app._todo("update_item", eid, item=uids["A"], status="completed")
+    await app._todo("remove_item", eid, item=uids["B"])
+    await app._snooze(eid, uids["C"], True)
+    state = hass.states.get(eid)
+    hass.states.async_set(eid, "unavailable")
+    await app.async_check_reminders()
+    assert len(pushes) == 4
+    hass.states.async_set(eid, state.state, state.attributes)
+    await app.async_check_reminders()
+    await app.async_check_reminders()
+    assert sorted(p.data["data"]["tag"] for p in pushes[4:]) == sorted(f"todo_app_{uids[n]}" for n in "ABC")
+    assert {p.data["message"] for p in pushes[4:]} == {"clear_notification"} and list(app.data["notified"]) == [f"{eid}|{uids['D']}"]
 
 
 async def test_control_characters(hass: HomeAssistant, setup) -> None:

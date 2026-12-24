@@ -126,6 +126,10 @@ class Tasks(Push):
         take a while, and what someone changes meanwhile must not be overwritten, nor the reminder come twice."""
         async with self._reminder_lock:
             pushes = await self._collect_reminders()
+            over = self._over()
+        for uid, people in over.items():
+            for pid in people:
+                await self.async_unpush(pid, f"todo_app_{uid}")
         lx = lex(self.language)
         for eid, owner, item, meta in pushes:
             await self._push_reminder(lx, eid, owner, item, meta)
@@ -136,6 +140,7 @@ class Tasks(Push):
         now_s = dt_util.now().strftime("%Y-%m-%dT%H:%M:%S")
         due: list[dict[str, str]] = []
         no_phone: dict[str, set[str]] = {}
+        self._still_due = {}
         for eid, owner in self.task_lists().items():
             st = self.hass.states.get(eid)
             can_due = bool(int((st.attributes.get("supported_features") if st else 0) or 0) & FEATURE_DUE_DATE)
@@ -143,6 +148,9 @@ class Tasks(Push):
                 items = await self._items(eid, ["needs_action"])
             except Exception:  # noqa: BLE001
                 continue
+            if not self.is_whole(eid):
+                continue
+            still = self._still_due[eid] = set()
             for i in items:
                 m = read_meta(i.get("description"))
                 if not m:
@@ -150,12 +158,15 @@ class Tasks(Push):
                 changed, extra = _sync_due(m, i) if can_due else (False, {})
                 if m.get("r") and str(m["r"]) <= now_s:
                     due.append({"n": i.get("summary", ""), "list": eid})
+                    still.add(i["uid"])
                     for pid in self._reminder_targets(owner, m):
                         if not self.notify_services(pid):
                             no_phone.setdefault(pid, set()).add(i["uid"])
                     if not m.get("rn"):
                         if (key := (eid, i["uid"], str(m["r"]))) not in self._reminded:
                             pushes.append((eid, owner, i, m))
+                            self.data["notified"][f"{eid}|{i['uid']}"] = self._reminder_targets(owner, m)
+                            self._save()
                             self._reminded.add(key)
                         m["rn"] = 1
                         changed = True
@@ -172,6 +183,18 @@ class Tasks(Push):
             self.due = due
             self._changed()
         return pushes
+
+    def _over(self) -> dict[str, list[str]]:
+        """Reminders on phones whose task is done, gone or postponed by now: uid → people. A list that cannot be read
+        right now says nothing about its tasks."""
+        shown, out = self.data["notified"], {}
+        for ref in list(shown):
+            eid, _, uid = ref.partition("|")
+            if uid not in self._still_due.get(eid, {uid}):
+                out[uid] = shown.pop(ref)
+        if out:
+            self._save()
+        return out
 
     def _reminder_targets(self, owner: str | None, m: dict[str, Any]) -> list[str]:
         """Who a reminder is for: the person who set it, else the owner of the list, else everyone.
@@ -197,7 +220,7 @@ class Tasks(Push):
 
     async def _push_reminder(self, lx: dict[str, Any], eid: str, owner: str | None, i: dict[str, Any], m: dict[str, Any]) -> None:
         steps = sum(1 for s in m.get("sub") or [] if isinstance(s, list) and len(s) > 1 and s[1] == 0)
-        parts = [m.get("l") or lx["tasks"]]
+        parts = [str(m.get("l") or lx["tasks"])]
         if steps:
             parts.append(f"{steps} {lx['step'] if steps == 1 else lx['steps']} {lx['open']}")
         if m.get("no"):

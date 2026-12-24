@@ -34,3 +34,23 @@ const fueMetaMischen = (basis, mein, jetzt) => {
   return '⚙ ' + JSON.stringify(mischen(b, m, j));
 };
 // </fueMetaMischen>
+
+// Felder des ⚙-Blocks (docs/data-format.md) mit falschem Typ, etwa von Hand bearbeitet: weglassen, sonst zeichnet die ganze App nicht
+const fueMetaSauber = (() => {
+  const text = (v) => (v == null || typeof v === 'string' ? v : typeof v === 'object' ? undefined : String(v));
+  const objekt = (v) => (v == null || (typeof v === 'object' && !Array.isArray(v)) ? v : undefined);
+  const tag = (v) => { const t = text(v); return t && Number.isNaN(Date.parse(t)) ? '' : t; };
+  const reihe = (gut) => (v) => (v == null ? v : Array.isArray(v) ? (v.every(gut) ? v : v.filter(gut)) : undefined);
+  const art = {
+    ...Object.fromEntries(['l', 's', 'no', 'c', 'cp', 'x', 'xt', 'rp', 'n', 'q', 'a', 'p'].map((k) => [k, text])),
+    ...Object.fromEntries(['d', 'dn', 'r', 'day', 'rd'].map((k) => [k, tag])),
+    ...Object.fromEntries(['dy', 'mdo', 'mo', 'rr', 'ro'].map((k) => [k, objekt])),
+    sub: reihe((s) => Array.isArray(s) && typeof s[0] === 'string'), nach: reihe((s) => typeof s === 'string'),
+    f: reihe((s) => s && typeof s === 'object' && typeof s.i === 'string'), rz: reihe(() => true),
+  };
+  return (m) => {
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return {};
+    for (const k of Object.keys(m)) if (art[k]) { const v = art[k](m[k]); if (v === undefined) delete m[k]; else m[k] = v; }
+    return m;
+  };
+})();

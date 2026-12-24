@@ -119,6 +119,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `colors` | Profile color per person: `pink`, `green`, `orange`, `blue`, `teal`, `purple`, `yellow` or `red`. Chosen by the person, else given once and kept |
 | `households` | Connected households by mailbox id: name, people, access token and key, messages waiting to be sent, and per list who has it there (`who`) and here (`told`), the tasks as last agreed (each field with the time of its last change) and the ids of deleted ones. A shopping list has `shop` (`own` or `guest`) and `conf` (its stores), and as `guest` also `eid` and `entry` (the to-do list that mirrors it). `via`: links that led to this household again, `via_offer`: the list of the last one. Deleted ones are forgotten after a year (shopping: 90 days) |
 | `restored` | Lists brought back from their copy (see below) in the last 7 days: `{"todo.tasks_anna": time}` |
+| `notified` | Reminders that are on phones, `{"todo.tasks_anna|uid": ["person.anna"]}`, to take them off once the task is done |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
 
 `households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
@@ -181,4 +182,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.27.0 | Item "⚙ Listen": empty groups (`"Work / "`) |
 | 0.28.0 | Tasks: `rr`, `rd`, `rz`, `rv`, `ro`, `rh`. Between households: the field `repeat` |
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
-| 0.29.2 | Storage 1.9: `restored`. Copies of the lists |
+| 0.29.2 | Storage 1.9: `restored`, `notified`. Copies of the lists |

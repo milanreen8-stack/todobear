@@ -26,7 +26,7 @@ const FUE_AG_DATEN = {
   _meta(it, geteilt) {
     const d = it.description || '';
     let m = {};
-    if (d.startsWith('⚙')) { try { m = JSON.parse(d.slice(1).trim()); } catch (e) { m = {}; } }
+    if (d.startsWith('⚙')) { try { m = fueMetaSauber(JSON.parse(d.slice(1).trim())); } catch (e) { m = {}; } }
     m = { l: '', day: '', d: '', r: '', rn: 0, s: '', sub: [], no: '', nach: [], ...m };
     if (geteilt) { m.day = (m.dy || {})[this._slug()] || ''; m.mo = (m.mdo || {})[this._slug()] || null; }
     return m;
@@ -45,7 +45,7 @@ const FUE_AG_DATEN = {
   /** Listen und leere Gruppen in ihrer Reihenfolge (für das Menü) */
   _listenRoh() {
     const mk = this._merker(); let l = [];
-    if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } }
+    if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } l = Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; }
     const aus = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l).filter((x) => x && !this._leereGruppe(x));
     l = [...new Set([...(l.some((x) => !this._leereGruppe(x)) ? [] : ['Aufgaben']), ...l, ...aus])];
     const voll = new Set(l.filter((x) => !this._leereGruppe(x)).map((x) => this._gruppe(x)).filter(Boolean));
@@ -57,7 +57,7 @@ const FUE_AG_DATEN = {
   _gAlle() {
     const mk = this._gMerker(); let l = [];
     if (mk) { try { l = JSON.parse(mk.description || '[]'); } catch (e) { l = []; } }
-    return Array.isArray(l) ? l.filter((x) => x && x.n) : [];
+    return Array.isArray(l) ? l.filter((x) => x && typeof x.n === 'string' && x.n).map((x) => (x.p == null || Array.isArray(x.p) ? x : { ...x, p: [] })) : [];
   },
   _geteilt() { const p = this._person(); return p && this._gEnt ? this._gAlle().filter((l) => (l.p || []).includes(p)) : []; },
   _gListenSpeichern(l) {

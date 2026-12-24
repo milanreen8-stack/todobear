@@ -1143,3 +1143,16 @@ mit('Vorlesen und große Schrift: Fortschritt und Datumsfelder haben Namen, die 
   assert.deepEqual(await lage(), { gleich: true, frei: true, drin: true }, 'sonst wie bisher eine Zeile');
   await h.wert(`(() => { ${f}.style.width = '200px'; ${f}.querySelector('b').style.fontSize = '24px'; })()`); assert.deepEqual(await lage(), { gleich: false, frei: true, drin: true });
 });
+
+mit('Falsch bearbeitete Einträge: die App zeichnet trotzdem und lässt weg, was nicht stimmt', async (h) => {
+  assert.deepEqual(h.fehler, []);
+  await h.wert(`(() => { const k = __k(); k._sicht = 'Aufgaben'; k._zeichnen(); })()`);
+  await h.bis(`${R}.textContent.includes('Kaputt 5') && ${R}.textContent.includes('Heil')`);
+  for (const uid of ['k0', 'k1', 'k2', 'k3', 'k4', 'k5']) await h.wert(`(() => { const k = __k(); k._sel = '${uid}'; k._zeichnen(); })()`);
+  assert.ok(!(await h.wert(`${R}.textContent`)).includes('Invalid Date')); assert.deepEqual(h.fehler, []);
+}, { daten: () => {
+  const e = (uid, summary, m) => ({ uid, summary, status: 'needs_action', description: '⚙ ' + JSON.stringify(m) });
+  const falsch = [{ l: 5, sub: 'x', nach: 'y', f: 'z' }, { l: ['a'], sub: [1, null, ['gut', 0]], f: [null, 3], dy: 'x' }, [], { no: { a: 1 }, rr: 'x', mo: 4 }, { l: '', d: '2026-13-45', r: 'quatsch', day: 7 }, 'text'];
+  return { listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: '["Aufgaben",7,null]' }, ...falsch.map((m, i) => e('k' + i, 'Kaputt ' + i, m)), e('h', 'Heil', { l: 'Aufgaben', day: new Date().toLocaleDateString('sv') })],
+    'todo.ek': [e('e1', 'Milch', { n: 7, q: 5, l: {}, a: null })], 'todo.hist': [], 'todo.geteilt': [] } };
+} });
