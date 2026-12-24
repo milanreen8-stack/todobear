@@ -818,6 +818,28 @@ mit('Alexa einrichten: ablehnen, abbrechen, anmelden, Listen einschalten, späte
   await alexa({ set_up: false, lists: [] }); await auf(); assert.equal(await h.wert(`${G}.querySelectorAll('form').length`), 0); await klick('Anleitung'); await h.bis(`${G}.querySelectorAll('ol li').length === 3`);
 });
 
+mit('Alexa mit Code: anzeigen, abbrechen, abgelaufen, nach dem Wiederkommen fertig, neu anmelden', async (h) => {
+  const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
+  const G = `${karte}.shadowRoot.querySelector('.gz')`; const knopfT = (t) => `[...${G}.querySelectorAll('.nlb')].find((b) => b.textContent === '${t}' && !b.hidden)`; const klick = (t) => h.wert(`${knopfT(t)}.click()`); const titel = (t) => h.bis(`${G}.querySelector('h1').textContent === '${t}'`);
+  const alexa = (x) => h.p.evaluate((v) => { const s = JSON.parse(localStorage.getItem('test-ha')); const leer = { set_up: false, lists: [] }; s.einr = { voice: { alexa_devices: v, google_tasks: leer, shopping_list: leer } }; localStorage.setItem('test-ha', JSON.stringify(s)); }, x);
+  const listen = (on) => ['shop', 'todo'].map((k) => ({ id: `todo.alexa_${k}`, name: k, kind: k === 'shop' ? 'inbox_shopping_lists' : 'inbox_tasks_lists', main: true, on }));
+  const neu = { set_up: false, lists: [], possible: true, renew: null, code: null }; const da = { ...neu, set_up: true, lists: listen(false) };
+  const auf = async (k) => { await h.p.goto(seite); await h.bis(`${karte} && ${karte}._person()`); await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(knopfT(k)); await klick(k); };
+  const codes = async () => (await h.rufe()).filter(([n]) => n === 'todo_app/alexa_code').map(([, d]) => d);
+  await alexa(neu); await auf('Einrichten'); await h.bis(knopfT('Mit Code anmelden')); await h.p.waitForTimeout(300);
+  await klick('Mit Code anmelden'); await h.bis(`${G}.textContent.includes('Bitte zuerst die E-Mail eintragen.')`); assert.deepEqual(await codes(), []);
+  await h.wert(`${G}.querySelector('input[name=username]').value = 'anna@example.com'`); await klick('Mit Code anmelden'); await titel('Mit Code anmelden');
+  assert.equal(await h.wert(`${G}.querySelector('.acode').textContent`), 'ABCDE'); assert.equal(await h.wert(`${knopfT('Amazon öffnen')}.href`), 'https://www.amazon.de/code');
+  await klick('Abbrechen'); await h.bis(knopfT('Verbinden')); for (let i = 0; i < 50 && (await codes()).length < 2; i++) await h.p.waitForTimeout(50); assert.deepEqual(await codes(), [{ account: 'anna@example.com' }, {}]);
+  await klick('Mit Code anmelden'); await titel('Mit Code anmelden'); await alexa({ ...neu, code: { state: 'expired' } }); await h.bis(`${G}.textContent.includes('Der Code wurde nicht rechtzeitig bestätigt.')`);
+  // Die App war zwischendurch zu, während man bei Amazon war: der Code steht wieder da, danach kommen die Listen
+  await klick('Mit Code anmelden'); await titel('Mit Code anmelden'); await auf('Einrichten'); await h.bis(`${G}.querySelector('.acode')`);
+  await alexa(da); await titel('Alexa ist verbunden'); await klick('Listen einschalten'); await h.bis(`${G}.textContent.includes('Fertig. TodoBear holt')`);
+  // Abgelaufene Anmeldung: derselbe Weg, die Listen bleiben an
+  await alexa({ ...da, lists: listen(true), renew: { flow: 'r1', account: 'anna@example.com' } }); await auf('Neu anmelden'); await h.bis(knopfT('Mit Code anmelden')); await klick('Mit Code anmelden'); await h.bis(`${G}.querySelector('.acode')`);
+  assert.deepEqual((await codes()).at(-1), { account: 'anna@example.com' }); await alexa({ ...da, lists: listen(true) }); await h.bis(`${G}.textContent.includes('Alexa ist wieder verbunden.')`);
+});
+
 mit('Haushalt trennen: Einstellungen, zweites Tippen, danach ist er weg', async (h) => {
   const seite = new URL('/todo-app', h.p.url()).href; const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')";
   const G = `${karte}.shadowRoot.querySelector('.gz')`; const zeile = (t) => `[...${G}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;

@@ -112,9 +112,19 @@ async def ws_set_color(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str
     return await app.async_setup_state(user)
 
 
+@_setup_command({vol.Required("type"): "todo_app/alexa_code", vol.Optional("account"): vol.All(cv.string, vol.Length(min=1))}, admin=True)
+async def ws_alexa_code(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """Sign in to Alexa with a code (alexa.py), without an account: stop waiting for it. The page reads the rest from todo_app/setup."""
+    if account := msg.get("account"):
+        await app.alexa_code.async_start(account)
+    else:
+        app.alexa_code.cancel()
+    return await app.async_setup_state(user)
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color):
+    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color, ws_alexa_code):
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_statistics)
     websocket_api.async_register_command(hass, ws_app_color)

@@ -20,6 +20,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
+from .alexa import AlexaCode
 from .const import (
     ALEXA,
     CONF_BEARS_PUSH,
@@ -53,6 +54,8 @@ def _error(key: str) -> ServiceValidationError:
 
 class Onboarding(Notices):
     """Setting up inside the app: who takes part, joining, voice lists, tasks of someone who leaves."""
+
+    alexa_code: AlexaCode
 
     @callback
     def async_introduce_again(self) -> None:
@@ -112,6 +115,8 @@ class Onboarding(Notices):
         # The page signs in to Amazon itself, through the dialog of Home Assistant (frontend-src/aufgaben/alexa.js). When the
         # sign-in has expired, Home Assistant has already opened a dialog for it, the page continues that one.
         out[ALEXA]["possible"] = AwesomeVersion(HA_VERSION) >= ALEXA_LISTS_SINCE
+        # The other way to sign in, with a code (alexa.py)
+        out[ALEXA]["code"] = self.alexa_code.state
         out[ALEXA]["renew"] = next((
             {"flow": f["flow_id"], "account": entry.title}
             for f in self.hass.config_entries.flow.async_progress_by_handler(ALEXA, match_context={"source": SOURCE_REAUTH})

@@ -20,6 +20,7 @@ const einrichten = async (m) => {
   if (m.type === 'todo_app/setup_save') { if (m.persons) an(m.persons); ['shopping_push', 'bears_push', 'inbox_person'].forEach((k) => { if (k in m) ein[k] = m[k]; });
     if (m.inbox_shopping_lists) Object.values(ein.voice || {}).forEach((v) => v.lists.forEach((l) => { l.on = m[l.kind].includes(l.id); })); }
   if (m.type === 'todo_app/set_person') { if (!m.on && !a.persons.some((e) => e !== m.person)) throw Object.assign(new Error('nein'), { translation_key: 'nobody_left' }); an(a.persons.filter((e) => e !== m.person).concat(m.on ? [m.person] : [])); if (m.delete) ein.tasks[m.person] = 0; }
+  if (m.type === 'todo_app/alexa_code') ein.voice.alexa_devices.code = m.account ? { state: 'waiting', code: 'ABCDE', url: 'https://www.amazon.de/code' } : null;
   if (m.type === 'todo_app/set_color') a.colors[leute.find((e) => s.states[e].attributes.user_id === s.user.id)] = m.color;
   if (m.type === 'todo_app/join') { const e = m.person || leute.find((x) => s.states[x].attributes.user_id === s.user.id) || 'person.neu'; s.states[e] = { entity_id: e, state: 'home', attributes: { friendly_name: s.user.name, ...(s.states[e] || {}).attributes, user_id: s.user.id }, last_changed: '', last_updated: '' }; an([...a.persons, e]); }
   sichern(s); bauen();

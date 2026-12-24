@@ -22,6 +22,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_chang
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util, slugify
 
+from .alexa import AlexaCode
 from .const import (
     DOMAIN,
     PANEL_URL,
@@ -47,6 +48,7 @@ class ToDoApp(HouseholdShopping, Recurring, Onboarding, Statistics):
         self._classify = Rerun(hass, self._shopping_changed)
         self._inbox = Rerun(hass, self.async_fetch_inbox)
         self.files = TaskFiles(self)
+        self.alexa_code = AlexaCode(hass, entry)
         self._introduced: list[str] = []
 
     async def async_start(self) -> None:

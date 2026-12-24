@@ -50,6 +50,7 @@ const FUE_SEITE_CSS = `
   .gz .gzu .nlb[hidden]{display:none}
   .gz .wart{text-align:center;padding-top:72px}
   .gz .wart h2{font-size:24px;line-height:32px;font-weight:600;margin:0 0 8px}
+  .gz .acode{font-size:36px;line-height:48px;font-weight:600;letter-spacing:6px;user-select:all;-webkit-user-select:all}
   .gz .rad{width:56px;height:56px;border-radius:50%;border:5px solid var(--m-sc);border-top-color:var(--m-p);box-sizing:border-box;margin:0 auto 28px;animation:gzrad 1.1s linear infinite}
   @keyframes gzrad{to{transform:rotate(1turn)}}
   @media (prefers-reduced-motion:reduce){.gz .rad{animation-duration:4s}}

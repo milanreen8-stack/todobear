@@ -3,17 +3,23 @@
 // selbst tut. E-Mail, Passwort und Code gehen nur dorthin, TodoBear merkt sich nichts davon.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte. Was die Integration dazu weiß
 // (possible, renew, main), steht in onboarding.py.
+// Klappt das bei einem Konto nicht, geht es auch mit einem kurzen Code, den man bei Amazon eingibt (code, siehe alexa.py).
 // An der Seite { art: 'ei-liste', was: 'alexa_devices' }: form (die Anmeldung, bleibt beim Neuzeichnen stehen), lauf (Nummer des
-// Versuchs, ein neuer oder „Abbrechen“ macht den alten ungültig), frisch (gerade eingerichtet: Listen vorschlagen).
+// Versuchs, ein neuer oder „Abbrechen“ macht den alten ungültig), frisch (gerade eingerichtet: Listen vorschlagen),
+// code (der Code steht auf der Seite).
 const FUE_DIALOG = '/api/config/config_entries/flow';
 const FUE_ALEXA_FEHLER = {
   invalid_auth: 'Die Anmeldung hat nicht geklappt. Prüfe E-Mail und Passwort und nimm einen neuen Code aus der Authenticator-App.',
   cannot_connect: 'Amazon ist gerade nicht erreichbar. Bitte später noch einmal versuchen.',
   cannot_retrieve_data: 'Die Anmeldung hat geklappt, aber Amazon schickt gerade keine Daten. Bitte später noch einmal versuchen.',
   offline: 'Keine Verbindung zu Home Assistant',
+  // Anmelden mit Code (alexa.py)
+  no_code: 'Amazon hat keinen Code geschickt. Bitte später noch einmal versuchen.',
+  expired: 'Der Code wurde nicht rechtzeitig bestätigt. Bitte noch einmal anfangen.',
+  failed: 'Amazon hat den Code angenommen, danach ging etwas schief. Bitte noch einmal versuchen.',
 };
 // invalid_auth meldet Home Assistant auch, wenn Amazon eine Seite zeigt, die es nicht kennt. Ob die Daten stimmen, weiß hier also niemand.
-const FUE_ALEXA_KONTO = 'Klappt die Anmeldung mit denselben Daten auf der Amazon-Seite? Dann liegt es nicht an dir: Home Assistant kommt derzeit nicht mit jedem Amazon-Konto zurecht. Versuch es nach einem Update von Home Assistant noch einmal.';
+const FUE_ALEXA_KONTO = 'Klappt die Anmeldung mit denselben Daten auf der Amazon-Seite? Dann liegt es nicht an dir. Nimm „Mit Code anmelden“, dabei meldest du dich direkt bei Amazon an.';
 const FUE_ALEXA_APP = ['Amazon muss dich beim Anmelden nach dem Code aus einer Authenticator-App fragen, nicht nach einem per SMS. Das stellst du unter Mein Konto → Anmelden und Sicherheit → Zwei-Schritt-Verifizierung ein.',
   'Kommt der Code bisher per SMS? Umstellen geht nicht direkt: Klicke dort auf „Deaktivieren“, setze im Fenster das Häkchen zum Löschen der Einstellungen und schalte die Verifizierung neu ein. Wähle dabei zuerst die App.'];
 const FUE_AG_ALEXA = {
@@ -56,7 +62,7 @@ const FUE_AG_ALEXA = {
   _alexaSeite(d, s, v, seite) {
     if (d.frisch && v.lists.length) return this._alexaListen(d, s, v, seite);
     if (!v.renew && (v.set_up || v.lists.length || !v.possible)) return null;
-    if (!d.form) d.form = this._alexaForm(d, v, seite);
+    if (!d.form || (v.code && v.code.state === 'waiting' && !d.code)) d.form = this._alexaForm(d, v, seite);
     return [d.form];
   },
   _alexaForm(d, v, { el, sagen, malen }) {
@@ -80,6 +86,7 @@ const FUE_AG_ALEXA = {
     const los = fueText('button', 'nlb an', neu ? 'Neu anmelden' : 'Verbinden'); los.type = 'submit';
     const ha = fueText('a', 'nlb', 'In Home Assistant einrichten'); ha.href = '/_my_redirect/config_flow_start?domain=alexa_devices'; if (fueKiosk()) { ha.target = '_blank'; ha.rel = 'noopener'; } ha.hidden = true;
     const unten = document.createElement('div'); unten.className = 'gzu'; unten.append(los, ha);
+    const mit = fueText('button', 'nlb', 'Mit Code anmelden'); mit.type = 'button'; if (v.code !== undefined) unten.append(mit);
     const felder = [fueText('p', '', neu ? 'Amazon hat die Anmeldung beendet. Bis du dich neu anmeldest, bleiben neue Einträge bei Alexa liegen. Deine Einstellungen bleiben.' : 'Melde dich mit deinem Amazon-Konto an, dann holt TodoBear ab, was du Alexa sagst.'),
       vorher, mail.l, wort.l, code.l, hin,
       neu ? null : fueText('p', 'kl', 'Das Passwort speichert Home Assistant bei „Alexa Devices“, TodoBear nicht. Deine Echo-Geräte erscheinen danach auch in Home Assistant.'), unten].filter(Boolean);
@@ -90,6 +97,36 @@ const FUE_AG_ALEXA = {
       w.append(fueText('div', 'rad', ''), fueText('h2', '', 'Verbinde mit Alexa'), fueText('p', '', 'Mit vielen Echo-Geräten kann das ein paar Minuten dauern. Lass die Seite so lange offen.'));
       titel('Alexa'); form.replaceChildren(w, u);
     };
+    const fertig = async (gilt) => {
+      wort.i.value = ''; code.i.value = '';
+      const s = await this._alexaWarten(gilt); if (!gilt()) return;
+      fueHaptik('success'); d.form = null; d.frisch = !neu; titel('Alexa'); malen(s); if (neu) sagen('Alexa ist wieder verbunden.');
+    };
+    /** Der Code steht hier, bestätigt wird er bei Amazon. Gewartet wird in alexa.py, auch wenn die Seite zwischendurch zu ist */
+    const codeSeite = async (c) => {
+      d.lauf = (d.lauf || 0) + 1; const lauf = d.lauf; const gilt = () => this._grpDlg === d && d.lauf === lauf; d.code = true;
+      const ol = document.createElement('ol'); const schritt = (...k) => { const li = document.createElement('li'); li.append(...k); ol.append(li); };
+      schritt(fueText('span', '', 'Amazon öffnen und mit dem Konto anmelden, zu dem die Echo-Geräte gehören.'));
+      schritt(fueText('span', '', 'Dort diesen Code eingeben:'), fueText('div', 'acode', c.code));
+      const auf = fueText('a', 'nlb an', 'Amazon öffnen'); auf.href = c.url; auf.target = '_blank'; auf.rel = 'noopener';
+      const ab = fueText('button', 'nlb', 'Abbrechen'); ab.type = 'button'; ab.addEventListener('click', () => { d.lauf++; d.code = false; this._einRuf('alexa_code').catch(() => {}); zeigen(); });
+      const u = document.createElement('div'); u.className = 'gzu'; u.append(auf, ab); const w = fueText('p', 'kl', 'TodoBear wartet auf die Bestätigung und macht dann von selbst weiter. Der Code gilt 10 Minuten.'); w.setAttribute('role', 'status');
+      titel('Mit Code anmelden'); form.replaceChildren(ol, u, w);
+      let x = null; let jetzt = c;
+      while (gilt() && jetzt && jetzt.state === 'waiting') {
+        await fuePause(2000); if (!gilt()) return;
+        const s = await this._einRuf('setup').catch(() => null); if (s) { x = s.voice.alexa_devices; jetzt = x.code; }
+      }
+      if (!gilt()) return;
+      d.code = false; if (!jetzt && x.set_up && !x.renew) { fertig(gilt); return; }
+      zeigen(); fehler(FUE_ALEXA_FEHLER[(jetzt || {}).state] || FUE_ALEXA_FEHLER.expired); fueHaptik('warning');
+    };
+    mit.addEventListener('click', async () => {
+      sagen(''); fehler(''); const account = mail.i.value.trim(); if (!account) { fehler('Bitte zuerst die E-Mail eintragen.'); mail.i.focus(); return; }
+      mit.disabled = true; let s; try { s = await this._einRuf('alexa_code', { account }); } catch (e) { fehler(this._einFehler(e)); return; } finally { mit.disabled = false; }
+      if (this._grpDlg !== d) return;
+      const c = s.voice.alexa_devices.code; if (c && c.state === 'waiting') codeSeite(c); else fehler(FUE_ALEXA_FEHLER.no_code);
+    });
     form.addEventListener('submit', async (e) => {
       e.preventDefault(); sagen(''); fehler('');
       const zahl = code.i.value.replace(/\D/g, ''); const leer = [mail, wort].find((f) => !f.i.value.trim()) || (zahl.length === 6 ? null : code);
@@ -109,11 +146,10 @@ const FUE_AG_ALEXA = {
         const nein = grund === 'invalid_auth'; code.i.value = ''; ha.hidden = !!neu || nein; if (nein) vorher.hidden = false;
         zeigen(); fehler(FUE_ALEXA_FEHLER[grund] || 'Hat nicht geklappt, bitte noch einmal versuchen', nein && FUE_ALEXA_KONTO); fueHaptik('warning'); return;
       }
-      wort.i.value = ''; code.i.value = '';
-      const s = await this._alexaWarten(gilt); if (!gilt()) return;
-      fueHaptik('success'); d.form = null; d.frisch = !neu; titel('Alexa'); malen(s); if (neu) sagen('Alexa ist wieder verbunden.');
+      fertig(gilt);
     });
-    zeigen(); return form;
+    if (v.code && v.code.state === 'waiting') codeSeite(v.code); else zeigen();
+    return form;
   },
   /** Gleich nach dem Einrichten: Alexas eigene zwei Listen sind vorgeschlagen, geleert wird erst nach dem Knopf */
   _alexaListen(d, s, v, { el, knopf, sagen, tun, zurueck }) {
