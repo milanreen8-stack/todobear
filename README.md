@@ -171,7 +171,7 @@ values `StartLayoutFile` and `LockedStartLayout` under `HKLM\SOFTWARE\Policies\M
 ## Options
 
 You change most things in TodoBear itself: tap your profile picture, then **Settings**. Everyone picks their own profile
-color there. Only Home Assistant administrators can change people, notifications and voice.
+color there. Only Home Assistant administrators see user management, notifications and voice assistants.
 
 If you switch off someone who has tasks, TodoBear asks what should happen to them: keep them stored (if the person joins again,
 everything is back), export them as a CSV table, or delete them for good. Tasks in shared lists stay for the others.
@@ -216,7 +216,7 @@ and empties them. So don't be surprised if they are empty in the Alexa or Google
      TodoBear explains it step by step under **Settings → Google Tasks**). Every task list appears as a to-do list.
    - **Gemini:** tasks ("add … to my to-dos") go to Google Tasks and come in that way. Shopping lists made with
      Gemini go to Google Keep, which Home Assistant has no built-in integration for.
-2. **Connect them in TodoBear:** tap your profile picture, then **Settings → Voice**. Switch on the lists there; they are only
+2. **Connect them in TodoBear:** tap your profile picture, then **Settings → Voice assistants**. Switch on the lists there; they are only
    emptied after that. Under Settings → Devices & services → TodoBear → Configure → Voice assistants you can give labels
    instead: lists that get the label later are picked up automatically.
 
@@ -227,7 +227,7 @@ words like "tomorrow" or "on Friday" set the due date. New lists with the label 
 **Assist**, the voice assistant of Home Assistant, needs no setup: "Add oat milk to Shopping" (with the name of your
 shopping list) puts the item straight on the list, sorted by store and aisle like an item typed in the app. "My shopping
 list" means the list Home Assistant comes with; if you switch it on under
-**Settings → Voice → Assist**, TodoBear takes its items over.
+**Settings → Voice assistants → Assist**, TodoBear takes its items over.
 
 ## Automations
 

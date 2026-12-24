@@ -1,5 +1,5 @@
-// Erste Schritte in TodoBear selbst: „Wer macht mit?“ (Administrator, beim ersten Öffnen), „Mitmachen“ und „Wer bist du?“
-// für Leute, die noch nicht dabei sind, danach der Kasten „Wenn du magst“ in „Mein Tag“.
+// Erste Schritte in TodoBear selbst: „Nutzer auswählen“ (Administrator, beim ersten Öffnen), „Mitmachen“ und „Wer bist du?“
+// für Leute, die noch nicht dabei sind, danach der Kasten „Weitere Einrichtung“ in „Mein Tag“.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte. Was die Integration dazu kann,
 // steht in onboarding.py; der Sensor hat dafür das Merkmal setup: 'open' (noch niemand gewählt) oder 'done'.
 // Ganze Seiten stehen über _grpDlg an der Stelle der Listen: { art: 'st-…' | 'ei-…' | 'hh-…', ganz: true, vorn }. vorn: auch ohne Menü.
@@ -76,12 +76,12 @@ const FUE_AG_START = {
     return { bild: this._avatar(p.id), name: p.id === s.me ? `${p.name} (${fueDe() ? 'du' : 'you'})` : p.name, klein, an, tun };
   },
   _stWer(s) {
-    const { el, sagen, knopf, unten } = fueSeite({ titel: 'Wer macht mit?', bild: fueBaerBild(), mitte: true });
+    const { el, sagen, knopf, unten } = fueSeite({ titel: 'Nutzer auswählen', bild: fueBaerBild(), mitte: true });
     // Vorausgewählt: wer schon dabei ist, man selbst und alle mit Handy
     const mit = new Set(s.people.filter((p) => !p.gone && (p.on || p.push || p.id === s.me)).map((p) => p.id));
     const kasten = document.createElement('div');
     const malen = () => kasten.replaceChildren(fueKasten([...s.people.filter((p) => !p.gone).map((p) => this._einPerson(p, s, mit.has(p.id), (an) => { if (an) mit.add(p.id); else mit.delete(p.id); ok.disabled = !mit.size; setTimeout(malen, 250); })),
-      { bild: fueKreis('mdi:account-plus-outline'), name: 'Jemand fehlt?', klein: 'In Home Assistant anlegen', tun: () => this._grpDialog({ art: 'ei-fehlt', ganz: true, vorn: true, von: 'st-wer' }) }]));
+      { bild: fueKreis('mdi:account-plus-outline'), name: 'Person hinzufügen', klein: 'In Home Assistant anlegen', tun: () => this._grpDialog({ art: 'ei-fehlt', ganz: true, vorn: true, von: 'st-wer' }) }]));
     const ok = knopf('Los geht’s', async () => {
       ok.disabled = true; sagen('Einen Moment …');
       try {
@@ -132,13 +132,13 @@ const FUE_AG_START = {
     if (this._magstEl) return this._magstEl;
     const b = document.createElement('button'); b.title = 'Schließen'; b.setAttribute('aria-label', 'Schließen'); b.append(fueSym('mdi:close', 20));
     b.addEventListener('click', () => { fueMerk(FUE_MAGST, '0'); this._zeichnen(); });
-    const t = document.createElement('div'); t.append(fueText('b', '', 'Wenn du magst'), fueText('span', '', 'Geht auch später in den Einstellungen.'));
+    const t = document.createElement('div'); t.append(fueText('b', '', 'Weitere Einrichtung'), fueText('span', '', 'Geht auch später in den Einstellungen.'));
     const kopf = document.createElement('div'); kopf.className = 'teik'; kopf.append(t, b);
     const auf = (art) => () => this._einAuf({ art, von: 'zu' });
     const el = fueKasten([
-      fueKiosk() ? null : { bild: fueKreis('mdi:cellphone-arrow-down'), name: 'Als eigene App', klein: 'Läuft auch ohne Netz', knopf: 'Zeigen', tun: auf('ei-app') },
-      this._istAdmin() ? { bild: fueKreis('mdi:microphone-outline'), name: 'Alexa oder Google', klein: 'Einträge per Sprache', knopf: 'Verbinden', tun: auf('ei-sprache') } : null,
-      { bild: fueKreis('mdi:account-multiple-plus-outline'), name: 'Mit anderen teilen', klein: 'Auch mit einem anderen Haushalt', knopf: 'Zeigen', tun: auf('ei-teilen') },
+      fueKiosk() ? null : { bild: fueKreis('mdi:cellphone-arrow-down'), name: 'App installieren', klein: 'Läuft auch ohne Netz', knopf: 'Zeigen', tun: auf('ei-app') },
+      this._istAdmin() ? { bild: fueKreis('mdi:microphone-outline'), name: 'Sprachassistenten', klein: 'Einträge per Sprache', knopf: 'Verbinden', tun: auf('ei-sprache') } : null,
+      { bild: fueKreis('mdi:account-multiple-plus-outline'), name: 'Liste teilen', klein: 'Auch mit einem anderen Haushalt', knopf: 'Zeigen', tun: auf('ei-teilen') },
     ]);
     el.classList.add('magst'); el.prepend(kopf); el.style.padding = '16px 16px 4px'; el.style.margin = '16px 0'; this._magstEl = el; return el;
   },

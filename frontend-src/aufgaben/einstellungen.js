@@ -1,5 +1,5 @@
-// Einstellungen in der App: wer mitmacht, Nachrichten aufs Handy, Sprache, App, andere Haushalte. Erreichbar über das
-// Profilbild. Jede Änderung gilt sofort. Personen, Nachrichten und Sprache ändert nur ein Administrator von Home Assistant.
+// Einstellungen in der App: Profil, Nutzerverwaltung, Benachrichtigungen, Sprachassistenten, verbundene Haushalte, App. Erreichbar über das
+// Profilbild. Jede Änderung gilt sofort. Nutzerverwaltung, Benachrichtigungen und Sprachassistenten sieht und ändert nur ein Administrator von Home Assistant.
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 // Seiten: { art: 'ei-start' | 'ei-weg' | 'ei-fehlt' | 'ei-sprache' | 'ei-liste' | 'ei-app' | 'ei-teilen' | 'ei-haus', ganz: true, von }
 const FUE_SPRACHE = {
@@ -20,7 +20,7 @@ const FUE_AG_EINST = {
   _einSeite(d) {
     const zurueck = () => { if (d.von === 'zu') this._einZu(); else if (d.von === 'st-wer') this._startAuf('st-wer'); else this._einAuf({ art: d.von, von: d.von === 'ei-start' ? 'zu' : 'ei-start' }); };
     const teile = { 'ei-start': '_eiStart', 'ei-weg': '_eiWeg', 'ei-fehlt': '_eiFehlt', 'ei-sprache': '_eiSprache', 'ei-liste': '_eiListe', 'ei-app': '_eiApp', 'ei-teilen': '_eiTeilen', 'ei-haus': '_eiHaus' };
-    const titel = { 'ei-start': 'Einstellungen', 'ei-fehlt': 'Jemand fehlt?', 'ei-sprache': 'Sprache', 'ei-liste': (FUE_SPRACHE[d.was] || {}).name, 'ei-app': 'Als eigene App', 'ei-teilen': 'Mit anderen teilen', 'ei-weg': d.p && this._einWegTitel(d.p), 'ei-haus': d.h && this._hhName(d.h) }[d.art];
+    const titel = { 'ei-start': 'Einstellungen', 'ei-fehlt': 'Person hinzufügen', 'ei-sprache': 'Sprachassistenten', 'ei-liste': (FUE_SPRACHE[d.was] || {}).name, 'ei-app': 'App installieren', 'ei-teilen': 'Liste teilen', 'ei-weg': d.p && this._einWegTitel(d.p), 'ei-haus': d.h && this._hhName(d.h) }[d.art];
     // Am PC steht das Menü daneben, zurück braucht es dort nur auf den Unterseiten
     const seite = fueSeite({ titel, zurueck: this.clientWidth <= 720 || d.von !== 'zu' ? zurueck : null });
     const inhalt = document.createElement('div'); seite.el._d = d; seite.el.append(inhalt, seite.hin);
@@ -33,7 +33,7 @@ const FUE_AG_EINST = {
   },
   _eiStart(d, s, { tun, malen }) {
     const lb = (t) => fueText('div', 'ab', t); const out = [];
-    const profil = this._einProfil(tun, malen); if (profil) out.push(lb('Dein Profil'), profil);
+    const profil = this._einProfil(tun, malen); if (profil) out.push(lb('Profil'), profil);
     const still = () => {};
     if (s.people) {
       const schalten = (p) => (an, i) => {
@@ -41,26 +41,26 @@ const FUE_AG_EINST = {
         if (!an && p.tasks) { i.checked = true; this._einAuf({ art: 'ei-weg', p }); return; }
         tun('set_person', { person: p.id, on: an }).then((x) => { if (!an && p.id === x.me) this._einSelbstWeg(); }).catch(still);
       };
-      out.push(lb('Wer macht mit'), fueKasten([
+      out.push(lb('Nutzerverwaltung'), fueKasten([
         ...s.people.filter((p) => !p.gone).map((p) => this._einPerson(p, s, p.on, schalten(p))),
-        { bild: fueKreis('mdi:account-plus-outline'), name: 'Jemand fehlt?', tun: () => this._einAuf({ art: 'ei-fehlt' }) },
+        { bild: fueKreis('mdi:account-plus-outline'), name: 'Person hinzufügen', tun: () => this._einAuf({ art: 'ei-fehlt' }) },
       ]));
       const liegt = s.people.filter((p) => !p.on && p.tasks);
       if (liegt.length) out.push(lb('Gespeicherte Aufgaben'), fueKasten(liegt.map((p) => ({ bild: this._avatar(p.id), name: p.name, klein: p.tasks === 1 ? '1 Aufgabe' : `${p.tasks} Aufgaben`, tun: () => this._einAuf({ art: 'ei-weg', p }) }))));
       const push = (k, icon, name, klein) => ({ bild: fueKreis(icon), name, klein, an: s[k], tun: (an) => tun('setup_save', { [k]: an }).catch(still) });
-      out.push(lb('Nachrichten aufs Handy'), fueKasten([push('shopping_push', 'mdi:cart-outline', 'Jemand geht einkaufen', 'Die anderen können melden, was noch fehlt'), push('bears_push', 'mdi:trophy-outline', 'Bären des Monats', 'Am 1. um 18 Uhr')]));
-      out.push(lb('Sprache'), fueKasten(this._einSprachZeilen(s)));
-    } else if (s.persons) out.push(fueText('p', 'kl', 'Wer mitmacht, Nachrichten und Sprache stellt ein Administrator von Home Assistant ein.'));
+      out.push(lb('Benachrichtigungen'), fueKasten([push('shopping_push', 'mdi:cart-outline', 'Einkauf gestartet', 'Die anderen können melden, was noch fehlt'), push('bears_push', 'mdi:trophy-outline', 'Bären des Monats', 'Am 1. um 18 Uhr')]));
+      out.push(lb('Sprachassistenten'), fueKasten(this._einSprachZeilen(s)));
+    }
     const hh = this._hh() || [];
     // Eine Zeile je verbundenem Haushalt, darunter der Weg zu neuen
     if (this._hh()) {
-      out.push(lb('Andere Haushalte'), fueKasten([
+      out.push(lb('Verbundene Haushalte'), fueKasten([
         ...hh.map((h) => ({ bild: fueKreis('mdi:home-outline'), name: this._hhName(h), klein: this._einHausStand(h), tun: () => this._einAuf({ art: 'ei-haus', h }) })),
         { bild: fueKreis('mdi:account-multiple-plus-outline'), name: 'Liste teilen', klein: hh.length ? '' : 'Noch keiner verbunden', knopf: 'Einladen', tun: () => this._einAuf({ art: 'ei-teilen' }) },
         { bild: fueKreis('mdi:email-open-outline'), name: 'Einladung annehmen', tun: () => this._hhAnnehmen() },
       ]));
     }
-    out.push(lb('Mehr'), fueKasten([
+    out.push(lb('App'), fueKasten([
       fueKiosk() ? null : { bild: fueKreis('mdi:cellphone-arrow-down'), name: 'App installieren', tun: () => this._einAuf({ art: 'ei-app' }) },
       { bild: fueKreis('mdi:star-outline'), name: 'Neuerungen', klein: `TodoBear ${FUE_VERSION}`, tun: () => this._nuAuf() },
       { bild: fueKreis('mdi:teddy-bear'), name: 'Bären-Animationen', klein: 'Nur auf diesem Gerät', an: !fueBaerAus(), tun: (an) => { fueMerk('fue-baer-aus', an ? '0' : '1'); } },
@@ -116,7 +116,7 @@ const FUE_AG_EINST = {
     const out = [fueText('p', '', 'TodoBear holt die Einträge alle 2 Minuten ab. Die verbundenen Listen sind danach dort leer, auch in der App des Anbieters.'),
       fueKasten(v.lists.map((x) => this._einListenZeile(x, x.on, (an) => senden(x, an))))];
     if (Object.values(s.voice).some((y) => y.lists.some((x) => x.on && x.kind === 'inbox_tasks_lists')) && s.persons.length > 1) {
-      out.push(fueText('div', 'ab', 'Wer bekommt Aufgaben ohne Namen?'), fueKasten(s.persons.map((p) => ({ bild: this._avatar(p), name: this._teilName(p), an: p === s.inbox_person, wahl: 'fuer', tun: () => tun('setup_save', { inbox_person: p }).catch(() => {}) }))),
+      out.push(fueText('div', 'ab', 'Aufgaben ohne Namen'), fueKasten(s.persons.map((p) => ({ bild: this._avatar(p), name: this._teilName(p), an: p === s.inbox_person, wahl: 'fuer', tun: () => tun('setup_save', { inbox_person: p }).catch(() => {}) }))),
         fueText('p', 'kl', 'Mit Namen geht es direkt: „Anna: Zahnarzt anrufen morgen“.'));
     }
     return out;
@@ -220,7 +220,7 @@ const FUE_AG_EINST = {
   _abtTun(sicht) { const f = this._bearbeitbar(sicht); if (f) f(); },
 
   // Jemand geht: Was passiert mit den eigenen Aufgaben?
-  _einWegTitel(p) { return fueDe() ? (p.on ? `${p.name} macht nicht mehr mit` : `Aufgaben von ${p.name}`) : (p.on ? `${p.name} is leaving` : `Tasks of ${p.name}`); },
+  _einWegTitel(p) { return fueDe() ? (p.on ? `${p.name} entfernen` : `Aufgaben von ${p.name}`) : (p.on ? `Remove ${p.name}` : `Tasks of ${p.name}`); },
   _einSelbstWeg() { this._nurEinkauf(); },
   async _einExport(p) {
     const h = await fueOffline.verbindung();

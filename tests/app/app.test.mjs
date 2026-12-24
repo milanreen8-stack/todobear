@@ -716,14 +716,14 @@ mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später da
   const seite = new URL('/todo-app', h.p.url()).href;
   // Frisch installiert: Die App fragt, wer mitmacht. Vorausgewählt sind man selbst und alle mit Handy
   await setzen("P('Ben', 'u2'); P('Carla'); s.einr = { push: { 'person.ben': 1 }, tasks: { 'person.ben': 14 } }; a.persons = []; a.lists.persons = {}; a.setup = 'open'; a.share = 2; a.households = []; a.invites = []");
-  await h.p.goto(seite); await titel('Wer macht mit?');
+  await h.p.goto(seite); await titel('Nutzer auswählen');
   assert.deepEqual(await h.wert(`[${an('Anna (du)')}, ${an('Ben')}, ${an('Carla')}]`), [true, true, false]);
-  await klick(kn('Los geht’s')); await h.bis(`!${G} && ${karte}._sicht === 'Mein Tag' && ${karte}.shadowRoot.querySelector('.magst')`, 'danach steht „Wenn du magst“ in Mein Tag');
+  await klick(kn('Los geht’s')); await h.bis(`!${G} && ${karte}._sicht === 'Mein Tag' && ${karte}.shadowRoot.querySelector('.magst')`, 'danach steht „Weitere Einrichtung“ in Mein Tag');
   assert.deepEqual(await rufe('todo_app/setup_save'), [{ persons: ['person.anna', 'person.ben'] }]);
   await klick(`${karte}.shadowRoot.querySelector('.magst .teik button')`); await h.bis(`!${karte}.shadowRoot.querySelector('.magst')`);
   // Einstellungen: jemanden mit Aufgaben ausschalten fragt erst, was damit passiert
   await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await titel('Einstellungen'); await h.bis(kn('Ben'));
-  await wahl('Ben'); await titel('Ben macht nicht mehr mit'); await wahl('Als CSV exportieren'); await klick(kn('Exportieren und entfernen')); await titel('Einstellungen');
+  await wahl('Ben'); await titel('Ben entfernen'); await wahl('Als CSV exportieren'); await klick(kn('Exportieren und entfernen')); await titel('Einstellungen');
   assert.deepEqual(await rufe('auth/sign_path'), ['/api/todo_app/export/person.ben']); assert.deepEqual(await rufe('todo_app/set_person'), [{ person: 'person.ben', on: false, delete: false }]);
   await h.bis(`${G}.textContent.includes('Gespeicherte Aufgaben') && !${an('Ben')}`);
   // Löschen erst beim zweiten Tippen
@@ -736,6 +736,9 @@ mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später da
   await setzen("s.user = { id: 'u2', name: 'Ben', is_admin: false }"); await h.p.goto(seite); await titel('Hallo Ben!'); await klick(kn('Nur die Einkaufsliste zeigen'));
   const zeile = `${karte}.shadowRoot.querySelector('.gzr button')`; await h.bis(`!${G} && ${zeile}`); await h.p.goto(seite); await h.bis(zeile); assert.equal(await h.wert(`!!${G}`), false);
   await klick(zeile); await titel('Hallo Ben!'); await klick(kn('Mitmachen')); await h.bis(`!${G} && ${karte}._person() === 'person.ben' && ${karte}._sicht === 'Mein Tag'`); assert.deepEqual(await rufe('todo_app/join'), [{}]);
+  // Nutzerverwaltung, Benachrichtigungen und Sprachassistenten sieht nur, wer Home Assistant verwaltet
+  await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await titel('Einstellungen'); await h.bis(`${karte}._einDaten && ${karte}._einDaten.admin === false`); await h.p.waitForTimeout(100);
+  assert.equal(await h.wert(`/Nutzerverwaltung|Benachrichtigungen|Sprachassistenten|Administrator/.test(${G}.textContent)`), false); assert.equal(await h.wert(`${G}.textContent.includes('Bären-Animationen')`), true);
   // Anmeldung ohne Person: nur wer Home Assistant verwaltet, darf sich eine vorhandene nehmen
   await setzen("s.user = { id: 'u3', name: 'Carla', is_admin: true }"); await h.p.goto(seite); await titel('Wer bist du?'); await klick(`${kn('Carla')}.querySelector('button')`);
   await h.bis(`!${G} && ${karte}._person() === 'person.carla'`); assert.deepEqual((await rufe('todo_app/join')).pop(), { person: 'person.carla' });
@@ -744,7 +747,7 @@ mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später da
 mit('Profilfarbe: acht zur Wahl, vergebene zeigen den Buchstaben, gilt sofort in der Leiste', async (h) => {
   const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')"; const G = `${karte}.shadowRoot.querySelector('.gz')`;
   const setzen = (f) => h.p.evaluate((g) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', 'a', g)(s, s.states['sensor.t'].attributes); localStorage.setItem('test-ha', JSON.stringify(s)); }, f);
-  const seite = new URL('/todo-app', h.p.url()).href; const auf = async () => { await h.p.goto(seite); await h.bis(`${karte} && ${karte}._person()`); await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(`${G} && ${G}.textContent.includes('Mehr')`); };
+  const seite = new URL('/todo-app', h.p.url()).href; const auf = async () => { await h.p.goto(seite); await h.bis(`${karte} && ${karte}._person()`); await h.wert(`${karte}._einAuf({ art: 'ei-start', von: 'zu' })`); await h.bis(`${G} && ${G}.textContent.includes('Bären-Animationen')`); };
   // Die Integration kennt den Befehl noch nicht (vor dem Neustart): kein Profil
   await auf(); assert.equal(await h.wert(`!!${G}.querySelector('.profil')`), false);
   await setzen("s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' }, last_changed: '', last_updated: '' }; a.persons = ['person.anna', 'person.ben']; a.colors = { 'person.anna': 'pink', 'person.ben': 'green' }");

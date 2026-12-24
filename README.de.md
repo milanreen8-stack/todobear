@@ -178,7 +178,7 @@ löschen, dazu den Ordner `%LOCALAPPDATA%\FueToDo`. Wurde sie automatisch angehe
 ## Einstellungen
 
 Das meiste stellst du in TodoBear selbst ein: auf dein Profilbild tippen, dann **Einstellungen**. Deine Profilfarbe wählst
-du dort selbst. Personen, Nachrichten und Sprache ändern nur Administratoren von Home Assistant.
+du dort selbst. Nutzerverwaltung, Benachrichtigungen und Sprachassistenten sehen nur Administratoren von Home Assistant.
 
 Schaltest du jemanden aus, der Aufgaben hat, fragt TodoBear, was damit passieren soll: gespeichert lassen (macht die
 Person wieder mit, ist alles wieder da), als CSV-Tabelle exportieren oder endgültig löschen. Aufgaben in geteilten Listen bleiben
@@ -225,7 +225,7 @@ App. Wundere dich also nicht, wenn sie in der Alexa- oder Google-App leer sind.
      TodoBear erklärt es unter **Einstellungen → Google Tasks** Schritt für Schritt). Jede Aufgabenliste erscheint als To-do-Liste.
    - **Gemini:** Aufgaben („füg … zu meinen To-dos hinzu“) landen in Google Tasks und kommen so an. Einkaufslisten
      legt Gemini in Google Keep an, dafür hat Home Assistant keine eingebaute Integration.
-2. **In TodoBear verbinden:** auf dein Profilbild tippen, dann **Einstellungen → Sprache**. Dort schaltest du die Listen ein,
+2. **In TodoBear verbinden:** auf dein Profilbild tippen, dann **Einstellungen → Sprachassistenten**. Dort schaltest du die Listen ein,
    erst danach werden sie geleert. Unter Einstellungen → Geräte & Dienste → TodoBear → Konfigurieren → Sprachassistenten gehen
    statt der Auswahl auch Labels: Listen, die das Label später bekommen, kommen automatisch dazu.
 
@@ -237,7 +237,7 @@ werden automatisch mitgenommen.
 **Assist**, der Sprachassistent von Home Assistant, braucht keine Einrichtung: „Füge Hafermilch zu Einkauf hinzu“ (mit
 dem Namen deiner Einkaufsliste) setzt den Artikel direkt auf die Liste, nach Laden und Abteilung einsortiert wie in
 der App getippt. „Meine Einkaufsliste“ meint die Liste, die Home Assistant selbst mitbringt; schaltest du sie unter
-**Einstellungen → Sprache → Assist** ein, übernimmt TodoBear ihre Einträge.
+**Einstellungen → Sprachassistenten → Assist** ein, übernimmt TodoBear ihre Einträge.
 
 ## Automationen
 
