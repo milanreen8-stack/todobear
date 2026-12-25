@@ -11,31 +11,50 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.30.0', seit: '2026-12-26', bild: 'satz',
-  gross: ['Prioritäten und ganze Sätze', 'Du siehst sofort, was wichtig ist. Und das Datum schreibst du einfach dazu.', [
-    ['Priorität', 'Gib einer Aufgabe Dringend, Wichtig oder Hat Zeit. Du erkennst sie an der Farbe und kannst die Liste danach sortieren.'],
-    ['TodoBear versteht ganze Sätze', 'Aus „Müll rausbringen jeden Montag 18 Uhr“ wird eine Aufgabe, die jeden Montag wiederkommt und dich um 18 Uhr erinnert.'],
-    ['Falsch verstanden?', 'Unter dem Feld siehst du, was TodoBear erkannt hat. Tippe darauf, und es ist wieder weg.'],
+  v: '0.31.0', seit: '2026-12-26', bild: 'menue',
+  gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
+    ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten.'],
+    ['Geteilte Listen in deine Gruppen', 'Zieh eine geteilte Liste einfach in eine deiner Gruppen. Das gilt nur für dich, bei den anderen ändert sich nichts.'],
+    ['Immer zur Hand', '„Neue Liste“ und „Neue Gruppe“ bleiben unten stehen, auch wenn du viele Listen hast.'],
   ]],
   themen: [
-    [['korb', 'e'], 'Rückgängig', [
-      ['', 'Zu früh abgehakt oder das Falsche gelöscht? Ein paar Sekunden lang holst du es mit einem Tipp zurück, auch beim Einkaufen.'],
+    [['protokoll', 'e'], 'Wer hat was geändert?', [
+      ['Das Protokoll', 'Tippe ganz unten in einer Aufgabe auf „Erstellt“. Dann siehst du, wer wann was geändert hat.'],
+      ['Ab jetzt', 'Es beginnt mit diesem Update. Bei älteren Aufgaben steht nur, wann sie erstellt und erledigt wurden.'],
     ]],
-    [['wann', 't'], 'Neue Fälligkeitsverwaltung', [
-      ['', 'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.'],
-    ]],
-    [['geben', 'f'], 'Wer macht was?', [
-      ['Aufgaben verteilen', 'In geteilten Listen kannst du eine Aufgabe jemandem geben. Die Person bekommt eine Nachricht aufs Handy.'],
-      ['Nur deine sehen', 'Hat jemand eine Aufgabe bekommen, steht über der Liste „Für mich“.'],
-      ['Auch mit deinen Freunden', 'Teilt ihr eine Liste zwischen zwei Haushalten, brauchen beide Version 0.30.'],
-    ]],
-    [['pc', 't'], 'Am PC', [
-      ['Schneller mit der Tastatur', 'N beginnt eine neue Aufgabe, / öffnet die Suche und Strg+Z macht rückgängig.'],
+    [['haushalt', 't'], 'Listen anlegen und teilen', [
+      ['Übersichtlicher', 'Bei einer neuen Liste stellst du Gruppe und Teilen jetzt in zwei klaren Zeilen ein.'],
+      ['Erst der Haushalt, dann die Personen', 'Beim Teilen wählst du zuerst den Haushalt deiner Freunde und dann, wen du dort einladen möchtest.'],
+      ['Beide brauchen Version 0.31', 'Hat der andere Haushalt noch eine ältere Version, bekommen dort alle die Einladung.'],
     ]],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
+  {
+    v: '0.30.0', seit: '2026-12-25',
+    gross: ['Prioritäten und ganze Sätze', 'Du siehst sofort, was wichtig ist. Und das Datum schreibst du einfach dazu.', [
+      ['Priorität', 'Gib einer Aufgabe Dringend, Wichtig oder Hat Zeit. Du erkennst sie an der Farbe und kannst die Liste danach sortieren.'],
+      ['TodoBear versteht ganze Sätze', 'Aus „Müll rausbringen jeden Montag 18 Uhr“ wird eine Aufgabe, die jeden Montag wiederkommt und dich um 18 Uhr erinnert.'],
+      ['Falsch verstanden?', 'Unter dem Feld siehst du, was TodoBear erkannt hat. Tippe darauf, und es ist wieder weg.'],
+    ]],
+    themen: [
+      [['korb', 'e'], 'Rückgängig', [
+        ['', 'Zu früh abgehakt oder das Falsche gelöscht? Ein paar Sekunden lang holst du es mit einem Tipp zurück, auch beim Einkaufen.'],
+      ]],
+      [['wann', 't'], 'Neue Fälligkeitsverwaltung', [
+        ['', 'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.'],
+      ]],
+      [['geben', 'f'], 'Wer macht was?', [
+        ['Aufgaben verteilen', 'In geteilten Listen kannst du eine Aufgabe jemandem geben. Die Person bekommt eine Nachricht aufs Handy.'],
+        ['Nur deine sehen', 'Hat jemand eine Aufgabe bekommen, steht über der Liste „Für mich“.'],
+        ['Auch mit deinen Freunden', 'Teilt ihr eine Liste zwischen zwei Haushalten, brauchen beide Version 0.30.'],
+      ]],
+      [['pc', 't'], 'Am PC', [
+        ['Schneller mit der Tastatur', 'N beginnt eine neue Aufgabe, / öffnet die Suche und Strg+Z macht rückgängig.'],
+      ]],
+    ],
+  },
   {
     v: '0.29.0', seit: '2026-12-24',
     gross: ['Alexa verbinden', 'Was du Alexa sagst, landet in TodoBear. Das richtest du jetzt direkt in der App ein.', [
@@ -115,8 +134,8 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
-  .nub:is(.alexa,.satz){width:220px;height:84px}
-  .nub:is(.alexa,.satz) > div{position:static;width:100%;height:100%;margin:0}
+  .nub:is(.alexa,.satz,.menue){width:220px;height:84px}
+  .nub:is(.alexa,.satz,.menue) > div{position:static;width:100%;height:100%;margin:0}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
