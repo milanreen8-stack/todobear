@@ -1,5 +1,8 @@
-// Aussehen der Auswahlfelder aus fueWahl (Liste, Datum, Erinnerung)
+// Aussehen der Auswahlfelder aus fueWahl (Liste, Laden, Abteilung, Wiederholen)
 const FUE_WAHL_CSS = `
+  @keyframes fue-m3-auf{from{opacity:0;transform:scale(.96)}}
+  @keyframes fue-m3-blatt{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes fue-m3-schleier{from{opacity:0}}
   .wahlk{width:100%;height:40px;box-sizing:border-box;border:none;border-radius:12px;background:var(--m-sfh);color:var(--m-on);font-size:14px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;text-align:left;cursor:pointer;--mdc-icon-size:18px}
   .wahlk .wt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wahlk .emo{width:auto;color:var(--m-onv)}

@@ -163,7 +163,6 @@ const FUE_M3_LISTEN = `
   .netz[hidden]{display:none}
   .appbar .netz{margin-left:4px;max-width:calc(100vw - 190px)}
   .appbar .netz span{overflow:hidden;text-overflow:ellipsis}
-  @keyframes fue-m3-auf{from{opacity:0;transform:scale(.96)}}
   .appbar{display:none;align-items:center;gap:6px;padding:12px 12px 0 8px}
   .appbar .menuk{border:none;background:none;color:var(--primary-text-color);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px;width:48px;height:48px}
   .appbar .abk .knopf{background:transparent}
@@ -174,8 +173,6 @@ const FUE_M3_LISTEN = `
     .kopf b .emo{--mdc-icon-size:30px !important;font-size:28px}
     .wr:has(.t.sel){border-radius:6px}
     .t.sel{border-color:transparent;border-radius:inherit}
-    @keyframes fue-m3-blatt{from{transform:translateY(100%)}to{transform:none}}
-    @keyframes fue-m3-schleier{from{opacity:0}}
     /* Platz unter dem letzten Eintrag: Leiste unten (84 px) plus 24 px Luft, nicht mehr, sonst rollt eine Liste, die
        ganz zu sehen ist (Milan 21.12.2026). Einkauf genauso (:host([leiste]) ha-card) */
     .haupt.voll{padding-bottom:104px}

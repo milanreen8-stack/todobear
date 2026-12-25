@@ -339,7 +339,7 @@ const FUE_AG_ZEILEN = {
         .forEach(([ic, t, v]) => {
           const b = document.createElement('button'); if (v && m.d === v) b.className = 'an';
           b.innerHTML = `<ha-icon icon="${ic}"></ha-icon><span></span>`; b.querySelector('span').textContent = t;
-          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWannTag(nm, v); this._rausKlappen(x, nm); this._speichern(x.it, nm); });
+          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWannAendern(this.shadowRoot, zeile, nm, v, (s) => this._datum(s), () => { this._rausKlappen(x, nm); this._speichern(x.it, nm); }); });
           ch.appendChild(b);
         });
       const tr = document.createElement('div'); tr.className = 'kmt';

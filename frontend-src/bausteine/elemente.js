@@ -36,17 +36,19 @@ const fueWer = (hass, m) => {
 };
 const fuePause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const fueRuhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-const fueWahl = (sel, root) => {
+const fueWahl = (sel, root, flach) => {
   if (sel._wahl) return sel._wahl;
   sel.classList.add('versteckt');
   const k = document.createElement('button'); k.type = 'button'; k.className = 'wahlk';
   const sync = () => {
     const o = sel.options[sel.selectedIndex]; const t = o ? o.textContent : '';
-    const em = fueEmoji(t.split(' / ').pop()); k.replaceChildren();
+    const em = fueEmoji(teil(t).pop()); k.replaceChildren();
     if (em.e) k.appendChild(fueEmoEl(em.e, 18));
     const sp = document.createElement('span'); sp.className = 'wt'; sp.textContent = em.e ? em.rest : t; k.appendChild(sp);
     const pf = document.createElement('ha-icon'); pf.setAttribute('icon', 'mdi:menu-down'); pf.className = 'wp'; k.appendChild(pf);
   };
+  const name = sel.getAttribute('aria-label'); if (name) k.setAttribute('aria-label', name);
+  const teil = (t) => (flach ? [t] : t.split(' / '));
   k._sync = sync;
   new MutationObserver(sync).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['selected'] });
   sel.addEventListener('change', sync);
@@ -60,7 +62,7 @@ const fueWahl = (sel, root) => {
     if (handy) { const g = document.createElement('div'); g.className = 'wgriff'; box.appendChild(g); }
     let gruppe = null;
     [...sel.options].forEach((o) => {
-      const teile = o.textContent.split(' / ');
+      const teile = teil(o.textContent);
       if (teile.length > 1 && teile[0] !== gruppe) {
         gruppe = teile[0]; const h = document.createElement('div'); h.className = 'wg';
         const em = fueEmoji(gruppe); if (em.e) h.appendChild(fueEmoEl(em.e, 16)); h.appendChild(document.createTextNode(em.e ? em.rest : gruppe)); box.appendChild(h);

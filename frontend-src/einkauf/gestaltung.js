@@ -13,9 +13,8 @@ const FUE_EK_GRUND_CSS = `
   .it{display:flex;align-items:center;cursor:pointer;user-select:none;transition:opacity .2s ease, transform .2s ease, background-color .2s;-webkit-tap-highlight-color:transparent;background:var(--m-sfc);border-left:none;border-radius:inherit;margin:0;min-height:60px;box-sizing:border-box;padding:12px 12px 12px 16px;gap:14px;font-size:var(--m-bl);line-height:22px}
   .it:active{transform:scale(.985)}
   .lkopf{display:flex;align-items:center;gap:12px;padding:2px 4px 6px;width:100%}
-  .lkopf select{appearance:none;-webkit-appearance:none;font:inherit;color:var(--primary-text-color);background:transparent;border:none;padding:4px 26px 4px 0;cursor:pointer;outline:none;min-width:0;background-image:linear-gradient(45deg,transparent 50%,var(--secondary-text-color) 50%),linear-gradient(135deg,var(--secondary-text-color) 50%,transparent 50%);background-position:calc(100% - 12px) 55%,calc(100% - 6px) 55%;background-size:6px 6px;background-repeat:no-repeat}
-  .lkopf select option{font-size:16px;background:var(--card-background-color)}
-  .lkopf span{margin-left:auto;color:var(--secondary-text-color);white-space:nowrap}
+  .lkopf .wahlk{width:auto;min-width:0;height:44px;padding:0 4px 0 0;background:none}
+  .lkopf > span{margin-left:auto;color:var(--secondary-text-color);white-space:nowrap}
   .it.tick{background:rgba(var(--rgb-green-color,76,175,80),.16)}
   .it.tick .cb{animation:fue-ek-pop .3s cubic-bezier(.3,1.6,.5,1)}
   .it.tick .cb path{stroke-dasharray:24;stroke-dashoffset:24;animation:fue-ek-haken .2s ease-out forwards}
@@ -35,8 +34,8 @@ const FUE_EK_GRUND_CSS = `
   .ed textarea.notiz{box-sizing:border-box;width:100%;background:var(--m-sfh,var(--secondary-background-color));color:var(--primary-text-color);border:none;border-radius:14px;font:inherit;font-size:15px;line-height:20px;padding:10px 12px;outline:none;resize:vertical}
   .ed textarea.notiz:focus{outline:2px solid var(--m-p,var(--primary-color))}
   .nrow{display:grid;grid-template-columns:1fr 84px;gap:8px}
-  .ed input,.ed select{box-sizing:border-box;width:100%;min-width:0;color:var(--primary-text-color);font:inherit;outline:none}
-  .ed select{appearance:none;-webkit-appearance:none;cursor:pointer}
+  select.versteckt{display:none}
+  .ed input{box-sizing:border-box;width:100%;min-width:0;color:var(--primary-text-color);font:inherit;outline:none}
   .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
   .fd{display:block}
   .fd > span,.ft{display:block;margin:8px 0 5px}
@@ -152,8 +151,9 @@ const FUE_M3_EINKAUF = `
   .wr.auf .mehr ha-icon{transform:rotate(180deg)}
   .it > .av{width:28px;height:28px;font-size:var(--m-lm)}
   .ed{background:var(--m-sfc);border:none;border-top:1px solid var(--m-olv);border-radius:0 0 24px 24px;margin:0 0 6px;padding:14px 16px 16px}
-  .ed input,.ed select{background:var(--m-sfh);border:none !important;border-radius:14px;padding:10px 12px;font-size:var(--m-bl);height:44px}
-  .ed input:focus,.ed select:focus{border-bottom:2px solid var(--primary-color);outline:2px solid var(--m-p)}
+  .ed .wahlk{height:44px;border-radius:14px;font-size:var(--m-bl)}
+  .ed input{background:var(--m-sfh);border:none !important;border-radius:14px;padding:10px 12px;font-size:var(--m-bl);height:44px}
+  .ed input:focus{border-bottom:2px solid var(--primary-color);outline:2px solid var(--m-p)}
   .fd > span,.ft{font-size:var(--m-lm);font-weight:600;color:var(--m-onv)}
   .fuer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
   .pa{cursor:pointer;box-sizing:border-box;transition:opacity .15s;width:32px;height:32px;font-size:var(--m-lm);opacity:1;border:none}
@@ -170,8 +170,8 @@ const FUE_M3_EINKAUF = `
   .wkopf .sp{flex:1}
   .wkopf button{position:relative;height:40px;padding:0 12px;border:none;border-radius:20px;background:none;color:var(--m-p);font:inherit;font-size:var(--m-ll);font-weight:600;cursor:pointer}
   .stk{border-radius:20px;background:var(--m-sfc);border:none;padding:0 16px;min-height:48px;box-sizing:border-box;font-size:var(--m-ll);color:var(--m-onv);--mdc-icon-size:20px}
-  .lkopf select{font-size:var(--m-hl);font-weight:800;font-variation-settings:'wdth' 116}
-  .lkopf span{font-size:var(--m-bm)}
+  .lkopf .wahlk{font-size:var(--m-hl);font-weight:800;font-variation-settings:'wdth' 116}
+  .lkopf > span{font-size:var(--m-bm)}
   .gross .it{min-height:68px;padding:16px 14px 16px 18px;font-size:var(--m-tl);line-height:28px}
   .gross .cb{width:30px;height:30px}
   .led .lz{margin:5px 0;padding:2px 0;background:var(--m-sfc);border-radius:20px}
@@ -214,7 +214,7 @@ const FUE_M3_EINKAUF = `
     .mehr{width:32px;height:32px;margin:-6px -4px -6px 0;--mdc-icon-size:20px}
     .it > .av{width:24px;height:24px;font-size:var(--m-ls)}
     .nm .drf{--mdc-icon-size:16px}
-    .ed input,.ed select{height:40px;font-size:var(--m-bm)}
+    .ed input,.ed .wahlk{height:40px;font-size:var(--m-bm)}
     .wkopf{min-height:40px;margin:12px 0 4px}
     .gross .it{min-height:60px;padding:14px 14px 14px 16px;font-size:var(--m-tl)}
     .gross .cb{width:28px;height:28px}

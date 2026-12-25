@@ -1090,13 +1090,57 @@ mit('Wann und Priorität: ein Blatt für Datum, Erinnerung und Wiederholung, gil
   await h.tipp(`${oben}.querySelectorAll('.stp button')[1]`); await h.tipp(knopf(oben, 'Wochen')); await h.tipp(knopf(oben, 'Ab Erledigung')); await h.tipp(knopf(oben, 'Fertig'));
   await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); assert.match(await h.wert(`${blatt}.querySelector('.wahlk').textContent`), /2 Wochen nach Erledigung/); await fertig();
   await gespeichert('alle 2 Wochen ab Erledigung', (x) => JSON.stringify(x.rr) === '{"u":"w","n":2,"a":1}');
-  await auf(feld, blatt); await fertig('Ohne Datum'); await gespeichert('ohne Datum', (x) => !x.rr && !x.d && !x.r);
+  // Eine offene Erinnerung fällt nie still weg: Abbrechen lässt alles, Behalten nimmt nur Datum und Wiederholung
+  const mitR = await m(); await auf(feld, blatt); await h.tipp(knopf(blatt, 'Ohne Datum')); await h.bis(`${R}.querySelectorAll('.wahl').length === 2`); await h.p.waitForTimeout(450);
+  await h.tipp(knopf(oben, 'Abbrechen')); await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); await fertig('Abbrechen'); assert.deepEqual(await m(), mitR);
+  await auf(feld, blatt); await h.tipp(knopf(blatt, 'Ohne Datum')); await h.bis(knopf(oben, 'Behalten')); await h.p.waitForTimeout(450); await h.tipp(knopf(oben, 'Behalten')); await h.bis(`!${wahl}`);
+  await gespeichert('nur die Erinnerung', (x) => !x.rr && !x.d && x.r === mitR.r && x.rp === 'person.anna');
+  await auf(feld, blatt); await h.tipp(knopf(blatt, 'Ohne Datum')); await h.bis(knopf(oben, 'Keine Erinnerung')); await h.p.waitForTimeout(450); await h.tipp(knopf(oben, 'Keine Erinnerung')); await h.bis(`!${wahl}`);
+  await gespeichert('ohne Datum', (x) => !x.rr && !x.d && !x.r);
   assert.equal((await h.wert(`${feld}.textContent`)).trim(), 'Ohne Datum');
 
   // Priorität: im Blatt, in der Zeile und wieder weg
   await auf(prio, wahl); await h.tipp(knopf(wahl, 'Dringend')); await gespeichert('dringend', (x) => x.pr === 1);
   assert.equal((await h.wert(`${prio}.textContent`)).trim(), 'Dringend'); await h.bis(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.mt .prio.pr1')`);
   await auf(prio, wahl); await h.tipp(knopf(wahl, 'Keine')); await gespeichert('keine Priorität', (x) => !('pr' in x));
+});
+
+mit('Wann im Menü: Läge die Erinnerung in der Vergangenheit, wird gefragt', async (h) => {
+  const wahl = `${R}.querySelector('.wahl')`; const knopf = (text) => `[...${wahl}.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('${text}'))`;
+  const m = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a2').description.replace('⚙ ', ''));
+  const start = await h.p.evaluate(() => { const t = new Date(); t.setDate(t.getDate() + 1); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.listen['todo.anna'].find((i) => i.uid === 'a2'); a.description = '⚙ ' + JSON.stringify({ ...JSON.parse(a.description.slice(1)), d, r: `${d}T00:00:00`, rn: 0, rp: 'person.anna' }); localStorage.setItem('test-ha', JSON.stringify(s)); return d; });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  const heute = async () => {
+    await h.wert(`(() => { const z = ${zeile(R, '.haupt .t', 'Heizung')}; __k()._kontext(__k()._aufgaben().find((y) => y.it.uid === 'a2'), z, false); })()`); await h.p.waitForTimeout(500);
+    await h.tipp(`[...${R}.querySelectorAll('.kmc button')].find((b) => b.textContent.trim() === 'Heute')`); await h.bis(wahl); await h.p.waitForTimeout(450);
+  };
+  await heute(); assert.match(await h.wert(`${wahl}.textContent`), /Wann erinnern\?Schon vorbei: Heute 00:00/); if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-frage.png` });
+  await h.tipp(knopf('Abbrechen')); await h.bis(`!${wahl}`); await h.p.waitForTimeout(300); assert.equal((await m()).d, start, 'Abbrechen verschiebt nichts');
+  await heute(); await h.tipp(knopf('Morgen 09:00')); await h.bis(`!${wahl}`);
+  for (let i = 0; i < 50 && (await m()).d === start; i++) await h.p.waitForTimeout(100);
+  const n = await m(); assert.ok(n.d < start); assert.equal(n.r, `${start}T09:00:00`);
+});
+
+mit('Laden und Abteilung im Einkauf: Blatt von unten statt Systemdialog', async (h) => {
+  const E = '__ek()'; const wahl = `${E}.querySelector('.wahl')`; const feld = (i) => `${E}.querySelectorAll('.ed .wahlk')[${i}]`; const art = async () => (await h.liste('todo.ek')).find((i) => i.uid === 'e2');
+  await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.stores.push({ n: 'Drogerie', w: [], a: ['Bad / Pflege', 'Kühlregal'] }); a.shops.Drogerie = ['Bad / Pflege', 'Kühlregal']; localStorage.setItem('test-ha', JSON.stringify(s)); });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200); await h.tipp(knopf('Einkauf')); await h.bis(`${E} && ${E}.querySelectorAll('.it').length === 3`); await h.p.waitForTimeout(700);
+  await h.tipp(`${zeile(E, '.it', 'Milch')}.querySelector('.mehr')`); await h.bis(feld(1)); await h.p.waitForTimeout(600);
+  const [l, a] = [await h.wert(`__ort(${feld(0)})`), await h.wert(`__ort(${E}.querySelector('.ed .nin'))`)]; assert.equal(Math.round(l.unten - l.y), Math.round(a.unten - a.y), 'so hoch wie die anderen Felder');
+  if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-artikel.png` });
+  for (const i of [1, 0]) { // der neue Laden zuletzt: Der Artikel steht danach unter dem anderen Reiter
+    const vorher = JSON.stringify(await art()); await h.tipp(feld(i)); await h.bis(wahl); await h.p.waitForTimeout(450);
+    const o = await h.wert(`__ort(${wahl})`); assert.ok(o.x === 0 && o.w === 412 && Math.abs(o.unten - 870) < 1, `unten ${JSON.stringify(o)}`);
+    assert.ok(await h.wert(`(() => { const b = [...${wahl}.querySelectorAll('.wo')].pop(); const r = b.getBoundingClientRect(); return b.getRootNode().elementFromPoint(r.x + 40, r.y + r.height / 2)?.closest('.wo') === b; })()`), 'nichts liegt darüber');
+    if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-${i}.png` });
+    const ziel = `[...${wahl}.querySelectorAll('.wo:not(.an)')][0]`; const name = (await h.wert(`${ziel}.textContent`)).trim(); await h.tipp(ziel); await h.bis(`!${wahl}`);
+    if (i) await h.bis(`${feld(i)} && ${feld(i)}.textContent.trim() === ${JSON.stringify(name)}`, name); for (let n = 0; n < 50 && JSON.stringify(await art()) === vorher; n++) await h.p.waitForTimeout(100);
+    assert.notEqual(JSON.stringify(await art()), vorher, 'gespeichert'); await h.p.waitForTimeout(500);
+  }
+  // Einkaufsmodus: Laden wechseln
+  await h.wert(`${E}.host._modus(true)`); await h.bis(`${E}.querySelector('.lkopf .wahlk')`); await h.p.waitForTimeout(500); if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-modus.png` });
+  await h.tipp(`${E}.querySelector('.lkopf .wahlk')`); await h.bis(wahl); await h.p.waitForTimeout(450); const ziel = `[...${wahl}.querySelectorAll('.wo:not(.an)')][0]`; const name = (await h.wert(`${ziel}.textContent`)).trim();
+  await h.tipp(ziel); await h.bis(`!${wahl} && ${E}.querySelector('.lkopf .wahlk').textContent.trim() === ${JSON.stringify(name)}`);
 });
 
 for (const fenster of ['Tastatur liegt über der Seite', 'Android verkleinert das Fenster']) mit(`Tastatur: Felder auf ganzen Seiten rollen darüber (${fenster})`, async (h) => {

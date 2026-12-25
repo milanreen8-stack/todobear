@@ -118,7 +118,7 @@ const FUE_EK_ZEILEN = {
     const ed = document.createElement('div'); ed.className = 'ed'; ed.dataset.ed = it.uid;
     const setz = (feld, wert) => this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: FUE_FELD[feld], value: String(wert) });
     wr.classList.add('auf');
-    const feld = (titel, inhalt) => { const d = document.createElement('label'); d.className = 'fd'; const b = document.createElement('span'); b.textContent = titel; d.append(b, inhalt); return d; };
+    const feld = (titel, inhalt) => { const d = document.createElement('div'); d.className = 'fd'; const b = document.createElement('span'); b.textContent = titel; d.append(b, inhalt); fueWahl(inhalt, this.shadowRoot, true); return d; };
     const auswahl = (werte, akt, fn, text) => {
       const sel = document.createElement('select');
       const liste = akt && !werte.includes(akt) ? [akt, ...werte] : werte;

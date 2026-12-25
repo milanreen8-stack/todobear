@@ -19,38 +19,68 @@ const FUE_WANN_CSS = `
 `;
 // <fueWannRechnen>
 const fueWannJetzt = (h = new Date()) => `${fueWdhIso(h)}T${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')}:59`;
-/** Fälligkeit ändern, die Erinnerung geht um gleich viele Tage mit. Wäre sie dann schon vorbei, fällt sie weg (sonst käme
- *  sie sofort). Für die folgenden Aufgaben einer Reihe bleibt sie, wie sie war */
-const fueWannTag = (t, d, jetzt = fueWannJetzt()) => {
-  const rz = t.rz; const spaeter = !!t.rd;
-  if (t.r && d) {
-    const tage = t.d ? Math.round((fueWdhDatum(d) - fueWdhDatum(t.d)) / 864e5) : 0;
-    if (tage) { const r = fueWdhIso(fueWdhPlus(fueWdhDatum(t.r.slice(0, 10)), 'd', tage)) + t.r.slice(10); t.r = r > jetzt ? r : ''; t.rn = 0; }
-  }
-  if (!d) { t.r = ''; t.rn = 0; }
+/** Wo die Erinnerung läge, wenn sie um gleich viele Tage mitgeht wie die Fälligkeit */
+const fueWannMit = (t, d) => {
+  const tage = t.r && t.d && d ? Math.round((fueWdhDatum(d) - fueWdhDatum(t.d)) / 864e5) : 0;
+  return tage ? fueWdhIso(fueWdhPlus(fueWdhDatum(t.r.slice(0, 10)), 'd', tage)) + t.r.slice(10) : t.r;
+};
+/** Ginge mit der neuen Fälligkeit eine Erinnerung verloren? 'vorbei': Sie läge in der Vergangenheit, 'ohne': Das Datum
+ *  kommt weg, sie steht aber noch aus. Dann erst fragen (fueWannFragen), nie still weglassen */
+const fueWannOffen = (t, d, jetzt = fueWannJetzt()) => {
+  if (!t.r) return ''; if (!d) return t.r > jetzt ? 'ohne' : '';
+  const r = fueWannMit(t, d); return r !== t.r && r <= jetzt && (t.r > jetzt || d > t.d) ? 'vorbei' : '';
+};
+/** Fälligkeit ändern, die Erinnerung geht mit. r: Antwort auf die Nachfrage ('': keine). War sie schon da und läge jetzt
+ *  noch früher, bleibt sie stehen. Für die folgenden Aufgaben einer Reihe gilt weiter die bisherige Uhrzeit */
+const fueWannTag = (t, d, jetzt = fueWannJetzt(), r) => {
+  const rz = t.rz; const eigen = !!t.rd || r !== undefined; const mit = fueWannMit(t, d);
+  const neu = r !== undefined ? r : !d ? '' : mit > jetzt ? mit : t.r;
+  if (neu !== t.r) { t.r = neu; t.rn = 0; }
   fueWdhFaellig(t, d);
-  if (t.rr && rz && (spaeter || !t.r)) t.rz = rz;
+  if (t.rr && rz && eigen) t.rz = rz;
 };
 // </fueWannRechnen>
 const FUE_WANN_FELDER = ['d', 'r', 'rn', 'rp', 'rr', 'rd', 'rz'];
+const fueWannKnopf = (cls, txt, fn, icon) => { const c = document.createElement('button'); c.type = 'button'; c.className = cls; if (icon) c.appendChild(fueSym(icon)); c.appendChild(document.createTextNode(txt)); c.addEventListener('click', fn); return c; };
+/** Datum und Uhrzeit vom Gerät wählen lassen; w: das Blatt */
+const fueWannAuswahl = (w, typ, name, wert, fn) => {
+  w.querySelectorAll('.vers').forEach((x) => x.remove());
+  const i = document.createElement('input'); i.type = typ; i.className = 'vers'; i.value = wert; i.tabIndex = -1; i.setAttribute('aria-label', name);
+  i.addEventListener('change', () => { if (i.value) fn(i.value); }); w.appendChild(i);
+  try { i.showPicker(); } catch (e) { i.focus(); i.click(); }
+};
+/** Fälligkeit von t auf d ändern und vorher fragen, wenn dabei eine Erinnerung verloren ginge. Abbrechen ändert nichts */
+const fueWannAendern = (root, anker, t, d, datum, weiter) => {
+  const jetzt = fueWannJetzt(); const was = fueWannOffen(t, d, jetzt);
+  if (!was) { fueWannTag(t, d, jetzt); weiter(); return; }
+  const titel = was === 'ohne' ? 'Erinnerung behalten?' : 'Wann erinnern?';
+  const b = fueWahlBlatt(root, anker, 380, titel); const w = document.createElement('div'); w.className = 'wdh wann'; b.box.appendChild(w);
+  const nimm = (r) => { fueHaptik('light'); b.zu(); fueWannTag(t, d, jetzt, r); weiter(); };
+  const ch = (txt, fn, icon) => fueWannKnopf('ch', txt, fn, icon); const chs = document.createElement('div'); chs.className = 'chs';
+  if (was === 'ohne') chs.append(ch('Behalten', () => nimm(t.r), 'mdi:bell-outline'));
+  else {
+    const heute = jetzt.slice(0, 10); const morgen = fueWdhIso(fueWdhPlus(fueWdhDatum(heute), 'd', 1));
+    const zeiten = [`${heute}T12:00:00`, `${heute}T18:00:00`, `${morgen}T09:00:00`].filter((r) => r > jetzt);
+    chs.append(...zeiten.map((r) => ch(datum(r), () => nimm(r))), ch('Andere …', () => fueWannAuswahl(w, 'datetime-local', 'Erinnerung', zeiten[0].slice(0, 16), (v) => nimm(v.slice(0, 16) + ':00')), 'mdi:clock-outline'));
+  }
+  chs.append(ch('Keine Erinnerung', () => nimm(''), 'mdi:bell-off-outline'));
+  const kn = document.createElement('div'); kn.className = 'wdk'; kn.append(fueWannKnopf('', 'Abbrechen', b.zu));
+  w.append(fueText('div', 'wdt', titel), fueText('div', 'wdi', was === 'ohne' ? `Sie steht noch aus: ${datum(t.r)}` : `Schon vorbei: ${datum(fueWannMit(t, d))}`), chs, kn);
+  b.auf();
+};
 /** m: Aufgabe, k: { wdh: Wiederholen anbieten, ohnePush, person, datum: Funktion für Datum und Uhrzeit }, fertig(): m ist geändert */
 const fueWannWahl = (root, anker, m, k, fertig) => {
   const t = Object.fromEntries(FUE_WANN_FELDER.map((f) => [f, m[f]])); const vorher = { ...t };
   const h = new Date(); const heute = fueWdhIso(h); const jetzt = fueWannJetzt(h);
   const b = fueWahlBlatt(root, anker, 380, 'Wann'); const w = document.createElement('div'); w.className = 'wdh wann'; b.box.appendChild(w);
   const setR = (r) => { t.r = r; t.rn = 0; t.rp = r ? k.person : ''; if (r && !t.d) t.d = r.slice(0, 10); fueWdhErinnerung(t); malen(); };
-  const setD = (d) => { fueWannTag(t, d, jetzt); malen(); };
+  const setD = (d) => fueWannAendern(root, anker, t, d, k.datum, malen);
   const uhr = (r) => k.datum(r).slice(k.datum(r.slice(0, 10)).length + 1);
-  const knopf = (cls, txt, fn, icon) => { const c = document.createElement('button'); c.type = 'button'; c.className = cls; if (icon) c.appendChild(fueSym(icon)); c.appendChild(document.createTextNode(txt)); c.addEventListener('click', fn); return c; };
+  const knopf = fueWannKnopf;
   const ch = (txt, an, fn, icon) => { const c = knopf('ch' + (an ? ' an' : ''), txt, () => { fueHaptik('light'); fn(); }, icon); c.setAttribute('aria-pressed', String(!!an)); return c; };
   const chs = (...l) => { const c = document.createElement('div'); c.className = 'chs'; c.append(...l); return c; };
   const kopf = (i, txt) => { const l = document.createElement('div'); l.className = 'wdl'; l.append(fueSym(i), document.createTextNode(txt)); return l; };
-  const auswaehlen = (typ, name, wert, fn) => {
-    w.querySelectorAll('.vers').forEach((x) => x.remove());
-    const i = document.createElement('input'); i.type = typ; i.className = 'vers'; i.value = wert; i.tabIndex = -1; i.setAttribute('aria-label', name);
-    i.addEventListener('change', () => { if (i.value) fn(i.value); }); w.appendChild(i);
-    try { i.showPicker(); } catch (e) { i.focus(); i.click(); }
-  };
+  const auswaehlen = (...a) => fueWannAuswahl(w, ...a);
   const malen = () => {
     const stelle = [...w.querySelectorAll('button')].indexOf(root.activeElement);
     const tag = (n) => fueWdhIso(fueWdhPlus(h, 'd', n)); const wt = fueWdhTag(h);
@@ -79,7 +109,7 @@ const fueWannWahl = (root, anker, m, k, fertig) => {
       neu.forEach((f) => { if (t[f] === undefined) delete m[f]; else m[f] = t[f]; }); fueHaptik('light'); fertig();
     };
     const kn = document.createElement('div'); kn.className = 'wdk';
-    if (vorher.d || vorher.r) kn.appendChild(knopf('links', 'Ohne Datum', () => { fueWannTag(t, '', jetzt); t.rp = ''; ende(); }));
+    if (vorher.d || vorher.r) kn.appendChild(knopf('links', 'Ohne Datum', () => fueWannAendern(root, anker, t, '', k.datum, () => { if (!t.r) t.rp = ''; ende(); })));
     kn.append(knopf('', 'Abbrechen', b.zu), knopf('an', 'Fertig', ende)); teile.push(kn);
     w.replaceChildren(...teile); if (s) fueWahl(s, root);
     if (stelle >= 0) { const x = w.querySelectorAll('button')[stelle]; if (x) x.focus({ preventScroll: true }); }
