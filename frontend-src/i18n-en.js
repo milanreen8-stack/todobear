@@ -478,8 +478,6 @@ const FUE_EN = {
   'Name der Liste': 'List name',
   'Neue Aufgabe': 'New task',
   'Neue Gruppe': 'New group',
-  'Meine Listen': 'My lists',
-  'Geteilte Listen': 'Shared lists',
   'Neue Liste': 'New list',
   'Profil': 'Profile',
   'So sehen dich die anderen': 'How others see you',

@@ -248,8 +248,9 @@ const FUE_AG_MENUE = {
         if (geteilt.length) f.appendChild(fueText('div', 'gh', titel));
         f.append(...zeilen); nav.push(f);
       };
-      if (eigene.length) flaeche('Meine Listen', eigene);
-      if (geteilt.length) flaeche('Geteilte Listen', geteilt);
+      // Nicht über i18n-en.js: Das übersetzte sonst auch eine Liste oder Aufgabe, die jemand „Privat“ genannt hat
+      if (eigene.length) flaeche(fueDe() ? 'Privat' : 'Private', eigene);
+      if (geteilt.length) flaeche('Geteilt', geteilt);
       const wz = this._windowsZiel();
       if (wz && /Windows/.test(navigator.userAgent) && !fueAppSeite()) {
         const app = document.createElement('a'); app.className = 'appdl'; app.href = wz; app.target = '_blank'; app.rel = 'noopener';

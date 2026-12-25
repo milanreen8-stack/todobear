@@ -669,7 +669,7 @@ mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zw
   assert.deepEqual(await h.wert(merker('todo.geteilt')), [alle[0], alle[3], alle[1], alle[2]]);
   await h.bis(`[...${R}.querySelectorAll('.nav .blk > .li.sort')].map((x) => x.dataset.key).join() === 'Projekte,Aufgaben,g:Urlaub,g:Haus,g:Garten'`);
   // Eigene und geteilte stehen in getrennten Flächen; die Knöpfe unten bleiben sichtbar, darunter die Version
-  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => [b.querySelector('.gh').textContent, b.querySelectorAll('.li.sort').length])`), [['Meine Listen', 2], ['Geteilte Listen', 3]]);
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => [b.querySelector('.gh').textContent, b.querySelectorAll('.li.sort').length])`), [['Privat', 2], ['Geteilt', 3]]);
   await h.p.setViewportSize({ width: 390, height: 420 }); await h.p.waitForTimeout(300);
   const fuss = await h.wert(`(() => { const n = ${R}.querySelector('.nav'); n.scrollTop = 0; const y = (s) => n.querySelector(s).getBoundingClientRect(); return { rollt: n.scrollHeight > n.clientHeight, liste: y('.fk').bottom, gruppe: y('.fk.ng').bottom, ver: y('.ver'), unten: n.getBoundingClientRect().bottom }; })()`);
   assert.ok(fuss.rollt && fuss.liste === fuss.gruppe && fuss.liste <= fuss.ver.top && fuss.ver.bottom <= fuss.unten, JSON.stringify(fuss));
@@ -1083,7 +1083,7 @@ mit('Geteilte Liste in eine eigene Gruppe: ziehen, umbenennen, auflösen; sie bl
   await finger('touchStart', y0); await h.bis('__k()._zieht === true'); for (let i = 1; i <= 10; i++) await finger('touchMove', y0 + ((y1 - y0) * i) / 10);
   await h.bis(`${R}.querySelector('.nav .ogr[data-g="Reise"]').classList.contains('drop')`); await finger('touchEnd'); await h.bis('!__k()._zieht');
   await h.bis(`${drin('Reise')} === 'Reise / Packen,g:Urlaub'`); await h.bis(`${merker('todo.anna')}.length === 3`); assert.deepEqual((await eigene())[2], { s: 'Urlaub', g: 'Reise' });
-  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => b.querySelectorAll(':scope > .li.sort').length)`), [1, 1], 'nicht mehr unter „Geteilte Listen“');
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => b.querySelectorAll(':scope > .li.sort').length)`), [1, 1], 'nicht mehr unter „Geteilt“');
   assert.deepEqual(await h.wert(merker('todo.geteilt')), geteilt, 'für die anderen ändert sich nichts');
   // Umbenennen der Gruppe und der Liste, „Liste bearbeiten“ zeigt die Gruppe
   await h.wert("__k()._menue.zu(); __k()._grpDialog({ art: 'um', g: 'Reise' })"); await h.bis(`${R}.querySelector('.nl input')`);
