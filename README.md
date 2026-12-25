@@ -52,7 +52,7 @@ rather have it quiet, switch him off on that device.
 
 Type "change tires tomorrow 9 am" or "take out the trash every Monday" and the date is set. What TodoBear understood is shown
 below the field, and one tap removes it. In the morning you pick what you want to get done today, and it goes to
-My Day. Tasks can have steps, notes with formatting, files, a due date and a reminder. The reminder comes to your phone, and
+My Day. Tasks can have steps, notes with formatting, files, a due date, a priority and a reminder. The reminder comes to your phone, and
 you can tick the task off or postpone it right there.
 
 A task can also repeat: daily, on weekdays, weekly, every other week, monthly, yearly or in a rhythm of your own. When you tick it off,
@@ -66,7 +66,7 @@ Ticked off too early, or deleted or moved the wrong one? For a few seconds "Undo
 a computer Ctrl+Z does the same, N starts a new task and / opens the search.
 
 You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
-when it is already full, and stop sharing it again. Within a list you drag the tasks into your own order or have them sorted: by due date, by open
+when it is already full, and stop sharing it again. Within a list you drag the tasks into your own order or have them sorted: by due date, by priority, by open
 steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 

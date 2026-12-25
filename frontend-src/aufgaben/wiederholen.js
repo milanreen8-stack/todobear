@@ -67,36 +67,30 @@ const fueWdhFaellig = (m, d) => {
 };
 // </fueWdhRechnen>
 const FUE_WDH_EINHEIT = { d: ['Täglich', 'Tag', 'Tage'], w: ['Wöchentlich', 'Woche', 'Wochen'], m: ['Monatlich', 'Monat', 'Monate'], y: ['Jährlich', 'Jahr', 'Jahre'] };
-/** Wie ein Rhythmus heißt; d: Fälligkeit (für den Tag im Jahr), kurz: ohne die Tage in Klammern */
-const fueWdhText = (rr, d, kurz) => {
+/** Wie ein Rhythmus heißt; d: Fälligkeit (für den Tag im Jahr) */
+const fueWdhText = (rr, d) => {
   if (!rr) return 'Nie';
   const [jede, eins, viele] = FUE_WDH_EINHEIT[rr.u];
-  if (rr.a) return kurz ? `Nach ${rr.n} ${rr.n > 1 ? viele : eins}` : `${rr.n} ${rr.n > 1 ? viele : eins} nach Erledigung`;
+  if (rr.a) return `${rr.n} ${rr.n > 1 ? viele : eins} nach Erledigung`;
   const werktags = rr.u === 'w' && rr.w.join('') === '12345';
   const name = rr.n > 1 ? `Alle ${rr.n} ${viele}` : werktags ? 'Werktags' : jede;
-  if (kurz || rr.u === 'd') return name;
+  if (rr.u === 'd') return name;
   const am = rr.u === 'w' ? (werktags ? 'Mo bis Fr' : rr.w.map((w) => fueWtName(w - 1)).join(', ')) : rr.u === 'm' ? `am ${rr.t}.` : d ? fueWdhDatum(d).toLocaleDateString(fueLoc(), { day: 'numeric', month: 'numeric' }) : '';
   return am ? `${name} (${am})` : name;
 };
-/** Auswahl für das Feld: [Wert, Text, kurzer Text für das schmale Feld] */
+/** Auswahl für das Feld: [Wert, Text] */
 const fueWdhListe = (d, rr) => {
   const t = fueWdhDatum(d); const w = [fueWdhTag(t)]; const tag = t.getDate();
   const l = [null, { u: 'd', n: 1 }, { u: 'w', n: 1, w: [1, 2, 3, 4, 5] }, { u: 'w', n: 1, w }, { u: 'w', n: 2, w }, { u: 'm', n: 1, t: tag }, { u: 'y', n: 1, t: tag }];
   if (rr && !l.some((x) => JSON.stringify(x) === JSON.stringify(rr))) l.push(rr);
-  return [...l.map((x) => [x ? JSON.stringify(x) : '', fueWdhText(x, d), fueWdhText(x, d, true)]), ['?', 'Eigener Rhythmus …']];
+  return [...l.map((x) => [x ? JSON.stringify(x) : '', fueWdhText(x, d)]), ['?', 'Eigener Rhythmus …']];
 };
 /** Blatt „Eigener Rhythmus“; root: hier hinein, anker: das Feld (am PC steht es daneben), fertig(rr) */
 const fueWdhEigen = (root, anker, rr0, d, fertig) => {
   const heute = fueWdhIso(new Date()); const f = d || heute; const dt = fueWdhDatum(f);
   const r = { n: 1, w: [fueWdhTag(dt)], u: 'w', a: 0, ...(rr0 || {}) }; if (!r.w || !r.w.length) r.w = [fueWdhTag(dt)];
   const rein = () => ({ u: r.u, n: r.n, ...(r.a ? { a: 1 } : r.u === 'w' ? { w: r.w } : r.u === 'd' ? {} : { t: r.t || dt.getDate() }) });
-  const handy = window.innerWidth <= 720;
-  const sch = document.createElement('div'); sch.className = 'wahl-s';
-  const box = document.createElement('div'); box.className = 'wahl' + (handy ? ' unten' : ''); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Eigener Rhythmus');
-  const taste = (e) => { if (e.key === 'Escape') { e.stopPropagation(); zu(); } };
-  const zu = () => { sch.remove(); box.remove(); document.removeEventListener('keydown', taste, true); };
-  document.addEventListener('keydown', taste, true); sch.addEventListener('click', zu);
-  if (handy) box.appendChild(fueText('div', 'wgriff', ''));
+  const { box, zu, auf } = fueWahlBlatt(root, anker, 380, 'Eigener Rhythmus');
   const w = document.createElement('div'); w.className = 'wdh'; box.appendChild(w);
   const knopf = (cls, t, fn) => { const b = fueText('button', cls, t); b.type = 'button'; if (cls.startsWith('ch')) b.setAttribute('aria-pressed', String(cls.endsWith(' an'))); b.addEventListener('click', fn); return b; };
   const malen = () => {
@@ -117,10 +111,5 @@ const fueWdhEigen = (root, anker, rr0, d, fertig) => {
     k.append(knopf('', 'Abbrechen', zu), knopf('an', 'Fertig', () => { zu(); fertig(rein()); }));
     w.replaceChildren(fueText('div', 'wdt', 'Eigener Rhythmus'), z, eh, ...(r.u === 'w' && !r.a ? [fueText('div', 'wdl', 'An diesen Tagen'), tg] : []), fueText('div', 'wdl', 'Nächster Termin'), ab, inf, k);
   };
-  malen(); root.append(sch, box); if (handy) fueWegziehen(box, sch, zu);
-  if (!handy) {
-    const b = anker.getBoundingClientRect(); const br = 380; box.style.width = br + 'px';
-    box.style.left = Math.min(b.left, window.innerWidth - br - 12) + 'px';
-    box.style.top = Math.max(12, Math.min(b.bottom + 6, window.innerHeight - box.offsetHeight - 12)) + 'px';
-  }
+  malen(); auf();
 };

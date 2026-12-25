@@ -69,14 +69,14 @@ def test_foreign_rhythms() -> None:
 async def test_next_task(hass: HomeAssistant, setup) -> None:  # noqa: F811
     app = setup["entry"].runtime_data
     await add(hass, ANNA, "Müll", "⚙ " + json.dumps({"l": "Haus", "d": day(0), "day": day(0), "r": f"{day(-1)}T19:00:00", "rn": 1, "rp": "person.anna", "s": "In Arbeit",
-        "sub": [["Papier", 1], ["Bio", 0]], "no": "Tonne", "nach": [f"{ANNA}|x"], "cp": "person.anna", "mv": 3, "rr": weekly(), "c": "2026-01-01T00:00:00Z"}))
+        "sub": [["Papier", 1], ["Bio", 0]], "no": "Tonne", "nach": [f"{ANNA}|x"], "cp": "person.anna", "pr": 2, "mv": 3, "rr": weekly(), "c": "2026-01-01T00:00:00Z"}))
     await add(hass, ANNA, "Danach")
     await done(hass, app, (await items(hass, ANNA))[0])
     open_, old = await both(hass)
     assert [i["summary"] for i in open_] == ["Müll", "Danach"], "in the place of the old one"
     m = meta(open_[0])
     assert (m["d"], open_[0]["due"], m["r"], m["rn"], m["rp"]) == (day(7), day(7), f"{day(6)}T19:00:00", 0, "person.anna")
-    assert (m["l"], m["sub"], m["no"], m["s"], m["rr"]) == ("Haus", [["Papier", 0], ["Bio", 0]], "Tonne", "Offen", weekly())
+    assert (m["l"], m["sub"], m["no"], m["s"], m["rr"], m["pr"]) == ("Haus", [["Papier", 0], ["Bio", 0]], "Tonne", "Offen", weekly(), 2)
     assert not {"day", "nach", "mv", "x", "xt"} & set(m)
     assert len(old) == 1 and "rr" not in meta(old[0]) and meta(old[0])["ro"] == weekly()
     # Looking again adds nothing, nor does deleting the next one bring it back

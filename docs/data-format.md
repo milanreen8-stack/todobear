@@ -57,6 +57,7 @@ it came from.
 | `rz` | Reminder relative to the date in the rhythm, `[days, "HH:MM"]`, so that postponing it does not last |
 | `p` | Only in shared lists: who has the task (`person.…`); missing or `""` = everyone. Reminders go to this person |
 | `pv` | Who gave it to that person |
+| `pr` | Priority: 1 urgent, 2 important, 3 can wait; missing = none |
 | `rv` | Uid of the task before it in the series |
 | `ro` | On a completed task: the rhythm it had, for when it is unchecked |
 | `rh` | On a completed task: what the next one looked like when it was added. If it still does, unchecking removes it |
@@ -145,7 +146,7 @@ in two nights in a row. If a list cannot be read, it deletes nothing.
 
 Settings of a single device (open view, collapsed groups, bear on or off, offline copy) stay in that browser. How a
 person sorts their task lists is in Home Assistant's own user data (key `fue-listen-sortierung`): `{"Work": ["d", 0]}`,
-that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reversed. My Day always has the person's own order; an entry for it (possible in 0.22.0) is ignored.
+that is per view the order (`d` due, `pr` priority, `c` added, `sub` open steps) and 1 for reversed. My Day always has the person's own order; an entry for it (possible in 0.22.0) is ignored.
 
 ## Rules for changes
 
@@ -186,4 +187,4 @@ that is per view the order (`d` due, `c` added, `sub` open steps) and 1 for reve
 | 0.28.0 | Tasks: `rr`, `rd`, `rz`, `rv`, `ro`, `rh`. Between households: the field `repeat` |
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
 | 0.29.2 | Storage 1.9: `restored`, `notified`. Copies of the lists |
-| next | Tasks: `p`, `pv`. Storage 1.10: `assigned`. Between households: the field `for` |
+| next | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |

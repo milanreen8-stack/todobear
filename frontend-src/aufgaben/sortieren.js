@@ -22,11 +22,12 @@ const FUE_AG_SORT_CSS = `
   .wahl :is(.oi,.od button):focus-visible{outline:2px solid var(--m-p);outline-offset:-2px}
 `;
 // <fueSortieren>
-/** Aufgaben (Einträge aus _aufgaben) sortieren. art: d = Fälligkeit, c = hinzugefügt, sub = offene Unteraufgaben; dreh = 1
+/** Aufgaben (Einträge aus _aufgaben) sortieren. art: d = Fälligkeit, c = hinzugefügt, sub = offene Unteraufgaben, pr = Priorität; dreh = 1
  *  kehrt um. Was den Wert nicht hat, steht in beiden Richtungen am Ende; Gleiche behalten ihre Reihenfolge. */
 const fueSortieren = (liste, art, dreh) => {
   const wert = (m) => {
     if (art === 'd') return m.d || null;
+    if (art === 'pr') return m.pr ? -m.pr : null; // 1 ist am dringendsten
     if (art === 'c') return Date.parse(m.c) || null; // die Karte schreibt UTC, die Integration Ortszeit
     return m.sub.length ? m.sub.filter((s) => !s[1]).length : null;
   };
@@ -47,6 +48,7 @@ const FUE_ORD_MERK = 'fue-listen-sortierung';
 const FUE_ORD_ARTEN = {
   eigen: { t: 'Eigene Reihenfolge', i: 'mdi:drag' },
   d: { t: 'Fälligkeit', i: 'mdi:calendar-blank-outline', r: ['Früheste zuerst', 'Späteste zuerst'] },
+  pr: { t: 'Priorität', i: 'mdi:flag-outline', r: ['Dringendste zuerst', 'Dringendste zuletzt'] },
   c: { t: 'Hinzugefügt', i: 'mdi:clock-plus-outline', r: ['Neueste zuerst', 'Älteste zuerst'] },
   sub: { t: 'Unteraufgaben', i: 'mdi:checkbox-marked-circle-outline', r: ['Meiste offen', 'Wenigste offen'] },
 };

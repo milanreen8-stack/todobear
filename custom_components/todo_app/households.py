@@ -36,7 +36,7 @@ from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
 from .const import COLORS, DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
 from .lexicon import lex, list_shown
-from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, NEEDS, SHOP, Record, digest, merge, stamp_ok
+from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, NEEDS, PRIORITIES, SHOP, Record, digest, merge, stamp_ok
 from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
@@ -58,7 +58,8 @@ MAX_LISTS, MAX_TASKS = 50, 5000
 # "trim": deleted tasks are forgotten after KEEP_DELETED, so they do not count when the lists are compared
 # "repeat": repeating tasks (recurring.py)
 # "assign": tasks given to one person (assigning.py)
-ABILITIES = ["shop", "trim", "repeat", "assign"]
+# "prio": priority of a task
+ABILITIES = ["shop", "trim", "repeat", "assign", "prio"]
 KEEP_DELETED = 365 * 24 * 3600 * 1000  # milliseconds
 # What a task has only in this household. Kept while a task moves to another list, which here is deleting and adding
 LOCAL = ("dy", "mdo", "r", "rn", "rp", "f", "k", "mv", "rz", "ro", "rv", "rh")
@@ -1113,6 +1114,7 @@ class Households(Moving):
             "files": min(len(m.get("f") or []) + int(m.get("fh") or 0), 1000),
             # A task that is done has handed it on to the next one
             "repeat": [rr, str(m.get("rd") or "")[:10]] if not done and (rr := rhythm(m.get("rr"))) else [],
+            "prio": pr if (pr := m.get("pr")) in PRIORITIES else 0,
             "for": [*who, *(self._side_out(m.get("pv"), role) or ["", ""])] if (who := self._side_out(m.get("p"), role)) else [],
         }
 
@@ -1276,6 +1278,9 @@ class Households(Moving):
                     # Done over there: the rhythm stays here until recurring.py has seen to the next one
                     m.pop("rr", None)
                     m.pop("rd", None)
+            elif name == "prio":
+                m.pop("pr", None)
+                m.update({"pr": value} if value else {})
             elif name == "for":
                 m.pop("p", None)
                 m.pop("pv", None)

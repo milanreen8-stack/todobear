@@ -38,6 +38,7 @@ design/schrift.js
 design/basis.js
 bausteine/zeile.js
 bausteine/wahlfeld.js
+bausteine/wahlblatt.js
 bausteine/eingabefeld.js
 bausteine/leiste.js
 bausteine/menue.js
@@ -88,6 +89,8 @@ aufgaben/tasten.js
 aufgaben/detail-gestaltung.js
 aufgaben/schritte.js
 aufgaben/wiederholen.js
+aufgaben/prioritaet.js
+aufgaben/wann.js
 aufgaben/detail.js
 aufgaben/dateien.js
 aufgaben/notiz.js

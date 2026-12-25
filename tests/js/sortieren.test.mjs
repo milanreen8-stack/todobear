@@ -29,6 +29,12 @@ test('Unteraufgaben: offene zählen, alle erledigt ist null offen, ohne Unterauf
   assert.equal(namen(l, 'sub', 1), 'dbca');
 });
 
+test('Priorität: dringend, wichtig, hat Zeit, ohne Priorität am Ende', () => {
+  const l = [auf('a'), auf('b', { pr: 3 }), auf('c', { pr: 1 }), auf('d', { pr: 2 }), auf('e', { pr: 1 })];
+  assert.equal(namen(l, 'pr', 0), 'cedba');
+  assert.equal(namen(l, 'pr', 1), 'bdcea');
+});
+
 test('Liegedauer in Kalendertagen', () => {
   const jetzt = new Date(2026, 11, 23, 0, 30);
   assert.equal(fueSeit(new Date(2026, 11, 23, 0, 5).toISOString(), jetzt), 'heute neu');

@@ -709,8 +709,8 @@ mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Versch
 
   // Aufgabe: Auswahlfelder
   await h.tipp(zeile(R, '.haupt .t', 'Eintrag 0')); await h.bis(det); await h.p.waitForTimeout(600);
-  for (const i of [0, 1, 2]) {
-    await auf(`${det}.querySelectorAll('.wahlk')[${i}]`); await h.ziehen(`${wahl}.querySelector('.wo')`, 200); await h.bis(`!${wahl}`, `Auswahl ${i} ist weg`);
+  for (const [i, el] of [["querySelectorAll('.wahlk')[0]", '.wo'], ["querySelectorAll('.wahlk')[1]", '.wdt'], ["querySelector('.tk.prio')", '.wo']]) {
+    await auf(`${det}.${i}`); await h.ziehen(`${wahl}.querySelector('${el}')`, 200); await h.bis(`!${wahl}`, `Auswahl ${i} ist weg`);
     assert.ok(await h.wert(`!!${det}`), 'die Aufgabe bleibt offen');
   }
   // Lange Liste: gerollt rollt sie erst zurück, oben zieht sie das Blatt
@@ -1065,23 +1065,38 @@ mit('Neuerungen: nicht nach einer Neuinstallation, aber immer über das Profilbi
   await auf(); await h.wert('history.back()'); await h.bis(`!${NU}`, 'Zurück schließt nur das Blatt'); assert.equal(await h.wert(`__k()._sicht`), 'Mein Tag');
 }, { nutzer: {}, daten: () => ({ listen: { 'todo.anna': [{ uid: 'neu', summary: 'Neue Aufgabe', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2099-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
 
-mit('Wiederholen: neben der Erinnerung wählen, eigener Rhythmus, ohne Datum endet es', async (h) => {
-  const det = `${R}.querySelector('.haupt > .det')`; const wahl = `${R}.querySelector('.wahl')`;
-  const feld = (name) => `[...${det}.querySelectorAll('.wahlk')].find((k) => k.parentElement.textContent.startsWith('${name}'))`;
+mit('Wann und Priorität: ein Blatt für Datum, Erinnerung und Wiederholung, gilt erst mit „Fertig“', async (h) => {
+  const det = `${R}.querySelector('.haupt > .det')`; const wahl = `${R}.querySelector('.wahl')`; const blatt = `${R}.querySelector('.wann')`; const oben = `[...${R}.querySelectorAll('.wahl')].pop()`;
+  const feld = `${det}.querySelectorAll('.wahlk')[1]`; const prio = `${det}.querySelector('.tk.prio')`; const knopf = (wo, text) => `[...${wo}.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('${text}'))`;
   const m = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a2').description.replace('⚙ ', ''));
-  const waehlen = async (name, text) => { await h.tipp(feld(name)); await h.bis(wahl); await h.p.waitForTimeout(450); await h.tipp(`[...${wahl}.querySelectorAll('.wo')].find((o) => o.textContent.startsWith('${text}'))`); await h.p.waitForTimeout(450); };
   const gespeichert = async (was, f) => { for (let i = 0; i < 100; i++) { if (f(await m())) return; await h.p.waitForTimeout(100); } assert.fail(`${was}: ${JSON.stringify(await m())}`); };
+  const auf = async (el, was) => { await h.tipp(el); await h.bis(was); await h.p.waitForTimeout(450); };
+  const fertig = async (text = 'Fertig') => { await h.tipp(knopf(blatt, text)); await h.bis(`!${wahl}`); };
+  const wdh = async (text) => { await auf(`${blatt}.querySelector('.wahlk')`, `${R}.querySelectorAll('.wahl').length === 2`); await h.tipp(knopf(oben, text)); await h.p.waitForTimeout(450); };
   await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.tt')`); await h.bis(det); await h.p.waitForTimeout(600);
-  const [e, w] = [await h.wert(`__ort(${feld('Erinnerung')})`), await h.wert(`__ort(${feld('Wiederholen')})`)];
+  const [e, w] = [await h.wert(`__ort(${det}.querySelector('.wahlk'))`), await h.wert(`__ort(${feld})`)];
   assert.ok(Math.abs(e.y - w.y) < 1 && Math.abs(e.w - w.w) < 2 && w.x > e.x + e.w, `nebeneinander, gleich groß ${JSON.stringify([e, w])}`);
-  await waehlen('Wiederholen', 'Täglich'); await gespeichert('Täglich, ab heute', (x) => JSON.stringify(x.rr) === '{"u":"d","n":1}' && /^\d{4}-\d\d-\d\d$/.test(x.d));
-  await waehlen('Wiederholen', 'Eigener'); await h.bis(`${wahl}.querySelector('.wdh')`);
-  await h.tipp(`${wahl}.querySelectorAll('.stp button')[1]`); await h.tipp(`[...${wahl}.querySelectorAll('.ch')].find((c) => c.textContent === 'Wochen')`); await h.tipp(`[...${wahl}.querySelectorAll('.ch')].find((c) => c.textContent === 'Ab Erledigung')`);
-  await h.tipp(`${wahl}.querySelector('.wdk .an')`); await h.bis(`!${wahl}`);
+
+  // Abbrechen lässt alles, wie es war
+  const vorher = await m(); await auf(feld, blatt); await h.tipp(knopf(blatt, 'Morgen')); await fertig('Abbrechen'); await h.p.waitForTimeout(300); assert.deepEqual(await m(), vorher);
+  // Morgen 9 Uhr und täglich, dann ein Tag weiter: Die Erinnerung geht mit
+  await auf(feld, blatt); await h.tipp(knopf(blatt, 'Morgen')); await h.tipp(knopf(blatt, '09:00')); await wdh('Täglich'); await fertig();
+  await gespeichert('morgen 9 Uhr, täglich', (x) => JSON.stringify(x.rr) === '{"u":"d","n":1}' && /^\d{4}-\d\d-\d\d$/.test(x.d) && x.r === `${x.d}T09:00:00` && x.rp === 'person.anna');
+  assert.equal((await h.wert(`${feld}.textContent`)).trim(), 'Morgen 09:00'); const morgen = (await m()).d;
+  await auf(feld, blatt); await h.tipp(`[...${blatt}.querySelectorAll('.chs')[0].querySelectorAll('.ch')].slice(-2)[0]`); await fertig();
+  await gespeichert('später', (x) => x.d > morgen && x.r === `${x.d}T09:00:00`);
+  // Eigener Rhythmus über dem Blatt
+  await auf(feld, blatt); await wdh('Eigener'); await h.bis(`${oben}.querySelector('.stp')`);
+  await h.tipp(`${oben}.querySelectorAll('.stp button')[1]`); await h.tipp(knopf(oben, 'Wochen')); await h.tipp(knopf(oben, 'Ab Erledigung')); await h.tipp(knopf(oben, 'Fertig'));
+  await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); assert.match(await h.wert(`${blatt}.querySelector('.wahlk').textContent`), /2 Wochen nach Erledigung/); await fertig();
   await gespeichert('alle 2 Wochen ab Erledigung', (x) => JSON.stringify(x.rr) === '{"u":"w","n":2,"a":1}');
-  assert.equal((await h.wert(`${feld('Wiederholen')}.textContent`)).trim(), 'Nach 2 Wochen');
-  await waehlen('Fällig', 'Kein Datum'); await gespeichert('ohne Datum', (x) => !x.rr && !x.d);
-  assert.equal((await h.wert(`${feld('Wiederholen')}.textContent`)).trim(), 'Nie');
+  await auf(feld, blatt); await fertig('Ohne Datum'); await gespeichert('ohne Datum', (x) => !x.rr && !x.d && !x.r);
+  assert.equal((await h.wert(`${feld}.textContent`)).trim(), 'Ohne Datum');
+
+  // Priorität: im Blatt, in der Zeile und wieder weg
+  await auf(prio, wahl); await h.tipp(knopf(wahl, 'Dringend')); await gespeichert('dringend', (x) => x.pr === 1);
+  assert.equal((await h.wert(`${prio}.textContent`)).trim(), 'Dringend'); await h.bis(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.mt .prio.pr1')`);
+  await auf(prio, wahl); await h.tipp(knopf(wahl, 'Keine')); await gespeichert('keine Priorität', (x) => !('pr' in x));
 });
 
 for (const fenster of ['Tastatur liegt über der Seite', 'Android verkleinert das Fenster']) mit(`Tastatur: Felder auf ganzen Seiten rollen darüber (${fenster})`, async (h) => {

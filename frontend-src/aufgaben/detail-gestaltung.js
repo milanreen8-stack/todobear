@@ -17,7 +17,6 @@ const FUE_AG_DETAIL_CSS = `
   .dhin{font-size:12px;color:var(--warning-color,#ffb74d);margin:-4px 0 8px;display:none}
   .dhin.an{display:block}
   .det input:focus,.det textarea:focus,.det select:focus{border-bottom:2px solid var(--primary-color);padding-bottom:8px;outline:2px solid var(--m-p)}
-  .det select.leer{color:var(--secondary-text-color)}
   .dkopf .cb{width:24px;height:24px}
   .dkopf.ok .cb{background:var(--green-color);border-color:var(--green-color)}
   .dkopf.ok .titel{text-decoration:line-through;color:var(--secondary-text-color)}
@@ -40,10 +39,8 @@ const FUE_AG_DETAIL_CSS = `
   .det .sub.neu input:focus{border:none;padding:0}
   .tk ha-icon{color:var(--secondary-text-color)}
   .dg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-  .mitvers{position:relative}
   .ohnep{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px;line-height:16px;color:var(--m-onv,var(--secondary-text-color))}
   .ohnep ha-icon{flex:none}
-  .det input.vers{position:absolute;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;padding:0;border:none}
   .eweg:hover{background:rgba(244,67,54,.1)}
   .eweg .sk{max-width:0;overflow:hidden;white-space:nowrap;opacity:0;font-size:14px;font-weight:600;transition:max-width .22s cubic-bezier(.2,.8,.2,1),opacity .15s,margin .22s}
   .eweg.sicher{background:#dc2626;color:#fff;padding:0 13px 0 9px}

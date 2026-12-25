@@ -45,6 +45,7 @@ const fueMetaSauber = (() => {
     ...Object.fromEntries(['l', 's', 'no', 'c', 'cp', 'x', 'xt', 'rp', 'n', 'q', 'a', 'p'].map((k) => [k, text])),
     ...Object.fromEntries(['d', 'dn', 'r', 'day', 'rd'].map((k) => [k, tag])),
     ...Object.fromEntries(['dy', 'mdo', 'mo', 'rr', 'ro'].map((k) => [k, objekt])),
+    pr: (v) => ([1, 2, 3].includes(v) ? v : undefined),
     sub: reihe((s) => Array.isArray(s) && typeof s[0] === 'string'), nach: reihe((s) => typeof s === 'string'),
     f: reihe((s) => s && typeof s === 'object' && typeof s.i === 'string'), rz: reihe(() => true),
   };

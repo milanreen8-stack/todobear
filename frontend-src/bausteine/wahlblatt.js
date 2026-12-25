@@ -1,0 +1,19 @@
+// Blatt für eine Auswahl, die mehr ist als eine Liste: am Handy von unten und wegziehbar, am PC neben dem Feld (anker).
+// Aussehen: bausteine/wahlfeld.js. root: hier hinein, name: für Vorleseprogramme. box füllen, dann auf() aufrufen.
+const fueWahlBlatt = (root, anker, breite, name) => {
+  const handy = window.innerWidth <= 720;
+  const sch = document.createElement('div'); sch.className = 'wahl-s';
+  const box = document.createElement('div'); box.className = 'wahl' + (handy ? ' unten' : ''); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', name);
+  const zu = () => { sch.remove(); box.remove(); document.removeEventListener('keydown', taste, true); };
+  // Liegt noch eine Auswahl darüber, gilt Escape nicht diesem Blatt
+  const taste = (e) => { if (e.key === 'Escape' && [...root.querySelectorAll('.wahl')].pop() === box) { e.stopImmediatePropagation(); zu(); } };
+  sch.addEventListener('click', zu);
+  if (handy) box.appendChild(fueText('div', 'wgriff', ''));
+  return { box, zu, auf() {
+    document.addEventListener('keydown', taste, true); root.append(sch, box);
+    if (handy) { fueWegziehen(box, sch, zu); return; }
+    const b = anker.getBoundingClientRect(); box.style.width = breite + 'px';
+    box.style.left = Math.min(b.left, window.innerWidth - breite - 12) + 'px';
+    box.style.top = Math.max(12, Math.min(b.bottom + 6, window.innerHeight - box.offsetHeight - 12)) + 'px';
+  } };
+};

@@ -20,6 +20,7 @@ Record = dict[str, list[Any]]  # field → [value, stamp]
 STATUS = ("Offen", "In Arbeit", "Warten", "Erledigt")
 GID = re.compile(r"^[0-9a-f]{16}$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+PRIORITIES = (1, 2, 3)  # urgent, important, can wait; 0 between households: none
 MAX_TITLE, MAX_NOTE, MAX_STEPS, MAX_WAIT = 1000, 40_000, 300, 100
 # A clock that is wrong by more than this does not count: its changes would win for ever
 MAX_AHEAD = 24 * 3600 * 1000
@@ -66,9 +67,10 @@ FIELDS: dict[str, Any] = {
     # Added later. Only between households that both know it (households.ABILITIES), or they would never agree
     "repeat": _repeat,
     "for": _for,
+    "prio": lambda v: isinstance(v, int) and not isinstance(v, bool) and v in (0, *PRIORITIES),
 }
 # Field → ability the other household needs for it
-NEEDS = {"repeat": "repeat", "for": "assign"}
+NEEDS = {"repeat": "repeat", "for": "assign", "prio": "prio"}
 
 
 # The same for an item of a shopping list (household_shopping.py)

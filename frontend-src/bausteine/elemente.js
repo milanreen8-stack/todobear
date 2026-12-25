@@ -41,7 +41,7 @@ const fueWahl = (sel, root) => {
   sel.classList.add('versteckt');
   const k = document.createElement('button'); k.type = 'button'; k.className = 'wahlk';
   const sync = () => {
-    const o = sel.options[sel.selectedIndex]; const t = o ? o.dataset.kurz || o.textContent : '';
+    const o = sel.options[sel.selectedIndex]; const t = o ? o.textContent : '';
     const em = fueEmoji(t.split(' / ').pop()); k.replaceChildren();
     if (em.e) k.appendChild(fueEmoEl(em.e, 18));
     const sp = document.createElement('span'); sp.className = 'wt'; sp.textContent = em.e ? em.rest : t; k.appendChild(sp);
