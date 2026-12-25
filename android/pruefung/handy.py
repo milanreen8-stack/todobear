@@ -105,8 +105,11 @@ def main():
     felder = [n for n in knoten() if n.get("class", "").endswith("EditText")]
     tippe(felder[1])
     schreibe("testtest")
+    print([(n.get("class"), n.get("text"), n.get("focused"), n.get("bounds")) for n in knoten() if n.get("class", "").endswith("EditText")], flush=True)
     bild("2-anmelden")
     adb("shell", "input", "keyevent", "66")
+    time.sleep(4)
+    bild("2-danach")
 
     tippe(suche("^Alex$", 40))
     suche("Zuletzt aktualisiert")

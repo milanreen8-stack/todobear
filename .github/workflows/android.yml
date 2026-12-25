@@ -81,6 +81,12 @@ jobs:
         with:
           name: bilder
           path: bilder
+      # Dasselbe noch einmal als Text: Wo sich Anhänge nicht laden lassen, reicht das Log (pruefung/auspacken.py)
+      - name: Bilder und APK ins Log
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python android/pruefung/einpacken.py TodoBear-Widgets.apk bilder
       - name: Log von Home Assistant
         if: failure()
         run: tail -60 "$RUNNER_TEMP/ha/ha.log" | cut -c1-400
