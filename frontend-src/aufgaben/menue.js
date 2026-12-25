@@ -28,7 +28,9 @@ const FUE_AG_MENUE_CSS = `
   .ogr.zu .ordner .omk{display:none}
   .ogr.zu .ordner>i{margin-left:auto}
   .ogr.zu .okids{max-height:0}
-  .oleer{margin:4px 10px 6px 7px;padding:10px 12px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv)}
+  .oleer{margin:4px 6px 6px 7px;padding:10px 6px 10px 10px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv);display:flex;align-items:center;gap:6px;cursor:pointer;text-wrap:balance}
+  .oleer ha-icon{flex:none}
+  .oleer:is(:hover,:focus-visible){background:color-mix(in srgb,var(--m-on) 8%,transparent)}
   .ogr.drop .oleer{border-color:var(--primary-color);color:transparent}
   .nav .li,.nav .ogr{user-select:none;-webkit-user-select:none}
   .okids:has(.zieht){overflow:visible}

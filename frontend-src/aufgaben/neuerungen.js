@@ -11,7 +11,7 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.31.0', seit: '2026-12-26', bild: 'menue',
+  v: '0.31.1', seit: '2026-12-26', bild: 'menue',
   gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
     ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten.'],
     ['Geteilte Listen in deine Gruppen', 'Zieh eine geteilte Liste einfach in eine deiner Gruppen. Das gilt nur für dich, bei den anderen ändert sich nichts.'],
@@ -24,6 +24,7 @@ const FUE_NEU = {
     ]],
     [['haushalt', 't'], 'Listen anlegen und teilen', [
       ['Übersichtlicher', 'Bei einer neuen Liste stellst du Gruppe und Teilen jetzt in zwei klaren Zeilen ein.'],
+      ['Direkt in die Gruppe', 'Ist eine Gruppe noch leer, tippe auf das Feld darin. Die neue Liste landet dann gleich in dieser Gruppe.'],
       ['Erst der Haushalt, dann die Personen', 'Beim Teilen wählst du zuerst den Haushalt deiner Freunde und dann, wen du dort einladen möchtest.'],
       ['Beide brauchen Version 0.31', 'Hat der andere Haushalt noch eine ältere Version, bekommen dort alle die Einladung.'],
     ]],
@@ -290,7 +291,7 @@ const FUE_AG_NEUERUNGEN = {
       const k = document.createElement('div'); k.className = 'nuk'; k.style.background = `var(--nu-${FUE_TB.blatt[b[0]] ? b[1] : b[0][0]})`; k.innerHTML = baer(b);
       kopf.append(k, fueText('h3', '', titel)); z.append(kopf, ...punkte.map(fueNeuPunkt)); themen.appendChild(z);
     });
-    box.append(fueText('h2', '', `Neu in Version ${FUE_NEU.v.split('.').slice(0, 2).join('.')}`), ...this._nuGruss(), gross, fueText('h3', 'nux', 'Außerdem neu'), themen, ...this._nuFrueher(), this._nuDetailsZeile(box));
+    box.append(fueText('h2', '', `Neu in Version ${FUE_NEU.v.replace(/\.0$/, '')}`), ...this._nuGruss(), gross, fueText('h3', 'nux', 'Außerdem neu'), themen, ...this._nuFrueher(), this._nuDetailsZeile(box));
     const fuss = document.createElement('div'); fuss.className = 'nuo';
     // Kam es gerade erst unter dem Finger hervor, zählt der Tipp nicht: sonst wäre es ungelesen weg und käme nie wieder
     const t0 = Date.now(); const zu = () => { if (Date.now() - t0 > 500) this._nuZu(); };

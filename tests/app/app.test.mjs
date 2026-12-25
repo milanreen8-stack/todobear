@@ -628,6 +628,11 @@ mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste 
   await h.wert(`${R}.querySelector('.nl input').focus()`); await h.p.keyboard.type('Dach'); await druck(h, wz('Gruppe'), stufe('Projekte')); await h.bis(`!${blatt} && ${wz('Gruppe')}.textContent.includes('Projekte')`); await h.tipp(taste('Anlegen'));
   await h.bis(`${merker}.includes('Projekte / Dach') && __k()._sicht === 'Projekte / Dach'`);
   await h.wert(`__k()._listeVerschieben('Projekte / Dach', null)`); await h.bis(`!!${gruppe}?.querySelector('.oleer')`);
+  // Tipp auf das leere Feld: „Neue Liste“ mit dieser Gruppe, der Knopf unten beginnt danach wieder ohne
+  await h.wert('__k()._menue.auf()'); await h.p.waitForTimeout(500); await h.tipp(`${gruppe}.querySelector('.oleer')`);
+  await h.bis(`!__k()._menue.offen && ${wz('Gruppe')} && ${wz('Gruppe')}.textContent.includes('Projekte')`);
+  await h.wert('__k()._drueberZu(); __k()._zeichnen()'); await druck(h, `${R}.querySelector('.fuss .nli')`); await h.bis(`${wz('Gruppe')} && ${wz('Gruppe')}.textContent.includes('Keine')`);
+  await h.wert(`${R}.querySelector('.nl .nlzu').click()`); await h.bis(`!${R}.querySelector('.nl')`); await h.p.waitForTimeout(500);
   await h.wert('__k()._oMenue = "Projekte"; __k()._menue.auf(); __k()._zeichnen()'); await h.p.waitForTimeout(500);
   const rot = `${gruppe}.querySelector('.omen .rot')`; await h.tipp(rot); await h.bis(`${rot}.textContent.includes('Sicher?')`); await h.tipp(rot);
   await h.bis(`!${gruppe} && !${merker}.some((x) => x.startsWith('Projekte'))`, 'gelöscht');

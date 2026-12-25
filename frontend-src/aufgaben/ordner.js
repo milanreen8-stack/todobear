@@ -30,7 +30,12 @@ const FUE_AG_ORDNER = {
       e.replaceChild(i2, e.firstChild); e.children[1].textContent = em.e ? em.rest : this._kurz(x);
       kids.appendChild(e);
     });
-    if (!kinder.length) kids.appendChild(fueText('div', 'oleer', 'Listen hierher ziehen'));
+    if (!kinder.length) {
+      // Leere Gruppe: Ablagefeld, ein Tipp darauf legt gleich eine Liste in ihr an
+      const leer = fueTaste(document.createElement('div')); leer.className = 'oleer'; leer.append(fueSym('mdi:plus', 16), fueText('span', '', 'Liste anlegen oder hierher ziehen'));
+      leer.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._neueListe(g); });
+      kids.appendChild(leer);
+    }
     if (offen) kids.style.maxHeight = 'none';
     const menue = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this._zieht) return; this._oMenue = this._oMenue === g ? null : g; this._zeichnen(); };
     mk.addEventListener('click', menue);
@@ -234,12 +239,17 @@ const FUE_AG_ORDNER = {
       const b = document.createElement('button'); b.className = 'fk ' + klasse; b.title = text; b.setAttribute('aria-label', text);
       b.append(fueSym(icon, 20), fueText('span', '', text)); b.addEventListener('click', tun); w.appendChild(b);
     };
-    knopf('nli' + (this._neuOffen ? ' an' : ''), 'mdi:plus', 'Neue Liste', () => {
-      this._menue.gleichZu(); this._grpDlg = null; if (this._neuOffen) return;
-      this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._zeichnen();
-    });
+    knopf('nli' + (this._neuOffen ? ' an' : ''), 'mdi:plus', 'Neue Liste', () => this._neueListe());
     knopf('ng', 'mdi:folder-plus-outline', 'Neue Gruppe', () => this._neueGruppe());
     return w;
+  },
+  /** „Neue Liste“ öffnen, mit g gleich in dieser Gruppe */
+  _neueListe(g) {
+    this._menue.gleichZu(); this._grpDlg = null; if (this._neuOffen && !g) return;
+    // Ein angefangener Name bleibt samt seiner Gruppe stehen, sonst beginnt die Seite ohne Gruppe
+    if (g || !this._neuName) this._neuGruppe = g || null;
+    if (!this._neuOffen) this._neuVon = this._sicht;
+    this._neuOffen = true; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._zeichnen();
   },
   /** Seite „Neue Liste“ */
   _neuListe(listen) {
