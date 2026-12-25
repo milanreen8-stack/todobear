@@ -27,7 +27,9 @@ class FueListen extends HTMLElement {
       window.addEventListener('popstate', (ev) => {
         if (ev.state && ev.state.fueListen) { this._guard = true; clearTimeout(this._vorUhr); return; }
         this._guard = false;
-        if (this._nuOffen) this._nuZurueck();
+        if (fueWahlZurueck()) { /* nur das Auswahlblatt */ }
+        else if (this._km) this._kontextZu();
+        else if (this._nuOffen) this._nuZurueck();
         else if (this._ordOffen) this._ordZu();
         else if (this._menue.offen) this._menue.fachZu();
         else if (this._notizVoll) { this._notizVoll(); }
@@ -38,6 +40,7 @@ class FueListen extends HTMLElement {
         else if (this._sicht && this._sicht !== 'Mein Tag') { this._sicht = 'Mein Tag'; this._zurueck = true; this._zeichnen(); }
         this._wache(true);
       });
+      window.addEventListener('fue-wahl', () => this._wache());
       r.querySelector('.menuk').addEventListener('click', () => this._wache());
     }
   }
@@ -306,7 +309,7 @@ class FueListen extends HTMLElement {
   // (navigator.userActivation), nach einem Zurück per history.forward() auf den vorhandenen Wächter vorspringen.
   _wache(nachZurueck) {
     if (!this._el.card.classList.contains('app')) return;
-    const offen = this._nuOffen || this._ordOffen || this._menue.offen || this._sel || this._awOffen() || this._suchAn || this._neuOffen || this._grpDlg || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
+    const offen = fueWahlDa() || this._km || this._nuOffen || this._ordOffen || this._menue.offen || this._sel || this._awOffen() || this._suchAn || this._neuOffen || this._grpDlg || this._verlauf.length || (this._sicht && this._sicht !== 'Mein Tag');
     if (!offen || this._guard) return;
     if (nachZurueck) {
       this._guard = true; history.forward();

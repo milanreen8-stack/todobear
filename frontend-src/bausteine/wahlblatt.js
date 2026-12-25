@@ -17,7 +17,7 @@ const fueWahlBlatt = (root, anker, breite, name) => {
   };
   // lage(): nach einem neuen Inhalt, der höher oder niedriger ist
   return { box, zu, lage, auf() {
-    document.addEventListener('keydown', taste, true); root.append(sch, box);
+    document.addEventListener('keydown', taste, true); root.append(sch, box); fueWahlAn(box, zu);
     if (handy) fueWegziehen(box, sch, zu); else lage();
   } };
 };

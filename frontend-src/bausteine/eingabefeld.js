@@ -37,7 +37,7 @@ const FUE_EINGABE_CSS = `
 `;
 /** feld: äußeres Element, inp: Textfeld darin, melden(offen): Feld geht auf oder zu */
 const fueEingabefeld = (feld, inp, melden) => {
-  let offen = false; let fab = false;
+  let offen = false; let fab = false; let halt = 0;
   const setzen = (v) => { if (v === offen) return; offen = v; feld.classList.toggle('fe-auf', v); melden(v); };
   const unten = () => feld.classList.contains('fe-unten');
   feld.classList.add('fe');
@@ -45,7 +45,7 @@ const fueEingabefeld = (feld, inp, melden) => {
   inp.addEventListener('focus', () => { if (fab && unten()) setzen(true); });
   // Verlässt der Fokus das leere Feld samt seinen Knöpfen, geht es wieder zu
   feld.addEventListener('focusout', () => setTimeout(() => { if (offen && !inp.value && !feld.contains(feld.getRootNode().activeElement)) setzen(false); }, 120));
-  fueTastaturLeiste(feld, inp, unten, (schliessen) => { if (fab && schliessen) setzen(false); return fab; });
+  fueTastaturLeiste(feld, inp, unten, (schliessen) => { const geht = fab && Date.now() > halt; if (geht && schliessen) setzen(false); return geht; });
   return {
     get offen() { return offen; },
     /** fest am unteren Rand (Handy) oder an seinem Platz in der Seite */
@@ -55,5 +55,7 @@ const fueEingabefeld = (feld, inp, melden) => {
     /** per FAB öffnen; leiste verschwindet, sobald die Tastatur Platz gemacht hat */
     auf(leiste) { fueFeldMitTastatur(feld, leiste); setzen(true); inp.focus(); },
     zu() { setzen(false); },
+    /** Gleich geht ein Kalender des Geräts auf: Dass die Tastatur ihm Platz macht, schließt das leere Feld nicht */
+    halten() { halt = Date.now() + 1500; },
   };
 };

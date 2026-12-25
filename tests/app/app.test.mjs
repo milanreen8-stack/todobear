@@ -1237,6 +1237,36 @@ mit('Wann im Menü: Läge die Erinnerung in der Vergangenheit, wird gefragt', as
   const n = await m(); assert.ok(n.d < start); assert.equal(n.r, `${start}T09:00:00`);
 });
 
+mit('Wann mit eigenem Datum und eigener Uhrzeit, Zurück schließt nur das Blatt', async (h) => {
+  const det = `${R}.querySelector('.haupt > .det')`; const blatt = `${R}.querySelector('.wann')`; const feld = `[...${det}.querySelectorAll('.wahlk')].find((b) => b.querySelector('.wj') || b.textContent.includes('Ohne Datum'))`;
+  const knopf = (text) => `[...${blatt}.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('${text}'))`; const kal = (typ, an) => `${blatt}.querySelector('input[type=${typ}]').matches(':open') === ${an}`;
+  const m = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a2').description.replace('⚙ ', ''));
+  const auf = async () => { await h.tipp(feld); await h.bis(blatt); await h.p.waitForTimeout(450); };
+  await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.tt')`); await h.bis(det); await h.p.waitForTimeout(600);
+  // Zurück: erst die Auswahl im Blatt, dann das Blatt, dann die Aufgabe
+  await auf(); await h.tipp(`${blatt}.querySelector('.wahlk')`); await h.bis(`${R}.querySelectorAll('.wahl').length === 2`); await h.p.waitForTimeout(300);
+  await h.wert('history.back()'); await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); await h.p.waitForTimeout(600); assert.ok(await h.wert(`!!${blatt} && !!${det}`));
+  await h.wert('history.back()'); await h.bis(`!${blatt}`); await h.p.waitForTimeout(600); assert.ok(await h.wert(`!!${det}`), 'die Aufgabe bleibt offen');
+  // Eigenes Datum im Kalender des Browsers
+  await auf(); await h.tipp(knopf('Datum')); await h.bis(kal('date', true)); for (let i = 0; i < 12; i++) await h.p.keyboard.press('ArrowRight'); await h.p.keyboard.press('Enter'); await h.bis(kal('date', false)); await h.p.waitForTimeout(200);
+  // Die vorgeschlagene Zeit nur bestätigen: Der Kalender meldet dann keine Änderung
+  await h.tipp(knopf('Andere')); await h.bis(kal('datetime-local', true)); await h.p.keyboard.press('Enter'); await h.bis(kal('datetime-local', false)); await h.p.waitForTimeout(200);
+  await h.tipp(knopf('Fertig')); await h.bis(`!${blatt}`); for (let i = 0; i < 50 && !(await m()).r; i++) await h.p.waitForTimeout(100);
+  const x = await m(); const tage = Math.round((new Date(`${x.d}T00:00:00`) - new Date(`${tagHeute()}T00:00:00`)) / 864e5); assert.ok(tage >= 11 && tage <= 12, x.d); assert.equal(x.r, `${x.d}T09:00:00`);
+  await h.wert('history.back()'); await h.bis(`!${det}`, 'Zurück schließt danach die Aufgabe');
+  // Blatt über „Mein Tag“ (langer Druck): Zurück bleibt in der App
+  await h.wert(`(() => { const z = ${zeile(R, '.haupt .t', 'Heizung')}; __k()._kontext(__k()._aufgaben().find((y) => y.it.uid === 'a2'), z, false); })()`); await h.p.waitForTimeout(500);
+  await h.tipp(`[...${R}.querySelectorAll('.kmc button')].find((b) => b.textContent.trim() === 'Ohne Datum')`); await h.bis(blatt); await h.p.waitForTimeout(450); await h.wert('history.back()'); await h.bis(`!${blatt}`); assert.equal((await m()).d, x.d);
+});
+
+mit('Neue Aufgabe: Das leere Feld bleibt offen, wenn der Kalender die Tastatur verdrängt', async (h) => {
+  await h.wert('__k()._feld.auf()'); await h.tastatur(true); await h.p.waitForTimeout(700);
+  await h.tipp(`[...${R}.querySelectorAll('.add .och')].find((x) => x.textContent.includes('Fällig'))`); await h.p.waitForTimeout(300);
+  await h.tipp(`[...${R}.querySelectorAll('.omen > *')].find((x) => x.textContent.includes('Datum auswählen'))`); await h.bis(`${R}.querySelector('.odat').matches(':open')`); await h.tastatur(false); await h.p.waitForTimeout(600);
+  await h.p.keyboard.press('ArrowRight'); await h.p.keyboard.press('Enter'); await h.bis('!!__k()._addFaellig'); assert.equal(await h.wert('__k()._feld.offen'), true);
+  await h.tastatur(true); await h.p.waitForTimeout(1500); await h.tastatur(false); await h.bis('!__k()._feld.offen', 'ohne Kalender geht es weiter zu');
+});
+
 mit('Laden und Abteilung im Einkauf: Blatt von unten statt Systemdialog', async (h) => {
   const E = '__ek()'; const wahl = `${E}.querySelector('.wahl')`; const feld = (i) => `${E}.querySelectorAll('.ed .wahlk')[${i}]`; const art = async () => (await h.liste('todo.ek')).find((i) => i.uid === 'e2');
   await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.stores.push({ n: 'Drogerie', w: [], a: ['Bad / Pflege', 'Kühlregal'] }); a.shops.Drogerie = ['Bad / Pflege', 'Kühlregal']; localStorage.setItem('test-ha', JSON.stringify(s)); });

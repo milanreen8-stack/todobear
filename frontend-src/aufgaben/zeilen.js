@@ -317,7 +317,7 @@ const FUE_AG_ZEILEN = {
       mn.addEventListener('contextmenu', (ev) => ev.preventDefault());
       (this._el.card || this.shadowRoot).append(sc, kl, mn);
       this._km = { sc, kl, mn, esc: (ev) => { if (ev.key === 'Escape') zu(); } };
-      document.addEventListener('keydown', this._km.esc);
+      document.addEventListener('keydown', this._km.esc); this._wache();
       const zt = this._kontextLage(rect, mn);
       requestAnimationFrame(() => { kl.style.top = zt + 'px'; sc.classList.add('auf'); kl.classList.add('auf'); mn.classList.add('auf'); });
     };

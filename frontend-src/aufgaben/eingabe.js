@@ -101,7 +101,7 @@ const FUE_AG_EINGABE = {
         { icon: 'mdi:calendar-arrow-right', text: `Morgen (${wt(m)})`, fn: setz(m) },
         { icon: 'mdi:calendar-weekend-outline', text: `Am Wochenende (${wt(sa)})`, fn: setz(sa) },
         { icon: 'mdi:calendar-week', text: `Nächste Woche (${wt(mo)})`, fn: setz(mo) },
-        { icon: 'mdi:calendar-month-outline', text: 'Datum auswählen', fn: () => { try { dat.showPicker(); } catch (x) { dat.focus(); dat.click(); } } }
+        { icon: 'mdi:calendar-month-outline', text: 'Datum auswählen', fn: () => { this._feld.halten(); try { dat.showPicker(); } catch (x) { dat.focus(); dat.click(); } } }
       ]); menue._art = 'd';
     });
     opt.append(cl.c, cd.c, cz.c, cw.c, cp.c);

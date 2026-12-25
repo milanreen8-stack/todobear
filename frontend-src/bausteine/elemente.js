@@ -36,6 +36,11 @@ const fueWer = (hass, m) => {
 };
 const fuePause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const fueRuhig = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+// Offene Auswahlblätter, das oberste zuletzt: „Zurück“ (Android) schließt sie von oben, vor allem anderen (aufgaben/karte.js)
+const fueWahlOffen = [];
+const fueWahlAn = (box, zu) => { fueWahlOffen.push({ box, zu }); window.dispatchEvent(new Event('fue-wahl')); };
+const fueWahlDa = () => { for (let i = fueWahlOffen.length - 1; i >= 0; i--) if (!fueWahlOffen[i].box.isConnected) fueWahlOffen.splice(i, 1); return fueWahlOffen.length > 0; };
+const fueWahlZurueck = () => { if (!fueWahlDa()) return false; fueWahlOffen.pop().zu(); return true; };
 const fueWahl = (sel, root, flach) => {
   if (sel._wahl) return sel._wahl;
   sel.classList.add('versteckt');
@@ -75,7 +80,7 @@ const fueWahl = (sel, root, flach) => {
       b.addEventListener('click', () => { zu(); if (o.value !== sel.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } sync(); });
       box.appendChild(b);
     });
-    root.append(sch, box); if (handy) fueWegziehen(box, sch, zu);
+    root.append(sch, box); fueWahlAn(box, zu); if (handy) fueWegziehen(box, sch, zu);
     if (!handy) {
       const r = k.getBoundingClientRect(); const w = Math.max(r.width, 260);
       box.style.width = w + 'px'; box.style.left = Math.min(r.left, window.innerWidth - w - 12) + 'px';
