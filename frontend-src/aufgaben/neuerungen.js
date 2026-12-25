@@ -11,7 +11,7 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.31.0', seit: '', bild: 'menue',
+  v: '0.31.0', seit: '2026-12-26', bild: 'menue',
   gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
     ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten.'],
     ['Geteilte Listen in deine Gruppen', 'Zieh eine geteilte Liste einfach in eine deiner Gruppen. Das gilt nur für dich, bei den anderen ändert sich nichts.'],

@@ -45,6 +45,7 @@ bausteine/menue.js
 bausteine/fortschritt.js
 bausteine/blatt.js
 bausteine/teilkasten.js
+bausteine/wahlzeilen.js
 bausteine/seite.js
 aufgaben/gestaltung.js
 aufgaben/kurzmenue-gestaltung.js

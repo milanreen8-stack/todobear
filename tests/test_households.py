@@ -696,3 +696,38 @@ def test_same_result_in_any_order() -> None:
     for r in (two_, one):
         merge.merge(y, r, 10)
     assert x == y == {"title": ["B", [5, "b"]]}
+
+
+async def test_offer_for_some_people(shared) -> None:
+    """Only Ben is asked: no push for Anna there, she cannot answer, and the group stays with the one who shares."""
+    a, b = shared.a, shared.b
+    hid = shared.offer["household"]
+    await add(a.hass, ANNA, "Kuchen", '⚙ {"l":"Feiern / Fest"}')
+    await soon(lambda: "pick" in a.app.data["households"][hid].get("can", []))
+    state = a.hass.states.get("sensor.todobear_einkauf").attributes["households"][0]
+    assert state["pick"] == 1 and {"Anna", "Ben"} <= set(state["people"])
+    told = []
+
+    async def push(pid, title, *_args, **_kwargs):
+        told.append((pid, title))
+
+    with patch.object(b.app, "async_push", push):
+        await a.call("offer_list", household=hid, list="Feiern / Fest", people=["Ben", "Nobody"])
+        await soon(lambda: told)
+    assert told == [("person.ben", "Anna teilt „Fest“ mit euch")]
+    offer = b.app.households_attribute()[0]["offers"][0]
+    assert offer["for"] == ["person.ben"]
+    with pytest.raises(ServiceValidationError):
+        await b.call("answer_offer", household=hid, offer=offer["id"], accept=True)
+    # Both are asked, Anna does not want it: Ben still can
+    await a.call("offer_list", household=hid, list="Feiern / Fest", people=["Anna", "Ben"])
+    offers = lambda: b.app.data["households"][hid]["offers"]  # noqa: E731
+    await soon(lambda: [o["for"] for o in offers().values()] == [["Anna", "Ben"]])
+    lid = next(iter(offers()))
+    await b.call("answer_offer", household=hid, offer=lid, accept=False)
+    assert b.app.households_attribute()[0]["offers"][0]["for"] == ["person.ben"]
+    with patch.object(b.app, "person_of_user", lambda _user: "person.ben"):
+        await b.call("answer_offer", household=hid, offer=lid, accept=True)
+    await soon(lambda: lid in a.app.data["households"][hid]["lists"] and a.app.data["households"][hid]["lists"][lid]["state"] == "on")
+    marker = next(i for i in await items(a.hass, ANNA) if i["summary"] == "⚙ Listen")
+    assert {"s": "Fest", "g": "Feiern"} in json.loads(marker["description"])

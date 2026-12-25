@@ -97,7 +97,9 @@ it was bought.
 A completed item with the summary `⚙ Listen` holds the list names; its description is plain JSON without ⚙:
 
 - in a person's task list: the names of the lists, in order, e.g. `["Home", "Work / Reports", "Work / Travel"]`.
-  A group without lists is an entry with nothing after the slash, `"Work / "`; it is not a list
+  A group without lists is an entry with nothing after the slash, `"Work / "`; it is not a list. An object is a shared
+  list the person keeps in one of their groups: `{"s": "Holiday", "g": "Work"}` (0.31). Only they see it there; the
+  tasks stay in the shared list
 - in the shared task list: the shared lists and who sees them, `[{"n": "Holiday", "p": ["person.anna", "person.ben"]}]`.
   A list shared with another household also has `h`, its id, which is the same in both households
 
@@ -203,4 +205,4 @@ that is per view the order (`d` due, `pr` priority, `c` added, `sub` open steps)
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
 | 0.30.0 | Storage 1.9: `restored`, `notified`. Copies of the lists |
 | 0.30.0 | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
-| 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task |
+| 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task. Item "⚙ Listen" of a person: shared lists in groups (`{"s", "g"}`). Between households: `for` in the message `offer` (first names of the people it is for), kept with the offer; ability `pick` |

@@ -195,9 +195,10 @@ const FUE_AG_EINST = {
     const zeilen = [
       ...meine.map((l) => ({ bild: fueKreis('mdi:format-list-bulleted'), name: fueOhneEmoji(l.n), klein: de ? `Mit ${this._hhName(h, l)}` : `With ${this._hhName(h, l)}` })),
       fremd ? { bild: fueKreis('mdi:format-list-bulleted'), name: de ? (fremd === 1 ? '1 weitere Liste' : `${fremd} weitere Listen`) : (fremd === 1 ? '1 more list' : `${fremd} more lists`), klein: 'Von anderen bei euch, du siehst sie nicht' } : null,
-      shop ? { bild: fueKreis('mdi:cart-outline'), name: 'Eure Einkaufsliste', klein: de ? `${wer} ${wer.includes(' & ') ? `können` : `kann`} eintragen und abhaken` : `${wer} can add and check off` } : null,
+      shop ? { bild: fueKreis('mdi:cart-outline'), name: 'Eure Einkaufsliste', klein: de ? `${wer} kann eintragen und abhaken` : `${wer} can add and check off` } : null,
       ihre ? { bild: fueKreis('mdi:cart-outline'), name: ihre.name, klein: 'Die Einkaufsliste des anderen Haushalts' } : null,
     ].filter(Boolean);
+    if (!weg && (h.people || []).length) out.push(fueText('p', 'kl', this._und(h.people)));
     if (zeilen.length) out.push(fueText('div', 'ab', weg ? 'Das habt ihr geteilt' : 'Das teilt ihr'), fueKasten(zeilen));
     const text = weg ? 'Haushalt entfernen' : 'Verbindung trennen';
     const b = document.createElement('button'); b.className = 'nlb rand warn'; b.textContent = text;

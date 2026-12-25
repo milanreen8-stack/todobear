@@ -24,6 +24,9 @@ const FUE_AG_MENUE_CSS = `
     .ogr .ordner .omk{opacity:1}
   }
   .okids{overflow:hidden;transition:max-height .25s ease;margin-left:17px;padding-left:3px;border-left:1px solid var(--divider-color)}
+  /* Bearbeiten nur an der offenen Gruppe; zu ist sie eine ruhige Zeile */
+  .ogr.zu .ordner .omk{display:none}
+  .ogr.zu .ordner>i{margin-left:auto}
   .ogr.zu .okids{max-height:0}
   .oleer{margin:4px 10px 6px 7px;padding:10px 12px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv)}
   .ogr.drop .oleer{border-color:var(--primary-color);color:transparent}
@@ -185,16 +188,20 @@ const FUE_AG_MENUE = {
     nav.push(eintrag('Einkauf', 'mdi:cart-outline', ekZahl(ek)));
     if (eig) {
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
-      const gesehen = new Set(); const eigene = [];
+      const gesehen = new Set(); const eigene = []; const drin = new Set();
+      const geteiltEl = (l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; return e; };
       this._listenRoh().forEach((l) => {
         const g = this._gruppe(l);
         if (!g) { const e = eintrag(l, 'mdi:format-list-bulleted', this._zaehl(l)); e.classList.add('sort'); e.dataset.key = l; eigene.push(e); return; }
         if (gesehen.has(g)) return; gesehen.add(g);
-        eigene.push(this._ordner(g, listen.filter((x) => this._gruppe(x) === g), !zu.includes(g), eintrag));
+        // Geteilte Listen stehen in der Gruppe zwischen den eigenen
+        const kinder = this._listenRoh().filter((x) => this._gruppe(x) === g && !this._leereGruppe(x)).map((x) => { const n = this._gVon(x); return n === null ? x : gl.find((y) => y.n === n); }).filter(Boolean);
+        kinder.forEach((x) => { if (x.n) drin.add(x.n); });
+        eigene.push(this._ordner(g, kinder, !zu.includes(g), eintrag, geteiltEl));
       });
       const haeuser = fueEkHaeuser(this._hass);
       const geteilt = [
-        ...gl.map((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; return e; }),
+        ...gl.filter((l) => !drin.has(l.n)).map(geteiltEl),
         ...haeuser.map((x) => { const st = this._hass.states[x.list]; return eintrag(`ek:${x.id}`, 'mdi:cart-outline', ekZahl(st), (x.who || []).slice(0, 3).map((n) => `h.${n}`)); }),
         ...this._hhMenue(),
       ];
@@ -225,9 +232,9 @@ const FUE_AG_MENUE = {
     if (eig) { const fuss = document.createElement('div'); fuss.className = 'fuss'; fuss.append(this._neuKnoepfe(), ver); nav.push(fuss); }
     ver.addEventListener('click', () => { const t = Date.now(); this._verTipp = [...(this._verTipp || []).filter((x) => t - x < 2500), t]; if (this._verTipp.length >= 5) { this._verTipp = []; fueTastatur.diagWechseln(); } });
     this._el.nav.replaceChildren(...nav);
-    // Jede Fläche sortiert für sich; geteilte Listen haben keine Gruppen, in die man sie ziehen könnte
+    // Jede Fläche sortiert für sich; in eine Gruppe ziehen geht aus beiden
     this._el.nav.querySelectorAll(':scope > .blk').forEach((blk) => this._ziehbar(blk, 'y', false, (keys) => this._sortSpeichern(keys), {
-      finden: (pt, el) => (el.classList.contains('ogr') || el.dataset.key.startsWith('g:') ? null : this._ordnerUnter(pt, el)),
+      finden: (pt, el) => (el.classList.contains('ogr') || (el.dataset.key.startsWith('g:') && !this._gInGruppen()) ? null : this._ordnerUnter(pt, el)),
       ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t.dataset.g),
     }));
     this._el.nav.querySelectorAll('.ogr > .okids').forEach((kids) => {

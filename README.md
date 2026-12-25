@@ -276,22 +276,22 @@ The page in the sidebar is all you need. If you want the app in a dashboard as w
 
 ## Sharing with another household
 
-Open the list, tap the share button at the top, then **Invite** next to **Other household** and **Send invitation**. For a new
-list, switch it on when you create it. That opens the share menu of your phone, and
+Open the list, tap the share button at the top, then **Share**, **Invite a household** and **Send invitation**. For a new
+list, choose it when you create it. That opens the share menu of your phone, and
 you send the link by WhatsApp, text message or whatever you use. It lasts 24 hours and works once. Until someone
 accepts, you can withdraw the invitation or send it again in the same place. The others tap it and then
 **Accept in Home Assistant**, and you get a push. The list then shows up everywhere they use TodoBear, including the TodoBear app. Without the
-Home Assistant app on the device: copy the link, open TodoBear, tap your profile picture and choose **Settings → Accept invitation**. After that you are connected, and either side can offer more lists without a link.
+Home Assistant app on the device: copy the link, open TodoBear, tap your profile picture and choose **Settings → Accept invitation**. After that you are connected, and either side can offer more lists without a link: choose the household by its name, then the people there. Only they get the invitation once both sides have version 0.31, until then everyone there does.
 
 This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
-are merged one by one, and if both rewrote the note, both texts stay. Repeating tasks repeat for both, and it doesn't matter who ticks them off; both sides need version 0.28 to see and change the rhythm. You can also give tasks to each other if both sides are up to date. The log of a task names who changed something over there once both sides have version 0.31, until then it shows the name of the household. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
+are merged one by one, and if both rewrote the note, both texts stay. Repeating tasks repeat for both, and it doesn't matter who ticks them off; both sides need version 0.28 to see and change the rhythm. You can also give tasks to each other if both sides are up to date. The log of a task names who changed something over there once both sides have version 0.31, until then it shows the name of the household. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share**. Both keep their copy.
 
 The connected household sees the name of your Home Assistant, the first names and profile colors of the people in TodoBear, and
 who added or completed something in a shared list. It never sees your other lists.
 
-From version 0.25 on you can share the shopping list as well. In the shopping list, tap the title and then **Offer** in the
-**Share shopping list** box, or **Invite** if you are not connected yet. The other household then finds it under "Shared", named "Shopping" and the name of
+From version 0.25 on you can share the shopping list as well. In the shopping list, tap the title, then **Share shopping list**, and choose
+the household, or **Invite a household** if you are not connected yet. The other household then finds it under "Shared", named "Shopping" and the name of
 your Home Assistant, next to their own shopping list. They see your whole list with your stores and departments and can add, check off and delete
 items, also offline. On your side the item says who added it, and one push sums up what is new. Editing
 stores, the statistics and "is out shopping" stay with you. You only see their shopping list if they offer it to you too.

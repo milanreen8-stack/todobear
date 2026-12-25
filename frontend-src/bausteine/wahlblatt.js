@@ -9,11 +9,15 @@ const fueWahlBlatt = (root, anker, breite, name) => {
   const taste = (e) => { if (e.key === 'Escape' && [...root.querySelectorAll('.wahl')].pop() === box) { e.stopImmediatePropagation(); zu(); } };
   sch.addEventListener('click', zu);
   if (handy) box.appendChild(fueText('div', 'wgriff', ''));
-  return { box, zu, auf() {
-    document.addEventListener('keydown', taste, true); root.append(sch, box);
-    if (handy) { fueWegziehen(box, sch, zu); return; }
+  const lage = () => {
+    if (handy) return;
     const b = anker.getBoundingClientRect(); box.style.width = breite + 'px';
     box.style.left = Math.min(b.left, window.innerWidth - breite - 12) + 'px';
     box.style.top = Math.max(12, Math.min(b.bottom + 6, window.innerHeight - box.offsetHeight - 12)) + 'px';
+  };
+  // lage(): nach einem neuen Inhalt, der höher oder niedriger ist
+  return { box, zu, lage, auf() {
+    document.addEventListener('keydown', taste, true); root.append(sch, box);
+    if (handy) fueWegziehen(box, sch, zu); else lage();
   } };
 };

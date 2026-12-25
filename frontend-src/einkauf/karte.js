@@ -10,7 +10,7 @@ class FueEinkauf extends HTMLElement {
       :host{display:block}
       ${FUE_EMO_CSS}
       ${FUE_VK_CSS}
-      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_WAHL_CSS}${FUE_M3_EINKAUF}${FUE_TITELTIPP_CSS}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}${FUE_RUECK_CSS}${FUE_TEI_CSS}${FUE_EK_HAUS_CSS}
+      ${FUE_EK_GRUND_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_WAHL_CSS}${FUE_M3_EINKAUF}${FUE_TITELTIPP_CSS}${FUE_MG_CSS}${FUE_EZ_CSS}${FUE_AW_CSS}${FUE_RUECK_CSS}${FUE_TEI_CSS}${FUE_WZ_CSS}${FUE_EK_HAUS_CSS}
     </style><ha-card><div class="hd"><b id="titel">Einkauf</b><button class="knopf sym" id="wahl" title="Auswählen" aria-label="Auswählen"><ha-icon icon="mdi:checkbox-multiple-marked-outline"></ha-icon></button><button class="knopf" id="modus" title="Einkaufsmodus" aria-label="Einkaufsmodus"><ha-icon icon="mdi:cart-check"></ha-icon><span class="kt">Einkaufsmodus</span></button></div>
       <div class="tabs"></div>
       <div class="eingabe"><div class="add"><input placeholder="Hafermilch 2× bei dm" enterkeyhint="done" autocapitalize="sentences"><button aria-label="Hinzufügen"><ha-icon icon="mdi:plus"></ha-icon></button><div class="opt"></div><div class="vk" hidden></div></div>

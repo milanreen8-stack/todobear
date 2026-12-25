@@ -61,7 +61,7 @@ MAX_LISTS, MAX_TASKS = 50, 5000
 # "repeat": repeating tasks (recurring.py)
 # "assign": tasks given to one person (assigning.py)
 # "prio": priority of a task
-ABILITIES = ["shop", "trim", "repeat", "assign", "prio"]
+ABILITIES = ["shop", "trim", "repeat", "assign", "prio", "pick"]
 KEEP_DELETED = 365 * 24 * 3600 * 1000  # milliseconds
 # What a task has only in this household. Kept while a task moves to another list, which here is deleting and adding
 LOCAL = ("dy", "mdo", "r", "rn", "rp", "f", "k", "mv", "rz", "ro", "rv", "rh")
@@ -185,12 +185,19 @@ class Households(Moving):
                 "offers": self._offers(h),
                 # Tasks can be given to people there
                 **({"assign": 1} if "assign" in h.get("can", []) else {}),
+                # A list can be offered to some of the people there
+                **({"pick": 1} if "pick" in h.get("can", []) else {}),
             })
         return out
 
-    @staticmethod
-    def _offers(h: dict[str, Any]) -> list[dict[str, Any]]:
-        return [{"id": lid, "name": o["name"], "count": o["count"], "by": o["by"], **({"shop": 1} if "shop" in o else {})} for lid, o in h["offers"].items()]
+    def _offers(self, h: dict[str, Any]) -> list[dict[str, Any]]:
+        return [{
+            "id": lid, "name": o["name"], "count": o["count"], "by": o["by"], **({"shop": 1} if "shop" in o else {}), **({"for": p} if (p := self._offered_to(o)) else {}),
+        } for lid, o in h["offers"].items()]
+
+    def _offered_to(self, offer: dict[str, Any]) -> list[str]:
+        """The people an offered list is for, [] if it is for everyone. The other household only knows first names."""
+        return [p for p in self.persons() if self.first_name(p) in offer.get("for", [])]
 
     def invites_attribute(self) -> list[dict[str, Any]]:
         """Invitations on their way. Not the links: whoever reads the state could accept them."""
@@ -494,7 +501,7 @@ class Households(Moving):
         return x
 
     def _offer_message(self, offer: dict[str, Any]) -> dict[str, Any]:
-        return {"name": offer["name"], "count": offer["count"], "by": self.first_name(offer["person"]), **({"shop": 1} if offer.get("shop") else {})}
+        return {"name": offer["name"], "count": offer["count"], "by": self.first_name(offer["person"]), **({"shop": 1} if offer.get("shop") else {}), **({"for": offer["for"]} if offer.get("for") else {})}
 
     def _add_offer(self, h: dict[str, Any], m: dict[str, Any], lid: Any) -> bool:
         """Keep a list the other household offers. False if it is not a proper one or already here."""
@@ -507,12 +514,17 @@ class Households(Moving):
         h["offers"][lid] = {"name": name, "count": count if isinstance(count, int) else 0, "by": _short(m.get("by"))}
         if m.get("shop"):
             h["offers"][lid]["shop"] = 1
+        elif names := _first_names(m.get("for")):
+            h["offers"][lid]["for"] = names
         return new
 
-    async def async_offer_list(self, user_id: str | None, hid: str, name: str, shared: bool) -> None:
-        """Offer another list to a household that is already connected."""
+    async def async_offer_list(self, user_id: str | None, hid: str, name: str, shared: bool, people: list[str] | None = None) -> None:
+        """Offer another list to a household that is already connected, to these people there or to everyone."""
         person, h = self._person(user_id), self._household(hid)
-        self._offer_to(h, await self._offer(person, name, shared))
+        offer = await self._offer(person, name, shared)
+        if chosen := [n for n in h["people"] if n in (people or [])]:
+            offer["for"] = chosen
+        self._offer_to(h, offer)
 
     @callback
     def _ask(self, h: dict[str, Any], offer: dict[str, Any]) -> None:
@@ -543,8 +555,15 @@ class Households(Moving):
         """Accept (for the calling person and others) or decline a list. Returns the name it has here."""
         person, h = self._person(user_id), self._household(hid)
         offer = h["offers"].get(lid)
-        if not offer:
+        invited = self._offered_to(offer) if offer else []
+        if not offer or (invited and person not in invited):
             raise _error("list_missing")
+        if not accept and len(invited) > 1:
+            # The others can still take it
+            offer["for"] = [n for n in offer["for"] if n != self.first_name(person)]
+            await self._save_now()
+            self._changed()
+            return ""
         called = ""
         if accept:
             called = _list_name(name) or offer["name"]
@@ -754,7 +773,7 @@ class Households(Moving):
         elif kind == "offer":
             if self._add_offer(h, m, lid):
                 self._changed()
-                await self._tell(self.persons(), "household_offer", h, lid, h["offers"][lid]["name"], m.get("by"), f"/{PANEL_URL}?einladung={lid}")
+                await self._tell(self._offered_to(h["offers"][lid]) or self.persons(), "household_offer", h, lid, h["offers"][lid]["name"], m.get("by"), f"/{PANEL_URL}?einladung={lid}")
         elif kind == "accept":
             await self._accepted(h, lid, m.get("by"))
         elif kind == "leave":

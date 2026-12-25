@@ -226,7 +226,7 @@ class ToDoApp(HouseholdShopping, Recurring, Assigning, Onboarding, Statistics, S
             # set_stores takes a name for the shopping list. The cards let people change it only if this is here.
             "rename": self.can_rename(),
             # There is share_list (from 2 on also unshare_list). The cards offer what is there.
-            "share": 2,
+            "share": 3,
             # Lists shared with other households. The cards offer it only if these are here.
             "households": self.households_attribute(),
             "invites": self.invites_attribute(),

@@ -92,7 +92,7 @@ async def test_between_households(shared) -> None:  # noqa: F811
     await settle(shared)
     await settle(shared)
     assert await people("Rasen") == [("", "")] * 2
-    assert next(iter(a.app.data["households"].values()))["can"] == ["shop", "trim", "repeat", "assign", "prio"]
+    assert next(iter(a.app.data["households"].values()))["can"] == ["shop", "trim", "repeat", "assign", "prio", "pick"]
     assert a.app.households_attribute()[0]["assign"] == 1
 
 

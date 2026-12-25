@@ -254,6 +254,10 @@
         "persons": {
           "name": "People",
           "description": "Who sees the list besides you."
+        },
+        "group": {
+          "name": "Group",
+          "description": "Group of yours the shared list goes to. Empty: none. Left out: the one it is in."
         }
       }
     },
@@ -328,6 +332,10 @@
         "shopping": {
           "name": "Shopping list",
           "description": "On to share the shopping list instead of a list of tasks."
+        },
+        "people": {
+          "name": "People",
+          "description": "First names of the people there who get the offer. Empty: everyone."
         }
       }
     },

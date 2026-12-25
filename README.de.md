@@ -290,25 +290,25 @@ die Karte **TodoBear: Listen** (alles) oder **TodoBear: Einkauf** (nur Einkauf),
 
 ## Teilen mit einem anderen Haushalt
 
-Öffne die Liste, tippe oben auf den Teilen-Knopf, dann bei **Anderer Haushalt** auf **Einladen** und auf **Einladung
-senden**. Bei einer neuen Liste schaltest du das gleich beim Anlegen ein. Das öffnet das Teilen-Menü
+Öffne die Liste, tippe oben auf den Teilen-Knopf, dann auf **Teilen**, **Haushalt einladen** und **Einladung
+senden**. Bei einer neuen Liste wählst du das gleich beim Anlegen. Das öffnet das Teilen-Menü
 deines Handys, und du schickst den Link per WhatsApp, SMS oder womit du magst. Er gilt 24 Stunden und nur einmal. Solange
 niemand angenommen hat, kannst du die Einladung an derselben Stelle zurückziehen oder neu senden. Die
 anderen tippen ihn an und dann auf **In Home Assistant annehmen**, und du bekommst einen Push. Die Liste steht danach überall, wo
 sie TodoBear benutzen, auch in der TodoBear-App. Ohne Home-Assistant-App auf dem Gerät: Link kopieren, TodoBear öffnen, auf dein
 Profilbild tippen und **Einstellungen → Einladung annehmen** wählen. Danach seid ihr verbunden, und beide Seiten können weitere
-Listen ohne Link anbieten.
+Listen ohne Link anbieten: erst den Haushalt mit seinem Namen wählen, dann die Personen dort. Nur sie bekommen die Einladung, sobald beide Seiten Version 0.31 haben, bis dahin alle dort.
 
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
 die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Aufgaben könnt ihr euch auch gegenseitig geben, wenn beide Seiten auf dem neuesten Stand sind. Im Protokoll einer Aufgabe steht, wer drüben etwas geändert hat, sobald beide Version 0.31 haben, bis dahin der Name des Haushalts. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
-Haushalt. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
+Haushalt. Zum Beenden schaltest du den Haushalt unter **Teilen** aus. Beide behalten ihre Kopie.
 
 Der verbundene Haushalt sieht den Namen deines Home Assistant, die Vornamen und Profilfarben der Personen in TodoBear und
 wer in einer geteilten Liste etwas eingetragen oder erledigt hat. Deine anderen Listen sieht er nie.
 
-Die Einkaufsliste könnt ihr ab Version 0.25 auch teilen. Tippe im Einkauf auf den Titel und bei **Einkaufsliste teilen** auf
-**Anbieten**, oder auf **Einladen**, wenn ihr noch nicht verbunden seid. Beim anderen Haushalt steht sie dann unter „Geteilt“
+Die Einkaufsliste könnt ihr ab Version 0.25 auch teilen. Tippe im Einkauf auf den Titel, dann auf **Einkaufsliste teilen** und
+wähle den Haushalt, oder **Haushalt einladen**, wenn ihr noch nicht verbunden seid. Beim anderen Haushalt steht sie dann unter „Geteilt“
 als „Einkauf“ mit dem Namen deines Home Assistant, neben der eigenen Einkaufsliste. Die anderen sehen deine ganze Liste mit
 deinen Läden und Abteilungen, tragen ein, haken ab und löschen, auch ohne Netz. Bei dir steht unter dem Artikel, von wem er ist,
 und du bekommst einen Push, der alles Neue zusammenfasst. Läden bearbeiten, Statistik und „kauft gerade ein“ bleiben bei dir. Die Einkaufsliste

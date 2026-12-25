@@ -1,6 +1,5 @@
-// Kasten zum Teilen einer Liste: Überschrift mit Stand, darunter je Zeile eine Person oder ein Haushalt
-// { bild, name, klein(), an(), tipp(), knopf }. Mit an() bekommt sie einen Schalter, sonst den Knopf mit diesem Text
-// (.nlb, der Textknopf der Blätter; das Blatt der Aufgaben hat diese Gestaltung von hier).
+// Aussehen von Kästen mit Zeilen (.tei, .teiz: Bild, Name, Schalter oder Knopf) für die Seiten aus seite.js und die Blätter
+// aus wahlzeilen.js, dazu .nlb, der Textknopf der Blätter (das Blatt der Aufgaben hat diese Gestaltung von hier).
 const FUE_TEI_CSS = `
   .nlb{border:none;background:none;font:inherit;font-size:14px;cursor:pointer;height:40px;border-radius:20px;font-weight:600;display:inline-flex;align-items:center;gap:8px;padding:0 16px;color:var(--m-p);--mdc-icon-size:18px}
   .nlb.an{background:var(--m-p);color:var(--m-onp);padding:0 24px}
@@ -26,28 +25,3 @@ const FUE_TEI_CSS = `
   .teiz input:checked::after{left:20px;width:18px;height:18px;margin-top:-9px;background:var(--m-onp)}
   .teiz input:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
 `;
-/** neu() läuft nach jedem Schalter, stand() liefert die Zeile unter der Überschrift. el.malen() frischt beides auf. */
-const fueTeilKasten = (titel, zeilen, stand, neu) => {
-  const el = document.createElement('div'); el.className = 'tei'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', titel);
-  const kopf = document.createElement('div'); kopf.className = 'teik'; const kl = fueText('span', '', '');
-  const t = document.createElement('div'); t.append(fueText('b', '', titel), kl);
-  kopf.append(fueSym('mdi:account-multiple-plus-outline', 24), t); el.appendChild(kopf);
-  const teile = zeilen.map((z) => {
-    const r = document.createElement(z.an ? 'label' : 'div'); r.className = 'teiz';
-    const tt = document.createElement('span'); tt.className = 'tt'; const k = fueText('small', '', ''); tt.append(fueText('span', '', z.name), k);
-    r.append(z.bild, tt);
-    let sw = null;
-    if (z.an) {
-      sw = document.createElement('input'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch');
-      sw.addEventListener('change', () => { z.tipp(); fueHaptik('light'); el.malen(); neu(); }); r.appendChild(sw);
-    } else {
-      const b = document.createElement('button'); b.className = 'nlb'; b.textContent = z.knopf; r.appendChild(b);
-      r.addEventListener('click', z.tipp);
-    }
-    el.appendChild(r);
-    return () => { k.textContent = z.klein(); if (sw) sw.checked = z.an(); };
-  });
-  el.malen = () => { kl.textContent = stand(); teile.forEach((f) => f()); };
-  el.malen();
-  return el;
-};

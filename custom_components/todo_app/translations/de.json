@@ -254,6 +254,10 @@
         "persons": {
           "name": "Personen",
           "description": "Wer die Liste außer dir sieht."
+        },
+        "group": {
+          "name": "Gruppe",
+          "description": "Deine Gruppe, in die die geteilte Liste kommt. Leer: keine. Weggelassen: die bisherige."
         }
       }
     },
@@ -328,6 +332,10 @@
         "shopping": {
           "name": "Einkaufsliste",
           "description": "An, um statt einer Aufgabenliste die Einkaufsliste zu teilen."
+        },
+        "people": {
+          "name": "Personen",
+          "description": "Vornamen der Personen dort, die das Angebot bekommen. Leer: alle."
         }
       }
     },

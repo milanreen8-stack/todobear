@@ -95,6 +95,9 @@ share_list:
         entity:
           domain: person
           multiple: true
+    group:
+      selector:
+        text:
 
 unshare_list:
   fields:
@@ -147,6 +150,10 @@ offer_list:
     shopping:
       selector:
         boolean:
+    people:
+      selector:
+        text:
+          multiple: true
 
 answer_offer:
   fields:
