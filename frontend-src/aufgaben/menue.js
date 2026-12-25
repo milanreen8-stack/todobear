@@ -28,12 +28,18 @@ const FUE_AG_MENUE_CSS = `
   .ogr.zu .ordner .omk{display:none}
   .ogr.zu .ordner>i{margin-left:auto}
   .ogr.zu .okids{max-height:0}
-  .oleer{margin:4px 6px 6px 7px;padding:10px 6px 10px 10px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv);display:flex;align-items:center;gap:6px;cursor:pointer;text-wrap:balance}
+  .oleer{margin:4px 2px 2px 7px;padding:10px 6px 10px 10px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv);display:flex;align-items:center;gap:6px;cursor:pointer;text-wrap:balance}
   .oleer ha-icon{flex:none}
-  .oleer:is(:hover,:focus-visible){background:color-mix(in srgb,var(--m-on) 8%,transparent)}
+  .oleer:focus-visible{background:color-mix(in srgb,var(--m-on) 8%,transparent)}
+  @media (hover:hover){
+    .oleer:hover{background:color-mix(in srgb,var(--m-on) 8%,transparent)}
+  }
   .gneul{display:flex;align-items:center;gap:14px;min-height:40px;box-sizing:border-box;padding:8px 10px;border-radius:20px;font-size:14px;font-weight:600;color:var(--m-p);cursor:pointer}
   .gneul ha-icon{width:22px;flex:none}
-  .gneul:is(:hover,:focus-visible){background:color-mix(in srgb,var(--m-p) 10%,transparent)}
+  .gneul:focus-visible{background:color-mix(in srgb,var(--m-p) 10%,transparent)}
+  @media (hover:hover){
+    .gneul:hover{background:color-mix(in srgb,var(--m-p) 10%,transparent)}
+  }
   .ogr.drop .oleer{border-color:var(--primary-color);color:transparent}
   .nav .li,.nav .ogr{user-select:none;-webkit-user-select:none}
   .okids:has(.zieht){overflow:visible}
@@ -62,7 +68,10 @@ const FUE_AG_MENUE_CSS = `
   .me .av{width:40px;height:40px;border-radius:14px;font-size:16px;font-weight:800}
   .li{display:flex;align-items:center;cursor:pointer;min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:14px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
   .li>span:not(.mini){flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
-  .li:hover{background:rgba(var(--m-rgbon),.08)}
+  /* Nur mit Maus: Am Handy bleibt :hover nach dem Tippen stehen, die Zeile sähe dann dauerhaft aus wie ein eigener Kasten */
+  @media (hover:hover){
+    .li:hover{background:rgba(var(--m-rgbon),.08)}
+  }
   .li.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
   .li.an ha-icon,.li.an i{color:var(--m-onsc)}
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
@@ -78,8 +87,16 @@ const FUE_AG_MENUE_CSS = `
   .blk .li.an .mini .av{border-color:var(--m-p)}
   /* Gleiche Schriftgröße wie die Listen (keine zusätzliche, Milan 25.12.2026): Farbe, Gewicht, linker Rand und Luft heben sie ab */
   .gh{padding:12px 16px 8px;font-size:14px;line-height:20px;font-weight:800;color:var(--m-p)}
-  .ogr{background:var(--m-sfl);border-radius:20px;padding:2px 0 4px;margin:4px 6px}
+  /* Rundum 6px bis zur Fläche (4px und die Lücke von 2px), Ecken passend dazu: 24px der Fläche weniger 6px */
+  .ogr{background:var(--m-sfl);border-radius:18px;padding:4px 0;margin:4px 6px}
+  .ogr:not(.zu):first-child{margin-top:0}
+  .ogr:not(.zu):last-child{margin-bottom:0}
+  /* Kopfzeile und Zeilen halten im Rahmen überall 4px Abstand, sonst entstehen beim Hervorheben Streifen und schiefe Ecken */
+  .ogr:not(.zu)>.ordner{margin:0 4px;border-radius:14px}
+  .ogr:not(.zu)>.okids{margin-right:4px}
   .ogr:not(.zu) .li{padding-left:10px;padding-right:10px}
+  .ogr:not(.zu)>.ordner{padding-left:6px;padding-right:6px}
+  .ogr:not(.zu)>.okids>.li{padding-right:6px}
   .ogr.zu{background:transparent;margin:0;padding:0}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
   /* Fuß: bis an die Ränder des Menüs, sonst scheinen die Listen daneben durch */
@@ -111,6 +128,8 @@ const FUE_AG_MENUE_CSS = `
     .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:20px;width:20px}
     .fo{width:20px;height:20px}
     .ogr:not(.zu) .li{padding-left:8px;padding-right:8px}
+    .ogr:not(.zu)>.ordner{padding-left:4px;padding-right:4px}
+    .ogr:not(.zu)>.okids>.li{padding-right:4px}
     .gneul{padding:8px;gap:12px}
     .gneul ha-icon{width:20px}
     .gh{padding:10px 14px 6px}
@@ -155,7 +174,8 @@ const FUE_AG_MENUE_CSS = `
     ${w}:not(.breit) .fk{flex:none;width:56px}
     ${w}:not(.breit) .nav .ver{width:auto;padding:6px 0 0;text-align:center;font-size:10px;line-height:14px}
     ${w}:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
-    ${w}:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
+    ${w}:not(.breit) .ogr>.ordner{margin:0}
+    ${w}:not(.breit) .okids{display:flex;flex-direction:column;align-items:center;margin-right:0}
     ${w}.breit .nav{z-index:21;width:312px;box-sizing:border-box;box-shadow:var(--m-sch3)}
     ha-card:not(.app) ${w}.breit .nav{position:relative}
   `)}
