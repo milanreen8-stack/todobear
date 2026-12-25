@@ -2,11 +2,11 @@
 const FUE_ZEILE_CSS = `
   .wr{position:relative;margin:1px 0;border-radius:6px;overflow:hidden}
   .wr.wartet{opacity:0}
-  /* Am PC mit Maus erscheint der Griff erst beim Drüberfahren, links neben Sonne oder Person. any-: auch im
-     Desktopmodus von Android, wo der Finger als Hauptzeiger gilt. Greifen lässt er sich auch unsichtbar. */
+  /* Der Griff steht immer ganz rechts, Sonne und Person links daneben. Am PC mit Maus erscheint er erst beim
+     Drüberfahren, sein Platz bleibt frei. any-: auch im Desktopmodus von Android, wo der Finger als Hauptzeiger gilt.
+     Greifen lässt er sich auch unsichtbar. */
   @media (min-width:721px) and (any-hover:hover) and (any-pointer:fine){
-    .wr > :is(.t,.it) > :is(.griff,.mehr){order:1;transition:opacity .15s}
-    .wr > :is(.t,.it) > :is(.sonne,.av){order:2;margin-right:0}
+    .wr > :is(.t,.it) > :is(.griff,.mehr){transition:opacity .15s}
     .wr:not(:hover,.auf,.zieht) > :is(.t,.it) > :is(.griff,.mehr):not(:focus-visible){opacity:0}
   }
   /* Titel einer Zeile in Aufgaben und Einkauf: höchstens zwei Zeilen, ganz zu lesen beim Öffnen */

@@ -1380,3 +1380,29 @@ mit('Falsch bearbeitete Einträge: die App zeichnet trotzdem und lässt weg, was
   return { listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: '["Aufgaben",7,null]' }, ...falsch.map((m, i) => e('k' + i, 'Kaputt ' + i, m)), e('h', 'Heil', { l: 'Aufgaben', day: new Date().toLocaleDateString('sv') })],
     'todo.ek': [e('e1', 'Milch', { n: 7, q: 5, l: {}, a: null })], 'todo.hist': [], 'todo.geteilt': [] } };
 } });
+
+// Der Griff steht in jeder Zeile ganz rechts, mit und ohne Person; am PC erscheint er erst beim Drüberfahren
+for (const maus of [false, true]) {
+  mit(`Griff rechts neben dem Profilbild, ${maus ? 'PC' : 'Handy'}`, async (h) => {
+    const lage = (w, art, n) => h.wert(`(() => { const z = ${zeile(w, art, n)}; const l = (s) => { const e = z.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), o: getComputedStyle(e).opacity }; }; return { bild: l('.av'), griff: l('.griff, .mehr'), sonne: l('.sonne.an') }; })()`);
+    const pruefen = async (w, art, mitBild, ohne) => {
+      await h.bis(zeile(w, art, mitBild)); const a = await lage(w, art, mitBild); const b = await lage(w, art, ohne);
+      assert.ok(a.bild && !b.bild, 'nur eine Zeile hat ein Profilbild'); assert.ok(a.bild.l < a.griff.l, `Bild links vom Griff: ${JSON.stringify(a)}`); assert.equal(a.griff.l, b.griff.l, 'Griffe stehen untereinander');
+      if (a.sonne) assert.ok(a.sonne.l < a.griff.l, 'Sonne links vom Griff');
+      if (!maus) return;
+      assert.equal(a.griff.o, '0'); const o = await h.wert(`__ort(${zeile(w, art, mitBild)})`); await h.p.mouse.move(o.x + o.w / 2, o.y + o.h / 2); await h.p.waitForTimeout(300);
+      const c = await lage(w, art, mitBild); assert.equal(c.griff.o, '1', 'Griff beim Drüberfahren'); assert.deepEqual([c.bild, c.griff.l], [a.bild, a.griff.l], 'nichts verrutscht');
+    };
+    await h.wert(`${zeile(R, '.li', 'Haushalt')}.click()`); await h.p.waitForTimeout(700); await pruefen(R, '.haupt .t', 'Müll', 'Keller');
+    await h.wert(`${zeile(R, '.li', 'Einkauf')}.click()`); await h.p.waitForTimeout(700); await pruefen('__ek()', '.liste .it', 'Äpfel', 'Birnen');
+  }, { maus, daten: () => {
+    const e = (uid, summary, m) => ({ uid, summary, status: 'needs_action', description: '⚙ ' + JSON.stringify({ s: 'Offen', sub: [], c: '2026-01-05T10:00:00Z', ...m }) }); const persons = ['person.anna', 'person.ben'];
+    const st = (id, state, attributes) => [id, { entity_id: id, state, attributes, last_changed: '', last_updated: '' }]; const a = ['Obst & Gemüse', 'Sonstiges'];
+    return {
+      states: Object.fromEntries([st('person.anna', 'home', { friendly_name: 'Anna', user_id: 'u1' }), st('person.ben', 'home', { friendly_name: 'Ben', user_id: 'u2' }), st('todo.ek', '0', {}), st('todo.hist', '0', {}), st('todo.geteilt', '0', {}), st('todo.anna', '0', {}),
+        st('sensor.t', '0', { stores: [{ n: 'Markt', w: ['markt'], a }], shops: { Markt: a }, default: 'Markt', emoji: '', persons, no_push: [], lists: { shopping: 'todo.ek', history: 'todo.hist', shared: 'todo.geteilt', persons: { 'person.anna': 'todo.anna' } }, repeat: 1, assign: 1, share: 2, setup: 'done' })]),
+      listen: { 'todo.anna': [e('a1', 'Steuer', { l: 'Aufgaben', day: new Date().toLocaleDateString('sv') })], 'todo.hist': [], 'todo.ek': [e('e1', 'Äpfel', { n: 'Äpfel', l: 'Markt', a: a[0], p: 'person.ben' }), e('e2', 'Birnen', { n: 'Birnen', l: 'Markt', a: a[0] })],
+        'todo.geteilt': [{ uid: 'g0', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Haushalt', p: persons }]) }, e('g1', 'Müll', { l: 'Haushalt', p: 'person.ben', dy: { 'person.anna': new Date().toLocaleDateString('sv') } }), e('g2', 'Keller', { l: 'Haushalt' })] },
+    };
+  } });
+}
