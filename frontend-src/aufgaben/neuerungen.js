@@ -11,33 +11,57 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.29.0', seit: '2026-12-25', bild: 'alexa',
-  gruss: ['2026-12-26', 'Frohe Weihnachten!', 'Schöne Feiertage dir und allen, mit denen du Listen teilst.'],
-  gross: ['Alexa verbinden', 'Was du Alexa sagst, landet in TodoBear. Das richtest du jetzt direkt in der App ein.', [
-    ['So geht’s', 'Tippe auf dein Profilbild, dann auf „Einstellungen“ und „Alexa“. Melde dich mit deinem Amazon-Konto an und wähl deine Listen aus.'],
-    ['Das brauchst du', 'Home Assistant ab 2026.7. Einrichten kann es nur, wer Home Assistant verwaltet.'],
-    ['Schon eingerichtet?', 'Das erkennt TodoBear von selbst. Eingeschaltete Listen bleiben an.'],
+  v: '0.30.0', seit: '', bild: 'papierkorb',
+  gross: ['Rückgängig machen', 'Zu früh abgehakt oder das Falsche gelöscht? Das holst du jetzt einfach zurück.', [
+    ['So geht’s', 'Nach dem Abhaken, Löschen oder Verschieben steht unten ein paar Sekunden lang „Rückgängig“. Einmal tippen, und alles ist wieder da.'],
+    ['Auch beim Einkaufen', 'Für Artikel auf der Einkaufsliste geht das genauso.'],
   ]],
   themen: [
-    [['ordner', 't'], 'Seitenleiste', [
-      ['Alles auf einer Linie', 'Zahlen und Personen stehen jetzt sauber untereinander. So findest du deine Listen schneller.'],
-      ['Icons für Gruppen', 'Hast du für eine Gruppe ein Icon gewählt, sitzt es jetzt auf dem Ordner.'],
+    [['wann', 't'], 'Wann und wie wichtig', [
+      ['Ein Feld statt drei', 'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.'],
+      ['Priorität', 'Dringend, Wichtig oder Hat Zeit: Das stellst du in der Aufgabe ein. Die Listen kannst du auch danach sortieren.'],
     ]],
-    [['fleiss', 1], 'Aufgaben in den Listen', [
-      ['Kürzere Titel', 'Mehr als zwei Zeilen braucht keiner mehr. Den ganzen Titel siehst du, wenn du die Aufgabe öffnest.'],
-      ['Weniger Kleingedrucktes', 'Unter dem Titel steht zuerst die Liste, dann der Rest, alles in einer Zeile.'],
+    [['tippen', 'e'], 'Einfach lostippen', [
+      ['Tag und Uhrzeit gleich mitschreiben', 'Aus „Müll rausbringen jeden Montag 18 Uhr“ macht TodoBear eine Aufgabe, die jeden Montag wiederkommt und dich um 18 Uhr erinnert.'],
+      ['Falsch verstanden?', 'Unter dem Feld siehst du, was TodoBear erkannt hat. Tippe darauf, und es ist wieder weg.'],
     ]],
-    [['farbe', 'e'], 'Deine eigene Farbe', [
-      ['', 'In den Einstellungen kannst du dir eine von acht Farben aussuchen. Deine Freunde sehen sie ab Version 0.29 auch.'],
+    [['geben', 'f'], 'Wer macht was?', [
+      ['Aufgaben verteilen', 'In geteilten Listen kannst du eine Aufgabe jemandem geben. Die Person bekommt eine Nachricht aufs Handy.'],
+      ['Nur deine sehen', 'Hat jemand eine Aufgabe bekommen, steht über der Liste „Für mich“.'],
+      ['Auch mit deinen Freunden', 'Teilt ihr eine Liste zwischen zwei Haushalten, brauchen beide Version 0.30.'],
     ]],
     [['pc', 't'], 'Am PC', [
-      ['Liste und Aufgabe nebeneinander', 'Öffnest du eine Aufgabe, bleibt die Liste daneben stehen.'],
-      ['Mehr Platz', 'Das Eingabefeld braucht nur noch eine Zeile.'],
+      ['Schneller mit der Tastatur', 'N beginnt eine neue Aufgabe, / öffnet die Suche und Strg+Z macht rückgängig.'],
     ]],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
+  {
+    v: '0.29.0', seit: '2026-12-24',
+    gross: ['Alexa verbinden', 'Was du Alexa sagst, landet in TodoBear. Das richtest du jetzt direkt in der App ein.', [
+      ['So geht’s', 'Tippe auf dein Profilbild, dann auf „Einstellungen“ und „Alexa“. Melde dich mit deinem Amazon-Konto an und wähl deine Listen aus.'],
+      ['Das brauchst du', 'Home Assistant ab 2026.7. Einrichten kann es nur, wer Home Assistant verwaltet.'],
+      ['Schon eingerichtet?', 'Das erkennt TodoBear von selbst. Eingeschaltete Listen bleiben an.'],
+    ]],
+    themen: [
+      [['ordner', 't'], 'Seitenleiste', [
+        ['Alles auf einer Linie', 'Zahlen und Personen stehen jetzt sauber untereinander. So findest du deine Listen schneller.'],
+        ['Icons für Gruppen', 'Hast du für eine Gruppe ein Icon gewählt, sitzt es jetzt auf dem Ordner.'],
+      ]],
+      [['fleiss', 1], 'Aufgaben in den Listen', [
+        ['Kürzere Titel', 'Mehr als zwei Zeilen braucht keiner mehr. Den ganzen Titel siehst du, wenn du die Aufgabe öffnest.'],
+        ['Weniger Kleingedrucktes', 'Unter dem Titel steht zuerst die Liste, dann der Rest, alles in einer Zeile.'],
+      ]],
+      [['farbe', 'e'], 'Deine eigene Farbe', [
+        ['', 'In den Einstellungen kannst du dir eine von acht Farben aussuchen. Deine Freunde sehen sie ab Version 0.29 auch.'],
+      ]],
+      [['pc', 't'], 'Am PC', [
+        ['Liste und Aufgabe nebeneinander', 'Öffnest du eine Aufgabe, bleibt die Liste daneben stehen.'],
+        ['Mehr Platz', 'Das Eingabefeld braucht nur noch eine Zeile.'],
+      ]],
+    ],
+  },
   {
     v: '0.28.1', seit: '2026-12-23',
     gross: ['Die Einkaufsliste mit einem anderen Haushalt teilen', 'Bei deinen Freunden ist der Kaffee alle? Setz ihn in deiner App auf ihre Liste.', [
@@ -92,8 +116,8 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
-  .nub.alexa{width:220px;height:84px}
-  .nub.alexa > div{position:static;width:100%;height:100%;margin:0}
+  .nub:is(.alexa,.papierkorb){width:220px;height:84px}
+  .nub:is(.alexa,.papierkorb) > div{position:static;width:100%;height:100%;margin:0}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
