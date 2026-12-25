@@ -192,4 +192,6 @@ def main():
 try:
     main()
 finally:
-    (BILDER / "logcat.txt").write_text(adb("logcat", "-d", "-t", "4000"))
+    print("---- Abstürze und Meldungen der App ----")
+    print(adb("logcat", "-d", "-b", "crash"))
+    print("\n".join(z for z in adb("logcat", "-d").splitlines() if "chromium" in z or "todobear" in z.lower())[-6000:])
