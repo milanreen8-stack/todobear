@@ -76,14 +76,16 @@ const FUE_AG_MENUE_CSS = `
   .blk .mini .av{border-color:var(--m-sfhh)}
   .blk .ogr:not(.zu) .mini .av{border-color:var(--m-sfl)}
   .blk .li.an .mini .av{border-color:var(--m-p)}
-  .gh{display:flex;align-items:center;gap:14px;padding:8px 16px 4px;font-size:13px;font-weight:700;color:var(--m-on)}
-  .gh ha-icon{--mdc-icon-size:18px;width:22px;flex:none;color:var(--m-on)}
+  /* Größer als die Listen und am linken Rand statt über deren Namen, sonst liest sich die Überschrift wie eine Liste */
+  .gh{padding:10px 16px 6px;font-size:19px;line-height:24px;font-weight:800;letter-spacing:-.01em;color:var(--m-on)}
   .ogr{background:var(--m-sfl);border-radius:20px;padding:2px 0 4px;margin:4px 6px}
   .ogr:not(.zu) .li{padding-left:10px;padding-right:10px}
   .ogr.zu{background:transparent;margin:0;padding:0}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
   /* Fuß: bis an die Ränder des Menüs, sonst scheinen die Listen daneben durch */
-  .fuss{position:sticky;bottom:-20px;z-index:2;flex:none;margin:auto -12px -20px;padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);background:var(--m-sfl);border-top:1px solid var(--m-olv)}
+  .fuss{position:sticky;bottom:-20px;z-index:2;flex:none;margin:auto -12px -20px;padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);background:var(--m-sfl)}
+  /* Die Listen laufen weich unter den Fuß, statt an einer Kante abzubrechen */
+  .fuss::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:16px;background:linear-gradient(to top,var(--m-sfl),transparent);pointer-events:none}
   .nav > :nth-last-child(2){margin-bottom:12px}
   .fkn{display:flex;gap:8px}
   .fk{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 6px;border:none;border-radius:24px;background:var(--m-sfh);color:var(--m-p);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;--mdc-icon-size:20px}
@@ -111,8 +113,7 @@ const FUE_AG_MENUE_CSS = `
     .ogr:not(.zu) .li{padding-left:8px;padding-right:8px}
     .gneul{padding:8px;gap:12px}
     .gneul ha-icon{width:20px}
-    .gh{padding:6px 14px;gap:12px}
-    .gh ha-icon{width:20px}
+    .gh{padding:8px 14px 4px;font-size:17px;line-height:22px}
     .fuss{bottom:-12px;margin:auto -10px -12px;padding:12px 10px 14px}
     .fk{height:40px;border-radius:20px}
     .nav .ver{padding-left:14px}
@@ -149,7 +150,7 @@ const FUE_AG_MENUE_CSS = `
     ${w}:not(.breit) .gneul{display:none}
     ${w}:not(.breit) .blk .li.an > :first-child{background:var(--m-p);color:var(--m-onp)}
     ${w}:not(.breit) .blk{align-items:center;width:88px;padding:4px 0;margin-top:6px}
-    ${w}:not(.breit) .fuss{bottom:-8px;width:100%;margin:auto 0 -8px;padding:8px 0 12px;border-top:none}
+    ${w}:not(.breit) .fuss{bottom:-8px;width:100%;margin:auto 0 -8px;padding:8px 0 12px}
     ${w}:not(.breit) .fkn{justify-content:center}
     ${w}:not(.breit) .fk{flex:none;width:56px}
     ${w}:not(.breit) .nav .ver{width:auto;padding:6px 0 0;text-align:center;font-size:10px;line-height:14px}
@@ -222,13 +223,13 @@ const FUE_AG_MENUE = {
         ...this._hhMenue(),
       ];
       // Eigene und geteilte Listen je in einer Fläche; die Überschriften gibt es erst, wenn es beides zu trennen gibt
-      const flaeche = (icon, titel, zeilen) => {
+      const flaeche = (titel, zeilen) => {
         const f = document.createElement('div'); f.className = 'blk';
-        if (geteilt.length) { const gh = document.createElement('div'); gh.className = 'gh'; gh.append(fueSym(icon, 18), fueText('span', '', titel)); f.appendChild(gh); }
+        if (geteilt.length) f.appendChild(fueText('div', 'gh', titel));
         f.append(...zeilen); nav.push(f);
       };
-      if (eigene.length) flaeche('mdi:account-outline', 'Meine Listen', eigene);
-      if (geteilt.length) flaeche('mdi:account-multiple-outline', 'Geteilte Listen', geteilt);
+      if (eigene.length) flaeche('Meine Listen', eigene);
+      if (geteilt.length) flaeche('Geteilte Listen', geteilt);
       const wz = this._windowsZiel();
       if (wz && /Windows/.test(navigator.userAgent) && !fueAppSeite()) {
         const app = document.createElement('a'); app.className = 'appdl'; app.href = wz; app.target = '_blank'; app.rel = 'noopener';
