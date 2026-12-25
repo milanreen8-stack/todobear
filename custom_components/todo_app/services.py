@@ -122,9 +122,24 @@ async def ws_alexa_code(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[st
     return await app.async_setup_state(user)
 
 
+@_setup_command({vol.Required("type"): "todo_app/log", vol.Required("entity_id"): cv.entity_id, vol.Required("item"): cv.string}, admin=False)
+async def ws_log(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """What happened to a task (history.py), for people who see it."""
+    return {"log": await app.async_log(user, msg["entity_id"], msg["item"])}
+
+
+@_setup_command({
+    vol.Required("type"): "todo_app/changed_at", vol.Required("entity_id"): cv.entity_id, vol.Required("item"): cv.string, vol.Required("at"): cv.datetime,
+}, admin=False)
+async def ws_changed_at(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """The next change of this item by this user was made at this time, without a connection."""
+    app.async_changed_at(user.id, msg["entity_id"], msg["item"], msg["at"])
+    return {}
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color, ws_alexa_code):
+    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color, ws_alexa_code, ws_log, ws_changed_at):
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_statistics)
     websocket_api.async_register_command(hass, ws_app_color)

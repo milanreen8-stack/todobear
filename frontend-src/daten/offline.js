@@ -250,6 +250,13 @@ const fueOffline = (() => {
   // Mehrere offene Fenster teilen sich die Warteschlange: Nur eines sendet, die anderen warten so lange (sonst käme ein
   // neuer Eintrag doppelt an). Web Locks gibt es nur über https; ohne sie sendet jedes Fenster für sich.
   const allein = (f) => (navigator.locks ? navigator.locks.request(QK, f) : f());
+  // Fürs Protokoll der Aufgabe (history.py): Was hier länger als 1 min gewartet hat, wurde früher geändert, als HA es
+  // erfährt. Eine Integration vor 0.31 kennt den Befehl nicht, dann gilt dort die Zeit der Übertragung.
+  const zeitpunkt = async (op, ent, item) => {
+    const cfg = lies(CK, {});
+    if (Date.now() - op.t < 60000 || [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent)) return;
+    await hass.callWS({ type: 'todo_app/changed_at', entity_id: ent, item, at: new Date(op.t).toISOString() }).catch(() => {});
+  };
   // Warteschlange der Reihe nach an HA schicken. Eine Änderung fällt nur heraus, wenn sie angekommen ist oder nie mehr
   // ankommen kann (Eintrag inzwischen gelöscht, von HA als ungültig abgelehnt). Bei jedem anderen Fehler (HA startet
   // noch, Liste nicht geladen, Speichern in HA gescheitert) bleibt sie stehen und wird später noch einmal versucht.
@@ -294,7 +301,7 @@ const fueOffline = (() => {
                   if (op.aus && !fremd(op.aus.u) && !op.v && await fort(op.aus.e, echt(op.aus.u))) { schreib(QK, queue().filter((o) => !gleichOp(o, op))); continue; }
                   // Inzwischen gelöscht oder weiter umgezogen (einreihen): nicht mehr senden
                   if (!queue().some((o) => gleichOp(o, op))) continue;
-                  const vor = da.map((i) => i.uid); merke(op, { v: vor });
+                  const vor = da.map((i) => i.uid); merke(op, { v: vor }); await zeitpunkt(op, ent, d.item);
                   await hass.callService('todo', 'add_item', d);
                   const n = neu(await liste(ent), vor);
                   it = n.find((i) => i.summary === d.item) || (n.length === 1 ? n[0] : null);
@@ -309,6 +316,7 @@ const fueOffline = (() => {
                   const jetzt = da.find((i) => i.uid === d.item || i.summary === d.item);
                   if (jetzt) d.description = fueMetaMischen(op.b, d.description, jetzt.description || '');
                 }
+                if (!weg && !op.dom && op.s === 'update_item') await zeitpunkt(op, ent, d.item);
                 if (!weg) await hass.callService(op.dom || 'todo', op.s, d);
               }
             } catch (e) {

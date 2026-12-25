@@ -55,6 +55,8 @@ CLOUD_URL = "https://todobear.flat-cloud-04fd.workers.dev"
 # Mailboxes between households that share lists (cloud/sync/worker.js)
 SYNC_URL = "https://todobear-sync.flat-cloud-04fd.workers.dev"
 STORAGE_KEY = DOMAIN
+# The log of the tasks (history.py)
+LOG_KEY = f"{DOMAIN}.log"
 
 # Profile colors people can choose (the shades are in the cards, frontend-src/design/farben.js), in the order in which
 # they are given to people who have not chosen one

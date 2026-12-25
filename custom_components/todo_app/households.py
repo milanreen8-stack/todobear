@@ -15,6 +15,7 @@ import asyncio
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 import hashlib
 import json
 import logging
@@ -35,13 +36,14 @@ from homeassistant.helpers.event import async_call_later
 from .connection import MAX_MESSAGE, Mailbox, Refused, async_invite, async_open
 from .const import COLORS, DOMAIN, PANEL_URL, SYNC_URL
 from .core import available
+from .history import DONE_BY_HA, FIELD_ACTIONS
 from .lexicon import lex, list_shown
 from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, NEEDS, PRIORITIES, SHOP, Record, digest, merge, stamp_ok
 from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
 from .rhythm import rhythm
-from .tasks import DONE_BY_HA, FEATURE_DUE_DATE
+from .tasks import FEATURE_DUE_DATE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -125,6 +127,7 @@ class Households(Moving):
         self._sync_lock = asyncio.Lock()
         # Under _sync_lock: changes found in the lists of a household, sent together (async_sync_lists)
         self._found: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
+        self._authors: dict[str, dict[str, list[str]]] = {}  # with them: task → field → [who, when]
         self._kept: dict[str, dict[str, Any]] = {}  # task → its fields of LOCAL
 
     # Start and stop
@@ -898,18 +901,24 @@ class Households(Moving):
         """In parts, as a message has a limit."""
         part: dict[str, Any] = {}
         size = 0
+
+        def send() -> None:
+            # Who changed it, for the log over there (history.py)
+            who = {g: w for g, f in part.items() if (w := {n: a for n, a in self._authors.get(g, {}).items() if n in f})}
+            self._send(h, {"t": "tasks", "l": lid, "x": part, "g": {}, **({"w": who} if who else {})})
+
         for gid, fields in tasks.items():
             for name, value in fields.items():
                 length = len(json.dumps(value, ensure_ascii=False).encode())
                 if length > MAX_MESSAGE * 0.7:
                     value = value[:2]  # both values of a very long note: the new one is enough
                 if part and size + length > CHUNK:
-                    self._send(h, {"t": "tasks", "l": lid, "x": part, "g": {}})
+                    send()
                     part, size = {}, 0
                 part.setdefault(gid, {})[name] = value
                 size += length + 30
         if part:
-            self._send(h, {"t": "tasks", "l": lid, "x": part, "g": {}})
+            send()
         deleted = list(gone.items())
         for i in range(0, len(deleted), CHUNK_GONE):
             self._send(h, {"t": "tasks", "l": lid, "x": {}, "g": dict(deleted[i : i + CHUNK_GONE])})
@@ -957,7 +966,7 @@ class Households(Moving):
             return
         async with self._sync_lock, self._reminder_lock:
             items = await self._shared_items() if any(x["state"] == "on" and "shop" not in x for x in h["lists"].values()) else None
-            self._found = []
+            self._found, self._authors = [], {}
             try:
                 for lid in list(h["lists"]):
                     if h["lists"][lid]["state"] == "on":
@@ -965,6 +974,7 @@ class Households(Moving):
             finally:
                 if self._found:
                     self._send_found(h, self._found)
+                    self._authors = {}
                     self._save()
 
     async def _sync_list(self, h: dict[str, Any], lid: str, items: list[Item] | None) -> None:
@@ -1075,6 +1085,7 @@ class Households(Moving):
             if gid in x["gone"]:
                 continue
             rec: Record = x["tasks"].setdefault(gid, {})
+            known = bool(rec)
             for name, value in self._shared_part(i, gids, h["role"]).items():
                 have = rec.get(name)
                 if name in NEEDS and not have and not value:
@@ -1085,6 +1096,8 @@ class Households(Moving):
                     continue
                 rec[name] = [value, self._stamp(h, x)]
                 news.setdefault(gid, {})[name] = [*rec[name], have[0]] if have else list(rec[name])
+                if known and (last := self.last_change(i["uid"], name)) and (by := self._name_out(last[0]) if not last[0].startswith("u.") else ""):
+                    self._authors.setdefault(gid, {})[name] = [by, last[1]]
         gone = {}
         for gid in [g for g in x["tasks"] if g not in by_gid and g not in x["apply"]]:
             del x["tasks"][gid]
@@ -1188,6 +1201,7 @@ class Households(Moving):
             x["tasks"][gid] = rec
             x["last"] = max([x["last"], *(v[1][0] for v in rec.values())])
             if changed:
+                self._note_authors(x, gid, changed, m.get("w") if "shop" not in x else None)
                 x["apply"][gid] = sorted({*x["apply"].get(gid, []), *changed})
             if joined and h["role"] == INVITER:
                 for name in joined:
@@ -1196,6 +1210,30 @@ class Households(Moving):
         if again:
             self._send_tasks(h, lid, again, {})
         await self.async_sync_lists(h)
+
+    @staticmethod
+    def _note_authors(x: dict[str, Any], gid: str, changed: list[str], who: Any) -> None:
+        """Who changed what over there, until it is written to the list here. Versions before 0.31 do not say."""
+        said = who.get(gid) if isinstance(who, dict) else None
+        for name in changed if isinstance(said, dict) else ():
+            by = said.get(name)
+            if isinstance(by, list) and len(by) == 2 and all(isinstance(v, str) and len(v) <= 100 for v in by):
+                x.setdefault("by", {}).setdefault(gid, {})[name] = by
+
+    def _who_changed(self, h: dict[str, Any], x: dict[str, Any], gid: str, rec: Record, fields: list[str]) -> dict[str, tuple[str, str]]:
+        """For the log here (history.py). A field this household changed last is only being written again: no entry."""
+        out = {}
+        for name in fields:
+            if name not in rec or name not in FIELD_ACTIONS or rec[name][1][1] == h["role"]:
+                continue
+            value, stamp = rec[name]
+            by, at = x.get("by", {}).get(gid, {}).get(name) or ["", ""]
+            if name == "done" and value[0]:
+                by, at = by or value[2], at or value[3]
+            who = self._name_in(h, by, stamp[1]) if by else f"h.{self._plain(h['name'])}"
+            when = self.log_time(at or datetime.fromtimestamp(stamp[0] / 1000, UTC).isoformat())
+            out.update(dict.fromkeys(FIELD_ACTIONS[name], (who, when)))
+        return out
 
     async def _write(self, h: dict[str, Any], lid: str) -> None:
         """Bring the to-do list to the record, for the tasks in "apply". What fails stays there for the next time."""
@@ -1218,16 +1256,19 @@ class Households(Moving):
                     if "title" not in rec:
                         continue  # the rest of it is still on its way
                     block = write_meta({"l": x["name"], "s": "Offen", "sub": [], "g": gid, **self._kept.get(gid, {})})
-                    uid = await self._add(eid, rec["title"][0], block)
+                    made = rec.get("made") or [["", ""], ["", ""]]
+                    who = self._name_in(h, made[0][0], made[1][1]) or f"h.{self._plain(h['name'])}"
+                    uid = await self._add(eid, rec["title"][0], block, who=who)
                     self._kept.pop(gid, None)
                     items[gid] = {"uid": uid, "summary": rec["title"][0], "status": "needs_action", "description": block}
-                    await self._write_task(h, eid, items[gid], rec, list(rec), items, dates)
+                    await self._write_task(h, eid, items[gid], rec, list(rec), items, dates, None)
                 else:
-                    await self._write_task(h, eid, item, rec, x["apply"][gid], items, dates)
+                    await self._write_task(h, eid, item, rec, x["apply"][gid], items, dates, self._who_changed(h, x, gid, rec, x["apply"][gid]))
             except Exception:  # noqa: BLE001
                 _LOGGER.debug("Could not write a task of another household", exc_info=True)
                 continue
             del x["apply"][gid]
+            x.get("by", {}).pop(gid, None)
         self._save()
 
     @callback
@@ -1238,7 +1279,7 @@ class Households(Moving):
             if len(self._kept) > MAX_KEPT:
                 del self._kept[next(iter(self._kept))]
 
-    async def _write_task(self, h: dict[str, Any], eid: str, item: Item, rec: Record, fields: list[str], items: dict[str, Item], dates: bool) -> None:
+    async def _write_task(self, h: dict[str, Any], eid: str, item: Item, rec: Record, fields: list[str], items: dict[str, Item], dates: bool, who: Any) -> None:
         m = read_meta(item.get("description")) or {}
         data: dict[str, Any] = {}
         for name in fields:
@@ -1289,4 +1330,4 @@ class Households(Moving):
                     m.update({k: v for k, v in (("pv", self._side_in(h, value[2], value[3])),) if v})
             elif name == "files":
                 m["fh"] = max(0, value - len(m.get("f") or []))
-        await self._todo("update_item", eid, item=item["uid"], description=write_meta(m), **data)
+        await self._todo("update_item", eid, who=who, item=item["uid"], description=write_meta(m), **data)

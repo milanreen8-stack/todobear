@@ -24,16 +24,13 @@ from .parser import (
     write_meta,
 )
 from .core import available, now_iso
-from .push import Push
+from .history import DONE_BY_HA, History
 from .rhythm import follow, reminder_offset
 
 _LOGGER = logging.getLogger(__name__)
 
 # Local To-do and most other to-do lists can store a due date (TodoListEntityFeature.SET_DUE_DATE_ON_ITEM)
 FEATURE_DUE_DATE = 16
-
-# Who checked off a task (⚙ x) when it was done by an automation rather than a person
-DONE_BY_HA = "ha"
 
 
 def _sync_due(m: dict[str, Any], item: dict[str, Any]) -> tuple[bool, dict[str, Any]]:
@@ -62,7 +59,7 @@ def _sync_due(m: dict[str, Any], item: dict[str, Any]) -> tuple[bool, dict[str, 
     return True, {"due_date": mine or None}
 
 
-class Tasks(Push):
+class Tasks(History):
     """Tasks: creating, completing, reminders and the buttons in the push."""
 
     async def async_create_task(
@@ -76,14 +73,14 @@ class Tasks(Push):
         else:
             targets = [self.person_list(p) for p in self.persons()]
         meta = {"l": list_name or "", "d": dt_util.now().date().isoformat() if due_today else "", "no": note or "",
-                "c": dt_util.now().isoformat(), "q": "ha", "k": key, "s": "Offen", "sub": []}
+                "q": "ha", "k": key, "s": "Offen", "sub": []}
         added = 0
         for eid in [t for t in targets if t]:
             if not available(self.hass.states.get(eid)):
                 continue
             if any((read_meta(i.get("description")) or {}).get("k") == key for i in await self._items(eid, ["needs_action"])):
                 continue
-            await self._todo("add_item", eid, item=title, description=write_meta(meta))
+            await self._todo("add_item", eid, item=title, description=write_meta({**meta, "c": dt_util.now().isoformat()}))
             added += 1
         return added
 
@@ -98,14 +95,6 @@ class Tasks(Push):
                     done += 1
         return done
 
-    def person_of_user(self, user_id: str | None) -> str:
-        """Person entity of a Home Assistant user, or ""."""
-        if user_id:
-            for st in self.hass.states.async_all("person"):
-                if st.attributes.get("user_id") == user_id:
-                    return st.entity_id
-        return ""
-
     async def _complete(self, eid: str, item: dict[str, Any], who: str) -> None:
         """Check off a task like the app does: status, and in the ⚙ block who and when."""
         data: dict[str, Any] = {"item": item["uid"], "status": "completed"}
@@ -113,7 +102,7 @@ class Tasks(Push):
         if m is not None:
             m.update(s="Erledigt", x=who, xt=now_iso())
             data["description"] = write_meta(m)
-        await self._todo("update_item", eid, **data)
+        await self._todo("update_item", eid, who=who or DONE_BY_HA, **data)
 
     async def _complete_uid(self, eid: str, uid: str, who: str) -> None:
         item = next((i for i in await self._items(eid, ["needs_action"]) if i.get("uid") == uid), None)
@@ -236,7 +225,7 @@ class Tasks(Push):
         for pid in self._reminder_targets(owner, m):
             await self.async_push(pid, f"⏰ {i.get('summary', '')}", " · ".join(parts), f"todo_app_{i['uid']}", actions)
 
-    async def _snooze(self, eid: str, uid: str, tomorrow: bool) -> None:
+    async def _snooze(self, eid: str, uid: str, tomorrow: bool, who: str = "") -> None:
         """Remind again in an hour, or tomorrow at the reminder's time."""
         item = next((i for i in await self._items(eid, ["needs_action"]) if i.get("uid") == uid), None)
         m = read_meta(item.get("description")) if item else None
@@ -251,7 +240,7 @@ class Tasks(Push):
         if m.get("rr") and not m.get("rz") and (offset := reminder_offset(m)):
             m["rz"] = offset  # the next task of the series is reminded at the usual time
         m["r"], m["rn"] = new.strftime("%Y-%m-%dT%H:%M:00"), 0
-        await self._todo("update_item", eid, item=uid, description=write_meta(m))
+        await self._todo("update_item", eid, who=who or DONE_BY_HA, item=uid, description=write_meta(m))
 
     @callback
     def _on_push_action(self, event: Event) -> None:
@@ -263,9 +252,9 @@ class Tasks(Push):
             return
         if len(parts) != 3 or parts[1] not in self.task_lists():
             return
+        # The Companion app sends the event as the phone's user: that person tapped it
+        who = self.person_of_user(event.context.user_id)
         if parts[0] == ACTION_DONE:
-            # The Companion app sends the event as the phone's user: that person checked it off
-            who = self.person_of_user(event.context.user_id)
             self.hass.async_create_task(self._complete_uid(parts[1], parts[2], who), eager_start=True)
         elif parts[0] in (ACTION_LATER, ACTION_TOMORROW):
-            self.hass.async_create_task(self._snooze(parts[1], parts[2], parts[0] == ACTION_TOMORROW), eager_start=True)
+            self.hass.async_create_task(self._snooze(parts[1], parts[2], parts[0] == ACTION_TOMORROW, who), eager_start=True)

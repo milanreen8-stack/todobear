@@ -10,7 +10,7 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Context, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -149,6 +149,7 @@ class Core:
         self._reminded: set[tuple[str, str, str]] = set()
         self._still_due: dict[str, set[str]] = {}  # list → tasks with a due reminder, at the last look
         self._no_push: list[str] | None = None
+        self._writes: dict[str, Any] = {}  # own calls running right now: context → for whom (history.py)
         self._stats: tuple[float, dict[str, Any]] | None = None
 
     @property
@@ -231,15 +232,22 @@ class Core:
         res = await self.hass.services.async_call("todo", "get_items", data, blocking=True, return_response=True)
         return list((res or {}).get(eid, {}).get("items", []))
 
-    async def _todo(self, service: str, eid: str, **data: Any) -> None:
+    async def _todo(self, service: str, eid: str, *, who: Any = "ha", **data: Any) -> None:
+        """Change a to-do list. "who" is for the log of the task (history.py): on whose behalf, None for what is no change
+        to people."""
         data = {k: clean(v) if isinstance(v, str) else v for k, v in data.items()}
-        await self.hass.services.async_call("todo", service, {"entity_id": eid, **data}, blocking=True)
+        context = Context()
+        self._writes[context.id] = who
+        try:
+            await self.hass.services.async_call("todo", service, {"entity_id": eid, **data}, blocking=True, context=context)
+        finally:
+            del self._writes[context.id]
 
     async def list_items(self, eid: str) -> list[dict[str, Any]]:
         return await self._items(eid)
 
-    async def update_item(self, eid: str, uid: str, meta: dict[str, Any]) -> None:
-        await self._todo("update_item", eid, item=uid, description=write_meta(meta))
+    async def update_item(self, eid: str, uid: str, meta: dict[str, Any], who: Any = "ha") -> None:
+        await self._todo("update_item", eid, who=who, item=uid, description=write_meta(meta))
 
     def is_available(self, eid: str) -> bool:
         return available(self.hass.states.get(eid))

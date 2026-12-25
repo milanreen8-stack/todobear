@@ -136,6 +136,21 @@ to `.storage/todo_app.list.<config entry id>.ics`, written in one go. If a list'
 `END:VCALENDAR`, it is written anew from the copy. Changes made in between that another household already has come
 back from there. The copies are deleted with the integration.
 
+## Log of the tasks
+
+`.storage/todo_app.log` holds what happened to the tasks (not to shopping items): `{"tasks": {uid: {"e": [entries], "x": time}}}`,
+oldest entry first, `x` only once the task is gone. At most 100 entries per task; 30 days after a task is deleted its log
+goes too. A lost file only costs the log. An entry:
+
+| Key | Meaning |
+|---|---|
+| `t` | Time of the change (UTC); without a connection the time on the phone |
+| `s` | When it arrived, if that was more than a minute later |
+| `w` | Who: `person.x`, `h.Name` (another household), `u.<user id>` (user without a person), `ha`, `alexa`, `google`, empty = unknown |
+| `a` | What: `new`, `next`, `title`, `due`, `remind`, `repeat`, `prio`, `for`, `note`, `wait`, `step_add`, `step_del`, `step_done`, `step_open`, `step_name`, `file_add`, `file_del`, `move`, `done`, `open`, `day_add`, `day_del` |
+| `v` | Details, usually `[before, after]`. Never the text of a note |
+| `o` | Only this person sees the entry (My Day, and what happened before the task was in a shared list) |
+
 ## Attached files
 
 The files are in the folder `todobear_files` of the Home Assistant configuration, so they are part of its backups. Per
@@ -188,3 +203,4 @@ that is per view the order (`d` due, `pr` priority, `c` added, `sub` open steps)
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
 | 0.30.0 | Storage 1.9: `restored`, `notified`. Copies of the lists |
 | 0.30.0 | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
+| 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task |

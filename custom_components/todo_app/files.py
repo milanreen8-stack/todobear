@@ -161,7 +161,7 @@ class TaskFiles:
                     raise FileError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "task_full")
                 await run(self._finish, tmp, fid, {"name": name, "type": kind, "size": size})
                 meta["f"] = [*(meta.get("f") or []), entry]
-                await self.app.update_item(eid, uid, meta)
+                await self.app.update_item(eid, uid, meta, self.app.person_of_user(user.id))
                 attached = True
             return entry
         finally:
@@ -186,7 +186,7 @@ class TaskFiles:
             meta["f"] = [f for f in meta["f"] if not (isinstance(f, dict) and f.get("i") == fid)]
             if not meta["f"]:
                 del meta["f"]
-            await self.app.update_item(eid, item["uid"], meta)
+            await self.app.update_item(eid, item["uid"], meta, self.app.person_of_user(user.id))
             for other in self.app.all_task_lists():
                 # A list that cannot be read may have it too: then clean_up decides
                 if not self.app.is_available(other) or any(

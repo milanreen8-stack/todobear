@@ -6,7 +6,7 @@ class FueListen extends HTMLElement {
     this._sicht = fueMerk('fue-listen-sicht'); this._sel = null; this._items = []; this._gItems = []; this._neuMit = new Set(); this._laeuft = 0;
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.shadowRoot.innerHTML = `<style>
-      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_SEITE_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_WDH_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}${FUE_RUECK_CSS}${FUE_AG_WER_CSS}${FUE_PRIO_CSS}${FUE_WANN_CSS}
+      ${FUE_EMO_CSS}${FUE_AG_GRUND_CSS}${FUE_AG_KURZ_CSS}${FUE_M3_BASIS}${FUE_ZEILE_CSS}${FUE_EINGABE_CSS}${FUE_AG_EINGABE_CSS}${FUE_LEISTE_CSS}${FUE_M3_LISTEN}${FUE_AG_NOTIZ_CSS}${FUE_AG_ORDNER_CSS}${FUE_TEI_CSS}${FUE_SEITE_CSS}${FUE_AG_VOR_CSS}${FUE_AG_DATEIEN_CSS}${FUE_WAHL_CSS}${FUE_WDH_CSS}${FUE_AG_SORT_CSS}${FUE_NEU_CSS}${FUE_MENUE_CSS}${FUE_AG_MENUE_CSS}${FUE_FORT_CSS}${FUE_BLATT_CSS}${FUE_AG_DETAIL_CSS}${FUE_STAT_CSS}${FUE_TITELLEISTE_CSS}${FUE_TITELTIPP_CSS}${FUE_AW_CSS}${FUE_RUECK_CSS}${FUE_AG_WER_CSS}${FUE_AG_PROT_CSS}${FUE_PRIO_CSS}${FUE_WANN_CSS}
     </style><ha-card><div class="appbar"><button class="menuk" aria-label="Listen"><ha-icon icon="mdi:menu"></ha-icon></button><span class="netz" role="status" hidden></span><span class="abt"></span><span class="abk"></span></div><div class="chips"></div><div class="w"><div class="nav"></div><div class="haupt"></div></div><div class="schleier"></div>${FUE_LEISTE_HTML}</ha-card>`;
     const r = this.shadowRoot;
     this._el = { chips: r.querySelector('.chips'), w: r.querySelector('.w'), nav: r.querySelector('.nav'), haupt: r.querySelector('.haupt'), card: r.querySelector('ha-card'), abt: r.querySelector('.abt'), abk: r.querySelector('.abk') };
@@ -516,5 +516,5 @@ class FueListen extends HTMLElement {
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 'full' }; }
 }
-Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_TEILEN, FUE_AG_START, FUE_AG_ALEXA, FUE_AG_EINST, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_RUECK, FUE_AG_WER, FUE_AG_TASTEN, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_NEUERUNGEN, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
+Object.assign(FueListen.prototype, FUE_AUSWAHL, FUE_AG_DATEN, FUE_AG_ORDNER, FUE_AG_HAUSHALTE, FUE_AG_TEILEN, FUE_AG_START, FUE_AG_PROT, FUE_AG_ALEXA, FUE_AG_EINST, FUE_AG_LEISTE, FUE_AG_ZEILEN, FUE_AG_ZIEHEN, FUE_AG_SORT, FUE_AG_AUSWAHL, FUE_AG_RUECK, FUE_AG_WER, FUE_AG_TASTEN, FUE_AG_DETAIL, FUE_AG_SCHRITTE, FUE_AG_HUELLE, FUE_AG_NEUERUNGEN, FUE_AG_DATEIEN, FUE_AG_NOTIZ, FUE_AG_EINGABE, FUE_AG_MENUE, FUE_STATISTIK);
 if (!customElements.get('todo-app-listen')) customElements.define('todo-app-listen', FueListen);

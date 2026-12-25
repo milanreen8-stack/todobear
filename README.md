@@ -53,7 +53,8 @@ rather have it quiet, switch him off on that device.
 Type "change tires tomorrow 9 am" or "take out the trash every Monday" and the date is set. What TodoBear understood is shown
 below the field, and one tap removes it. In the morning you pick what you want to get done today, and it goes to
 My Day. Tasks can have steps, notes with formatting, files, a due date, a priority and a reminder. The reminder comes to your phone, and
-you can tick the task off or postpone it right there.
+you can tick the task off or postpone it right there. At the very bottom of a task, tap "Created" to see its log:
+who changed what, and when.
 
 A task can also repeat: daily, on weekdays, weekly, every other week, monthly, yearly or in a rhythm of your own. When you tick it off,
 the next one appears with its new date. It brings along the note, files, steps and reminder. If you missed a few
@@ -284,7 +285,7 @@ Home Assistant app on the device: copy the link, open TodoBear, tap your profile
 
 This works from version 0.24 on and is still new. Both sides need at least that version, each in their own Home Assistant. Both keep a full copy of the list. If one side is off, the
 other carries on and the changes arrive later. If both change the same task, each field keeps its latest change. Steps
-are merged one by one, and if both rewrote the note, both texts stay. Repeating tasks repeat for both, and it doesn't matter who ticks them off; both sides need version 0.28 to see and change the rhythm. You can also give tasks to each other if both sides are up to date. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
+are merged one by one, and if both rewrote the note, both texts stay. Repeating tasks repeat for both, and it doesn't matter who ticks them off; both sides need version 0.28 to see and change the rhythm. You can also give tasks to each other if both sides are up to date. The log of a task names who changed something over there once both sides have version 0.31, until then it shows the name of the household. Files, reminders and My Day stay in the household they belong to. To stop, switch the household off under **Share list**. Both keep their copy.
 
 The connected household sees the name of your Home Assistant, the first names and profile colors of the people in TodoBear, and
 who added or completed something in a shared list. It never sees your other lists.

@@ -180,7 +180,7 @@ class Moving(Tasks):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_missing")
             if any(e.get("n") == name for e in _shared_entries(shared)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists", translation_placeholders={"name": name})
-            await self._move(source, target, moving, lambda i: shared_meta(i, name, person), entry)
+            await self._move(source, target, moving, lambda i: shared_meta(i, name, person), entry, person)
             left = await self._items(source)
             if _marker(left):
                 await self._write_names(source, left, _without(_names(left), old))
@@ -200,7 +200,7 @@ class Moving(Tasks):
             if name in (_own_lists(own) or [FIRST_LIST]) or any(_list_of(i) == name for i in _tasks(own)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists_own", translation_placeholders={"name": name})
             moving = [i for i in _tasks(shared) if _list_of(i) == old]
-            await self._move(source, target, moving, lambda i: own_meta(i, name, person), name)
+            await self._move(source, target, moving, lambda i: own_meta(i, name, person), name, person)
             left = await self._items(source)
             # Without its name, nobody would see what is left (changed in the meantime)
             if not any(_list_of(i) == old for i in _tasks(left)):
@@ -214,7 +214,7 @@ class Moving(Tasks):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_unavailable")
         return own, shared
 
-    async def _move(self, source: str, target: str, moving: list[Item], convert: Callable[[Item], dict[str, Any]], entry: Any) -> None:
+    async def _move(self, source: str, target: str, moving: list[Item], convert: Callable[[Item], dict[str, Any]], entry: Any, who: str) -> None:
         """Move tasks to another to-do list and add the list to the names there.
 
         First every task is copied, then the name is added and only then the originals go. So nothing is lost if it
@@ -222,7 +222,7 @@ class Moving(Tasks):
         copies: dict[str, str] = {}
         try:
             for item in moving:
-                copies[item["uid"]] = await self._copy(target, item, convert(item))
+                copies[item["uid"]] = await self._copy(target, item, convert(item), who)
             refs = {f"{source}|{a}": f"{target}|{b}" for a, b in copies.items()}
             await self._rewrite_refs(target, refs, set(copies.values()), series=copies)
             there = await self._items(target)
@@ -253,15 +253,15 @@ class Moving(Tasks):
                 return i["uid"]
         raise RuntimeError(f"New item not found in {eid}")
 
-    async def _copy(self, eid: str, item: Item, meta: dict[str, Any]) -> str:
+    async def _copy(self, eid: str, item: Item, meta: dict[str, Any], who: str) -> str:
         data: dict[str, Any] = {}
         due = str(item.get("due") or "")
         if due and int(self.hass.states.get(eid).attributes.get("supported_features") or 0) & FEATURE_DUE_DATE:
             data["due_date" if len(due) == 10 else "due_datetime"] = due
-        uid = await self._add(eid, item["summary"], write_meta(meta), **data)
+        uid = await self._add(eid, item["summary"], write_meta(meta), who=who, **data)
         if item.get("status") == "completed":
             # New items are always open
-            await self._todo("update_item", eid, item=uid, status="completed")
+            await self._todo("update_item", eid, who=None, item=uid, status="completed")
         return uid
 
     async def _remove(self, eid: str, uids: list[str]) -> None:
@@ -282,7 +282,7 @@ class Moving(Tasks):
             if follows:
                 m["rv"] = series[m["rv"]]
             if waits or follows:
-                await self._todo("update_item", eid, item=i["uid"], description=write_meta(m))
+                await self._todo("update_item", eid, who=None, item=i["uid"], description=write_meta(m))
 
     async def _write_names(self, eid: str, items: list[Item], names: list[Any]) -> None:
         text = json.dumps(names, ensure_ascii=False)

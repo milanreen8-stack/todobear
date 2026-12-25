@@ -54,6 +54,7 @@ Du tippst „Reifen wechseln morgen 9 Uhr“ oder „Müll rausbringen jeden Mon
 hat, steht unter dem Feld und geht mit einem Tipp wieder weg. Morgens suchst du dir aus, was du heute schaffen willst,
 das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum, eine Priorität
 und eine Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
+Tippst du ganz unten in der Aufgabe auf „Erstellt“, siehst du ihr Protokoll: wer wann was geändert hat.
 
 Aufgaben können sich auch wiederholen: täglich, werktags, wöchentlich, alle zwei Wochen, monatlich, jährlich oder im eigenen
 Rhythmus. Hakst du eine ab, steht die nächste mit dem neuen Datum da und bringt Notiz, Dateien, Schritte und
@@ -300,7 +301,7 @@ Listen ohne Link anbieten.
 
 Das geht ab Version 0.24 und ist noch neu. Beide Seiten brauchen mindestens diese Version, jede im eigenen Home Assistant. Beide haben eine volle Kopie der Liste. Ist eine
 Seite aus, arbeitet die andere weiter, und die Änderungen kommen später an. Ändert ihr beide dieselbe Aufgabe, gilt je Feld
-die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Aufgaben könnt ihr euch auch gegenseitig geben, wenn beide Seiten auf dem neuesten Stand sind. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
+die letzte Änderung, Schritte werden einzeln zusammengeführt, und habt ihr beide die Notiz umgeschrieben, bleiben beide Texte stehen. Wiederkehrende Aufgaben kommen bei beiden wieder, egal wer sie abhakt; den Rhythmus sehen und ändern könnt ihr beide ab Version 0.28. Aufgaben könnt ihr euch auch gegenseitig geben, wenn beide Seiten auf dem neuesten Stand sind. Im Protokoll einer Aufgabe steht, wer drüben etwas geändert hat, sobald beide Version 0.31 haben, bis dahin der Name des Haushalts. Dateien, Erinnerungen und „Mein Tag“ bleiben im jeweiligen
 Haushalt. Zum Beenden schaltest du den Haushalt unter **Liste teilen** aus. Beide behalten ihre Kopie.
 
 Der verbundene Haushalt sieht den Namen deines Home Assistant, die Vornamen und Profilfarben der Personen in TodoBear und

@@ -90,7 +90,7 @@ const FUE_AG_DETAIL = {
     const notiz = this._notiz(m, sp, () => x.it.summary); d.appendChild(notiz);
     const dateien = this._dateien(d, () => x, m); d.appendChild(dateien);
     const fuss = document.createElement('div'); fuss.className = 'dfuss';
-    const info = document.createElement('span');
+    const info = this._protokollFuss(() => x, (el) => fuss.after(el));
     const del = document.createElement('button'); del.className = 'eweg'; del.setAttribute('aria-label', 'Aufgabe löschen'); del.title = 'Aufgabe löschen';
     del.appendChild(icon('mdi:trash-can-outline'));
     fueSicherKnopf(del, () => {
@@ -99,7 +99,7 @@ const FUE_AG_DETAIL = {
       if (d.isConnected && getComputedStyle(d).position === 'fixed') this._blatt.schliessen(d); else this._sel = null;
       this._loeschen([x]);
     });
-    fuss.append(info, del); d.appendChild(fuss);
+    fuss.append(info.knopf, del); d.appendChild(fuss);
     const ui = () => {
       const ok = x.it.status === 'completed';
       kopf.classList.toggle('ok', ok);
@@ -118,7 +118,7 @@ const FUE_AG_DETAIL = {
       wann.classList.toggle('leer', !m.d && !m.r); wann.replaceChildren(wj, pf);
       const wer = m.cp && this._hass.states[m.cp] ? this._hass.states[m.cp].attributes.friendly_name : '';
       const c = m.c ? new Date(m.c) : null;
-      info.textContent = c && !isNaN(c) ? `Erstellt ${c.toLocaleDateString(fueLoc(), { day: 'numeric', month: 'short' })}${wer ? ' · ' + wer : ''}` : '';
+      info.neu(c && !isNaN(c) ? `Erstellt ${c.toLocaleDateString(fueLoc(), { day: 'numeric', month: 'short' })}${wer ? ' · ' + wer : ''}` : '');
       if (d._abh) d._abh();
     };
     ui();

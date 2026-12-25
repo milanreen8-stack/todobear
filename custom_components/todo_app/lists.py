@@ -56,6 +56,14 @@ class Lists(Core):
     def first_name(self, pid: str) -> str:
         return self._name(pid).split(" ")[0]
 
+    def person_of_user(self, user_id: str | None) -> str:
+        """Person entity of a Home Assistant user, or ""."""
+        if user_id:
+            for st in self.hass.states.async_all("person"):
+                if st.attributes.get("user_id") == user_id:
+                    return st.entity_id
+        return ""
+
     def _person_words(self) -> dict[str, str]:
         """Lower-case full and first names → person id; full names first so they win."""
         full = {self._name(p).lower(): p for p in self.persons()}

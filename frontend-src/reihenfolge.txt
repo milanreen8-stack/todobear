@@ -85,6 +85,7 @@ aufgaben/sortieren.js
 aufgaben/auswahl.js
 aufgaben/rueckgaengig.js
 aufgaben/zuweisen.js
+aufgaben/protokoll.js
 aufgaben/tasten.js
 aufgaben/detail-gestaltung.js
 aufgaben/schritte.js

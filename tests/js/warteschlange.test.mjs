@@ -265,3 +265,20 @@ test('Offline verschoben, inzwischen von jemand anderem gelöscht: kommt nicht z
     assert.deepEqual(a.namen(HI), fehlt ? ['Müll'] : []);
   }
 });
+
+test('Lange gewartete Änderung an einer Aufgabe sagt HA vorher ihren Zeitpunkt, im Einkauf und sofort gesendet nicht', async () => {
+  const AK = 'todo.aufgaben'; const zeiten = [];
+  const a = aufbau(); a.ha.listen[AK] = [{ uid: 'x1', summary: 'Hotel', description: '' }];
+  const ws = a.hass.callWS; a.hass.callWS = async (m) => { if (m.type === 'todo_app/changed_at') zeiten.push([m.entity_id, m.item, m.at]); return ws(m); };
+  a.conn.connected = false;
+  await a.off.svc(a.hass, 'todo', 'update_item', { entity_id: AK, item: 'x1', status: 'completed' });
+  await a.off.svc(a.hass, 'todo', 'add_item', { entity_id: AK, item: 'Koffer' });
+  await a.off.svc(a.hass, 'todo', 'add_item', { entity_id: EK, item: 'Milch' });
+  const alt = Date.now() - 600000; const q = a.schlange().map((o) => ({ ...o, t: alt })); a.daten['fue-off-queue'] = JSON.stringify(q);
+  a.conn.connected = true; await a.off.leeren();
+  const at = new Date(alt).toISOString();
+  assert.deepEqual(zeiten, [[AK, 'x1', at], [AK, 'Koffer', at]]); assert.equal(a.schlange().length, 0);
+  assert.deepEqual(a.rufe.slice(0, 2), ['todo_app/changed_at', 'update_item']);
+  await offlineDann(a, ['add_item', { item: 'Brot', entity_id: AK }]); await a.off.leeren();
+  assert.equal(zeiten.length, 2); assert.deepEqual(a.namen(AK), ['Hotel', 'Koffer', 'Brot']);
+});

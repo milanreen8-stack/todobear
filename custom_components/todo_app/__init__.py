@@ -16,10 +16,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from . import services
-from .const import DOMAIN, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
+from .const import DOMAIN, LOG_KEY, PANEL_URL, URL_APP, URL_CARDS, URL_FRONTEND
 from .files import FileView, ThumbView, UploadView
 from .manager import ToDoApp
 from .safety import remove_copies
@@ -89,6 +90,7 @@ async def _options_changed(hass: HomeAssistant, entry: ToDoConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> bool:
     """Stop the app and stop loading the cards in the frontend."""
     entry.runtime_data.async_stop()
+    await entry.runtime_data.async_save_log()
     async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
     url = hass.data.get(DOMAIN, {}).pop("cards_url", None)
     if url:
@@ -97,5 +99,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> boo
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ToDoConfigEntry) -> None:
-    """The lists stay, their copies go."""
+    """The lists stay, their copies and the log of the tasks go."""
+    await Store(hass, 1, LOG_KEY).async_remove()
     await hass.async_add_executor_job(remove_copies, Path(hass.config.path(".storage")))
