@@ -492,6 +492,15 @@ async def test_assist_adds_to_shopping(hass: HomeAssistant, setup) -> None:
     assert got["Milch · 2 Liter · Rewe/Edeka"]["a"] == "Kühlregal"
 
 
+async def test_push_shows_the_bear(hass: HomeAssistant, setup, hass_client_no_auth) -> None:
+    """Every push carries the bear instead of the Home Assistant logo, and the phone can load his picture."""
+    await setup["entry"].runtime_data.async_push("person.anna", "Titel", "Text", "tag", [])
+    data = setup["pushes"][0].data["data"]
+    assert data["notification_icon"] == "mdi:teddy-bear" and data["color"] == "#2f5fa8"
+    res = await (await hass_client_no_auth()).get(data["icon_url"])
+    assert res.status == 200 and res.content_type == "image/png"
+
+
 async def test_reminder_later_and_tomorrow(hass: HomeAssistant, setup) -> None:
     """The reminder push has "1 hr" and "Tomorrow" next to "Done": the reminder comes again later."""
     await add(hass, "todo.aufgaben_anna", "Wäsche", "⚙ " + json.dumps({"l": "Haushalt", "r": "2020-01-01T08:15", "rn": 0}))

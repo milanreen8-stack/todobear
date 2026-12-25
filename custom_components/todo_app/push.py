@@ -10,11 +10,17 @@ from homeassistant.util import slugify
 from .const import (
     CONF_PUSH_PREFIX,
     PANEL_URL,
+    URL_APP,
 )
 
 from .lists import Lists
 
 _LOGGER = logging.getLogger(__name__)
+
+# The bear instead of the Home Assistant logo, for people who don't know that TodoBear runs on it. Android 17 puts the
+# small icon in the color next to the text, Android 16 only in the status bar; the picture is what Android 16 and iPhones
+# show. The sender stays "Home Assistant" everywhere, its Companion app delivers the notification.
+BEAR = {"notification_icon": "mdi:teddy-bear", "color": "#2f5fa8", "icon_url": f"{URL_APP}/icon-192-baer.png"}
 
 
 class Push(Lists):
@@ -50,6 +56,7 @@ class Push(Lists):
             "tag": tag, "group": "todo_app", "url": url, "clickAction": url,
             "actions": actions, "priority": "high", "ttl": 0, "channel": "To Do",
             "push": {"interruption-level": level},
+            **BEAR,
         }
         if image:
             # Relative to Home Assistant: the Companion app (Android and iOS) loads it from there
