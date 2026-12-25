@@ -11,24 +11,23 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.30.0', seit: '', bild: 'papierkorb',
-  gross: ['Rückgängig machen', 'Zu früh abgehakt oder das Falsche gelöscht? Das holst du jetzt einfach zurück.', [
-    ['So geht’s', 'Nach dem Abhaken, Löschen oder Verschieben steht unten ein paar Sekunden lang „Rückgängig“. Einmal tippen, und alles ist wieder da.'],
-    ['Auch beim Einkaufen', 'Für Artikel auf der Einkaufsliste geht das genauso.'],
+  v: '0.30.0', seit: '', bild: 'satz',
+  gross: ['Prioritäten und ganze Sätze', 'Du siehst sofort, was wichtig ist. Und das Datum schreibst du einfach dazu.', [
+    ['Priorität', 'Gib einer Aufgabe Dringend, Wichtig oder Hat Zeit. Du erkennst sie an der Farbe und kannst die Liste danach sortieren.'],
+    ['TodoBear versteht ganze Sätze', 'Aus „Müll rausbringen jeden Montag 18 Uhr“ wird eine Aufgabe, die jeden Montag wiederkommt und dich um 18 Uhr erinnert.'],
+    ['Falsch verstanden?', 'Unter dem Feld siehst du, was TodoBear erkannt hat. Tippe darauf, und es ist wieder weg.'],
   ]],
   themen: [
-    [['wann', 't'], 'Wann und wie wichtig', [
-      ['Ein Feld statt drei', 'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.'],
-      ['Priorität', 'Dringend, Wichtig oder Hat Zeit: Das stellst du in der Aufgabe ein. Die Listen kannst du auch danach sortieren.'],
-    ]],
-    [['tippen', 'e'], 'Einfach lostippen', [
-      ['Tag und Uhrzeit gleich mitschreiben', 'Aus „Müll rausbringen jeden Montag 18 Uhr“ macht TodoBear eine Aufgabe, die jeden Montag wiederkommt und dich um 18 Uhr erinnert.'],
-      ['Falsch verstanden?', 'Unter dem Feld siehst du, was TodoBear erkannt hat. Tippe darauf, und es ist wieder weg.'],
+    [['wann', 't'], 'Ein Feld statt drei', [
+      ['', 'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.'],
     ]],
     [['geben', 'f'], 'Wer macht was?', [
       ['Aufgaben verteilen', 'In geteilten Listen kannst du eine Aufgabe jemandem geben. Die Person bekommt eine Nachricht aufs Handy.'],
       ['Nur deine sehen', 'Hat jemand eine Aufgabe bekommen, steht über der Liste „Für mich“.'],
       ['Auch mit deinen Freunden', 'Teilt ihr eine Liste zwischen zwei Haushalten, brauchen beide Version 0.30.'],
+    ]],
+    [['korb', 'e'], 'Rückgängig', [
+      ['', 'Zu früh abgehakt oder das Falsche gelöscht? Ein paar Sekunden lang holst du es mit einem Tipp zurück, auch beim Einkaufen.'],
     ]],
     [['pc', 't'], 'Am PC', [
       ['Schneller mit der Tastatur', 'N beginnt eine neue Aufgabe, / öffnet die Suche und Strg+Z macht rückgängig.'],
@@ -116,8 +115,8 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
-  .nub:is(.alexa,.papierkorb){width:220px;height:84px}
-  .nub:is(.alexa,.papierkorb) > div{position:static;width:100%;height:100%;margin:0}
+  .nub:is(.alexa,.satz){width:220px;height:84px}
+  .nub:is(.alexa,.satz) > div{position:static;width:100%;height:100%;margin:0}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
