@@ -10,19 +10,29 @@ import android.content.Intent
 import android.graphics.Paint
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 fun deutsch() = Locale.getDefault().language == "de"
 fun Context.worte() = Worte(getString(R.string.heute), getString(R.string.faellig), getString(R.string.im_wagen), getString(R.string.v_aufgaben), Locale.getDefault())
+
+/** Android lässt einem Empfänger rund 10 Sekunden. Dauert es länger, macht der Job aus Abgleich.nachholen weiter. */
+private fun abgleichen(ctx: Context, w: BroadcastReceiver.PendingResult) {
+    val fertig = AtomicBoolean(); val ende = { if (!fertig.getAndSet(true)) w.finish() }
+    Handler(Looper.getMainLooper()).postDelayed({ ende() }, 8000)
+    Abgleich.starten(ctx) { ende() }
+}
 
 abstract class Widget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) {
         ids.forEach { Malen.eins(ctx, m, it, this is EinkaufWidget) }
         Abgleich.planen(ctx)
-        val w = goAsync(); Abgleich.starten(ctx) { w.finish() }
+        abgleichen(ctx, goAsync())
     }
     override fun onAppWidgetOptionsChanged(ctx: Context, m: AppWidgetManager, id: Int, o: Bundle) = Malen.eins(ctx, m, id, this is EinkaufWidget)
     override fun onDeleted(ctx: Context, ids: IntArray) = Speicher.von(ctx).ladenWeg(ids)
@@ -39,7 +49,7 @@ class TippEmpfaenger : BroadcastReceiver() {
             "laden" -> Malen.alle(ctx, laedt = true)
             else -> return
         }
-        val w = goAsync(); Abgleich.starten(ctx) { w.finish() }
+        abgleichen(ctx, goAsync())
     }
 }
 
