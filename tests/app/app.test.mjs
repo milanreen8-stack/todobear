@@ -642,6 +642,52 @@ mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste 
   await h.bis(`!${gruppe} && !${merker}.some((x) => x.startsWith('Projekte'))`, 'gelöscht');
 });
 
+mit('Liste im Menü an Gruppen vorbeiziehen: nichts springt, erst Innehalten legt sie hinein, auch bei offener Gruppe', async (h) => {
+  const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen').description)";
+  const sorte = (k) => `[...${R}.querySelectorAll('.nav .blk .sort')].find((x) => x.dataset.key === '${k}')`;
+  const kopfVon = (g) => `${sorte('grp:' + g)}.querySelector('.ordner')`;
+  await h.bis(`!!${sorte('Ski')}`); await h.wert(`${kopfVon('Zu')}.click()`); await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
+  const c = await h.p.context().newCDPSession(h.p); let y = 0;
+  const finger = (type, wo) => { y = wo ?? y; return c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] }); };
+  const mitte = async (el) => { const o = await h.wert(`__ort(${el})`); return (o.y + o.unten) / 2; };
+  const nehmen = async (el) => { await finger('touchStart', await mitte(el)); await h.bis('__k()._zieht === true'); };
+  const hin = async (ziel) => { const n = Math.ceil(Math.abs(ziel - y) / 5); const von = y; for (let i = 1; i <= n; i++) { await finger('touchMove', von + ((ziel - von) * i) / n); await h.p.waitForTimeout(12); } };
+  const los = async () => { await finger('touchEnd'); await h.bis('!__k()._zieht'); };
+  // Jeder Wechsel des Platzes je Zeile und jede Gruppe, die sich zum Ablegen anbietet
+  const mitlesen = () => h.wert(`(() => { window.__sp = []; window.__dr = 0; window.__mo?.disconnect(); window.__mo = new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.classList.contains('drop')) window.__dr++; if (!e.classList.contains('zieht') && e.dataset.key && m.attributeName === 'style' && e.__t !== e.style.transform) { e.__t = e.style.transform; window.__sp.push(e.dataset.key + ' ' + e.style.transform); } }));
+    ${R}.querySelectorAll('.nav .sort').forEach((e) => { e.__t = ''; window.__mo.observe(e, { attributes: true, attributeFilter: ['style', 'class'] }); }); return 1; })()`);
+  const spruenge = () => h.wert('[window.__sp, window.__dr]');
+  const zeile = await h.wert(`${sorte('Ski')}.offsetHeight + 2`);
+
+  // Unten nach oben, an der offenen und der zugeklappten Gruppe vorbei: Jede Zeile rückt genau einmal, um eine Zeile
+  const oben = await mitte(sorte('Post'));
+  await nehmen(sorte('Ski')); await mitlesen(); await hin(oben - 14);
+  const [sp, angebote] = await spruenge(); const weit = sp.map((x) => +/\((.+)px/.exec(x)[1]);
+  assert.deepEqual([sp.map((x) => x.split(' ')[0]), angebote], [['grp:Offen', 'grp:Zu', 'Post'], 0]);
+  assert.ok(weit.every((w) => w >= zeile && w <= zeile + 6), `eine Zeile samt Rand der Gruppe: ${weit}`);
+  // Und wieder zurück nach unten, ohne Ablegen
+  await hin(await mitte(sorte('Ski'))); await los();
+  // Neben die Gruppen gelegt landet sie zwischen ihnen, nicht darin
+  await h.p.waitForTimeout(500); await h.wert(`__k()._sortSpeichern(['Aufgaben', 'Post', 'grp:Zu', 'grp:Offen', 'Ski'])`); await h.p.waitForTimeout(500);
+  const zuOben = await h.wert(`__ort(${kopfVon('Zu')}).y`);
+  await nehmen(sorte('Ski')); await hin(zuOben + 5); await los();
+  await h.bis(`${merker}.join() === 'Aufgaben,Post,Ski,Zu / a,Offen / b,Offen / c,Offen / d'`, 'vor der Gruppe, nicht darin');
+  // Nach unten an der zugeklappten vorbei, dann zurück auf sie und innehalten: jetzt nimmt sie die Liste
+  await h.p.waitForTimeout(600); await nehmen(sorte('Ski')); await mitlesen();
+  const zu = await mitte(kopfVon('Zu')); await hin(zu + 20); await hin(zu);
+  assert.equal((await spruenge())[1], 0, 'noch kein Angebot');
+  await h.bis(`${sorte('grp:Zu')}.classList.contains('drop')`, 'nach dem Innehalten'); await los();
+  await h.bis(`${merker}.join() === 'Aufgaben,Post,Zu / a,Zu / Ski,Offen / b,Offen / c,Offen / d'`, 'in der Gruppe');
+  // Die offene Gruppe selbst verschieben: Es reicht, mit der Kante über die Liste zu kommen
+  await h.p.waitForTimeout(600); await h.wert(`${kopfVon('Zu')}.click()`); await h.p.waitForTimeout(700);
+  await nehmen(kopfVon('Offen')); await mitlesen(); await hin(y - 40);
+  assert.deepEqual((await spruenge())[0].length, 1); await los();
+  await h.bis(`${merker}.join() === 'Aufgaben,Post,Offen / b,Offen / c,Offen / d,Zu / a,Zu / Ski'`);
+  // Aus der Gruppe an einer anderen vorbei nach draußen
+  await h.p.waitForTimeout(600); await nehmen(sorte('Offen / b')); await hin(await mitte(sorte('Aufgaben'))); await los();
+  await h.bis(`${merker}.includes('b') && !${merker}.includes('Offen / b')`, 'heraus');
+}, { daten: () => ({ listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Aufgaben', 'Post', 'Zu / a', 'Offen / b', 'Offen / c', 'Offen / d', 'Ski']) }, { uid: 'a', summary: 'Müll', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
+
 mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zwischen den eigenen Listen', async (h) => {
   const alle = [{ n: 'Fremd', p: ['person.ben'] }, { n: 'Haus', p: ['person.anna', 'person.ben'] }, { n: 'Garten', p: ['person.anna'], h: 'ab'.repeat(8) }, { n: 'Urlaub', p: ['person.anna'] }];
   await h.p.evaluate((l) => {

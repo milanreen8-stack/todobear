@@ -2,6 +2,8 @@
 // Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_ZIEHEN = {
   // reihe = false: keine Aufgabenreihenfolge merken (_lokalReihe), z. B. für Schritte im Detail
+  // ab: Ziele außerhalb der Reihe (Gruppen im Menü). orte(el) misst sie beim Aufnehmen, finden(p, el, mitte, orte) nennt das
+  // Ziel darunter, raus ist das Ziel für alles neben der eigenen Gruppe (gilt ohne Innehalten), ablegen(el, t) legt ab
   _ziehbar(box, achse, griff, fertig, ab, reihe = true) {
     const X = achse === 'x';
     box.querySelectorAll(':scope > .sort').forEach((el) => {
@@ -14,13 +16,20 @@ const FUE_AG_ZIEHEN = {
         const r = items.map((o) => o.getBoundingClientRect());
         const i0 = items.indexOf(el);
         const anf = (q) => (X ? q.left : q.top); const end = (q) => (X ? q.right : q.bottom);
-        const schritt = i0 < items.length - 1 ? anf(r[i0 + 1]) - anf(r[i0]) : i0 > 0 ? anf(r[i0]) - anf(r[i0 - 1]) : (X ? r[i0].width : r[i0].height);
-        Object.assign(st, { aktiv: true, items, r, i0, ziel: i0, p0: pos(p), d: 0, anf, end, schritt });
+        // Eigene Größe samt Lücke: So viel machen die anderen Platz, auch neben einer hohen, offenen Gruppe
+        const schritt = i0 < items.length - 1 ? anf(r[i0 + 1]) - anf(r[i0]) : end(r[i0]) - (i0 > 0 ? end(r[i0 - 1]) : anf(r[i0]));
+        Object.assign(st, { aktiv: true, items, r, i0, ziel: i0, p0: pos(p), d: 0, anf, end, schritt, orte: ab ? ab.orte(el) : new Map(), gruppe: !!ab && el.classList.contains('ogr') });
         this._zieht = true; el.classList.add('zieht');
         items.forEach((o) => { if (o !== el) o.classList.add('sortiert'); });
         el.style.transition = 'box-shadow .12s ease';
         el.style.transform = 'scale(1.02)';
         fueHaptik('light');
+      };
+      const zielSetzen = (t) => {
+        if (t === (st.drop || null)) return;
+        const kl = (x) => (x.classList.contains('okids') ? 'raus' : 'drop');
+        if (st.drop) st.drop.classList.remove(kl(st.drop));
+        st.drop = t; if (t) { t.classList.add(kl(t)); fueHaptik('light'); }
       };
       const bewegen = (p) => {
         if (!st || !st.aktiv) return;
@@ -28,14 +37,31 @@ const FUE_AG_ZIEHEN = {
         const lo = anf(r[0]) - anf(r[i0]); const hi = end(r[r.length - 1]) - end(r[i0]);
         st.d = ab ? pos(p) - st.p0 : Math.max(lo - 12, Math.min(hi + 12, pos(p) - st.p0));
         el.style.transform = `${X ? 'translateX' : 'translateY'}(${st.d}px) scale(1.02)`;
-        if (ab) {
-          const t = ab.finden(p, el);
-          if (t !== st.drop) { if (st.drop) st.drop.classList.remove(st.drop.classList.contains('okids') ? 'raus' : 'drop'); st.drop = t; if (t) { t.classList.add(t.classList.contains('okids') ? 'raus' : 'drop'); fueHaptik('light'); } }
-          if (t) { if (st.ziel !== i0) { st.ziel = i0; items.forEach((o) => { if (o !== el) o.style.transform = ''; }); } return; }
-        }
         const mitte = (anf(r[i0]) + end(r[i0])) / 2 + st.d;
+        if (ab) {
+          const t = ab.finden(p, el, mitte, st.orte);
+          if (t && t !== st.drop && t !== ab.raus) {
+            // Eine Gruppe nimmt die Liste erst, wenn man über ihr innehält. Wer nur vorbeizieht, sortiert
+            if (!st.halt || st.halt.t !== t || Math.abs(mitte - st.halt.mitte) > 8) {
+              clearTimeout(st.halt?.uhr); const s = st;
+              st.halt = { t, mitte, uhr: setTimeout(() => { if (st === s) zielSetzen(t); }, 300) };
+            }
+            zielSetzen(ab.raus || null);
+          } else { clearTimeout(st.halt?.uhr); st.halt = null; zielSetzen(t); }
+          // Aus der eigenen Gruppe heraus: Darin rückt alles wieder an seinen Platz
+          if (t && ab.raus) { if (st.ziel !== i0) { st.ziel = i0; items.forEach((o) => { if (o !== el) o.style.transform = ''; }); } return; }
+        }
+        // An einer Gruppe geht es vorbei, sobald ihr Ablagefeld verlassen ist. Alles rechnet mit den Plätzen vom Aufnehmen,
+        // nicht mit denen auf dem Bildschirm: Die bewegen sich gerade, und dann springt es hin und her.
+        // Eine Gruppe selbst zählt mit ihrer vorderen Kante, sonst müsste eine hohe erst halb über die Liste hinweg
+        const vorn = st.gruppe ? end(r[i0]) + st.d : mitte; const oben = st.gruppe ? anf(r[i0]) + st.d : mitte;
         let z = i0;
-        for (let i = 0; i < items.length; i++) { if (i === i0) continue; const m = (anf(r[i]) + end(r[i])) / 2; if (i > i0 && mitte > m) z = Math.max(z, i); if (i < i0 && mitte < m) z = Math.min(z, i); }
+        for (let i = 0; i < items.length; i++) {
+          if (i === i0) continue;
+          const m = (anf(r[i]) + end(r[i])) / 2; const o = st.orte.get(items[i]);
+          if (i > i0 && vorn > (o ? o.unten : m)) z = Math.max(z, i);
+          if (i < i0 && oben < (o ? o.oben : m)) z = Math.min(z, i);
+        }
         if (z === st.ziel) return;
         st.ziel = z; fueHaptik('light');
         items.forEach((o, i) => {
@@ -48,6 +74,7 @@ const FUE_AG_ZIEHEN = {
         if (!st) return;
         clearTimeout(st.t);
         const s = st; st = null;
+        clearTimeout(s.halt?.uhr);
         if (!s.aktiv) return;
         const { items, r, i0, ziel, anf, end } = s;
         if (s.drop) {
@@ -116,7 +143,8 @@ const FUE_AG_ZIEHEN = {
         ev.preventDefault(); bewegen(t);
       }, { passive: false });
       quelle.addEventListener('touchend', ende);
-      quelle.addEventListener('touchcancel', ende);
+      // Bricht das System ab (Anruf, Geste), bleibt im Menü alles, wie es war
+      quelle.addEventListener('touchcancel', () => { if (st && st.aktiv && ab) { zielSetzen(null); st.ziel = st.i0; } ende(); });
       quelle.addEventListener('contextmenu', (ev) => { if (st && st.aktiv) ev.preventDefault(); });
     });
   },

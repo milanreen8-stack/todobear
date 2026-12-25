@@ -272,13 +272,16 @@ const FUE_AG_MENUE = {
     this._el.nav.replaceChildren(...nav);
     // Jede Fläche sortiert für sich; in eine Gruppe ziehen geht aus beiden
     this._el.nav.querySelectorAll(':scope > .blk').forEach((blk) => this._ziehbar(blk, 'y', false, (keys) => this._sortSpeichern(keys), {
-      finden: (pt, el) => (el.classList.contains('ogr') || (el.dataset.key.startsWith('g:') && !this._gInGruppen()) ? null : this._ordnerUnter(pt, el)),
+      orte: (el) => this._ordnerOrte(el),
+      finden: (pt, el, mitte, orte) => (el.dataset.key.startsWith('g:') && !this._gInGruppen() ? null : this._ordnerUnter(pt, mitte, orte)),
       ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t.dataset.g),
     }));
     this._el.nav.querySelectorAll('.ogr > .okids').forEach((kids) => {
       const g = kids.parentNode.dataset.g;
       this._ziehbar(kids, 'y', false, (keys) => this._gruppeSort(g, keys), {
-        finden: (pt, el) => { const o = this._ordnerUnter(pt, el); if (o) return o.dataset.g === g ? null : o; const r = kids.getBoundingClientRect(); const k = kids.parentNode.querySelector(':scope > .ordner').getBoundingClientRect(); return pt.clientY > r.bottom + 10 || pt.clientY < k.top - 4 || pt.clientX > r.right + 30 ? kids : null; },
+        orte: (el) => this._ordnerOrte(el),
+        finden: (pt, el, mitte, orte) => { const o = this._ordnerUnter(pt, mitte, orte); if (o) return o; const r = kids.getBoundingClientRect(); const k = kids.parentNode.querySelector(':scope > .ordner').getBoundingClientRect(); return pt.clientY > r.bottom + 10 || pt.clientY < k.top - 4 || pt.clientX > r.right + 30 ? kids : null; },
+        raus: kids,
         ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t === kids ? null : t.dataset.g),
       });
     });

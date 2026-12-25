@@ -97,10 +97,20 @@ const FUE_AG_ORDNER = {
     }, 0);
     return m;
   },
-  _ordnerUnter(pt, el) {
-    const os = [...this._el.nav.querySelectorAll('.ogr')].filter((o) => o !== el && !o.contains(el));
-    const eig = el.closest('.ogr');
-    return [...os, ...(eig && eig !== el ? [eig] : [])].find((o) => { const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const lr = o.querySelector('.oleer'); const unten = lr && !o.classList.contains('zu') ? lr.getBoundingClientRect().bottom : r.bottom; const ty = parseFloat((/translateY\((-?[\d.]+)px/.exec(o.style.transform || '') || [])[1] || 0); return pt.clientY >= r.top - ty && pt.clientY <= unten - ty && pt.clientX >= r.left - 20 && pt.clientX <= r.right + 20; }) || null;
+  /** Wo die Gruppen liegen, wenn eine Liste aufgenommen wird: Kopfzeile, bei einer leeren offenen samt Ablagefeld. Am Rand
+   *  bleiben 10px frei, damit man eine Liste auch zwischen zwei Gruppen legen kann. Nicht für die eigene Gruppe von el. */
+  _ordnerOrte(el) {
+    const orte = new Map(); if (el.classList.contains('ogr')) return orte;
+    this._el.nav.querySelectorAll('.ogr').forEach((o) => {
+      if (o.contains(el)) return;
+      const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const leer = !o.classList.contains('zu') && o.querySelector('.oleer');
+      orte.set(o, { oben: r.top + 10, unten: (leer ? leer.getBoundingClientRect().bottom : r.bottom) - 10, links: r.left - 20, rechts: r.right + 20 });
+    });
+    return orte;
+  },
+  _ordnerUnter(pt, mitte, orte) {
+    const e = [...orte].find(([, o]) => mitte >= o.oben && mitte <= o.unten && pt.clientX >= o.links && pt.clientX <= o.rechts);
+    return e ? e[0] : null;
   },
   _listenAendern(liste, map, weg) {
     this._ordUmbenennen(map);
