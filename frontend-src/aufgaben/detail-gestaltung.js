@@ -38,7 +38,7 @@ const FUE_AG_DETAIL_CSS = `
   .det .sub.neu input{background:transparent;border:none;padding:0;height:auto;font-size:14px}
   .det .sub.neu input:focus{border:none;padding:0}
   .tk ha-icon{color:var(--secondary-text-color)}
-  .dg2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .dg2{display:grid;grid-template-columns:minmax(104px,1fr) minmax(calc(50% - 4px),auto);gap:8px}
   .ohnep{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px;line-height:16px;color:var(--m-onv,var(--secondary-text-color))}
   .ohnep ha-icon{flex:none}
   .eweg:hover{background:rgba(244,67,54,.1)}
