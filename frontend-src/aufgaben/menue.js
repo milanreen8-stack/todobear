@@ -76,8 +76,8 @@ const FUE_AG_MENUE_CSS = `
   .blk .mini .av{border-color:var(--m-sfhh)}
   .blk .ogr:not(.zu) .mini .av{border-color:var(--m-sfl)}
   .blk .li.an .mini .av{border-color:var(--m-p)}
-  /* Größer als die Listen und am linken Rand statt über deren Namen, sonst liest sich die Überschrift wie eine Liste */
-  .gh{padding:10px 16px 6px;font-size:19px;line-height:24px;font-weight:800;letter-spacing:-.01em;color:var(--m-on)}
+  /* Gleiche Schriftgröße wie die Listen (keine zusätzliche, Milan 25.12.2026): Farbe, Gewicht, linker Rand und Luft heben sie ab */
+  .gh{padding:12px 16px 8px;font-size:14px;line-height:20px;font-weight:800;color:var(--m-p)}
   .ogr{background:var(--m-sfl);border-radius:20px;padding:2px 0 4px;margin:4px 6px}
   .ogr:not(.zu) .li{padding-left:10px;padding-right:10px}
   .ogr.zu{background:transparent;margin:0;padding:0}
@@ -113,7 +113,7 @@ const FUE_AG_MENUE_CSS = `
     .ogr:not(.zu) .li{padding-left:8px;padding-right:8px}
     .gneul{padding:8px;gap:12px}
     .gneul ha-icon{width:20px}
-    .gh{padding:8px 14px 4px;font-size:17px;line-height:22px}
+    .gh{padding:10px 14px 6px}
     .fuss{bottom:-12px;margin:auto -10px -12px;padding:12px 10px 14px}
     .fk{height:40px;border-radius:20px}
     .nav .ver{padding-left:14px}
