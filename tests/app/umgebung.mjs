@@ -27,9 +27,9 @@ const antworten = async (q, r) => {
 };
 
 const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const aufgabe = (uid, summary, m = {}) => ({ uid, summary, status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], no: '', c: new Date(Date.now() - 864e5).toISOString(), cp: 'person.anna', ...m }) });
-const artikel = (uid, n, a) => ({ uid, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a }) });
-const testdaten = () => {
+export const aufgabe = (uid, summary, m = {}) => ({ uid, summary, status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], no: '', c: new Date(Date.now() - 864e5).toISOString(), cp: 'person.anna', ...m }) });
+export const artikel = (uid, n, a) => ({ uid, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a }) });
+export const testdaten = () => {
   const st = (id, state, attributes) => [id, { entity_id: id, state, attributes, last_changed: '', last_updated: '' }];
   const abteilungen = ['Obst & Gemüse', 'Kühlregal', 'Sonstiges'];
   return {

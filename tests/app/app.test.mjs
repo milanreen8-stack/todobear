@@ -4,7 +4,7 @@
 // Aufruf: node --test tests/app/app.test.mjs   (braucht Playwright mit Chromium)
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NEU, starten, TASTATUR } from './umgebung.mjs';
+import { artikel, aufgabe, NEU, starten, TASTATUR, testdaten } from './umgebung.mjs';
 
 let u;
 before(async () => { u = await starten(); });
@@ -144,6 +144,32 @@ mit('Erledigte: zuletzt Abgehaktes steht oben, in Mein Tag, in der Suche und im 
   await h.wert('(() => { const e = __k()._ek; e._wagen = true; e._zeichnen(); })()'); await h.p.waitForTimeout(400);
   assert.deepEqual(await h.wert(texte('__ek()', '.it.ok', ['Milch', 'Äpfel', 'Joghurt'])), ['Milch', 'Äpfel', 'Joghurt'], 'Wagen');
 });
+
+mit('Auf- und Zuklappen: Die anderen Zeilen stehen still (Erledigt, Aufgabe, Wagen)', async (h) => {
+  const lagen = (wurzel, art) => `[...${wurzel}.querySelectorAll('${art}')].map((z) => [z.dataset.uid || 'kopf', __ort(z).y])`;
+  /** Größter Weg, den eine Zeile in irgendeinem Bild von ihrem Platz entfernt war */
+  const unruhe = async (wurzel, art, was, tun) => {
+    const fertig = await h.mitschreiben(lagen(wurzel, art)); await tun(); await h.p.waitForTimeout(900); const b = await fertig();
+    const start = new Map(b[0]); let weit = 0; let wer = '';
+    b.forEach((bild) => { assert.ok(bild, `${was}: jedes Bild messbar`); bild.forEach(([k, y]) => { const d = Math.abs(y - start.get(k)); if (d > weit) { weit = d; wer = k; } }); });
+    assert.ok(b.length > 15 && start.size > 3, `${was}: ${b.length} Bilder, ${start.size} Zeilen`); assert.ok(weit < 1, `${was}: ${wer} zuckt um ${weit.toFixed(1)} px`);
+  };
+  await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
+  await h.tipp(zeile(`${R}.querySelector('.nav')`, '.li', 'Aufgaben')); await h.bis("__k()._sicht === 'Aufgaben'"); await h.p.waitForTimeout(700);
+  // Der Griff rechts entscheidet hier, ob der Titel ein- oder zweizeilig ist
+  assert.ok(await h.wert(`${zeile(R, '.haupt .t', 'Umbruch')}.querySelector('.tz').offsetHeight > 30`), 'Titel ist zweizeilig');
+  const offen = '.haupt > .wr:has(.t:not(.ok)), .haupt > .zw';
+  for (const lage of ['oben', 'ganz unten']) {
+    if (lage !== 'oben') { await h.wert(`${R}.querySelector('.haupt > .zw').scrollIntoView({ block: 'center' })`); await h.p.waitForTimeout(400); }
+    if (lage !== 'oben') for (const was of ['auf', 'zu', 'auf']) await unruhe(R, offen, `Erledigt ${was}, ${lage}`, () => h.tipp(`${R}.querySelector('.haupt > .zw')`));
+    // Weg von der Leiste unten, sonst trifft der Finger sie statt der Zeile
+    if (lage !== 'oben') { await h.wert(`${zeile(R, '.haupt .t', 'Steuer')}.scrollIntoView({ block: 'center' })`); await h.p.waitForTimeout(400); }
+    await unruhe(R, offen, `Aufgabe auf, ${lage}`, () => h.tipp(`${zeile(R, '.haupt .t', lage === 'oben' ? 'Umbruch' : 'Steuer')}.querySelector('.tt')`)); assert.ok(await h.wert(`!!${R}.querySelector('.det')`), 'Blatt ist offen');
+    await unruhe(R, offen, `Aufgabe zu, ${lage}`, () => h.wert('history.back()')); await h.bis(`!${R}.querySelector('.det') && __k()._sicht === 'Aufgaben'`);
+  }
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length > 3"); await h.p.waitForTimeout(900);
+  for (const was of ['auf', 'zu']) await unruhe('__ek()', '.wr:has(.it:not(.ok)), .wkopf', `Wagen ${was}`, () => h.tipp("__ek().querySelector('.wkopf')"));
+}, { daten: () => { const d = testdaten().listen; d['todo.anna'].splice(4, 0, aufgabe('lang', 'Umbruch nur neben dem Griff am Ende')); d['todo.ek'].push(artikel('e4', 'Mehl vom Bio-Bauernhof in der großen Tüte zum Backen', 'Sonstiges'), { ...artikel('e5', 'Brot', 'Sonstiges'), status: 'completed' }); return { listen: d }; } });
 
 mit('Detailblatt: fährt herein, Schritt und Notiz da, Zurück schließt es', async (h) => {
   await h.tipp(`${zeile(R, '.haupt .t', 'Reifen')}.querySelector('.tt')`); await h.bis(`${R}.querySelector('.det')`); await h.p.waitForTimeout(700);

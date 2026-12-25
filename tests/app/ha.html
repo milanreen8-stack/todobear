@@ -93,9 +93,19 @@ const bauen = () => {
   const ha = document.querySelector('home-assistant'); ha.hass = hass; if (ha.karte) ha.karte.hass = hass;
 };
 const pfade = await (await fetch('/todo_app/app/mdi.json')).json();
+// Wie in Home Assistant (Lit): Gleich nach dem Einfügen ist ein Symbol noch leer und 0 px groß. ha-icon legt sein
+// ha-svg-icon einen Mikroschritt später an, das zeichnet wieder einen später. Wer sofort misst, misst ohne Symbole.
+customElements.define('ha-svg-icon', class extends HTMLElement {
+  connectedCallback() { queueMicrotask(() => this.malen()); }
+  set path(v) { this.d = v; if (this.shadowRoot) this.malen(); }
+  malen() { (this.shadowRoot || this.attachShadow({ mode: 'open' })).innerHTML = `<style>:host{display:inline-flex;vertical-align:middle;fill:currentcolor;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);justify-content:center;align-items:center;position:relative}svg{pointer-events:none;width:100%;height:100%;display:block}</style><svg viewBox="0 0 24 24"><path d="${this.d || ''}"/></svg>`; }
+});
 customElements.define('ha-icon', class extends HTMLElement {
   static observedAttributes = ['icon'];
-  attributeChangedCallback() { if (!this.shadowRoot) this.attachShadow({ mode: 'open' }); this.shadowRoot.innerHTML = `<style>:host{display:inline-flex;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor}</style><svg viewBox="0 0 24 24" width="100%" height="100%"><path d="${pfade[(this.getAttribute('icon') || '').slice(4)] || ''}"/></svg>`; }
+  attributeChangedCallback() { queueMicrotask(() => {
+    if (!this.shadowRoot) this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{fill:currentcolor}</style><ha-svg-icon></ha-svg-icon>';
+    this.shadowRoot.lastChild.path = pfade[(this.getAttribute('icon') || '').slice(4)] || '';
+  }); }
 });
 customElements.define('ha-card', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{display:block;position:relative}</style><slot></slot>'; } });
 customElements.define('home-assistant', class extends HTMLElement {});
