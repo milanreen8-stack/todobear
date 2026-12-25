@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const teil = (datei, name) => { const s = readFileSync(new URL(`../../frontend-src/aufgaben/${datei}`, import.meta.url), 'utf8'); return s.slice(s.indexOf(`// <${name}>`), s.indexOf(`// </${name}>`)); };
-const { fueWannTag, fueWannOffen } = new Function(`${teil('wiederholen.js', 'fueWdhRechnen')}${teil('wann.js', 'fueWannRechnen')}; return { fueWannTag, fueWannOffen };`)();
+const { fueWannTag, fueWannOffen, fueWannZeiten } = new Function(`${teil('wiederholen.js', 'fueWdhRechnen')}${teil('wann.js', 'fueWannRechnen')}; return { fueWannTag, fueWannOffen, fueWannZeiten };`)();
 const jetzt = '2026-12-28T10:05:59'; const nach = (m, d, r) => { fueWannTag(m, d, jetzt, r); return m; };
 
 test('Die Erinnerung geht um gleich viele Tage mit und kommt auch, wenn sie schon da war', () => {
@@ -39,4 +39,11 @@ test('Reihe: Einmal verschoben, erinnern die nächsten wieder wie vorher', () =>
   assert.deepEqual([m.r, m.rz, m.rr.w], ['2026-12-30T19:00:00', [0, '19:00'], [1]]);
   const vorbei = nach({ d: '2026-12-29', r: '2026-12-29T09:00:00', rn: 0, rr: { u: 'd', n: 1 }, rz: [0, '09:00'] }, '2026-12-28', '2026-12-28T18:00:00');
   assert.deepEqual([vorbei.r, vorbei.rz], ['2026-12-28T18:00:00', [0, '09:00']]);
+});
+
+test('Zeiten zum Antippen: ist alles vorbei, gibt es „In 1 Stunde“', () => {
+  const uhr = (d, j) => { const { stunde, zeiten } = fueWannZeiten(d, j); return [stunde, ...zeiten.map((r) => r.slice(11, 16))]; };
+  assert.deepEqual(uhr('2026-12-29', jetzt), ['', '09:00', '12:00', '18:00']); assert.deepEqual(uhr('2026-12-28', jetzt), ['', '11:00', '12:00', '18:00']);
+  assert.deepEqual(uhr('2026-12-28', '2026-12-28T20:10:59'), ['2026-12-28T21:10:00', '21:00', '22:00']); assert.deepEqual(uhr('2026-12-28', '2026-12-28T23:10:59'), ['2026-12-29T00:10:00']);
+  assert.deepEqual(uhr('2026-12-27', jetzt), ['2026-12-28T11:05:00']); // überfällig
 });

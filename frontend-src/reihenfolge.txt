@@ -93,6 +93,7 @@ aufgaben/schritte.js
 aufgaben/wiederholen.js
 aufgaben/prioritaet.js
 aufgaben/wann.js
+aufgaben/kalender.js
 aufgaben/detail.js
 aufgaben/dateien.js
 aufgaben/notiz.js

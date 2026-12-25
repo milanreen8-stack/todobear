@@ -335,11 +335,11 @@ const FUE_AG_ZEILEN = {
       const tr0 = document.createElement('div'); tr0.className = 'kmt'; mn.appendChild(tr0);
       const lb = document.createElement('div'); lb.className = 'kml'; lb.textContent = 'Fällig';
       const ch = document.createElement('div'); ch.className = 'kmc';
-      [['mdi:calendar-today', 'Heute', iso(h)], ['mdi:calendar-arrow-right', 'Morgen', iso(mo)], ['mdi:calendar-week', 'Nächste Woche', iso(nw)], ...(m.d ? [['mdi:calendar-remove-outline', 'Ohne Datum', '']] : [])]
+      [['mdi:calendar-today', 'Heute', iso(h)], ['mdi:calendar-arrow-right', 'Morgen', iso(mo)], ['mdi:calendar-week', 'Nächste Woche', iso(nw)], ...(m.d && ![iso(h), iso(mo), iso(nw)].includes(m.d) ? [['mdi:calendar-blank-outline', this._datum(m.d), m.d]] : [])] // ein zweiter Tipp nimmt das Datum weg
         .forEach(([ic, t, v]) => {
-          const b = document.createElement('button'); if (v && m.d === v) b.className = 'an';
+          const b = document.createElement('button'); b.setAttribute('aria-pressed', String(m.d === v)); if (m.d === v) b.className = 'an';
           b.innerHTML = `<ha-icon icon="${ic}"></ha-icon><span></span>`; b.querySelector('span').textContent = t;
-          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWannAendern(this.shadowRoot, zeile, nm, v, (s) => this._datum(s), () => { this._rausKlappen(x, nm); this._speichern(x.it, nm); }); });
+          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWannAendern(this.shadowRoot, zeile, nm, m.d === v ? '' : v, (s) => this._datum(s), () => { this._rausKlappen(x, nm); this._speichern(x.it, nm); }); });
           ch.appendChild(b);
         });
       const tr = document.createElement('div'); tr.className = 'kmt';

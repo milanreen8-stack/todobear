@@ -10,7 +10,6 @@ const FUE_AG_EINGABE_CSS = `
     .add .omen{margin:0}
     .add > button{--mdc-icon-size:26px}
   }
-  .add .odat{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:0;bottom:0;border:0;padding:0}
   .add .omen::-webkit-scrollbar{display:none}
   .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
   .add .oit > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -62,13 +61,11 @@ const FUE_AG_EINGABE = {
     document.addEventListener('touchstart', (e) => { if (!e.composedPath().includes(add)) zu(); }, { passive: true });
     const cl = chip('mdi:format-list-bulleted');
     const cd = chip('mdi:calendar-blank-outline');
-    const dat = document.createElement('input'); dat.type = 'date'; dat.className = 'odat'; dat.setAttribute('aria-label', 'Fällig'); dat.tabIndex = -1;
-    dat.addEventListener('change', () => { this._addFaellig = dat.value; this._addOptZeichnen(); });
     const weg = document.createElement('span'); weg.className = 'ox'; weg.appendChild(fueSym('mdi:close')); weg.setAttribute('aria-label', 'Entfernen');
     // Erkanntes (Fälligkeit, Uhrzeit, Wiederholung) geht mit einem Tipp zurück in den Titel
     const zurueck = (art) => { this._addOhne = [...(this._addOhne || []), ...fueSatz(inp.value, fueDe(), this._satzWahl()).teile.filter((t) => t.art === art).map((t) => t.text.toLowerCase())]; };
     tippen(weg, () => { if (this._addFaellig) this._addFaellig = ''; else zurueck('tag'); zu(); this._addOptZeichnen(); });
-    cd.c.append(weg, dat);
+    cd.c.append(weg);
     const erkannt = (icon, art) => {
       const c = chip(icon); c.c.classList.add('an'); c.c.style.display = 'none';
       const x = document.createElement('span'); x.className = 'ox'; x.appendChild(fueSym('mdi:close')); x.setAttribute('aria-label', 'Entfernen'); c.c.appendChild(x);
@@ -101,7 +98,7 @@ const FUE_AG_EINGABE = {
         { icon: 'mdi:calendar-arrow-right', text: `Morgen (${wt(m)})`, fn: setz(m) },
         { icon: 'mdi:calendar-weekend-outline', text: `Am Wochenende (${wt(sa)})`, fn: setz(sa) },
         { icon: 'mdi:calendar-week', text: `Nächste Woche (${wt(mo)})`, fn: setz(mo) },
-        { icon: 'mdi:calendar-month-outline', text: 'Datum auswählen', fn: () => { this._feld.halten(); try { dat.showPicker(); } catch (x) { dat.focus(); dat.click(); } } }
+        { icon: 'mdi:calendar-month-outline', text: 'Datum auswählen', fn: () => { this._feld.halten(true); inp.blur(); fueKalender(this.shadowRoot, cd.c, { titel: 'Fällig', d: this._addLesen(inp.value).d, zu: () => { this._feld.halten(false); inp.focus(); } }, (d) => { this._addFaellig = d; this._addOptZeichnen(); }); } }
       ]); menue._art = 'd';
     });
     opt.append(cl.c, cd.c, cz.c, cw.c, cp.c);
@@ -110,7 +107,6 @@ const FUE_AG_EINGABE = {
       const titel = this._zeilenName(ziel); cl.t.textContent = fueOhneEmoji(titel);
       cl.c.firstChild.replaceWith(fueListenSym(titel, ziel === 'Einkauf' ? 'mdi:cart-outline' : ziel.startsWith('g:') ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 16));
       const p = this._addLesen(inp.value); const ek = ziel === 'Einkauf'; const teil = (art) => !ek && p.teile.some((t) => t.art === art);
-      dat.value = p.d;
       cd.t.textContent = p.d ? `Fällig ${this._datum(p.d)}` : 'Fällig';
       cd.c.style.display = ek ? 'none' : '';
       cd.c.classList.toggle('an', !!p.d); weg.style.display = this._addFaellig || teil('tag') ? '' : 'none';

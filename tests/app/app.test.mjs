@@ -1201,18 +1201,17 @@ mit('Wann und Priorität: ein Blatt für Datum, Erinnerung und Wiederholung, gil
   assert.equal((await h.wert(`${feld}.textContent`)).trim(), 'Morgen 09:00'); const morgen = (await m()).d;
   await auf(feld, blatt); await h.tipp(`[...${blatt}.querySelectorAll('.chs')[0].querySelectorAll('.ch')].slice(-2)[0]`); await fertig();
   await gespeichert('später', (x) => x.d > morgen && x.r === `${x.d}T09:00:00`);
+  // Denselben Rhythmus noch einmal gewählt: weg damit
+  await auf(feld, blatt); await wdh('Täglich'); await h.bis(`${blatt}.querySelector('.wahlk').textContent.trim() === 'Nie'`); await fertig('Abbrechen');
   // Eigener Rhythmus über dem Blatt
   await auf(feld, blatt); await wdh('Eigener'); await h.bis(`${oben}.querySelector('.stp')`);
   await h.tipp(`${oben}.querySelectorAll('.stp button')[1]`); await h.tipp(knopf(oben, 'Wochen')); await h.tipp(knopf(oben, 'Ab Erledigung')); await h.tipp(knopf(oben, 'Fertig'));
   await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); assert.match(await h.wert(`${blatt}.querySelector('.wahlk').textContent`), /2 Wochen nach Erledigung/); await fertig();
   await gespeichert('alle 2 Wochen ab Erledigung', (x) => JSON.stringify(x.rr) === '{"u":"w","n":2,"a":1}');
-  // Eine offene Erinnerung fällt nie still weg: Abbrechen lässt alles, Behalten nimmt nur Datum und Wiederholung
-  const mitR = await m(); await auf(feld, blatt); await h.tipp(knopf(blatt, 'Ohne Datum')); await h.bis(`${R}.querySelectorAll('.wahl').length === 2`); await h.p.waitForTimeout(450);
-  await h.tipp(knopf(oben, 'Abbrechen')); await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); await fertig('Abbrechen'); assert.deepEqual(await m(), mitR);
-  await auf(feld, blatt); await h.tipp(knopf(blatt, 'Ohne Datum')); await h.bis(knopf(oben, 'Behalten')); await h.p.waitForTimeout(450); await h.tipp(knopf(oben, 'Behalten')); await h.bis(`!${wahl}`);
-  await gespeichert('nur die Erinnerung', (x) => !x.rr && !x.d && x.r === mitR.r && x.rp === 'person.anna');
-  await auf(feld, blatt); await h.tipp(knopf(blatt, 'Ohne Datum')); await h.bis(knopf(oben, 'Keine Erinnerung')); await h.p.waitForTimeout(450); await h.tipp(knopf(oben, 'Keine Erinnerung')); await h.bis(`!${wahl}`);
-  await gespeichert('ohne Datum', (x) => !x.rr && !x.d && !x.r);
+  // Ein zweiter Tipp nimmt weg, was an ist. Ohne Fälligkeit endet die Wiederholung, die Erinnerung bleibt stehen
+  const mitR = await m(); const an = (i) => `${blatt}.querySelectorAll('.chs')[${i}].querySelector('.ch.an')`; await auf(feld, blatt); await h.tipp(an(0)); await h.bis(`!${an(0)} && !!${an(1)}`); await fertig('Abbrechen'); assert.deepEqual(await m(), mitR);
+  await auf(feld, blatt); await h.tipp(an(0)); await h.bis(`!${an(0)}`); await fertig(); await gespeichert('nur die Erinnerung', (x) => !x.rr && !x.d && x.r === mitR.r && x.rp === 'person.anna');
+  await auf(feld, blatt); await h.tipp(knopf(blatt, 'Morgen')); await h.bis(an(0)); await h.tipp(knopf(blatt, 'Morgen')); await h.bis(`!${an(0)}`); await h.tipp(an(1)); await h.bis(`!${an(1)}`); await fertig(); await gespeichert('ohne Datum', (x) => !x.rr && !x.d && !x.r);
   assert.equal((await h.wert(`${feld}.textContent`)).trim(), 'Ohne Datum');
 
   // Priorität: im Blatt, in der Zeile und wieder weg
@@ -1239,7 +1238,7 @@ mit('Wann im Menü: Läge die Erinnerung in der Vergangenheit, wird gefragt', as
 
 mit('Wann mit eigenem Datum und eigener Uhrzeit, Zurück schließt nur das Blatt', async (h) => {
   const det = `${R}.querySelector('.haupt > .det')`; const blatt = `${R}.querySelector('.wann')`; const feld = `[...${det}.querySelectorAll('.wahlk')].find((b) => b.querySelector('.wj') || b.textContent.includes('Ohne Datum'))`;
-  const knopf = (text) => `[...${blatt}.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('${text}'))`; const kal = (typ, an) => `${blatt}.querySelector('input[type=${typ}]').matches(':open') === ${an}`;
+  const knopf = (text) => `[...${blatt}.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('${text}'))`;
   const m = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a2').description.replace('⚙ ', ''));
   const auf = async () => { await h.tipp(feld); await h.bis(blatt); await h.p.waitForTimeout(450); };
   await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.tt')`); await h.bis(det); await h.p.waitForTimeout(600);
@@ -1247,23 +1246,29 @@ mit('Wann mit eigenem Datum und eigener Uhrzeit, Zurück schließt nur das Blatt
   await auf(); await h.tipp(`${blatt}.querySelector('.wahlk')`); await h.bis(`${R}.querySelectorAll('.wahl').length === 2`); await h.p.waitForTimeout(300);
   await h.wert('history.back()'); await h.bis(`${R}.querySelectorAll('.wahl').length === 1`); await h.p.waitForTimeout(600); assert.ok(await h.wert(`!!${blatt} && !!${det}`));
   await h.wert('history.back()'); await h.bis(`!${blatt}`); await h.p.waitForTimeout(600); assert.ok(await h.wert(`!!${det}`), 'die Aufgabe bleibt offen');
-  // Eigenes Datum im Kalender des Browsers
-  await auf(); await h.tipp(knopf('Datum')); await h.bis(kal('date', true)); for (let i = 0; i < 12; i++) await h.p.keyboard.press('ArrowRight'); await h.p.keyboard.press('Enter'); await h.bis(kal('date', false)); await h.p.waitForTimeout(200);
-  // Die vorgeschlagene Zeit nur bestätigen: Der Kalender meldet dann keine Änderung
-  await h.tipp(knopf('Andere')); await h.bis(kal('datetime-local', true)); await h.p.keyboard.press('Enter'); await h.bis(kal('datetime-local', false)); await h.p.waitForTimeout(200);
+  // Eigener Kalender: Tag im nächsten Monat. „Abbrechen“ und Zurück lassen alles, wie es war
+  const kal = `${R}.querySelector('.kal')`; const im = (text) => `[...${kal}.querySelectorAll('.wdk button')].find((b) => b.textContent === '${text}')`; const kauf = async () => { await h.bis(kal); await h.p.waitForTimeout(450); }; const an = () => h.wert(`[...${blatt}.querySelectorAll('.ch.an')].map((b) => b.textContent).join('|')`);
+  const tag = async (n) => { await h.tipp(`${kal}.querySelectorAll('.kk button')[1]`); await h.tipp(`[...${kal}.querySelectorAll('.kt button')].find((b) => b.textContent === '${n}')`); };
+  await auf(); await h.tipp(knopf('Datum')); await kauf(); await h.tipp(im('Abbrechen')); await h.bis(`!${kal}`); assert.equal(await an(), '');
+  await h.tipp(knopf('Andere')); await kauf(); await h.wert('history.back()'); await h.bis(`!${kal}`); await h.p.waitForTimeout(600); assert.equal(await an(), '');
+  await h.tipp(knopf('Datum')); await kauf(); await tag(17); await h.bis(`!${kal}`); assert.match(await an(), / 17\.\d+\.$/);
+  // Uhrzeit drehen; der Vorschlag gilt auch, wenn man ihn nur bestätigt
+  await h.tipp(knopf('Andere')); await kauf(); await h.tipp(im('Fertig')); await h.bis(`!${kal}`); assert.match(await an(), /\|09:00$/);
+  await h.tipp(`[...${blatt}.querySelectorAll('.chs')[1].children].pop()`); await kauf(); await h.ziehen(`${kal}.querySelector('.rad')`, -88, { halt: 100 }); await h.bis(`${kal}.querySelector('.rad .an').textContent !== '09'`); await h.p.waitForTimeout(700);
+  const std = await h.wert(`${kal}.querySelector('.rad .an').textContent`); assert.ok(await h.wert(`__ort(${im('Fertig')}).unten <= 870`), '„Fertig“ ist zu sehen'); await h.tipp(im('Fertig')); await h.bis(`!${kal}`);
   await h.tipp(knopf('Fertig')); await h.bis(`!${blatt}`); for (let i = 0; i < 50 && !(await m()).r; i++) await h.p.waitForTimeout(100);
-  const x = await m(); const tage = Math.round((new Date(`${x.d}T00:00:00`) - new Date(`${tagHeute()}T00:00:00`)) / 864e5); assert.ok(tage >= 11 && tage <= 12, x.d); assert.equal(x.r, `${x.d}T09:00:00`);
+  const x = await m(); const mo = new Date(); mo.setDate(1); mo.setMonth(mo.getMonth() + 1); assert.equal(x.d, `${mo.getFullYear()}-${String(mo.getMonth() + 1).padStart(2, '0')}-17`); assert.equal(x.r, `${x.d}T${std}:00:00`);
   await h.wert('history.back()'); await h.bis(`!${det}`, 'Zurück schließt danach die Aufgabe');
   // Blatt über „Mein Tag“ (langer Druck): Zurück bleibt in der App
   await h.wert(`(() => { const z = ${zeile(R, '.haupt .t', 'Heizung')}; __k()._kontext(__k()._aufgaben().find((y) => y.it.uid === 'a2'), z, false); })()`); await h.p.waitForTimeout(500);
-  await h.tipp(`[...${R}.querySelectorAll('.kmc button')].find((b) => b.textContent.trim() === 'Ohne Datum')`); await h.bis(blatt); await h.p.waitForTimeout(450); await h.wert('history.back()'); await h.bis(`!${blatt}`); assert.equal((await m()).d, x.d);
+  await h.tipp(`[...${R}.querySelectorAll('.kmc button')].find((b) => b.className === 'an')`); await h.bis(blatt); await h.p.waitForTimeout(450); await h.wert('history.back()'); await h.bis(`!${blatt}`); assert.equal((await m()).d, x.d);
 });
 
 mit('Neue Aufgabe: Das leere Feld bleibt offen, wenn der Kalender die Tastatur verdrängt', async (h) => {
   await h.wert('__k()._feld.auf()'); await h.tastatur(true); await h.p.waitForTimeout(700);
   await h.tipp(`[...${R}.querySelectorAll('.add .och')].find((x) => x.textContent.includes('Fällig'))`); await h.p.waitForTimeout(300);
-  await h.tipp(`[...${R}.querySelectorAll('.omen > *')].find((x) => x.textContent.includes('Datum auswählen'))`); await h.bis(`${R}.querySelector('.odat').matches(':open')`); await h.tastatur(false); await h.p.waitForTimeout(600);
-  await h.p.keyboard.press('ArrowRight'); await h.p.keyboard.press('Enter'); await h.bis('!!__k()._addFaellig'); assert.equal(await h.wert('__k()._feld.offen'), true);
+  await h.tipp(`[...${R}.querySelectorAll('.omen > *')].find((x) => x.textContent.includes('Datum auswählen'))`); await h.bis(`${R}.querySelector('.kal')`); await h.tastatur(false); await h.p.waitForTimeout(600);
+  await h.tipp(`${R}.querySelector('.kal .kk').lastElementChild`); await h.tipp(`${R}.querySelector('.kal .kt button')`); await h.bis('!!__k()._addFaellig'); assert.equal(await h.wert('__k()._feld.offen'), true);
   await h.tastatur(true); await h.p.waitForTimeout(1500); await h.tastatur(false); await h.bis('!__k()._feld.offen', 'ohne Kalender geht es weiter zu');
 });
 

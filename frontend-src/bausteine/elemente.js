@@ -77,7 +77,7 @@ const fueWahl = (sel, root, flach) => {
       const em = fueEmoji(teile[teile.length - 1]); if (em.e) b.appendChild(fueEmoEl(em.e, 20));
       const sp = document.createElement('span'); sp.textContent = em.e ? em.rest : teile[teile.length - 1]; b.appendChild(sp);
       if (o.value === sel.value) { const h = document.createElement('ha-icon'); h.setAttribute('icon', 'mdi:check'); h.className = 'wh'; b.appendChild(h); }
-      b.addEventListener('click', () => { zu(); if (o.value !== sel.value) { sel.value = o.value; sel.dispatchEvent(new Event('change')); } sync(); });
+      b.addEventListener('click', () => { zu(); const neu = sel._nochmal && o.value === sel.value ? '' : o.value; if (neu !== sel.value) { sel.value = neu; sel.dispatchEvent(new Event('change')); } sync(); });
       box.appendChild(b);
     });
     root.append(sch, box); fueWahlAn(box, zu); if (handy) fueWegziehen(box, sch, zu);
