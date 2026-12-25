@@ -375,7 +375,7 @@ class FueListen extends HTMLElement {
       return;
     }
     if (this._neuOffen) {
-      this._ersetzen(this._el.haupt, [this._neuListe(listen, true)]);
+      this._ersetzen(this._el.haupt, [this._neuListe(listen)]);
       this._el.haupt.classList.remove('voll');
       return;
     }

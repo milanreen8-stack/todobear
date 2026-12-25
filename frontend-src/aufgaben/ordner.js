@@ -83,7 +83,7 @@ const FUE_AG_ORDNER = {
     return m;
   },
   _ordnerUnter(pt, el) {
-    const os = [...this._el.nav.querySelectorAll(':scope > .ogr')].filter((o) => o !== el && !o.contains(el));
+    const os = [...this._el.nav.querySelectorAll('.ogr')].filter((o) => o !== el && !o.contains(el));
     const eig = el.closest('.ogr');
     return [...os, ...(eig && eig !== el ? [eig] : [])].find((o) => { const r = o.querySelector(':scope > .ordner').getBoundingClientRect(); const lr = o.querySelector('.oleer'); const unten = lr && !o.classList.contains('zu') ? lr.getBoundingClientRect().bottom : r.bottom; const ty = parseFloat((/translateY\((-?[\d.]+)px/.exec(o.style.transform || '') || [])[1] || 0); return pt.clientY >= r.top - ty && pt.clientY <= unten - ty && pt.clientX >= r.left - 20 && pt.clientX <= r.right + 20; }) || null;
   },
@@ -209,18 +209,22 @@ const FUE_AG_ORDNER = {
     return w;
   },
   _gruppe(l) { const i = (l || '').indexOf(' / '); return i > 0 ? l.slice(0, i) : null; },
-  _neuListe(listen, offen) {
-    if (!offen) {
-      const n = document.createElement('div'); n.className = 'li neu' + (this._neuOffen ? ' an' : '');
-      const ic = document.createElement('ha-icon'); ic.setAttribute('icon', 'mdi:plus');
-      const t = document.createElement('span'); t.textContent = 'Neue Liste';
-      const ng = document.createElement('button'); ng.className = 'ng'; ng.title = 'Neue Gruppe'; ng.setAttribute('aria-label', 'Neue Gruppe');
-      ng.innerHTML = '<ha-icon icon="mdi:folder-plus-outline"></ha-icon>';
-      ng.addEventListener('click', (ev) => { ev.stopPropagation(); this._neueGruppe(); });
-      n.append(ic, t, ng);
-      n.addEventListener('click', () => { this._grpDlg = null; if (this._neuOffen) return; this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._zeichnen(); });
-      return n;
-    }
+  /** Die zwei Knöpfe unten im Menü */
+  _neuKnoepfe() {
+    const w = document.createElement('div'); w.className = 'fkn';
+    const knopf = (klasse, icon, text, tun) => {
+      const b = document.createElement('button'); b.className = 'fk ' + klasse; b.title = text; b.setAttribute('aria-label', text);
+      b.append(fueSym(icon, 20), fueText('span', '', text)); b.addEventListener('click', tun); w.appendChild(b);
+    };
+    knopf('nli' + (this._neuOffen ? ' an' : ''), 'mdi:plus', 'Neue Liste', () => {
+      this._menue.gleichZu(); this._grpDlg = null; if (this._neuOffen) return;
+      this._neuVon = this._sicht; this._neuOffen = true; this._sel = null; if (this._ekSicht()) this._sicht = 'Mein Tag'; this._zeichnen();
+    });
+    knopf('ng', 'mdi:folder-plus-outline', 'Neue Gruppe', () => this._neueGruppe());
+    return w;
+  },
+  /** Seite „Neue Liste“ */
+  _neuListe(listen) {
     const zu = () => { this._neuOffen = false; this._neuName = ''; this._neuGruppe = null; this._neuMit = new Set(); this._neuHh = null; if (this._neuVon) this._sicht = this._neuVon; this._zeichnen(); };
     const box = document.createElement('div'); box.className = 'nl';
     const kopf = document.createElement('div'); kopf.className = 'kopf';

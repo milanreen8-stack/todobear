@@ -34,8 +34,6 @@ const FUE_AG_MENUE_CSS = `
   .okids.raus{border-left-color:var(--primary-color)}
   .ogr.zieht{position:relative;z-index:3;box-shadow:var(--m-sch2);background:var(--card-background-color)}
   .ogr.sort{touch-action:pan-x pan-y}
-  .li.neu .ng{margin-left:auto;background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:0;--mdc-icon-size:20px}
-  .li.neu .ng:hover{color:var(--primary-color)}
   .appdl{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--secondary-text-color);text-decoration:none;--mdc-icon-size:18px;border-top:none;border-radius:20px;padding:10px 16px}
   .appdl:hover{color:var(--primary-color)}
   @media (max-width:720px),(pointer:coarse){
@@ -62,14 +60,26 @@ const FUE_AG_MENUE_CSS = `
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
   .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:22px;width:22px;flex:none}
   .li>i{flex:none;box-sizing:border-box;min-width:28px;padding-left:8px;margin-left:-12px;text-align:right;font-variant-numeric:tabular-nums;font-style:normal;font-size:12px;font-weight:600;color:var(--m-onv)}
-  .trenn{height:1px;background:var(--m-olv);margin:10px 16px}
-  .gh{font-size:12px;font-weight:600;letter-spacing:.1px;text-transform:none;padding:14px 16px 4px;color:var(--m-onv)}
-  .ogr{background:var(--m-sfc);border-radius:24px;padding:2px 0 4px;margin:4px 0}
+  .blk{display:flex;flex-direction:column;flex:none;gap:2px;margin-top:10px;padding:6px 0;border-radius:24px;background:var(--m-sfc)}
+  .gh{display:flex;align-items:center;gap:14px;padding:8px 16px 4px;font-size:13px;font-weight:700;color:var(--m-on)}
+  .gh ha-icon{--mdc-icon-size:18px;width:22px;flex:none;color:var(--m-on)}
+  .ogr{background:var(--m-sfh);border-radius:20px;padding:2px 0 4px;margin:4px 6px}
+  .ogr:not(.zu) .li{padding-left:10px;padding-right:10px}
   .ogr.zu{background:transparent;margin:0;padding:0}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
-  .neu{cursor:pointer;font-size:14px;min-height:48px;display:flex;align-items:center;gap:14px;border-radius:24px;padding:0 16px;font-weight:700;color:var(--m-p)}
-  .li.neu{--mdc-icon-size:20px;background:transparent}
-  .nav .ver{margin-top:auto;padding:20px 16px 4px;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
+  /* Fuß: bis an die Ränder des Menüs, sonst scheinen die Listen daneben durch */
+  .fuss{position:sticky;bottom:-20px;z-index:2;flex:none;margin:auto -12px -20px;padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);background:var(--m-sfl);border-top:1px solid var(--m-olv)}
+  .nav > :nth-last-child(2){margin-bottom:12px}
+  .fkn{display:flex;gap:8px}
+  .fk{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 6px;border:none;border-radius:24px;background:var(--m-sfh);color:var(--m-p);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;--mdc-icon-size:20px}
+  .fk.an{background:var(--m-sc);color:var(--m-onsc)}
+  .fk:active{border-radius:14px}
+  .fk:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
+  @media (hover:hover){
+    .fk:hover{background:color-mix(in srgb,var(--m-p) 8%,var(--m-sfh))}
+    .fk.an:hover{background:var(--m-sc)}
+  }
+  .nav .ver{padding:10px 16px 0;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
   .me .av.einstk{cursor:pointer}
   .me .met{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600;color:var(--m-on)}
@@ -83,9 +93,11 @@ const FUE_AG_MENUE_CSS = `
     .li ha-icon{--mdc-icon-size:20px}
     .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:20px;width:20px}
     .fo{width:20px;height:20px}
-    .trenn{margin:8px 14px}
-    .neu{min-height:40px;padding:0 14px;gap:12px;font-size:14px}
-    .gh{padding-left:14px}
+    .ogr:not(.zu) .li{padding-left:8px;padding-right:8px}
+    .gh{padding:6px 14px;gap:12px}
+    .gh ha-icon{width:20px}
+    .fuss{bottom:-12px;margin:auto -10px -12px;padding:12px 10px 14px}
+    .fk{height:40px;border-radius:20px}
     .nav .ver{padding-left:14px}
   }
   @media (min-width:721px){
@@ -116,9 +128,12 @@ const FUE_AG_MENUE_CSS = `
     ${w}:not(.breit) .li.an > :first-child{background:var(--m-sc);color:var(--m-onsc)}
     ${w}:not(.breit) .li.an{color:var(--m-on);font-weight:700}
     ${w}:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
-    ${w}:not(.breit) .li > i,${w}:not(.breit) .li .mini,${w}:not(.breit) .gh,${w}:not(.breit) .appdl,${w}:not(.breit) .ordner .omk,${w}:not(.breit) .ordner .pf,${w}:not(.breit) .li .ng{display:none}
-    ${w}:not(.breit) .trenn{width:56px;margin:6px auto}
-    ${w}:not(.breit) .nav .ver{width:84px;padding:16px 0 4px;text-align:center;font-size:10px;line-height:14px}
+    ${w}:not(.breit) .li > i,${w}:not(.breit) .li .mini,${w}:not(.breit) .gh,${w}:not(.breit) .appdl,${w}:not(.breit) .ordner .omk,${w}:not(.breit) .ordner .pf,${w}:not(.breit) .fk span,${w}:not(.breit) .fk.ng{display:none}
+    ${w}:not(.breit) .blk{align-items:center;width:88px;padding:4px 0;margin-top:6px}
+    ${w}:not(.breit) .fuss{bottom:-8px;width:100%;margin:auto 0 -8px;padding:8px 0 12px;border-top:none}
+    ${w}:not(.breit) .fkn{justify-content:center}
+    ${w}:not(.breit) .fk{flex:none;width:56px}
+    ${w}:not(.breit) .nav .ver{width:auto;padding:6px 0 0;text-align:center;font-size:10px;line-height:14px}
     ${w}:not(.breit) .ogr{background:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
     ${w}:not(.breit) .okids{display:flex;flex-direction:column;align-items:center}
     ${w}.breit .nav{z-index:21;width:312px;box-sizing:border-box;box-shadow:var(--m-sch3)}
@@ -169,22 +184,28 @@ const FUE_AG_MENUE = {
     if (eig) nav.push(eintrag('Mein Tag', 'mdi:white-balance-sunny', this._zaehl('Mein Tag')));
     nav.push(eintrag('Einkauf', 'mdi:cart-outline', ekZahl(ek)));
     if (eig) {
-      const tr = document.createElement('div'); tr.className = 'trenn'; nav.push(tr);
       let zu = []; try { zu = JSON.parse(fueMerk('fue-listen-zu') || '[]'); } catch (e2) { zu = []; }
-      const gesehen = new Set();
+      const gesehen = new Set(); const eigene = [];
       this._listenRoh().forEach((l) => {
         const g = this._gruppe(l);
-        if (!g) { const e = eintrag(l, 'mdi:format-list-bulleted', this._zaehl(l)); e.classList.add('sort'); e.dataset.key = l; nav.push(e); return; }
+        if (!g) { const e = eintrag(l, 'mdi:format-list-bulleted', this._zaehl(l)); e.classList.add('sort'); e.dataset.key = l; eigene.push(e); return; }
         if (gesehen.has(g)) return; gesehen.add(g);
-        nav.push(this._ordner(g, listen.filter((x) => this._gruppe(x) === g), !zu.includes(g), eintrag));
+        eigene.push(this._ordner(g, listen.filter((x) => this._gruppe(x) === g), !zu.includes(g), eintrag));
       });
       const haeuser = fueEkHaeuser(this._hass);
-      if (gl.length || haeuser.length) {
-        const gh = document.createElement('div'); gh.className = 'gh'; gh.textContent = 'Geteilt'; nav.push(gh);
-        gl.forEach((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; nav.push(e); });
-        haeuser.forEach((x) => { const st = this._hass.states[x.list]; nav.push(eintrag(`ek:${x.id}`, 'mdi:cart-outline', ekZahl(st), (x.who || []).slice(0, 3).map((n) => `h.${n}`))); });
-      }
-      nav.push(...this._hhMenue(), this._neuListe(listen));
+      const geteilt = [
+        ...gl.map((l) => { const k = 'g:' + l.n; const e = eintrag(k, 'mdi:account-multiple-outline', this._zaehl(k), this._hhLeute(l).filter((x) => x !== p)); e.classList.add('sort'); e.dataset.key = k; return e; }),
+        ...haeuser.map((x) => { const st = this._hass.states[x.list]; return eintrag(`ek:${x.id}`, 'mdi:cart-outline', ekZahl(st), (x.who || []).slice(0, 3).map((n) => `h.${n}`)); }),
+        ...this._hhMenue(),
+      ];
+      // Eigene und geteilte Listen je in einer Fläche; die Überschriften gibt es erst, wenn es beides zu trennen gibt
+      const flaeche = (icon, titel, zeilen) => {
+        const f = document.createElement('div'); f.className = 'blk';
+        if (geteilt.length) { const gh = document.createElement('div'); gh.className = 'gh'; gh.append(fueSym(icon, 18), fueText('span', '', titel)); f.appendChild(gh); }
+        f.append(...zeilen); nav.push(f);
+      };
+      if (eigene.length) flaeche('mdi:account-outline', 'Meine Listen', eigene);
+      if (geteilt.length) flaeche('mdi:account-multiple-outline', 'Geteilte Listen', geteilt);
       const wz = this._windowsZiel();
       if (wz && /Windows/.test(navigator.userAgent) && !fueAppSeite()) {
         const app = document.createElement('a'); app.className = 'appdl'; app.href = wz; app.target = '_blank'; app.rel = 'noopener';
@@ -199,14 +220,17 @@ const FUE_AG_MENUE = {
         nav.push(app);
       }
     }
-    const ver = document.createElement('div'); ver.className = 'ver'; ver.textContent = `TodoBear ${FUE_VERSION}`; nav.push(ver);
+    const ver = document.createElement('div'); ver.className = 'ver'; ver.textContent = `TodoBear ${FUE_VERSION}`;
+    // Bleibt unten stehen, die Listen rollen darunter durch
+    if (eig) { const fuss = document.createElement('div'); fuss.className = 'fuss'; fuss.append(this._neuKnoepfe(), ver); nav.push(fuss); }
     ver.addEventListener('click', () => { const t = Date.now(); this._verTipp = [...(this._verTipp || []).filter((x) => t - x < 2500), t]; if (this._verTipp.length >= 5) { this._verTipp = []; fueTastatur.diagWechseln(); } });
     this._el.nav.replaceChildren(...nav);
-    this._ziehbar(this._el.nav, 'y', false, (keys) => this._sortSpeichern(keys), {
-      finden: (pt, el) => (el.classList.contains('ogr') ? null : this._ordnerUnter(pt, el)),
+    // Jede Fläche sortiert für sich; geteilte Listen haben keine Gruppen, in die man sie ziehen könnte
+    this._el.nav.querySelectorAll(':scope > .blk').forEach((blk) => this._ziehbar(blk, 'y', false, (keys) => this._sortSpeichern(keys), {
+      finden: (pt, el) => (el.classList.contains('ogr') || el.dataset.key.startsWith('g:') ? null : this._ordnerUnter(pt, el)),
       ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t.dataset.g),
-    });
-    this._el.nav.querySelectorAll(':scope > .ogr > .okids').forEach((kids) => {
+    }));
+    this._el.nav.querySelectorAll('.ogr > .okids').forEach((kids) => {
       const g = kids.parentNode.dataset.g;
       this._ziehbar(kids, 'y', false, (keys) => this._gruppeSort(g, keys), {
         finden: (pt, el) => { const o = this._ordnerUnter(pt, el); if (o) return o.dataset.g === g ? null : o; const r = kids.getBoundingClientRect(); const k = kids.parentNode.querySelector(':scope > .ordner').getBoundingClientRect(); return pt.clientY > r.bottom + 10 || pt.clientY < k.top - 4 || pt.clientX > r.right + 30 ? kids : null; },

@@ -599,15 +599,15 @@ mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste 
   const taste = (t) => `[...${R}.querySelectorAll('.nl .nlb')].find((b) => b.textContent === '${t}')`;
   const gruppe = `${R}.querySelector('.nav .ogr[data-g="Projekte"]')`;
   await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
-  await h.tipp(`${R}.querySelector('.li.neu .ng')`); await h.bis(`!!${R}.querySelector('.nl input')`); await h.p.waitForTimeout(400);
+  await h.tipp(`${R}.querySelector('.fuss .ng')`); await h.bis(`!!${R}.querySelector('.nl input')`); await h.p.waitForTimeout(400);
   assert.equal(await h.wert(`${R}.querySelectorAll('.nl input').length`), 1, 'nur der Name der Gruppe');
   await h.wert(`${R}.querySelector('.nl input').focus()`); await h.p.keyboard.type('Projekte'); await h.tipp(taste('Anlegen'));
   await h.bis(`__k()._menue.offen && !!${gruppe}?.querySelector('.oleer')`, 'Menü offen, leere Gruppe mit Ablagefeld');
   await h.bis(`${merker}.includes('Projekte / ')`, 'in Home Assistant gespeichert');
   // Den ersten Merker hakt die Karte kurz nach dem Anlegen ab und zeichnet dabei das Menü neu
   await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen').status === 'completed'"); await h.p.waitForTimeout(500);
-  const l = await h.wert(`${R}.querySelector('.nav > .li.sort').dataset.key`);
-  const [a, b] = [await h.wert(`__ort(${R}.querySelector('.nav > .li.sort'))`), await h.wert(`__ort(${gruppe}.querySelector('.oleer'))`)];
+  const l = await h.wert(`${R}.querySelector('.nav .blk > .li.sort').dataset.key`);
+  const [a, b] = [await h.wert(`__ort(${R}.querySelector('.nav .blk > .li.sort'))`), await h.wert(`__ort(${gruppe}.querySelector('.oleer'))`)];
   const c = await h.p.context().newCDPSession(h.p); const y0 = (a.y + a.unten) / 2; const y1 = (b.y + b.unten) / 2;
   const finger = (type, y) => c.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
   await finger('touchStart', y0); await h.bis('__k()._zieht === true', 'langer Druck nimmt die Liste auf');
@@ -634,7 +634,7 @@ mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zw
   }, alle);
   await h.oeffnen(); await h.live();
   const merker = (e) => `JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['${e}'].find((i) => i.summary === '⚙ Listen').description)`;
-  const zeileVon = (k) => `[...${R}.querySelectorAll('.nav > .li.sort')].find((x) => x.dataset.key === '${k}')`;
+  const zeileVon = (k) => `[...${R}.querySelectorAll('.nav .blk > .li.sort')].find((x) => x.dataset.key === '${k}')`;
   await h.bis(`!!${zeileVon('g:Urlaub')} && !!${zeileVon('Projekte')}`); await h.tipp(`${R}.querySelector('.menuk')`); await h.p.waitForTimeout(500);
   const c = await h.p.context().newCDPSession(h.p);
   const zieh = async (von, nach) => {
@@ -651,7 +651,12 @@ mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zw
   // Eine geteilte zwischen die eigenen: Sie bleibt geteilt und steht dort vorn
   await zieh('g:Urlaub', 'Aufgaben'); await h.bis(`${namen} === 'Fremd,Urlaub,Haus,Garten'`, 'nur die Plätze getauscht');
   assert.deepEqual(await h.wert(merker('todo.geteilt')), [alle[0], alle[3], alle[1], alle[2]]);
-  await h.bis(`[...${R}.querySelectorAll('.nav > .li.sort')].map((x) => x.dataset.key).join() === 'Projekte,Aufgaben,g:Urlaub,g:Haus,g:Garten'`);
+  await h.bis(`[...${R}.querySelectorAll('.nav .blk > .li.sort')].map((x) => x.dataset.key).join() === 'Projekte,Aufgaben,g:Urlaub,g:Haus,g:Garten'`);
+  // Eigene und geteilte stehen in getrennten Flächen; die Knöpfe unten bleiben sichtbar, darunter die Version
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => [b.querySelector('.gh').textContent, b.querySelectorAll('.li.sort').length])`), [['Meine Listen', 2], ['Geteilte Listen', 3]]);
+  await h.p.setViewportSize({ width: 390, height: 420 }); await h.p.waitForTimeout(300);
+  const fuss = await h.wert(`(() => { const n = ${R}.querySelector('.nav'); n.scrollTop = 0; const y = (s) => n.querySelector(s).getBoundingClientRect(); return { rollt: n.scrollHeight > n.clientHeight, liste: y('.fk').bottom, gruppe: y('.fk.ng').bottom, ver: y('.ver'), unten: n.getBoundingClientRect().bottom }; })()`);
+  assert.ok(fuss.rollt && fuss.liste === fuss.gruppe && fuss.liste <= fuss.ver.top && fuss.ver.bottom <= fuss.unten, JSON.stringify(fuss));
 });
 
 mit('Eigene Liste nachträglich teilen: Person antippen, speichern, die geteilte Liste ist offen', async (h) => {
