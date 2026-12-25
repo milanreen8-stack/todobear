@@ -553,7 +553,7 @@ const FUE_EN = {
   'TodoBear versteht ganze Sätze': 'TodoBear understands whole sentences',
   'Aus „Müll rausbringen jeden Montag 18 Uhr“ wird eine Aufgabe, die jeden Montag wiederkommt und dich um 18 Uhr erinnert.': '"Take out the trash every Monday 6 pm" becomes a task that comes back every Monday and reminds you at 6 pm.',
   'Zu früh abgehakt oder das Falsche gelöscht? Ein paar Sekunden lang holst du es mit einem Tipp zurück, auch beim Einkaufen.': 'Ticked something off too early or deleted the wrong thing? For a few seconds, one tap brings it back, for shopping too.',
-  'Ein Feld statt drei': 'One field instead of three',
+  'Neue Fälligkeitsverwaltung': 'New due date management',
   'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.': 'Due date, reminder and repeat are now together under "When". If you change the day, the reminder moves with it.',
   'Priorität': 'Priority',
   'Falsch verstanden?': 'Got it wrong?',

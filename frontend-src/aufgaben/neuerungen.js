@@ -18,16 +18,16 @@ const FUE_NEU = {
     ['Falsch verstanden?', 'Unter dem Feld siehst du, was TodoBear erkannt hat. Tippe darauf, und es ist wieder weg.'],
   ]],
   themen: [
-    [['wann', 't'], 'Ein Feld statt drei', [
+    [['korb', 'e'], 'Rückgängig', [
+      ['', 'Zu früh abgehakt oder das Falsche gelöscht? Ein paar Sekunden lang holst du es mit einem Tipp zurück, auch beim Einkaufen.'],
+    ]],
+    [['wann', 't'], 'Neue Fälligkeitsverwaltung', [
       ['', 'Fälligkeit, Erinnerung und Wiederholung findest du jetzt zusammen unter „Wann“. Änderst du den Tag, wandert die Erinnerung mit.'],
     ]],
     [['geben', 'f'], 'Wer macht was?', [
       ['Aufgaben verteilen', 'In geteilten Listen kannst du eine Aufgabe jemandem geben. Die Person bekommt eine Nachricht aufs Handy.'],
       ['Nur deine sehen', 'Hat jemand eine Aufgabe bekommen, steht über der Liste „Für mich“.'],
       ['Auch mit deinen Freunden', 'Teilt ihr eine Liste zwischen zwei Haushalten, brauchen beide Version 0.30.'],
-    ]],
-    [['korb', 'e'], 'Rückgängig', [
-      ['', 'Zu früh abgehakt oder das Falsche gelöscht? Ein paar Sekunden lang holst du es mit einem Tipp zurück, auch beim Einkaufen.'],
     ]],
     [['pc', 't'], 'Am PC', [
       ['Schneller mit der Tastatur', 'N beginnt eine neue Aufgabe, / öffnet die Suche und Strg+Z macht rückgängig.'],
