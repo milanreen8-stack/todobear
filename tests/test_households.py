@@ -285,6 +285,18 @@ async def test_changes_both_ways(shared) -> None:
     assert set(there) == {"Hecke", "Rasen mähen"} and there["Hecke"]["status"] == "needs_action" and "x" not in meta(there["Hecke"])
 
 
+async def test_priority_both_ways(shared) -> None:
+    a, b = shared.a, shared.b
+    for home, value in ((a, 1), (b, 3), (a, None)):
+        await home.update("Rasen", meta={"pr": value})
+        await settle(shared)
+        assert [meta((await h.tasks())["Rasen"]).get("pr") for h in (a, b)] == [value] * 2
+    # Not a priority, for example from a file edited by hand
+    await a.update("Rasen", meta={"pr": [2]})
+    await settle(shared)
+    assert "pr" not in meta((await b.tasks())["Rasen"])
+
+
 async def test_nobody_left_on_the_list(shared) -> None:
     """Everyone who had it here is gone: the sharing ends at night, both keep the tasks."""
     a, b = shared.a, shared.b

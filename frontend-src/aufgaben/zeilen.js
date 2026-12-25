@@ -99,7 +99,7 @@ const FUE_AG_ZEILEN = {
   _wrVon(uid) { return this._el.haupt.querySelector(`:scope > .wr[data-uid="${CSS.escape(uid)}"]`); },
   // Zeile verlässt nach dem Speichern die Ansicht (aus „Mein Tag“ entfernt, Fälligkeit geändert, andere Liste):
   // gleich zuklappen, statt erst nach der Antwort von Home Assistant zu verschwinden
-  /** Unter dem Titel, immer in dieser Reihenfolge: Liste, Fälligkeit, Wiederholung, Erinnerung, Schritte, Notiz, Dateien.
+  /** Unter dem Titel, immer in dieser Reihenfolge: Liste, Priorität, Fälligkeit, Wiederholung, Erinnerung, Schritte, Notiz, Dateien.
    *  Bleibt eine Zeile (CSS .mt): Was nicht mehr passt, fällt von hinten weg, lange Texte (.lang) enden mit „…“.
    *  mitSonne: Die Zeile zeigt „Mein Tag“ schon mit der Sonne rechts. */
   _metaZeile(x, mitListe, mitSonne) {
@@ -113,6 +113,7 @@ const FUE_AG_ZEILEN = {
       s.append(fueListenSym(this._kurz(name), geteilt ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 14), t); mt.appendChild(s);
     }
     if (x.m.day === h && !mitSonne && (this._sicht !== 'Mein Tag' || this._suchAn)) add('Mein Tag', '', 'mdi:white-balance-sunny');
+    if (x.m.pr) add('', 'prio pr' + x.m.pr, FUE_PRIO[x.m.pr][1], 'Priorität: ' + FUE_PRIO[x.m.pr][0]);
     if (x.m.d) add(this._datum(x.m.d), x.m.d < h && x.it.status === 'needs_action' ? 'rot' : '', 'mdi:calendar-blank-outline');
     if (x.m.rr && x.it.status === 'needs_action') add('', '', 'mdi:repeat', fueWdhText(x.m.rr, x.m.d));
     // Erinnerung am Tag der Fälligkeit: Die Uhrzeit reicht
@@ -133,7 +134,7 @@ const FUE_AG_ZEILEN = {
   },
   _zeile(x, mitListe, sortierbar) {
     const ziehbar = (sortierbar || !mitListe) && !this._ord() && x.it.status === 'needs_action';
-    const e = document.createElement('div'); e.className = 't' + (x.it.uid === this._sel ? ' sel' : '') + (x.it.status === 'completed' ? ' ok' : '');
+    const e = document.createElement('div'); e.className = 't' + (x.it.uid === this._sel ? ' sel' : '') + (x.it.status === 'completed' ? ' ok' : '') + (x.m.pr ? ' pr' + x.m.pr : '');
     const cb = document.createElement('div'); cb.className = 'cb';
     const haken = '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     if (!this._abhaken) this._abhaken = new Set();
@@ -334,11 +335,11 @@ const FUE_AG_ZEILEN = {
       const tr0 = document.createElement('div'); tr0.className = 'kmt'; mn.appendChild(tr0);
       const lb = document.createElement('div'); lb.className = 'kml'; lb.textContent = 'Fällig';
       const ch = document.createElement('div'); ch.className = 'kmc';
-      [['mdi:calendar-today', 'Heute', iso(h)], ['mdi:calendar-arrow-right', 'Morgen', iso(mo)], ['mdi:calendar-week', 'Nächste Woche', iso(nw)], ...(m.d ? [['mdi:calendar-remove-outline', 'Kein Datum', '']] : [])]
+      [['mdi:calendar-today', 'Heute', iso(h)], ['mdi:calendar-arrow-right', 'Morgen', iso(mo)], ['mdi:calendar-week', 'Nächste Woche', iso(nw)], ...(m.d ? [['mdi:calendar-remove-outline', 'Ohne Datum', '']] : [])]
         .forEach(([ic, t, v]) => {
           const b = document.createElement('button'); if (v && m.d === v) b.className = 'an';
           b.innerHTML = `<ha-icon icon="${ic}"></ha-icon><span></span>`; b.querySelector('span').textContent = t;
-          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWdhFaellig(nm, v); this._rausKlappen(x, nm); this._speichern(x.it, nm); });
+          b.addEventListener('click', (ev) => { if (!frei(ev)) return; fueHaptik('light'); zu(); const nm = { ...m }; fueWannTag(nm, v); this._rausKlappen(x, nm); this._speichern(x.it, nm); });
           ch.appendChild(b);
         });
       const tr = document.createElement('div'); tr.className = 'kmt';

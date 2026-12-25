@@ -52,8 +52,8 @@ lieber ruhig hat, schaltet ihn auf dem Gerät ab.
 
 Du tippst „Reifen wechseln morgen 9 Uhr“ oder „Müll rausbringen jeden Montag“, und das Datum sitzt. Was TodoBear verstanden
 hat, steht unter dem Feld und geht mit einem Tipp wieder weg. Morgens suchst du dir aus, was du heute schaffen willst,
-das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum und eine
-Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
+das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz mit Formatierung, Dateien, ein Datum, eine Priorität
+und eine Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 
 Aufgaben können sich auch wiederholen: täglich, werktags, wöchentlich, alle zwei Wochen, monatlich, jährlich oder im eigenen
 Rhythmus. Hakst du eine ab, steht die nächste mit dem neuen Datum da und bringt Notiz, Dateien, Schritte und
@@ -68,7 +68,7 @@ im Einkauf. Am Computer geht das auch mit Strg+Z, N beginnt eine neue Aufgabe un
 
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
 wenn sie schon voll ist, und das Teilen wieder beenden. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
-Fälligkeit, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
+Fälligkeit, nach Priorität, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
 siehst in der App nur du ([was das genau heißt](#fragen)).
 
 Eine Liste geht auch mit [einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt), der ein eigenes Home Assistant hat,

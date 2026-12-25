@@ -8,7 +8,6 @@ const FUE_AG_DETAIL = {
     const sp = (extra) => this._speichern(x.it, m, extra);
     const icon = (i) => { const e = document.createElement('ha-icon'); e.setAttribute('icon', i); return e; };
     const lbl = (t) => { const l = document.createElement('div'); l.className = 'dl'; l.textContent = t; return l; };
-    const iso = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     const kopf = document.createElement('div'); kopf.className = 'dkopf';
     const dcb = document.createElement('div'); dcb.className = 'cb dcb';
     const dhin = document.createElement('div'); dhin.className = 'dhin';
@@ -37,53 +36,24 @@ const FUE_AG_DETAIL = {
     const tag = document.createElement('button'); tag.className = 'tk sonnig';
     tag.append(icon('mdi:white-balance-sunny'), document.createTextNode('Mein Tag'));
     tag.addEventListener('click', () => { fueHaptik('light'); m.day = m.day === this._heute() ? '' : this._heute(); ui(); sp(); });
-    tgl.append(tag); d.appendChild(tgl);
+    const prio = document.createElement('button');
+    prio.addEventListener('click', () => fuePrioWahl(this.shadowRoot, prio, m.pr || 0, (n) => { fueHaptik('light'); if (n) m.pr = n; else delete m.pr; ui(); sp(); }));
+    tgl.append(tag, prio); d.appendChild(tgl);
     const g2 = document.createElement('div'); g2.className = 'dg2';
     const sel = document.createElement('select');
     const lw = document.createElement('div'); lw.append(lbl('Liste'), sel);
     sel.addEventListener('change', () => { if (sel.value !== x.k) this._verschieben([x], sel.value); });
-    const fsel = document.createElement('select');
-    const fdat = document.createElement('input'); fdat.type = 'date'; fdat.className = 'vers'; fdat.setAttribute('aria-label', 'Fällig'); fdat.tabIndex = -1;
-    fdat.addEventListener('change', () => { fueWdhFaellig(m, fdat.value); ui(); sp(); });
-    const fw = document.createElement('div'); fw.className = 'mitvers'; fw.append(lbl('Fällig'), fsel, fdat);
+    const wann = document.createElement('button'); wann.type = 'button'; wann.className = 'wahlk';
+    const fw = document.createElement('div'); fw.append(lbl('Wann'), wann);
+    wann.addEventListener('click', () => fueWannWahl(this.shadowRoot, wann, m, {
+      wdh: !!(fueApp(this._hass) || { a: {} }).a.repeat && x.it.status !== 'completed', // ab 0.28.0, sonst legt niemand die nächste an; erledigt: der Rhythmus gehört der nächsten
+      ohnePush: fueOhnePush(this._hass, this._person()), person: this._person(), datum: (s) => this._datum(s) }, () => { ui(); sp(); }));
     g2.append(lw, fw); d.appendChild(g2);
     const leute = this._werKann(x.k); let wer = null;
     if (leute.length) { wer = this._werFeld(leute, () => m.p || '', (p) => { m.p = p; m.pv = fueIch(this._hass); sp(); }); d.append(lbl('Für'), wer); }
-    const rsel = document.createElement('select');
-    const rdat = document.createElement('input'); rdat.type = 'datetime-local'; rdat.className = 'vers'; rdat.setAttribute('aria-label', 'Erinnerung'); rdat.tabIndex = -1;
-    const rSetz = (v) => { m.r = v; m.rn = 0; m.rp = v ? this._person() : ''; if (v && !m.d) m.d = v.slice(0, 10); fueWdhErinnerung(m); ui(); sp(); };
-    rdat.addEventListener('change', () => rSetz(rdat.value ? rdat.value.slice(0, 16) + ':00' : ''));
-    const rw = document.createElement('div'); rw.className = 'mitvers'; const ohnePush = fueOhnePush(this._hass, this._person());
-    const wdh = !!(fueApp(this._hass) || { a: {} }).a.repeat; // ab 0.28.0, sonst legt niemand die nächste an
-    rw.append(lbl(ohnePush || wdh ? 'Erinnerung' : 'Erinnerung (Push an dein Handy)'), rsel, rdat);
-    if (ohnePush) {
-      const oh = document.createElement('div'); oh.className = 'ohnep';
-      oh.append(fueSym('mdi:cellphone-off', 18), fueText('span', '', 'Kein Handy verbunden: Die Erinnerung steht dann nur unter „Benachrichtigungen“ in Home Assistant. Für Push die Home-Assistant-App installieren und das Handy deiner Person zuordnen.'));
-      rw.appendChild(oh);
-    }
-    const wsel = document.createElement('select');
-    const ww = document.createElement('div'); ww.append(lbl('Wiederholen'), wsel);
-    const wSetz = (rr) => { fueWdhSetzen(m, rr, this._heute()); ui(); sp(); };
-    wsel.addEventListener('change', () => {
-      if (wsel.value === '?') { optionen(wsel, wsel._liste, m.rr ? JSON.stringify(m.rr) : ''); fueWdhEigen(this.shadowRoot, wsel._wahl, m.rr, m.d, wSetz); return; }
-      wSetz(wsel.value ? JSON.parse(wsel.value) : null);
-    });
-    const g3 = document.createElement('div'); g3.className = 'dg2'; const oh2 = rw.querySelector('.ohnep');
-    if (wdh) { g3.append(rw, ww); d.appendChild(g3); if (oh2) d.appendChild(oh2); } else d.appendChild(rw);
-    const picker = (inp) => { try { inp.showPicker(); } catch (e) { inp.focus(); inp.click(); } };
     const optionen = (s, liste, akt) => {
-      s.replaceChildren(...liste.map(([v, t, kurz]) => { const o = document.createElement('option'); o.value = v; if (kurz) o.dataset.kurz = kurz; o.textContent = t; if (v === akt) o.selected = true; return o; }));
+      s.replaceChildren(...liste.map(([v, t]) => new Option(t, v, v === akt, v === akt)));
     };
-    fsel.addEventListener('change', () => {
-      const v = fsel.value;
-      if (v === '?') { optionen(fsel, fsel._liste, m.d || ''); fdat.value = m.d || ''; picker(fdat); return; }
-      fueWdhFaellig(m, v); ui(); sp();
-    });
-    rsel.addEventListener('change', () => {
-      const v = rsel.value;
-      if (v === '?') { optionen(rsel, rsel._liste, m.r || ''); rdat.value = m.r ? m.r.slice(0, 16) : ''; picker(rdat); return; }
-      rSetz(v);
-    });
     const meinRef = this._ref(x);
     const abW = document.createElement('div'); abW.className = 'abh';
     const such = document.createElement('input'); such.className = 'abs'; such.placeholder = '+ Aufgabe suchen …';
@@ -131,36 +101,28 @@ const FUE_AG_DETAIL = {
     });
     fuss.append(info, del); d.appendChild(fuss);
     const ui = () => {
-      const h = new Date(); const mo = new Date(h); mo.setDate(h.getDate() + 1);
-      const nw = new Date(h); nw.setDate(h.getDate() + (((8 - h.getDay()) % 7) || 7));
-      const sa = new Date(h); sa.setDate(h.getDate() + (((6 - h.getDay()) + 7) % 7 || 7));
-      const wt = (dt) => dt.toLocaleDateString(fueLoc(), { weekday: 'short' });
       const ok = x.it.status === 'completed';
       kopf.classList.toggle('ok', ok);
       dcb.innerHTML = ok ? '<svg width="13" height="13" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '';
       tag.classList.toggle('an', m.day === this._heute());
+      const pr = FUE_PRIO[m.pr]; kopf.classList.remove('pr1', 'pr2', 'pr3'); if (pr) kopf.classList.add('pr' + m.pr);
+      prio.className = 'tk prio' + (pr ? ` an pr${m.pr}` : ''); prio.replaceChildren(icon(pr ? pr[1] : 'mdi:flag-outline'), fueText('span', '', pr ? pr[0] : 'Priorität'));
+      if (pr) prio.setAttribute('aria-label', 'Priorität: ' + pr[0]); else prio.removeAttribute('aria-label');
       const ll = [...listen.map((l) => [l, l]), ...this._geteilt().map((l) => ['g:' + l.n, l.n + ' (geteilt)']), ...(this._config.einkauf ? [['@einkauf', '🛒 Einkaufsliste']] : [])];
       optionen(sel, ll, x.k);
-      const fl = [['', 'Kein Datum'], [iso(h), `Heute (${wt(h)})`], [iso(mo), `Morgen (${wt(mo)})`], [iso(sa), `Am Wochenende (${wt(sa)})`], [iso(nw), `Nächste Woche (${wt(nw)})`]];
-      if (m.d && !fl.some(([v]) => v === m.d)) fl.push([m.d, this._datum(m.d)]);
-      fl.push(['?', 'Datum auswählen …']);
-      fsel._liste = fl; optionen(fsel, fl, m.d || ''); fsel.classList.toggle('leer', !m.d);
-      const t9 = (dt) => `${iso(dt)}T09:00:00`;
-      const spaeter = new Date(h.getTime() + 3 * 3600000); spaeter.setMinutes(0, 0, 0);
-      const rl = [['', 'Keine Erinnerung']];
-      if (spaeter.getDate() === h.getDate() && spaeter.getHours() <= 21) rl.push([`${iso(spaeter)}T${String(spaeter.getHours()).padStart(2, '0')}:00:00`, `Heute später (${String(spaeter.getHours()).padStart(2, '0')}:00)`]);
-      rl.push([t9(mo), `Morgen (${wt(mo)} 09:00)`], [t9(nw), `Nächste Woche (${wt(nw)} 09:00)`]);
-      if (m.r && !rl.some(([v]) => v === m.r)) rl.push([m.r, this._datum(m.r)]);
-      rl.push(['?', 'Datum und Uhrzeit …']);
-      rsel._liste = rl; optionen(rsel, rl, m.r || ''); rsel.classList.toggle('leer', !m.r);
-      const wl = fueWdhListe(m.d || iso(h), m.rr); wsel._liste = wl; optionen(wsel, wl, m.rr ? JSON.stringify(m.rr) : ''); wsel.classList.toggle('leer', !m.rr); ww.style.display = ok ? 'none' : ''; // erledigt: der Rhythmus gehört der nächsten
+      // Erinnerung am Tag der Fälligkeit: nur die Uhrzeit dahinter, sonst die Glocke
+      const amTag = !!m.r && (!m.d || m.r.startsWith(m.d + 'T')); const wj = fueText('span', 'wt wj', ''); const pf = icon('mdi:menu-down'); pf.className = 'wp';
+      wj.appendChild(fueText('span', '', amTag ? this._datum(m.r) : m.d ? this._datum(m.d) : 'Ohne Datum'));
+      const zeichen = (i, t) => { const s = icon(i); s.title = t; s.setAttribute('role', 'img'); s.setAttribute('aria-label', t); wj.appendChild(s); };
+      if (m.r && !amTag) zeichen('mdi:bell-outline', this._datum(m.r)); if (m.rr && !ok) zeichen('mdi:repeat', fueWdhText(m.rr, m.d));
+      wann.classList.toggle('leer', !m.d && !m.r); wann.replaceChildren(wj, pf);
       const wer = m.cp && this._hass.states[m.cp] ? this._hass.states[m.cp].attributes.friendly_name : '';
       const c = m.c ? new Date(m.c) : null;
       info.textContent = c && !isNaN(c) ? `Erstellt ${c.toLocaleDateString(fueLoc(), { day: 'numeric', month: 'short' })}${wer ? ' · ' + wer : ''}` : '';
       if (d._abh) d._abh();
     };
     ui();
-    [sel, fsel, rsel, wsel].forEach((w) => fueWahl(w, this.shadowRoot));
+    fueWahl(sel, this.shadowRoot);
     d._update = (nx) => {
       x = nx; const f = this._kopie(nx.m); const altSub = m.sub;
       Object.keys(m).forEach((k) => delete m[k]); Object.assign(m, f);

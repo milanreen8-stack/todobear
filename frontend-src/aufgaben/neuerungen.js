@@ -48,7 +48,7 @@ const FUE_NEU_FRUEHER = [
     ]],
     themen: [
       [['fleiss', 0], 'Aufgaben', [
-        ['Aufgaben, die wiederkommen', 'Zum Beispiel jeden Dienstag der Müll. Das stellst du neben der Erinnerung ein.'],
+        ['Aufgaben, die wiederkommen', 'Zum Beispiel jeden Dienstag der Müll. Das stellst du bei „Wann“ ein.'],
         ['Gruppen ohne Liste', 'Leg eine Gruppe an und zieh die Listen später hinein.'],
       ]],
       [['einkauf', 0], 'Einkaufen zu Hause', [
