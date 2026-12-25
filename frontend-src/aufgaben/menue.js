@@ -44,7 +44,10 @@ const FUE_AG_MENUE_CSS = `
   .nav .li,.nav .ogr{user-select:none;-webkit-user-select:none}
   .okids:has(.zieht){overflow:visible}
   .ogr:has(.okids .zieht){z-index:3;position:relative}
-  .ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22);outline:1px dashed var(--primary-color);outline-offset:-1px}
+  .ogr.drop{outline:2px solid var(--m-p);outline-offset:-1px;border-radius:20px}
+  .ogr.drop>.ordner{background:rgba(var(--rgb-primary-color),.22)}
+  /* Deckend, sonst stehen beim Ziehen zwei Namen übereinander */
+  .blk .li.zieht:not(.an){background:color-mix(in srgb,var(--m-p) 22%,var(--m-sfhh))}
   .okids.raus{border-left-color:var(--primary-color)}
   .ogr.zieht{position:relative;z-index:3;box-shadow:var(--m-sch2);background:var(--card-background-color)}
   .ogr.sort{touch-action:pan-x pan-y}
@@ -72,16 +75,15 @@ const FUE_AG_MENUE_CSS = `
   @media (hover:hover){
     .li:hover{background:rgba(var(--m-rgbon),.08)}
   }
-  .li.an{background:var(--m-sc);color:var(--m-onsc);font-weight:700}
-  .li.an ha-icon,.li.an i{color:var(--m-onsc)}
+  /* Ausgewähltes überall im Menü in der Hauptfarbe: Auf den Flächen der Listen wäre --m-sc hell nicht zu sehen */
+  .nav .li.an{background:var(--m-p);color:var(--m-onp);font-weight:700}
+  .nav .li.an :is(ha-icon,i){color:var(--m-onp)}
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
   .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:22px;width:22px;flex:none}
   .li>i{flex:none;box-sizing:border-box;min-width:28px;padding-left:8px;margin-left:-12px;text-align:right;font-variant-numeric:tabular-nums;font-style:normal;font-size:12px;font-weight:600;color:var(--m-onv)}
   /* Zwei Töne Abstand zum Menü reichen draußen in der Sonne nicht (Milan 25.12.2026), deshalb die kräftigste Fläche und
-     die offene Gruppe darin wieder wie das Menü. Ausgewähltes darauf in der Hauptfarbe, --m-sc wäre hell nicht zu sehen */
+     die offene Gruppe darin wieder wie das Menü. */
   .blk{display:flex;flex-direction:column;flex:none;gap:2px;margin-top:10px;padding:6px 0;border-radius:24px;background:var(--m-sfhh)}
-  .blk .li.an{background:var(--m-p);color:var(--m-onp)}
-  .blk .li.an :is(ha-icon,i){color:var(--m-onp)}
   .blk .mini .av{border-color:var(--m-sfhh)}
   .blk .ogr:not(.zu) .mini .av{border-color:var(--m-sfl)}
   .blk .li.an .mini .av{border-color:var(--m-p)}
@@ -106,12 +108,12 @@ const FUE_AG_MENUE_CSS = `
   .nav > :nth-last-child(2){margin-bottom:12px}
   .fkn{display:flex;gap:8px}
   .fk{flex:1;min-width:0;height:48px;box-sizing:border-box;padding:0 6px;border:none;border-radius:24px;background:var(--m-sfh);color:var(--m-p);font:inherit;font-size:13px;font-weight:600;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;--mdc-icon-size:20px}
-  .fk.an{background:var(--m-sc);color:var(--m-onsc)}
+  .fk.an{background:var(--m-p);color:var(--m-onp)}
   .fk:active{border-radius:14px}
   .fk:focus-visible{outline:2px solid var(--m-p);outline-offset:2px}
   @media (hover:hover){
     .fk:hover{background:color-mix(in srgb,var(--m-p) 8%,var(--m-sfh))}
-    .fk.an:hover{background:var(--m-sc)}
+    .fk.an:hover{background:var(--m-p)}
   }
   .nav .ver{padding:10px 16px 0;font-size:11px;line-height:16px;color:var(--m-onv);opacity:.6;user-select:text}
   .nav .appdl.appand{display:flex;margin-top:10px;min-height:48px;box-sizing:border-box;background:var(--m-pc);color:var(--m-onpc);border-radius:24px;padding:0 16px;gap:12px;font-size:14px;font-weight:600;--mdc-icon-size:20px}
@@ -144,7 +146,7 @@ const FUE_AG_MENUE_CSS = `
   .me .knopf.stk{margin-left:auto;flex:none;width:40px;height:40px;min-width:40px;padding:0;border:0;border-radius:20px;background:var(--m-sfh);color:var(--m-onv);cursor:pointer;--mdc-icon-size:22px}
   .me .netz:not([hidden])+.knopf.stk{margin-left:8px}
   .me .knopf.stk:active{border-radius:12px}
-  .me .knopf.stk.an{background:var(--m-sc);color:var(--m-onsc)}
+  .me .knopf.stk.an{background:var(--m-p);color:var(--m-onp)}
   @media (max-width:720px){
     .nav.mn-fach .li{padding-top:8px;padding-bottom:8px}
   }
@@ -162,12 +164,11 @@ const FUE_AG_MENUE_CSS = `
     ${w}:not(.breit) .li::before{display:none}
     ${w}:not(.breit) .li > :first-child{flex:none;box-sizing:content-box;width:24px;height:24px;padding:4px 16px;border-radius:16px;--mdc-icon-size:24px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:background-color .2s}
     ${w}:not(.breit) .li:hover > :first-child{background:rgba(var(--m-rgbon),.08)}
-    ${w}:not(.breit) .li.an > :first-child{background:var(--m-sc);color:var(--m-onsc)}
+    ${w}:not(.breit) .li.an > :first-child{background:var(--m-p);color:var(--m-onp)}
     ${w}:not(.breit) .li.an{color:var(--m-on);font-weight:700}
     ${w}:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
     ${w}:not(.breit) .li > i,${w}:not(.breit) .li .mini,${w}:not(.breit) .gh,${w}:not(.breit) .appdl,${w}:not(.breit) .ordner .omk,${w}:not(.breit) .ordner .pf,${w}:not(.breit) .fk span,${w}:not(.breit) .fk.ng{display:none}
     ${w}:not(.breit) .gneul{display:none}
-    ${w}:not(.breit) .blk .li.an > :first-child{background:var(--m-p);color:var(--m-onp)}
     ${w}:not(.breit) .blk{align-items:center;width:88px;padding:4px 0;margin-top:6px}
     ${w}:not(.breit) .fuss{bottom:-8px;width:100%;margin:auto 0 -8px;padding:8px 0 12px}
     ${w}:not(.breit) .fkn{justify-content:center}

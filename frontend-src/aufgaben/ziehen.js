@@ -25,18 +25,21 @@ const FUE_AG_ZIEHEN = {
         el.style.transform = 'scale(1.02)';
         fueHaptik('light');
       };
+      // Bietet sich eine Gruppe an, wird die Zeile kleiner: Drumherum ist dann deren Rahmen zu sehen
+      const malen = () => { el.style.transform = `${X ? 'translateX' : 'translateY'}(${st.d}px) scale(${st.drop && st.drop !== ab.raus ? 0.9 : 1.02})`; };
       const zielSetzen = (t) => {
         if (t === (st.drop || null)) return;
         const kl = (x) => (x.classList.contains('okids') ? 'raus' : 'drop');
         if (st.drop) st.drop.classList.remove(kl(st.drop));
         st.drop = t; if (t) { t.classList.add(kl(t)); fueHaptik('light'); }
+        malen();
       };
       const bewegen = (p) => {
         if (!st || !st.aktiv) return;
         const { items, r, i0, anf, end, schritt } = st;
         const lo = anf(r[0]) - anf(r[i0]); const hi = end(r[r.length - 1]) - end(r[i0]);
         st.d = ab ? pos(p) - st.p0 : Math.max(lo - 12, Math.min(hi + 12, pos(p) - st.p0));
-        el.style.transform = `${X ? 'translateX' : 'translateY'}(${st.d}px) scale(1.02)`;
+        malen();
         const mitte = (anf(r[i0]) + end(r[i0])) / 2 + st.d;
         if (ab) {
           const t = ab.finden(p, el, mitte, st.orte);
