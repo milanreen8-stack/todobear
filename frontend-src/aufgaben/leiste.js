@@ -12,7 +12,7 @@ const FUE_AG_LEISTE = {
       ek = document.createElement('todo-app-einkauf'); ek._sicht = s; this._eks.set(s, ek);
       ek.setAttribute('eingebettet', ''); ek.toggleAttribute('seite', this.hasAttribute('seite')); fueFarbenSetzen(ek, this._fbVars); this._ek = ek; this._ekAnbinden();
       ek.setConfig({ ...(haus ? { haus: haus.id, entity: haus.list, historie: '' } : { entity: this._config.einkauf }), konfig: this._config.konfig, farben: this._config.farben });
-      if (haus) { ek._hausStand = () => { const h = this._ekHaus(s); return h ? this._hhStand(h.h) : ''; }; ek._hausEnde = () => this._ekEnde(haus.id); } else ek._teilKasten = () => this._hhEinkauf();
+      if (haus) { ek._hausStand = () => { const h = this._ekHaus(s); return h ? this._hhStand(h.h) : ''; }; ek._hausEnde = () => this._ekEnde(haus.id); } else ek._teilZeile = () => this._hhEinkauf();
       ek.hass = this._hass;
     }
     this._ek = ek;

@@ -63,9 +63,27 @@ def _without(names: list[Any], old: str) -> list[Any]:
     """The names without this list. A group stays, even when its last list goes."""
     group, sep, _ = old.partition(GROUP_SEP)
     rest = [n for n in names if n != old]
-    if not sep or any(isinstance(n, str) and n.startswith(group + sep) for n in rest):
+    if not sep or any(n.startswith(group + sep) if isinstance(n, str) else isinstance(n, dict) and n.get("g") == group for n in rest):
         return rest
     return [group + sep if n == old else n for n in names]
+
+
+def _shared_in(name: str, group: str) -> dict[str, str]:
+    """How a person's names say that they keep a shared list in one of their groups."""
+    return {"s": name, "g": group}
+
+
+def _regrouped(names: list[Any], old: str, new: str = "") -> list[Any]:
+    """The names with the shared list "old" called "new" in its group, or without it. The group stays."""
+    out: list[Any] = []
+    for n in names:
+        if not isinstance(n, dict) or n.get("s") != old:
+            out.append(n)
+        elif new:
+            out.append({**n, "s": new})
+        elif not any((isinstance(o, str) and o.startswith(f"{n.get('g')}{GROUP_SEP}")) or (isinstance(o, dict) and o is not n and o.get("g") == n.get("g")) for o in names):
+            out.append(f"{n.get('g')}{GROUP_SEP}")
+    return out
 
 
 def _shared_entries(items: list[Item]) -> list[dict[str, Any]]:
@@ -147,6 +165,10 @@ class Moving(Tasks):
                 # Renamed: a name is gone, and everyone who had that list has this one
                 old = next((n for n, had in gone.items() if set(had) <= set(people)), None)
                 before = gone.pop(old) if old is not None else []
+                if old is not None:
+                    await self._regroup(before, old, name)
+            else:
+                await self._regroup([p for p in before if p not in people], name)
             count = sum(1 for i in items if i.get("status") == "needs_action" and _list_of(i) == name)
             for pid in people[1:]:
                 if pid in before or pid not in self.persons():
@@ -157,16 +179,31 @@ class Moving(Tasks):
                     f"todo_app_share_{slugify(name)}", [], "active", url=f"/{PANEL_URL}?liste={quote(name, safe='')}",
                 )
 
-    async def async_share_list(self, user_id: str | None, old: str, name: str, others: list[str]) -> int:
-        """Move the list "old" of the calling person to the shared lists, as "name", for them and others.
-        Returns the number of tasks."""
+        for name, people in gone.items():
+            await self._regroup(people, name)
+
+    async def _regroup(self, people: list[str], old: str, new: str = "") -> None:
+        """A shared list has another name or is gone: the groups these people keep it in follow."""
+        for pid in people:
+            eid = self.person_list(pid) if pid in self.persons() else None
+            if not eid or not available(self.hass.states.get(eid)):
+                continue
+            async with self._reminder_lock:
+                items = await self._items(eid)
+                names = _names(items)
+                if (changed := _regrouped(names, old, new)) != names:
+                    await self._write_names(eid, items, changed)
+
+    async def async_share_list(self, user_id: str | None, old: str, name: str, others: list[str], group: str | None = None) -> int:
+        """Move the list "old" of the calling person to the shared lists, as "name", for them and others. For the person
+        it stays in its group, or goes to this one ("": none). Returns the number of tasks."""
         person = self.person_of_user(user_id)
         with_whom = [p for p in dict.fromkeys(others) if p in self.persons() and p != person]
         if person not in self.persons() or not with_whom or not name.strip():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="cannot_share")
-        return await self._share(person, old, {"n": name.strip(), "p": [person, *with_whom]})
+        return await self._share(person, old, {"n": name.strip(), "p": [person, *with_whom]}, group)
 
-    async def _share(self, person: str, old: str, entry: dict[str, Any]) -> int:
+    async def _share(self, person: str, old: str, entry: dict[str, Any], group: str | None = None) -> int:
         """Move the person's list "old" to the shared lists, there with this entry in the names."""
         name = entry["n"]
         # Reminders wait: they write to the same tasks and would see some twice
@@ -183,7 +220,15 @@ class Moving(Tasks):
             await self._move(source, target, moving, lambda i: shared_meta(i, name, person), entry, person)
             left = await self._items(source)
             if _marker(left):
-                await self._write_names(source, left, _without(_names(left), old))
+                had, sep, _ = old.partition(GROUP_SEP)
+                into = group if group is not None else had if sep else ""
+                left_names = _regrouped(_names(left), name)
+                if into:
+                    at = left_names.index(old) + 1 if old in left_names else len(left_names)
+                    left_names.insert(at, _shared_in(name, into))
+                    # Not an empty group any more
+                    left_names = [n for n in left_names if n != into + GROUP_SEP]
+                await self._write_names(source, left, _without(left_names, old))
         return len(moving)
 
     async def async_unshare_list(self, user_id: str | None, old: str, name: str) -> int:
@@ -201,6 +246,9 @@ class Moving(Tasks):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists_own", translation_placeholders={"name": name})
             moving = [i for i in _tasks(shared) if _list_of(i) == old]
             await self._move(source, target, moving, lambda i: own_meta(i, name, person), name, person)
+            there = await self._items(target)
+            if (names := _regrouped(_names(there), old)) != _names(there):
+                await self._write_names(target, there, names)
             left = await self._items(source)
             # Without its name, nobody would see what is left (changed in the meantime)
             if not any(_list_of(i) == old for i in _tasks(left)):

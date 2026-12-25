@@ -9,9 +9,6 @@ const FUE_AG_ORDNER_CSS = `
   .nlk .sp{flex:1}
   .grw{margin:4px 0 14px 4px;font-size:14px;gap:8px}
   .grw .pp{padding:6px 12px;font-size:14px}
-  .grw .pp.gneu{border-style:dashed;color:var(--secondary-text-color)}
-  .le .mit{margin-bottom:14px}
-  .nl .grw.aus{opacity:.4;pointer-events:none}
   .mit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--secondary-text-color);margin:-2px 0 8px 4px}
   .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
   .mit .pp.an .av{opacity:1}
@@ -31,7 +28,6 @@ const FUE_AG_ORDNER_CSS = `
   .nl .pp .ja,.nl .pp.an .nein{display:none}
   .nl .pp.an .ja{display:inline-flex}
   .nl .pp.an{background:var(--m-sc);color:var(--m-onsc);border-color:transparent}
-  .nl .pp.gneu{border-style:solid;color:var(--m-p)}
   .nl .mit:not(.grw) .pp{padding:0 16px 0 4px}
   .nl .mit .pp .av{width:24px;height:24px;font-size:var(--m-lm);opacity:1}
   .nl .nlh{margin:0 4px 16px;font-size:var(--m-bm);line-height:20px;color:var(--m-onv)}

@@ -465,7 +465,7 @@ class History(Push):
         except ValueError:
             return
         if isinstance(names, list):
-            self._list_names[eid] = [str(n.get("n") if isinstance(n, dict) else n) for n in names]
+            self._list_names[eid] = [str(n.get("n") if isinstance(n, dict) else n) for n in names if not isinstance(n, dict) or n.get("n")]
 
     # Showing it, and between households
 

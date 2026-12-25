@@ -122,8 +122,8 @@ const FUE_EK_LAEDEN = {
     const na = cfg.name = cfg.name || this._listenName(cfg);
     const tippt = this.shadowRoot.activeElement === na.feld;
     na.umbau = true; ed.append(...na.teile); na.umbau = false; if (tippt) queueMicrotask(() => na.feld.focus());
-    // Kasten „Einkaufsliste teilen“, wenn die Karte in der App steht (aufgaben/haushalte.js)
-    const teilen = this._teilKasten && this._teilKasten(); if (teilen) ed.appendChild(teilen);
+    // Zeile „Einkaufsliste teilen“, wenn die Karte in der App steht (aufgaben/haushalte.js)
+    const teilen = this._teilZeile && this._teilZeile(); if (teilen) ed.appendChild(teilen);
     ed.append(div('lbl', 'Läden'), div('hint', 'Ziehen = Reihenfolge · Stern = Standard-Laden · Antippen zum Bearbeiten'));
     const box = div('lliste');
     L.forEach((l, i) => {

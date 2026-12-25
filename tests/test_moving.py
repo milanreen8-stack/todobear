@@ -75,7 +75,7 @@ async def test_moves_everything(hass: HomeAssistant, anna) -> None:
 
     own, shared = await items(hass, ANNA), await items(hass, SHARED)
     # The group stays, without a list
-    assert names(own) == ["Haus", "Hof / "] and [i["summary"] for i in tasks(own)] == ["Steuer"]
+    assert names(own) == ["Haus", {"s": "Garten", "g": "Hof"}] and [i["summary"] for i in tasks(own)] == ["Steuer"]
     assert names(shared) == [{"n": "Urlaub", "p": ["person.anna", "person.ben"]}, {"n": "Garten", "p": ["person.anna", "person.ben"]}]
     assert [(i["summary"], i["status"]) for i in tasks(shared)] == [
         ("Koffer", "needs_action"), ("Zaun", "needs_action"), ("Hecke", "needs_action"), ("Rasen", "completed")]
@@ -275,3 +275,37 @@ async def test_unshare_refused_or_changed_meanwhile(hass: HomeAssistant, anna) -
     # The changed task stays, and so does the name, so everyone still sees it
     rest = await items(hass, SHARED)
     assert [meta(i).get("no") for i in tasks(rest)] == ["neu"] and [e["n"] for e in names(rest)] == ["Urlaub", "Bens"]
+
+
+async def test_shared_list_in_a_group(hass: HomeAssistant, anna) -> None:
+    """Anna keeps a shared list in one of her groups: it follows when the list is shared, renamed by Ben, or gone."""
+    app, share, _ = anna
+    await app.async_check_shares()
+
+    async def mine():
+        return names(await items(hass, ANNA))
+
+    await share("Hof / Garten", "Garten")
+    assert await mine() == ["Haus", {"s": "Garten", "g": "Hof"}]
+    await app.async_check_shares()
+    old = {"Urlaub": ["anna", "ben"]}
+    await shared_lists(hass, {**old, "Beete": ["ben", "anna"]})
+    await app.async_check_shares()
+    assert await mine() == ["Haus", {"s": "Beete", "g": "Hof"}]
+    # Ben takes Anna out, or deletes it. The empty group stays
+    await shared_lists(hass, {**old, "Beete": ["ben"]})
+    await app.async_check_shares()
+    assert await mine() == ["Haus", "Hof / "]
+    # Another group while sharing, or none
+    user = next(u for u in await hass.auth.async_get_users() if u.name == "Anna")
+
+    async def to(group, lst, name):
+        await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": "⚙ Listen", "description": json.dumps(["Haus", "Hof / ", "Amt / Pass", {"s": "Urlaub", "g": "Amt"}])}, blocking=True)
+        await hass.services.async_call("todo_app", "share_list", {"list": lst, "name": name, "persons": ["person.ben"], "group": group}, blocking=True, context=Context(user_id=user.id))
+        return await mine()
+
+    assert await to("Hof", "Amt / Pass", "Pass") == ["Haus", {"s": "Pass", "g": "Hof"}, {"s": "Urlaub", "g": "Amt"}]
+    assert await to("", "Amt / Pass", "Ausweis") == ["Haus", "Hof / ", {"s": "Urlaub", "g": "Amt"}]
+    # Her own again, in the same group: the card names it
+    await share.back("Urlaub", "Amt / Urlaub")
+    assert await mine() == ["Haus", "Hof / ", "Amt / Urlaub"]

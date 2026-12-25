@@ -43,16 +43,25 @@ const FUE_AG_DATEN = {
   _merker() { return this._items.find((i) => i.summary === '⚙ Listen'); },
   /** Eine leere Gruppe steht als „Haus / “ (ohne Namen dahinter) zwischen den Listen */
   _leereGruppe(l) { return l.endsWith(' / ') ? l.slice(0, -3) : null; },
-  /** Listen und leere Gruppen in ihrer Reihenfolge (für das Menü) */
+  // Eine geteilte Liste in einer eigenen Gruppe steht im Merker als {s: Name, g: Gruppe}, hier als „Haus / \u0002Name“
+  _gZeile(g, n) { return `${g} / \u0002${n}`; },
+  /** Name der geteilten Liste einer solchen Zeile, sonst null */
+  _gVon(l) { const i = l.indexOf(' / \u0002'); return i > 0 ? l.slice(i + 4) : null; },
+  /** Gruppe einer Ansicht, bei einer geteilten Liste die eigene Gruppe, in der sie steht */
+  _gruppeVon(k) {
+    if (!k.startsWith('g:')) return this._gruppe(k);
+    const z = this._listenRoh().find((x) => this._gVon(x) === k.slice(2)); return z ? this._gruppe(z) : null;
+  },
+  /** Listen, geteilte Listen in Gruppen und leere Gruppen in ihrer Reihenfolge (für das Menü) */
   _listenRoh() {
     const mk = this._merker(); let l = [];
-    if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } l = Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []; }
+    if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } l = Array.isArray(l) ? l.map((x) => (x && typeof x.s === 'string' && x.s && typeof x.g === 'string' && x.g ? this._gZeile(x.g, x.s) : x)).filter((x) => typeof x === 'string') : []; }
     const aus = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l).filter((x) => x && !this._leereGruppe(x));
-    l = [...new Set([...(l.some((x) => !this._leereGruppe(x)) ? [] : ['Aufgaben']), ...l, ...aus])];
+    l = [...new Set([...(l.some((x) => !this._leereGruppe(x) && this._gVon(x) === null) ? [] : ['Aufgaben']), ...l, ...aus])];
     const voll = new Set(l.filter((x) => !this._leereGruppe(x)).map((x) => this._gruppe(x)).filter(Boolean));
     return l.filter((x) => !voll.has(this._leereGruppe(x)));
   },
-  _listen() { return this._listenRoh().filter((x) => !this._leereGruppe(x)); },
+  _listen() { return this._listenRoh().filter((x) => !this._leereGruppe(x) && this._gVon(x) === null); },
   _gruppen() { return [...new Set(this._listenRoh().map((x) => this._gruppe(x)).filter(Boolean))]; },
   _gMerker() { return this._gItems.find((i) => i.summary === '⚙ Listen'); },
   _gAlle() {
@@ -174,9 +183,9 @@ const FUE_AG_DATEN = {
       const vor = roh.slice(0, roh.findIndex((x) => this._gruppe(x) === g)).reverse().find((x) => l.includes(x));
       l.splice(vor === undefined ? 0 : l.indexOf(vor) + 1, 0, `${g} / `);
     });
-    const mk = this._merker();
-    if (mk) return this._svc('todo', 'update_item', { entity_id: this._ent, item: mk.uid, description: JSON.stringify(l) });
-    return this._svc('todo', 'add_item', { entity_id: this._ent, item: '⚙ Listen', description: JSON.stringify(l) })
+    const mk = this._merker(); const text = JSON.stringify(l.map((x) => { const s = this._gVon(x); return s === null ? x : { s, g: this._gruppe(x) }; }));
+    if (mk) return this._svc('todo', 'update_item', { entity_id: this._ent, item: mk.uid, description: text });
+    return this._svc('todo', 'add_item', { entity_id: this._ent, item: '⚙ Listen', description: text })
       .then(() => setTimeout(() => { const m = this._merker(); if (m) this._svc('todo', 'update_item', { entity_id: this._ent, item: m.uid, status: 'completed' }); }, 800));
   },
   _hinzu(inp) {
@@ -217,7 +226,7 @@ const FUE_AG_DATEN = {
     return s.length > 10 ? `${tag} ${d.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' })}` : tag;
   },
   _kurz(l) { const i = (l || '').indexOf(' / '); return i > 0 ? l.slice(i + 3) : l; },
-  /** Name einer Ansicht ohne die Gruppe davor. Geteilte Listen liegen in keiner Gruppe, ihr Name bleibt ganz */
+  /** Name einer Ansicht ohne die Gruppe davor. Bei geteilten Listen steht die Gruppe nicht im Namen, er bleibt ganz */
   _name(k) { return this._ekSicht(k) || /^(g|grp):/.test(k) ? this._titel(k) : this._kurz(k); },
   /** Für kleine Zeilen: nur die Liste, die Gruppe davor nur, wenn eine zweite Liste genauso heißt */
   _zeilenName(k) { const n = this._name(k); return this._listen().filter((l) => this._kurz(l) === n).length > 1 ? this._titel(k) : n; },

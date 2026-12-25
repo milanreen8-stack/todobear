@@ -172,7 +172,7 @@ def async_register(hass: HomeAssistant) -> None:
 
     async def share_list(call: ServiceCall) -> ServiceResponse:
         moved = await _app(hass).async_share_list(
-            call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"], call.data["persons"]
+            call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"], call.data["persons"], call.data.get("group")
         )
         return {"moved": moved}
 
@@ -193,7 +193,7 @@ def async_register(hass: HomeAssistant) -> None:
         if call.data["shopping"]:
             await _app(hass).async_offer_shopping(call.context.user_id, call.data["household"])
             return
-        await _app(hass).async_offer_list(call.context.user_id, call.data["household"], call.data["list"], call.data["shared"])
+        await _app(hass).async_offer_list(call.context.user_id, call.data["household"], call.data["list"], call.data["shared"], call.data["people"])
 
     async def answer_offer(call: ServiceCall) -> ServiceResponse:
         d = call.data
@@ -256,6 +256,7 @@ def async_register(hass: HomeAssistant) -> None:
             vol.Required("list"): cv.string,
             vol.Optional("name"): vol.Any(cv.string, None),
             vol.Required("persons"): vol.All(cv.ensure_list, [cv.entity_id]),
+            vol.Optional("group"): vol.Any(cv.string, None),
         }),
         supports_response=SupportsResponse.OPTIONAL,
     )
@@ -277,7 +278,9 @@ def async_register(hass: HomeAssistant) -> None:
         DOMAIN, "open_invitation", open_invitation, schema=vol.Schema({vol.Required("link"): cv.string}),
         supports_response=SupportsResponse.ONLY,
     )
-    hass.services.async_register(DOMAIN, "offer_list", offer_list, schema=vol.Schema({vol.Required("household"): cv.string, **a_list}))
+    hass.services.async_register(DOMAIN, "offer_list", offer_list, schema=vol.Schema({
+        vol.Required("household"): cv.string, **a_list, vol.Optional("people", default=[]): vol.All(cv.ensure_list, [cv.string]),
+    }))
     hass.services.async_register(
         DOMAIN, "answer_offer", answer_offer,
         schema=vol.Schema({
