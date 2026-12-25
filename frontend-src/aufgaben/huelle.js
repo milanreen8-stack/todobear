@@ -6,8 +6,8 @@ const FUE_AG_HUELLE = {
   belegt() {
     // Einstellungen, Seite zum Teilen mit einem anderen Haushalt: Sie gehen beim Wechsel nicht mit
     if (this._hhLaeuft || (this._grpDlg && (this._grpDlg.ganz || String(this._grpDlg.art).startsWith('hh-')))) return true;
-    // „Neue Liste“ und „Liste bearbeiten“: Die Auswahl darin ist noch nicht gespeichert
-    if (this._neuOffen || (this._listMenue && this._listMenue === this._sicht)) return true;
+    // „Neue Gruppe“, „Neue Liste“ und „Liste bearbeiten“: Die Auswahl darin ist noch nicht gespeichert
+    if ((this._grpDlg && this._grpDlg.art === 'neu') || this._neuOffen || (this._listMenue && this._listMenue === this._sicht)) return true;
     if (this._menue.offen || (this._hoch || []).some((h) => !h.fehler) || String(this._sel || '').startsWith('off-')) return true;
     if (this.shadowRoot.querySelector('.wahl-s, .km-s, .nw.voll')) return true;
     const ek = this._ekSicht() && this._ek;

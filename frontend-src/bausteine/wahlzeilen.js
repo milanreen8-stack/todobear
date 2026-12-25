@@ -34,7 +34,8 @@ const FUE_WZ_CSS = `
   .stu .teiz .pf{flex:none;color:var(--m-onv)}
   .stu .rk{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--m-ol);box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:transparent}
   .stu .teiz[aria-checked=true] .rk{background:var(--m-p);border-color:var(--m-p);color:var(--m-onp)}
-  .stu .stf{display:flex;justify-content:flex-end;padding:16px 0 8px}
+  .stu .stf{display:flex;justify-content:flex-end;padding:16px 0 8px;position:sticky;bottom:0;background:var(--m-sfc)}
+  .unten .stu .stf{--u:calc(16px + env(safe-area-inset-bottom, 0px));bottom:calc(-1 * var(--u));margin-bottom:calc(-1 * var(--u));padding-bottom:calc(8px + var(--u))}
   .stu .stf .nlb{position:relative}
 `;
 /** Text oder mehrere Teile mit Punkt dazwischen; jeder Teil steht für sich und wird für sich übersetzt */

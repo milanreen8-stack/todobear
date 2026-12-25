@@ -106,10 +106,16 @@ const FUE_AG_ORDNER = {
   // Eine eben angelegte oder umbenannte Liste ist erst nach der Antwort von HA in der Listenliste; bis dahin (höchstens
   // 8 s) bleibt die Ansicht trotzdem auf ihr, statt auf „Mein Tag“ zurückzufallen.
   _sichtHalten(s) { this._sicht = s; this._halten = { s, bis: Date.now() + 8000 }; setTimeout(() => this._zeichnen(), 8100); },
+  /** Namen der eigenen Listen, wenn sie zusammen in eine Gruppe kommen: Bei gleichem Namen steht hinter dem zweiten die alte Gruppe */
+  _namenDrin(ls) {
+    const namen = new Map(); const belegt = new Set();
+    ls.filter((l) => !l.startsWith('g:')).forEach((l) => { let n = this._kurz(l); if (belegt.has(n)) n = `${n} (${this._gruppe(l) || 'neu'})`; belegt.add(n); namen.set(l, n); });
+    return namen;
+  },
   /** Mehrere Listen in eine neue Gruppe, ohne Listen bleibt sie leer */
   _gruppeAnlegen(g, ls) {
-    const roh = this._listenRoh(); const map = {}; const belegt = new Set();
-    ls.forEach((l) => { let n = l.startsWith('g:') ? this._gZeile(g, l.slice(2)) : `${g} / ${this._kurz(l)}`; if (belegt.has(n)) n = `${n} (${this._gruppe(l) || 'neu'})`; belegt.add(n); map[l] = n; });
+    const roh = this._listenRoh(); const map = {}; const namen = this._namenDrin(ls);
+    ls.forEach((l) => { map[l] = l.startsWith('g:') ? this._gZeile(g, l.slice(2)) : `${g} / ${namen.get(l)}`; });
     this._listenAendern([...roh.filter((l) => !map[l] && !map['g:' + this._gVon(l)]), ...(ls.length ? ls.map((l) => map[l]) : [`${g} / `])], map);
   },
   /** Geteilte Listen in eigene Gruppen: erst, wenn die Integration sie im Merker kennt (nach dem Neustart) */
@@ -175,19 +181,8 @@ const FUE_AG_ORDNER = {
     const ig = feld('Name der Gruppe', d.art === 'um' ? d.g : '');
     const mit = new Set();
     const wahl = d.art !== 'neu' ? [] : [...listen, ...(this._gInGruppen() ? this._geteilt().map((l) => 'g:' + l.n) : [])];
-    if (wahl.length) {
-      const w = document.createElement('div'); w.className = 'mit grw'; w.appendChild(fueText('span', 'lbl', 'Bestehende Listen aufnehmen'));
-      wahl.forEach((l) => {
-        const name = l.startsWith('g:') ? l.slice(2) : this._kurz(l);
-        const c = document.createElement('span'); c.className = 'pp'; fueTaste(c, 'button');
-        const ja = fueSym('mdi:check'); ja.classList.add('ja'); const nein = fueListenSym(name, l.startsWith('g:') ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 18); nein.classList.add('nein');
-        c.append(ja, nein, document.createTextNode([this._gruppeVon(l), name].filter(Boolean).map(fueOhneEmoji).join(' / ')));
-        c.addEventListener('mousedown', (e) => e.preventDefault());
-        c.addEventListener('click', () => { if (!mit.delete(l)) mit.add(l); c.classList.toggle('an', mit.has(l)); });
-        w.appendChild(c);
-      });
-      box.appendChild(w);
-    }
+    const gew = () => wahl.filter((l) => mit.has(l));
+    if (wahl.length) box.appendChild(this._listenZeile(wahl, mit, () => pruef()));
     const hin = document.createElement('div'); hin.className = 'nlh';
     const ab = document.createElement('button'); ab.className = 'nlb'; ab.textContent = 'Abbrechen'; ab.addEventListener('click', zu);
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = d.art === 'um' ? 'Speichern' : 'Anlegen';
@@ -197,7 +192,7 @@ const FUE_AG_ORDNER = {
       let f = '';
       if (g && g !== d.g && gruppen.includes(g)) f = `Die Gruppe „${fueOhneEmoji(g)}“ gibt es schon.`;
       else if (g && (g === 'Mein Tag' || g === 'Einkauf' || g === 'Statistik')) f = 'Dieser Name ist reserviert.';
-      hin.textContent = f || grundText; hin.style.color = f ? 'var(--error-color,#db4437)' : '';
+      hin.textContent = f || (mit.size ? this._umzugText(wahl, gew()) : grundText); hin.style.color = f ? 'var(--error-color,#db4437)' : '';
       ok.disabled = !!f || !ig.value.trim() || (d.art === 'um' && g === d.g);
     };
     ok.addEventListener('click', () => {
@@ -212,7 +207,7 @@ const FUE_AG_ORDNER = {
       }
       if (d.art === 'liste') { this._listeVerschieben(d.l, g); return; }
       if (d.art === 'neuliste') { this._neuGruppe = g; this._neuOffen = true; this._zeichnen(); return; }
-      this._gruppeAnlegen(g, wahl.filter((l) => mit.has(l)));
+      this._gruppeAnlegen(g, gew());
       if (matchMedia('(max-width:720px)').matches) this._menue.auf();
     });
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(ab, ok);
@@ -220,6 +215,40 @@ const FUE_AG_ORDNER = {
     pruef(); setTimeout(() => { ig.focus(); if (d.art === 'um') ig.select(); }, 0);
     this._grpEl = box;
     return box;
+  },
+  /** Name einer Liste ohne Gruppe und Emoji; geteilte stehen als „g:Name“ */
+  _nurName(l) { return fueOhneEmoji(fueListeT(l.startsWith('g:') ? l.slice(2) : this._kurz(l))); },
+  /** Zeile „Listen“ in „Neue Gruppe“: wahl alle Listen, mit das Set der gewählten. Eine Liste ist nur in einer Gruppe,
+   *  deshalb steht an jeder gewählten, woher sie umzieht. Sätze mit Namen entstehen wie in _und gleich in beiden Sprachen. */
+  _listenZeile(wahl, mit, neu) {
+    const gew = () => wahl.filter((l) => mit.has(l));
+    const zeilen = fueWahlZeilen([{ icon: 'mdi:format-list-checkbox', titel: 'Listen', wert: () => (mit.size ? this._und(gew().map((l) => this._nurName(l))) : 'Keine'), tun: (anker) => {
+      const st = fueStufen(anker, 'Listen aufnehmen');
+      const zeile = (l) => {
+        const g = fueOhneEmoji(this._gruppeVon(l) || ''); const gL = l.startsWith('g:') ? this._geteilt().find((x) => x.n === l.slice(2)) : null;
+        const bild = fueKreis('mdi:format-list-bulleted'); bild.replaceChildren(fueListenSym(gL ? gL.n : this._kurz(l), gL ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 20));
+        const leute = gL ? this._und((gL.p || []).filter((y) => y !== this._person()).map((y) => this._teilName(y))) : '';
+        const klein = () => {
+          if (!mit.has(l)) return leute ? [fueDe() ? `Geteilt mit ${leute}` : `Shared with ${leute}`] : [];
+          const n = this._namenDrin(gew()).get(l); const heisst = n && n !== this._kurz(l) ? fueOhneEmoji(n) : '';
+          return [g ? (fueDe() ? `Zieht aus „${g}“ um` : `Moves out of "${g}"`) : leute ? (fueDe() ? `Geteilt mit ${leute}` : `Shared with ${leute}`) : '', heisst ? (fueDe() ? `heißt dann „${heisst}“` : `will be called "${heisst}"`) : ''].filter(Boolean);
+        };
+        return { bild, name: this._nurName(l), klein, an: () => mit.has(l), tun: () => { if (!mit.delete(l)) mit.add(l); zeilen.malen(); neu(); } };
+      };
+      const ohne = wahl.filter((l) => !this._gruppeVon(l)); const gs = [...new Set(wahl.map((l) => this._gruppeVon(l)).filter(Boolean))];
+      st.seite({ titel: 'Listen aufnehmen', knopf: ['Fertig', st.zu], zeilen: [...(ohne.length && gs.length ? ['Ohne Gruppe'] : []), ...ohne.map(zeile),
+        ...gs.flatMap((g) => [fueDe() ? `Schon in „${fueOhneEmoji(g)}“` : `Already in "${fueOhneEmoji(g)}"`, ...wahl.filter((l) => this._gruppeVon(l) === g).map(zeile)])] });
+    } }]);
+    return zeilen;
+  },
+  /** Was mit den gewählten Listen passiert, die schon in einer Gruppe sind */
+  _umzugText(wahl, gew) {
+    const de = fueDe();
+    return [...new Set(gew.map((l) => this._gruppeVon(l)).filter(Boolean))].map((g) => {
+      const ls = gew.filter((l) => this._gruppeVon(l) === g); const alle = wahl.filter((l) => this._gruppeVon(l) === g).length === ls.length;
+      const namen = this._und(ls.map((l) => (de ? `„${this._nurName(l)}“` : `"${this._nurName(l)}"`))); const n = fueOhneEmoji(g); const viele = ls.length > 1;
+      return de ? `${namen} ${viele ? 'ziehen' : 'zieht'} aus „${n}“ hierher um.${alle ? ` „${n}“ bleibt leer stehen.` : ''}` : `${namen} ${viele ? 'move' : 'moves'} here from "${n}".${alle ? ` "${n}" stays as an empty group.` : ''}`;
+    }).join(' ');
   },
   /** Zeile „Gruppe“ in „Neue Liste“ und „Liste bearbeiten“. d: { g(): die gewählte, setzen(g), neue(): zu „Neue Gruppe“, geteilt() } */
   _gruppenZeile(d) {

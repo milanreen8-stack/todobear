@@ -1092,6 +1092,26 @@ mit('Geteilte Liste in eine eigene Gruppe: ziehen, umbenennen, auflösen; sie bl
   await h.bis(`${merker('todo.anna')}.join() === 'Aufgaben,Packen'`); await h.bis(`!!${R}.querySelectorAll('.nav .blk')[1].querySelector(':scope > .li.sort') && ${R}.querySelectorAll('.nav .blk')[1].querySelectorAll(':scope > .li.sort').length === 2`);
 });
 
+mit('Neue Gruppe mit bestehenden Listen: Was schon in einer Gruppe ist, zieht um, und das steht vorher da', async (h) => {
+  await h.p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('test-ha')); s.listen['todo.geteilt'] = [{ uid: 'g0', summary: '⚙ Listen', status: 'completed', description: JSON.stringify([{ n: 'Fest', p: ['person.anna', 'person.ben'] }]) }]; s.states['sensor.t'].attributes.share = 3; s.states['person.ben'] = { entity_id: 'person.ben', state: 'home', attributes: { friendly_name: 'Ben' } };
+    s.listen['todo.anna'] = [...s.listen['todo.anna'].filter((i) => i.uid !== 'm0'), { uid: 'm0', summary: '⚙ Listen', status: 'completed', description: '["Aufgaben","Garten","Haus / Garten","Haus / Bad","Reise / Pass"]' }]; localStorage.setItem('test-ha', JSON.stringify(s));
+  });
+  await h.oeffnen(); await h.live(); await h.wert('__k()._neueGruppe()'); await h.bis(`!!${wz('Listen')}`);
+  const hin = `${R}.querySelector('.nl .nlh').textContent`; const klein = (n) => `[...${R}.querySelectorAll('.stu .teiz')].filter((b) => b.querySelector('.tt span').textContent === '${n}').map((b) => b.querySelector('small').textContent).join('|')`;
+  await druck(h, wz('Listen')); await h.bis(`!!${stufe('Pass')}`);
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.stu .ab')].map((x) => x.textContent)`), ['Ohne Gruppe', 'Schon in „Haus“', 'Schon in „Reise“']);
+  assert.equal(await h.wert(klein('Fest')), 'Geteilt mit Ben');
+  await druck(h, stufe('Pass')); await druck(h, stufe('Fest')); await druck(h, stufe('Garten')); await h.wert(`[...${R}.querySelectorAll('.stu .teiz')].filter((b) => b.querySelector('.tt span').textContent === 'Garten')[1].click()`);
+  await h.bis(`${klein('Garten')} === '|Zieht aus „Haus“ um · heißt dann „Garten (Haus)“'`); assert.equal(await h.wert(klein('Pass')), 'Zieht aus „Reise“ um');
+  await druck(h, stufeWeiter); await h.bis(`!${blatt}`);
+  assert.equal(await h.wert(hin), '„Garten“ zieht aus „Haus“ hierher um. „Pass“ zieht aus „Reise“ hierher um. „Reise“ bleibt leer stehen.');
+  await h.wert(`(() => { const i = ${R}.querySelector('.nl input'); i.value = 'Neu'; i.dispatchEvent(new Event('input')); [...${R}.querySelectorAll('.nl .nlk .nlb')].pop().click(); })()`);
+  const merker = "JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen').description)";
+  await h.bis(`${merker}.includes('Neu / Garten')`);
+  assert.deepEqual((await h.wert(merker)).map((x) => (x.s ? `${x.g} > ${x.s}` : x)).sort(), ['Aufgaben', 'Haus / Bad', 'Neu / Garten', 'Neu / Garten (Haus)', 'Neu / Pass', 'Neu > Fest', 'Reise / ']);
+});
+
 mit('Push „teilt mit dir“ angetippt: die geteilte Liste ist offen, auch wenn sie erst danach eintrifft', async (h) => {
   const haus = (l) => ({ uid: 'gl', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) });
   const setzen = (l) => h.p.evaluate((x) => { const s = JSON.parse(localStorage.getItem('test-ha')); s.listen['todo.geteilt'] = x; localStorage.setItem('test-ha', JSON.stringify(s)); }, l);

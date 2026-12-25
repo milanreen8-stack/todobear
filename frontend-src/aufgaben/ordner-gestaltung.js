@@ -7,15 +7,13 @@ const FUE_AG_ORDNER_CSS = `
   .nlh{font-size:14px;color:var(--secondary-text-color);margin:4px 4px 16px}
   .nlk{display:flex;justify-content:flex-end;gap:8px}
   .nlk .sp{flex:1}
-  .grw{margin:4px 0 14px 4px;font-size:14px;gap:8px}
-  .grw .pp{padding:6px 12px;font-size:14px}
   .mit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--secondary-text-color);margin:-2px 0 8px 4px}
   .mit .pp .av{width:20px;height:20px;font-size:11px;opacity:.45}
   .mit .pp.an .av{opacity:1}
   .mit .pp{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border:1px solid var(--divider-color);cursor:pointer;color:var(--primary-text-color);font-size:12px;border-radius:8px;border-color:var(--m-olv)}
   .mit .pp.an{background:var(--m-sc);border-color:transparent}
   .nl .nlf{padding:6px 12px;margin-bottom:10px;border-radius:32px}
-  .nl .mit,.nl .grw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 16px;font-size:var(--m-ll);color:var(--m-onv)}
+  .nl .mit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 16px;font-size:var(--m-ll);color:var(--m-onv)}
   .nl .lbl{flex-basis:100%;margin:0 4px;font-size:var(--m-bs);line-height:16px;font-weight:600;color:var(--m-onv)}
   .nl .pp{position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;box-sizing:border-box;padding:0 16px;border-radius:8px;border:1px solid var(--m-olv);background:none;color:var(--m-onv);font-size:var(--m-ll);line-height:20px;font-weight:500;cursor:pointer;--mdc-icon-size:18px}
   .nl .pp::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -28,7 +26,7 @@ const FUE_AG_ORDNER_CSS = `
   .nl .pp .ja,.nl .pp.an .nein{display:none}
   .nl .pp.an .ja{display:inline-flex}
   .nl .pp.an{background:var(--m-sc);color:var(--m-onsc);border-color:transparent}
-  .nl .mit:not(.grw) .pp{padding:0 16px 0 4px}
+  .nl .mit .pp{padding:0 16px 0 4px}
   .nl .mit .pp .av{width:24px;height:24px;font-size:var(--m-lm);opacity:1}
   .nl .nlh{margin:0 4px 16px;font-size:var(--m-bm);line-height:20px;color:var(--m-onv)}
   .hh .kopf{flex-wrap:nowrap;align-items:flex-start}
