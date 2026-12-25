@@ -364,6 +364,7 @@ const FUE_EN = {
   'Ohne Gruppe': 'No group',
   'In einer leeren Gruppe legt ein Tipp auf das Feld gleich eine Liste an': 'In an empty group, tapping the box creates a list right away',
   'Kräftigere Flächen im Menü, „Neue Liste“ in jeder offenen Gruppe, Listen für eine neue Gruppe in einem Blatt auswählen': 'Stronger surfaces in the menu, "New list" in every open group, pick lists for a new group in a sheet',
+  'Bär statt Logo von Home Assistant in den Benachrichtigungen, Bereiche im Menü heißen „Privat“ und „Geteilt“, Griff zum Umsortieren am PC ganz rechts': 'A bear instead of the Home Assistant logo in notifications, the menu sections are called "Private" and "Shared", the reorder handle on the computer is on the far right',
   'Liste anlegen oder hierher ziehen': 'Create a list or drag one here',
   'Einkauf': 'Shopping',
   'Einkaufsliste mit Läden, Abteilungen und Personen': 'Shopping list with stores, departments and people',
