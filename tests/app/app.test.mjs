@@ -175,11 +175,27 @@ mit('Löschen mit Rückfrage: „Sicher?“ verschiebt nichts, erst das zweite T
   assert.equal((await h.liste('todo.ek')).length, 2);
 });
 
+mit('Felder des Browsers bleiben versteckt: Datei, Datum und Auswahl in Aufgaben, Einkauf und Einstellungen, am Handy und am PC', async (h) => {
+  const art = 'input[type=file],input[type=date],input[type=time],input[type=datetime-local],select';
+  const offen = async (wo) => assert.deepEqual(await h.wert(`(() => { const l = []; const durch = (w) => w.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) durch(e.shadowRoot); if (e.matches('${art}') && e.offsetWidth && getComputedStyle(e).opacity !== '0') l.push(e.type); }); durch(${R}); return l; })()`), [], wo);
+  for (const [breite, wo] of [[412, 'Handy'], [1280, 'PC']]) {
+    await h.p.setViewportSize({ width: breite, height: 870 }); await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200); await offen(`${wo}: Liste`);
+    await h.wert(`${zeile(R, '.haupt .t', 'Reifen')}.querySelector('.tt').click()`); const datei = `${R}.querySelector('.det input[type=file]')`; await h.bis(datei); await h.p.waitForTimeout(600); await offen(`${wo}: Aufgabe`);
+    const wahl = h.p.waitForEvent('filechooser', { timeout: 5000 }); await h.wert(`${R}.querySelector('.det .az.plus').scrollIntoView()`); await h.tipp(`${R}.querySelector('.det .az.plus')`); await wahl;
+    if (process.env.BILD) await h.p.screenshot({ path: `${process.env.BILD}-datei-${breite}.png` });
+    await h.wert(`[...${R}.querySelectorAll('.det .wahlk')].at(-1).click()`); await h.bis(`${R}.querySelector('.wann')`); await h.p.waitForTimeout(400); await offen(`${wo}: Wann`);
+  }
+  await h.wert(`__k()._einAuf({ art: 'ei-start', von: 'zu' })`); await h.p.waitForTimeout(800); await offen('Einstellungen');
+  await h.p.setViewportSize({ width: 412, height: 870 }); await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200);
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await offen('Einkauf');
+  await h.wert(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr').click()`); await h.bis("__ek().querySelector('.ed')"); await h.p.waitForTimeout(500); await offen('Artikel');
+});
+
 mit('Rückgängig: nach dem Abhaken in Aufgaben und Einkauf, auch mehrere nacheinander', async (h) => {
   const zurueck = `${R}.querySelector('.rueck button')`; const text = `(${R}.querySelector('.rueck') || {}).textContent`;
   const stand = async (e, n) => (await h.liste(e)).find((i) => i.summary === n).status;
-  for (const n of ['Reifen wechseln', 'Heizung entlüften']) { await h.tipp(`${zeile(R, '.haupt .t', n)}.querySelector('.cb')`); await h.bis(`${text}.includes('${n}')`); await h.p.waitForTimeout(700); }
-  assert.deepEqual([await stand('todo.anna', 'Reifen wechseln'), await stand('todo.anna', 'Heizung entlüften')], ['completed', 'completed']);
+  for (const n of ['Reifen wechseln', 'Heizung entlüften']) { await h.tipp(`${zeile(R, '.haupt .t', n)}.querySelector('.cb')`); await h.bis(`${text}.includes('${n}')`); }
+  await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].filter((i) => ['Reifen wechseln', 'Heizung entlüften'].includes(i.summary) && i.status === 'completed').length === 2", 'beide sind erledigt');
   await h.tipp(zurueck); await h.bis(`${text}.includes('Reifen wechseln')`, 'das davor steht wieder zur Wahl'); await h.p.waitForTimeout(500);
   await h.tipp(zurueck); await h.bis(`!${R}.querySelector('.rueck:not(.geht)')`, 'nichts mehr zurückzuholen'); await h.p.waitForTimeout(700);
   assert.deepEqual([await stand('todo.anna', 'Reifen wechseln'), await stand('todo.anna', 'Heizung entlüften')], ['needs_action', 'needs_action']);

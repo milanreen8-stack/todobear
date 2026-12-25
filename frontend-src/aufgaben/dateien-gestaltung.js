@@ -6,6 +6,8 @@ const FUE_AG_DATEIEN_CSS = `
   .az:focus-visible{outline:2px solid var(--m-p);outline-offset:-2px}
   .az.weg{opacity:.35;pointer-events:none}
   .anhb{position:relative}
+  /* Das Dateifeld des Browsers bleibt unsichtbar, „Datei hinzufügen“ öffnet es */
+  .anhb input.vers{position:absolute;left:0;bottom:0;width:100%;height:1px;opacity:0;pointer-events:none;padding:0 !important}
   .az .ab{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--m-sc);color:var(--m-onsc);overflow:hidden}
   .az .ab img{width:100%;height:100%;object-fit:cover}
   .az .at{flex:1;min-width:0}

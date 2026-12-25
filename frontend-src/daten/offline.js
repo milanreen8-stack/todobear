@@ -155,7 +155,8 @@ const fueOffline = (() => {
   // Gelöschtes verschwindet gleich, in Home Assistant aber erst, wenn „Rückgängig“ nicht mehr geht: So kommt der Eintrag
   // mit allem zurück (Platz, Dateien, wer auf ihn wartet). Gemerkt in localStorage, damit das Löschen nicht verloren geht,
   // wenn die App vorher verschwindet: [{ e Liste, u uids, o davon offen, t seit wann, l seit wann es läuft }]
-  const WEG_FRIST = 8000; let wegUhr = null;
+  // Muss länger sein als FUE_RUECK_ZEIT (bausteine/rueckgaengig.js).
+  const WEG_FRIST = 4500; let wegUhr = null;
   const weggelegt = (ent) => lies(LK, []).filter((x) => x.e === ent);
   async function wegEndgueltig(alle) {
     clearTimeout(wegUhr); wegUhr = null; if (!hass) return; const jetzt = Date.now(); const l = lies(LK, []);
