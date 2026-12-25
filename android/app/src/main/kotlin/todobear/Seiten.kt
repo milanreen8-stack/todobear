@@ -23,6 +23,7 @@ import android.webkit.CookieManager
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -34,6 +35,7 @@ import android.widget.TextView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.io.ByteArrayInputStream
 import java.text.DateFormat
 import java.time.LocalDate
 import java.util.Date
@@ -171,14 +173,17 @@ class AnmeldeActivity : Activity() {
         randlos(web.parent as View)
         web.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false }
         web.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
-                val u = r.url
-                if (Netz.ursprung(u.toString()) == basis && u.path.orEmpty().trimEnd('/').isEmpty() && u.getQueryParameter("code") != null) {
-                    if (u.getQueryParameter("state") == pruef) einloesen(basis, u.getQueryParameter("code")!!) else ende(RESULT_FIRST_USER)
-                    return true
-                }
-                return false
+            private fun fang(u: Uri): Boolean {
+                val code = u.getQueryParameter("code") ?: return false
+                if (Netz.ursprung(u.toString()) != basis || u.path.orEmpty().trimEnd('/').isNotEmpty()) return false
+                runOnUiThread { if (u.getQueryParameter("state") == pruef) einloesen(basis, code) else ende(RESULT_FIRST_USER) }
+                return true
             }
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest) = r.isForMainFrame && fang(r.url)
+            // Nicht jeder Seitenwechsel aus einem Skript kommt oben vorbei. Hier kommt jeder an, und die Oberfläche von
+            // Home Assistant darf den Code nicht selbst einlösen, er gilt nur einmal.
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
+                if (r.isForMainFrame && fang(r.url)) WebResourceResponse("text/html", "utf-8", ByteArrayInputStream(ByteArray(0))) else null
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) ende(RESULT_FIRST_USER) }
             override fun onReceivedSslError(v: WebView, h: SslErrorHandler, e: SslError) { h.cancel(); ende(RESULT_FIRST_USER) }
         }
