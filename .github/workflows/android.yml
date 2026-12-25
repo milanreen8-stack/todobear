@@ -61,7 +61,8 @@ jobs:
           python-version: "3.13"
       - name: Home Assistant mit TodoBear starten
         run: |
-          pip install --quiet homeassistant==2026.2.3 home-assistant-frontend==20260128.6
+          pip install --quiet -r requirements_test.txt
+          python scripts/test_requirements.py | xargs pip install --quiet
           python android/pruefung/ha.py "$RUNNER_TEMP/ha"
       - name: Emulator freischalten
         run: |

@@ -62,7 +62,7 @@ object Malen {
         val bereit = s.angemeldet && s.fehler != "abgemeldet" && b != null && s.person.isNotEmpty()
         val sichtbar = if (bereit) View.VISIBLE else View.GONE
         v.setViewVisibility(R.id.plus, sichtbar); v.setViewVisibility(R.id.neu_laden, sichtbar); v.setViewVisibility(R.id.stand, sichtbar)
-        if (!bereit || b == null) {
+        if (!bereit) {
             v.setTextViewText(R.id.leer, ctx.getString(when {
                 !s.angemeldet -> R.string.verbinden_tippen
                 s.fehler == "abgemeldet" -> R.string.neu_anmelden
