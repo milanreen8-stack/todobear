@@ -1,7 +1,7 @@
 // „Rückgängig“ nach Abhaken, Löschen und Verschieben, dasselbe für Aufgaben und Einkauf: schwebt kurz über der unteren
 // Leiste, der Ring um das Symbol zeigt, wie lange noch. Mehrere Aktionen kurz nacheinander stapeln sich: Nach dem
-// Zurückholen der letzten steht die davor wieder da, solange ihre Zeit reicht.
-const FUE_RUECK_ZEIT = 3500; // länger geht nur, wenn auch WEG_FRIST (daten/offline.js) wächst
+// Zurückholen der letzten steht die davor wieder da, wenn ihre Zeit noch läuft, und zwar mindestens FUE_RUECK_REST lang.
+const FUE_RUECK_ZEIT = 2000; const FUE_RUECK_REST = 1500; // zusammen kürzer als WEG_FRIST (daten/offline.js)
 const FUE_RUECK_CSS = `
   .rueck{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));z-index:30;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:max-content;min-width:min(300px,calc(100vw - 32px));max-width:min(480px,calc(100vw - 32px));height:64px;padding:0 10px 0 12px;border-radius:32px;transform:translateX(-50%);background:var(--m-sfh);color:var(--m-on);box-shadow:var(--m-sch3);touch-action:pan-y;user-select:none;-webkit-user-select:none}
   .rueck .rs{position:relative;flex:none;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--m-p) 14%,transparent);color:var(--m-p);--mdc-icon-size:20px}
@@ -55,7 +55,7 @@ const fueRueck = (() => {
     x.ort.appendChild(d); el = d;
     // Am PC mittig über der Liste, nicht über dem ganzen Fenster
     if (window.innerWidth > 720 && x.mitte) { const r = x.mitte.getBoundingClientRect(); if (r.width) d.style.left = `${Math.round(r.left + r.width / 2)}px`; }
-    const rest = Math.max(1500, x.bis - Date.now()); uhr = setTimeout(alles, rest);
+    const rest = Math.max(FUE_RUECK_REST, x.bis - Date.now()); uhr = setTimeout(alles, rest);
     if (!fueRuhig()) {
       const anteil = 1 - rest / FUE_RUECK_ZEIT;
       s.querySelector('circle').animate([{ strokeDashoffset: 116 * anteil }, { strokeDashoffset: 116 }], { duration: rest, fill: 'forwards' });
@@ -67,7 +67,7 @@ const fueRueck = (() => {
   const zurueck = () => {
     const x = el && stapel.pop(); if (!x) return false;
     fueHaptik('light'); x.zurueck();
-    stapel = stapel.filter((y) => y.bis - Date.now() > 1500); if (stapel.length) zeigen(false); else weg();
+    stapel = stapel.filter((y) => y.bis > Date.now()); if (stapel.length) zeigen(false); else weg();
     return true;
   };
   /** karte: Aufgaben oder Einkauf; mitte: Element, über dem es am PC steht; titel und was: die zwei Zeilen */
