@@ -11,9 +11,9 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.31.1', seit: '2026-12-26', bild: 'menue',
+  v: '0.31.2', seit: '2026-12-26', bild: 'menue',
   gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
-    ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten.'],
+    ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten. Beide Bereiche heben sich jetzt deutlicher vom Hintergrund ab.'],
     ['Geteilte Listen in deine Gruppen', 'Zieh eine geteilte Liste einfach in eine deiner Gruppen. Das gilt nur für dich, bei den anderen ändert sich nichts.'],
     ['Immer zur Hand', '„Neue Liste“ und „Neue Gruppe“ bleiben unten stehen, auch wenn du viele Listen hast.'],
   ]],
@@ -22,9 +22,12 @@ const FUE_NEU = {
       ['Das Protokoll', 'Tippe ganz unten in einer Aufgabe auf „Erstellt“. Dann siehst du, wer wann was geändert hat.'],
       ['Ab jetzt', 'Es beginnt mit diesem Update. Bei älteren Aufgaben steht nur, wann sie erstellt und erledigt wurden.'],
     ]],
+    [['ordner', 'f'], 'Gruppen', [
+      ['Direkt in die Gruppe', 'In jeder offenen Gruppe steht „Neue Liste“. Tippst du darauf, landet die Liste gleich in dieser Gruppe. Ist die Gruppe noch leer, tippe auf das Feld darin.'],
+      ['Gruppen füllen', 'Bei „Neue Gruppe“ suchst du dir bestehende Listen jetzt in einem eigenen Blatt aus. Ist eine Liste schon in einer anderen Gruppe, steht vorher da, dass sie umzieht.'],
+    ]],
     [['haushalt', 't'], 'Listen anlegen und teilen', [
       ['Übersichtlicher', 'Bei einer neuen Liste stellst du Gruppe und Teilen jetzt in zwei klaren Zeilen ein.'],
-      ['Direkt in die Gruppe', 'Ist eine Gruppe noch leer, tippe auf das Feld darin. Die neue Liste landet dann gleich in dieser Gruppe.'],
       ['Erst der Haushalt, dann die Personen', 'Beim Teilen wählst du zuerst den Haushalt deiner Freunde und dann, wen du dort einladen möchtest.'],
       ['Beide brauchen Version 0.31', 'Hat der andere Haushalt noch eine ältere Version, bekommen dort alle die Einladung.'],
     ]],
