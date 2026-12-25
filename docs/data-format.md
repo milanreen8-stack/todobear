@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.10** (next version).
+Current versions: **⚙ format 2**, **storage 1.10** (TodoBear 0.30.0).
 
 ## Lists
 
@@ -186,5 +186,5 @@ that is per view the order (`d` due, `pr` priority, `c` added, `sub` open steps)
 | 0.27.0 | Item "⚙ Listen": empty groups (`"Work / "`) |
 | 0.28.0 | Tasks: `rr`, `rd`, `rz`, `rv`, `ro`, `rh`. Between households: the field `repeat` |
 | 0.29.0 | Storage 1.8: `colors`, and `colors` per household. Between households: `c` in the message `who` |
-| 0.29.2 | Storage 1.9: `restored`, `notified`. Copies of the lists |
-| next | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
+| 0.30.0 | Storage 1.9: `restored`, `notified`. Copies of the lists |
+| 0.30.0 | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
