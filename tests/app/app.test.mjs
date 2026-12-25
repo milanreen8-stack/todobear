@@ -627,6 +627,10 @@ mit('Leere Gruppe: anlegen, Liste hineinziehen, letzte Liste heraus, neue Liste 
   await h.wert('__k()._menue.zu()'); await h.p.waitForTimeout(500);
   await h.wert(`${R}.querySelector('.nl input').focus()`); await h.p.keyboard.type('Dach'); await druck(h, wz('Gruppe'), stufe('Projekte')); await h.bis(`!${blatt} && ${wz('Gruppe')}.textContent.includes('Projekte')`); await h.tipp(taste('Anlegen'));
   await h.bis(`${merker}.includes('Projekte / Dach') && __k()._sicht === 'Projekte / Dach'`);
+  // Auch eine gefüllte Gruppe hat als letzte Zeile „Neue Liste“, mit ihr ausgewählt
+  await h.wert('__k()._menue.auf()'); await h.p.waitForTimeout(500);
+  assert.equal(await h.wert(`${gruppe}.querySelector('.okids').lastElementChild.className`), 'gneul'); await h.tipp(`${gruppe}.querySelector('.gneul')`);
+  await h.bis(`!__k()._menue.offen && ${wz('Gruppe')} && ${wz('Gruppe')}.textContent.includes('Projekte')`); await h.wert('__k()._drueberZu(); __k()._zeichnen()');
   await h.wert(`__k()._listeVerschieben('Projekte / Dach', null)`); await h.bis(`!!${gruppe}?.querySelector('.oleer')`);
   // Tipp auf das leere Feld: „Neue Liste“ mit dieser Gruppe, der Knopf unten beginnt danach wieder ohne
   await h.wert('__k()._menue.auf()'); await h.p.waitForTimeout(500); await h.tipp(`${gruppe}.querySelector('.oleer')`);

@@ -36,6 +36,12 @@ const FUE_AG_ORDNER = {
       leer.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._neueListe(g); });
       kids.appendChild(leer);
     }
+    if (kinder.length) {
+      // Letzte Zeile einer gefüllten Gruppe: gleich eine Liste in ihr anlegen
+      const neu = fueTaste(document.createElement('div')); neu.className = 'gneul'; neu.append(fueSym('mdi:plus', 20), fueText('span', '', 'Neue Liste'));
+      neu.addEventListener('click', () => { if (this._gezogenBis > Date.now()) return; this._neueListe(g); });
+      kids.appendChild(neu);
+    }
     if (offen) kids.style.maxHeight = 'none';
     const menue = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this._zieht) return; this._oMenue = this._oMenue === g ? null : g; this._zeichnen(); };
     mk.addEventListener('click', menue);

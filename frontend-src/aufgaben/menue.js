@@ -31,6 +31,9 @@ const FUE_AG_MENUE_CSS = `
   .oleer{margin:4px 6px 6px 7px;padding:10px 6px 10px 10px;border:1px dashed var(--m-olv);border-radius:16px;font-size:13px;line-height:18px;color:var(--m-onv);display:flex;align-items:center;gap:6px;cursor:pointer;text-wrap:balance}
   .oleer ha-icon{flex:none}
   .oleer:is(:hover,:focus-visible){background:color-mix(in srgb,var(--m-on) 8%,transparent)}
+  .gneul{display:flex;align-items:center;gap:14px;min-height:40px;box-sizing:border-box;padding:8px 10px;border-radius:20px;font-size:14px;font-weight:600;color:var(--m-p);cursor:pointer}
+  .gneul ha-icon{width:22px;flex:none}
+  .gneul:is(:hover,:focus-visible){background:color-mix(in srgb,var(--m-p) 10%,transparent)}
   .ogr.drop .oleer{border-color:var(--primary-color);color:transparent}
   .nav .li,.nav .ogr{user-select:none;-webkit-user-select:none}
   .okids:has(.zieht){overflow:visible}
@@ -65,10 +68,17 @@ const FUE_AG_MENUE_CSS = `
   .li ha-icon{--mdc-icon-size:22px;color:var(--m-onv)}
   .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:22px;width:22px;flex:none}
   .li>i{flex:none;box-sizing:border-box;min-width:28px;padding-left:8px;margin-left:-12px;text-align:right;font-variant-numeric:tabular-nums;font-style:normal;font-size:12px;font-weight:600;color:var(--m-onv)}
-  .blk{display:flex;flex-direction:column;flex:none;gap:2px;margin-top:10px;padding:6px 0;border-radius:24px;background:var(--m-sfc)}
+  /* Zwei Töne Abstand zum Menü reichen draußen in der Sonne nicht (Milan 25.12.2026), deshalb die kräftigste Fläche und
+     die offene Gruppe darin wieder wie das Menü. Ausgewähltes darauf in der Hauptfarbe, --m-sc wäre hell nicht zu sehen */
+  .blk{display:flex;flex-direction:column;flex:none;gap:2px;margin-top:10px;padding:6px 0;border-radius:24px;background:var(--m-sfhh)}
+  .blk .li.an{background:var(--m-p);color:var(--m-onp)}
+  .blk .li.an :is(ha-icon,i){color:var(--m-onp)}
+  .blk .mini .av{border-color:var(--m-sfhh)}
+  .blk .ogr:not(.zu) .mini .av{border-color:var(--m-sfl)}
+  .blk .li.an .mini .av{border-color:var(--m-p)}
   .gh{display:flex;align-items:center;gap:14px;padding:8px 16px 4px;font-size:13px;font-weight:700;color:var(--m-on)}
   .gh ha-icon{--mdc-icon-size:18px;width:22px;flex:none;color:var(--m-on)}
-  .ogr{background:var(--m-sfh);border-radius:20px;padding:2px 0 4px;margin:4px 6px}
+  .ogr{background:var(--m-sfl);border-radius:20px;padding:2px 0 4px;margin:4px 6px}
   .ogr:not(.zu) .li{padding-left:10px;padding-right:10px}
   .ogr.zu{background:transparent;margin:0;padding:0}
   .ogr .li:not(.ordner){min-height:40px;font-size:14px}
@@ -99,6 +109,8 @@ const FUE_AG_MENUE_CSS = `
     .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:20px;width:20px}
     .fo{width:20px;height:20px}
     .ogr:not(.zu) .li{padding-left:8px;padding-right:8px}
+    .gneul{padding:8px;gap:12px}
+    .gneul ha-icon{width:20px}
     .gh{padding:6px 14px;gap:12px}
     .gh ha-icon{width:20px}
     .fuss{bottom:-12px;margin:auto -10px -12px;padding:12px 10px 14px}
@@ -134,6 +146,8 @@ const FUE_AG_MENUE_CSS = `
     ${w}:not(.breit) .li.an{color:var(--m-on);font-weight:700}
     ${w}:not(.breit) .li > span{display:block;flex:none;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:none}
     ${w}:not(.breit) .li > i,${w}:not(.breit) .li .mini,${w}:not(.breit) .gh,${w}:not(.breit) .appdl,${w}:not(.breit) .ordner .omk,${w}:not(.breit) .ordner .pf,${w}:not(.breit) .fk span,${w}:not(.breit) .fk.ng{display:none}
+    ${w}:not(.breit) .gneul{display:none}
+    ${w}:not(.breit) .blk .li.an > :first-child{background:var(--m-p);color:var(--m-onp)}
     ${w}:not(.breit) .blk{align-items:center;width:88px;padding:4px 0;margin-top:6px}
     ${w}:not(.breit) .fuss{bottom:-8px;width:100%;margin:auto 0 -8px;padding:8px 0 12px;border-top:none}
     ${w}:not(.breit) .fkn{justify-content:center}
@@ -144,7 +158,7 @@ const FUE_AG_MENUE_CSS = `
     ${w}.breit .nav{z-index:21;width:312px;box-sizing:border-box;box-shadow:var(--m-sch3)}
     ha-card:not(.app) ${w}.breit .nav{position:relative}
   `)}
-  .ogr .omen{background:var(--m-sfc);border:none;border-radius:16px;box-shadow:var(--m-sch2);padding:8px 0}
+  .ogr .omen{background:var(--m-sfh);border:none;border-radius:16px;box-shadow:var(--m-sch2);padding:8px 0}
   .ogr .omen button{min-height:48px;padding:0 16px;gap:12px;color:var(--m-on);--mdc-icon-size:20px}
   @media (hover:hover){
     .ogr .omen button:hover{background:color-mix(in srgb,var(--m-on) 8%,transparent)}
