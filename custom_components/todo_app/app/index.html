@@ -187,7 +187,7 @@
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>TodoBear installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
   // Adressen und Fassung der Hülle
-  const STAND = 'v41';
+  const STAND = 'v42';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
   // Aus einer Benachrichtigung geöffnet (push.py): Liste, Einkauf, Statistik oder Einladung geht an die Live-Seite mit.
@@ -469,10 +469,13 @@
   const vergessen = () => { try { [IK, CK, HK, 'fue-off-uids', 'fue-listen-sicht', 'fue-listen-zu', 'fue-einkauf-tab', 'fue-einkauf-tab-haus', 'fue-statistik'].forEach((k) => localStorage.removeItem(k)); } catch (e) {} };
   if (!angemeldet()) vergessen();
   const heute = () => { const j = new Date(); return j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0'); };
-  // Erste Liste der Aufgaben (Merker „⚙ Listen“ im letzten Stand), für Schnell-Hinzufügen. „Haus / “ ist eine leere Gruppe, keine Liste
+  // Standardliste (wie _std in aufgaben/sortieren.js, aus dem letzten Stand), für Schnell-Hinzufügen. „Haus / “ ist eine leere Gruppe, keine Liste
   const ersteListe = (ent) => {
     const mk = (((lies(IK, {})[ent]) || {}).items || []).find((i) => i.summary === '⚙ Listen');
-    try { const l = JSON.parse((mk && mk.description) || '[]').filter((x) => typeof x !== 'string' || !x.endsWith(' / ')); if (l.length) return typeof l[0] === 'string' ? l[0] : (l[0].n || 'Aufgaben'); } catch (e) {}
+    try {
+      const l = JSON.parse((mk && mk.description) || '[]').filter((x) => typeof x === 'string' && !x.endsWith(' / ')); const w = (lies('fue-listen-sortierung', {}) || {})[''];
+      if (l.length) return l.includes(w) ? w : l.includes('Aufgaben') ? 'Aufgaben' : l[0];
+    } catch (e) {}
     return 'Aufgaben';
   };
   // Gleiche Warteschlange wie die Karten (fueOffline): neue Einträge, die beim Wiederverbinden gesendet werden

@@ -95,19 +95,20 @@ async def test_moves_everything(hass: HomeAssistant, anna) -> None:
     assert pushes == []
 
 
-async def test_first_list_takes_tasks_without_list(hass: HomeAssistant, anna) -> None:
-    """Tasks typed in another app belong to the first list; their description becomes the note."""
+async def test_tasks_without_list_go_with_the_only_list(hass: HomeAssistant, anna) -> None:
+    """With several lists only the cards know where tasks without a list belong: they stay private. Their description becomes the note."""
     _, share, _ = anna
     await add(hass, ANNA, "Getippt", "beim Baumarkt")
     await add(hass, ANNA, "Ohne Liste", '⚙ {"l":""}')
-    assert await share("Haus") == 2
+    assert await share("Haus") == 0
+    assert tasks(await items(hass, SHARED)) == [] and len(tasks(await items(hass, ANNA))) == 2
+    assert await share("Hof / Garten", "Garten") == 2
     assert [(i["summary"], meta(i)) for i in tasks(await items(hass, SHARED))] == [
-        ("Getippt", {"no": "beim Baumarkt", "l": "Haus"}), ("Ohne Liste", {"l": "Haus"})]
-    assert names(await items(hass, ANNA)) == ["Hof / Garten"]
+        ("Getippt", {"no": "beim Baumarkt", "l": "Garten"}), ("Ohne Liste", {"l": "Garten"})]
 
 
 async def test_empty_group_is_not_a_list(hass: HomeAssistant, anna) -> None:
-    """ "Leer / " in front: tasks without a list still belong to the first real one, and the group stays."""
+    """ "Leer / " in front: tasks without a list still belong to the only real one, and the group stays."""
     _, share, _ = anna
     await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": "⚙ Listen", "description": json.dumps(["Leer / ", "Haus"])}, blocking=True)
     await add(hass, ANNA, "Getippt", "beim Baumarkt")
@@ -115,7 +116,7 @@ async def test_empty_group_is_not_a_list(hass: HomeAssistant, anna) -> None:
         await share("Leer / ", "Leer")
     assert await share("Haus") == 1
     assert names(await items(hass, ANNA)) == ["Leer / "]
-    # Only groups left: tasks without a list keep their first list
+    # Only groups left: tasks without a list keep a list
     await share.back("Haus", "Garten")
     assert names(await items(hass, ANNA)) == ["Aufgaben", "Leer / ", "Garten"]
 

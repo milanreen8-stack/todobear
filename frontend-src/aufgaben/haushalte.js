@@ -41,6 +41,7 @@ const FUE_AG_HAUSHALTE = {
     this._hhLaeuft = (this._hhLaeuft || 0) + 1;
     try {
       const h = await fueOffline.verbindung();
+      if (daten.list && !daten.shared && ['share_list', 'offer_list', 'invite_household'].includes(dienst)) await this._stdEinordnen();
       const x = await h.callWS({ type: 'call_service', domain: 'todo_app', service: dienst, service_data: daten, ...(antwort ? { return_response: true } : {}) });
       await this._hhStandHolen(h);
       return (x && x.response) || {};

@@ -59,6 +59,12 @@ def _own_lists(items: list[Item]) -> list[str]:
     return [n for n in _names(items) if isinstance(n, str) and not n.endswith(GROUP_SEP)]
 
 
+def _unfiled_in(names: list[str]) -> str | None:
+    """Own list that holds the tasks without a list (Alexa, Google, automations). With several lists only the cards know it (the
+    person's default list), and they file such tasks before they share a list. What came in since then stays private."""
+    return names[0] if len(names) == 1 else None if names else FIRST_LIST
+
+
 def _without(names: list[Any], old: str) -> list[Any]:
     """The names without this list. A group stays, even when its last list goes."""
     group, sep, _ = old.partition(GROUP_SEP)
@@ -211,8 +217,8 @@ class Moving(Tasks):
             source, target = self._both_lists(person)
             own, shared = await self._items(source), await self._items(target)
             names = _own_lists(own)
-            first = next(iter(names), FIRST_LIST)
-            moving = [i for i in _tasks(own) if (_list_of(i) or first) == old]
+            unfiled = _unfiled_in(names)
+            moving = [i for i in _tasks(own) if (_list_of(i) or unfiled) == old]
             if not moving and old not in (names or [FIRST_LIST]):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_missing")
             if any(e.get("n") == name for e in _shared_entries(shared)):

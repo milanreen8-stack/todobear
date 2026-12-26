@@ -39,7 +39,7 @@ from .core import available
 from .history import DONE_BY_HA, FIELD_ACTIONS
 from .lexicon import lex, list_shown
 from .merge import FIELDS, GID, MAX_AHEAD, MAX_TITLE, NEEDS, PRIORITIES, SHOP, Record, digest, merge, stamp_ok
-from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks
+from .moving import FIRST_LIST, Moving, _list_of, _marker, _names, _own_lists, _shared_entries, _tasks, _unfiled_in
 from .pairing import INVITER, JOINER, Cipher, Exchange, link_code, link_key, link_token, new_secret, new_token, split_link, token_hash
 from .parser import read_meta, write_meta
 from .rhythm import rhythm
@@ -219,8 +219,8 @@ class Households(Moving):
             there, called = [i for i in _tasks(common) if _list_of(i) == name], name
         else:
             names = _own_lists(own)
-            first = next(iter(names), FIRST_LIST)
-            there, called = [i for i in _tasks(own) if (_list_of(i) or first) == name], name.rsplit(" / ", 1)[-1]
+            unfiled = _unfiled_in(names)
+            there, called = [i for i in _tasks(own) if (_list_of(i) or unfiled) == name], name.rsplit(" / ", 1)[-1]
             if not there and name not in (names or [FIRST_LIST]):
                 raise _error("list_missing")
             if any(e.get("n") == called for e in entries):

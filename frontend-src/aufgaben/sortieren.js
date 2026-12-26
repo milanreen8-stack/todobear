@@ -109,13 +109,18 @@ const FUE_AG_SORT = {
     if (stdNeu) { if (map[std] && !map[std].startsWith('g:')) alle[''] = map[std]; else delete alle['']; }
     this._ordSpeichern(alle);
   },
-  /** Standardliste: Ziel neuer Aufgaben aus „Mein Tag“. Sie steht ohne Namen ('') bei der Sortierung, denn so gilt auch sie je
+  /** Standardliste: Ziel neuer Aufgaben aus „Mein Tag“ und Platz für Aufgaben ohne Liste. Sie steht ohne Namen ('') bei der Sortierung, denn so gilt auch sie je
    *  Person und offline. Ohne Wahl ist es „Aufgaben“, sonst die oberste eigene Liste. ohne: als gäbe es diese Liste nicht mehr */
   _std(ohne) {
     const l = this._listen().filter((x) => x !== ohne); const w = this._ordAlle()[''];
     return l.includes(w) ? w : l.includes('Aufgaben') ? 'Aufgaben' : l[0] || 'Aufgaben';
   },
-  _stdSetzen(l) { this._addListe = null; this._ordSpeichern({ ...this._ordAlle(), '': l }); },
+  /** Aufgaben ohne Liste fest in die Standardliste schreiben: bevor sie wechselt (sonst wandern alle mit) und bevor die
+   *  Integration eine Liste teilt (sie kennt die Wahl nicht und nähme Aufgaben ohne Liste zur obersten) */
+  _stdEinordnen() {
+    return Promise.all(this._aufgaben().filter((x) => x.e === this._ent && x.m.l !== x.k).map((x) => this._speichern(x.it, { ...x.m, l: x.k })));
+  },
+  _stdSetzen(l) { this._stdEinordnen(); this._addListe = null; this._ordSpeichern({ ...this._ordAlle(), '': l }); },
   _ordKnopf() {
     const b = document.createElement('button'); b.className = 'knopf ordk' + (this._ord() ? ' ordan' : ''); b.title = 'Sortieren';
     b.setAttribute('aria-label', 'Sortieren'); b.setAttribute('aria-haspopup', 'dialog'); b.appendChild(fueSym('mdi:sort'));

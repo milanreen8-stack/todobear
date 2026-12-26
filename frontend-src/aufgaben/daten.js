@@ -119,7 +119,7 @@ const FUE_AG_DATEN = {
     return this._gelesen.a || (this._gelesen.a = this._aufgabenLesen());
   },
   _aufgabenLesen() {
-    const l0 = this._listen()[0];
+    const l0 = this._std(); // ohne Liste kommt, was Alexa, Google oder eine Automation einträgt
     const a = this._items.filter((i) => i.summary !== '⚙ Listen').map((it) => { const m = this._meta(it, false); return { it, m, e: this._ent, k: m.l && !this._leereGruppe(m.l) ? m.l : l0 }; }); // „Haus / “ kam bis 0.28.1 vom Schnell-Hinzufügen
     const sicht = new Set(this._geteilt().map((l) => l.n));
     const g = this._gItems.filter((i) => i.summary !== '⚙ Listen').map((it) => { const m = this._meta(it, true); return { it, m, e: this._gEnt, k: 'g:' + m.l }; })

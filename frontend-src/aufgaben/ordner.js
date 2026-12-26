@@ -113,9 +113,10 @@ const FUE_AG_ORDNER = {
     return e ? e[0] : null;
   },
   _listenAendern(liste, map, weg) {
+    const um = this._aufgaben().filter((x) => !x.k.startsWith('g:') && map[x.k]); // vor dem Umbenennen, Aufgaben ohne Liste hängen an der Standardliste
     this._ordUmbenennen(map);
     this._listenSpeichern([...new Set(liste)], weg);
-    this._aufgaben().filter((x) => !x.k.startsWith('g:') && map[x.k]).forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }));
+    um.forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }));
     if (map[this._sicht]) this._sichtHalten(map[this._sicht]);
     this._zeichnen();
   },

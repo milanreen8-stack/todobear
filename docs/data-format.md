@@ -29,7 +29,7 @@ it came from.
 
 | Field | Meaning |
 |---|---|
-| `l` | List name inside the person's (or the shared) list. `""` is the first list. In a group: `Group / List` |
+| `l` | List name inside the person's (or the shared) list. `""` (from Alexa, Google or automations) shows up in the default list of the person, see the end of "Attached files". In a group: `Group / List` |
 | `tg` | Not used any more and not written since 0.20.17. Older tasks may still have it (usually `[]`); it is ignored and kept |
 | `day` | My Day: the date the task is planned for (`YYYY-MM-DD`), own lists |
 | `dy` | My Day in the shared list, per person: `{"anna": "2026-12-21"}` (key is the person's slug) |
@@ -165,7 +165,7 @@ in two nights in a row. If a list cannot be read, it deletes nothing.
 Settings of a single device (open view, collapsed groups, bear on or off, offline copy) stay in that browser. How a
 person sorts their task lists is in Home Assistant's own user data (key `fue-listen-sortierung`): `{"Work": ["d", 0]}`,
 that is per view the order (`d` due, `pr` priority, `c` added, `sub` open steps) and 1 for reversed. My Day always has the person's own order; an entry for it (possible in 0.22.0) is ignored.
-Under the empty name is the person's default list, where new tasks from My Day go: `{"": "Work"}`. Missing, or no list of that name: `Aufgaben`, otherwise the first own list.
+Under the empty name is the person's default list, where new tasks from My Day and tasks without a list go: `{"": "Work"}`. Missing, or no list of that name: `Aufgaben`, otherwise the first own list.
 
 ## Rules for changes
 

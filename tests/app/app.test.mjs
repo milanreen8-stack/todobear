@@ -381,15 +381,16 @@ mit('Schnell-Hinzufügen: Geht die Antwort von Home Assistant verloren, kommt de
   assert.equal(gesendet, 1); assert.equal((await eintraege()).filter((i) => i.summary === 'Hefe').length, 1);
 });
 
-mit('Schnell-Hinzufügen: Steht eine leere Gruppe ganz oben, kommt die Aufgabe in die erste Liste; früher dort abgelegte tauchen wieder auf', async (h) => {
+mit('Schnell-Hinzufügen: Steht eine leere Gruppe ganz oben, kommt die Aufgabe in die Standardliste; früher dort abgelegte tauchen wieder auf', async (h) => {
   await h.p.evaluate(() => {
     const t = JSON.parse(localStorage.getItem('test-ha')); const l = t.listen['todo.anna'];
-    l.push({ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Haus / ', 'Arbeit', 'Aufgaben']) });
+    l.push({ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Haus / ', 'Privat', 'Arbeit', 'Aufgaben']) });
     l.push({ uid: 'weg', summary: 'Verschwunden', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Haus / ', s: 'Offen', sub: [] }) });
     localStorage.setItem('test-ha', JSON.stringify(t));
   });
   await h.p.reload(); await h.live(); await h.bis("__k()._listen().includes('Arbeit')");
-  assert.equal(await h.wert("__k()._aufgaben().find((x) => x.it.uid === 'weg').k"), 'Arbeit');
+  assert.equal(await h.wert("__k()._aufgaben().find((x) => x.it.uid === 'weg').k"), 'Aufgaben');
+  await h.wert("__k()._stdSetzen('Arbeit')"); await h.bis("__k()._std() === 'Arbeit'"); await h.bis("__k()._aufgaben().find((x) => x.it.uid === 'weg').k === 'Aufgaben'", 'bleibt, wo sie stand');
   await h.bis("(JSON.parse(localStorage.getItem('fue-off-items'))['todo.anna'] || { items: [] }).items.some((i) => i.uid === 'mk')", 'Stand gemerkt');
   await h.p.goto(new URL('/todo_app/app/index.html?schnell=aufgabe', h.p.url()).href);
   await h.p.fill('#sin', 'Paket abholen'); await h.p.click('#sadd');
@@ -818,6 +819,12 @@ mit('Standardliste: Ziel für Mein Tag bleibt beim Umsortieren und Umbenennen, b
   await auf('Haus / Büro'); assert.equal(await h.wert(`${schalter}.checked && ${schalter}.disabled`), true); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`);
   assert.equal(await h.wert(hin), 'Das ist deine Standardliste. Neue Aufgaben aus „Mein Tag“ landen danach in „Aufgaben“. Löscht „Büro“ mit 1 offenen Aufgabe. Das lässt sich nicht rückgängig machen.');
   await h.tipp(rot); await h.bis("!__k()._listen().includes('Haus / Büro')"); assert.equal(await chip(), 'Aufgaben');
+  // Ohne Liste (Alexa, Automation): steht in der Standardliste und bleibt dort, wenn sie wechselt
+  const lOhne = "(() => { const i = __k()._items.find((x) => x.summary === 'Von Alexa'); return __k()._meta(i).l; })()"; const kOhne = "(__k()._aufgaben().find((x) => x.it.summary === 'Von Alexa') || {}).k";
+  await h.wert("__k()._listenSpeichern(['Haus / Putzen', 'Aufgaben', 'Arbeit'])"); await h.wert("__k()._svc('todo', 'add_item', { entity_id: __k()._ent, item: 'Von Alexa' })");
+  await h.bis(`${kOhne} === 'Aufgaben'`); assert.equal(await h.wert(lOhne), '');
+  await auf('Arbeit'); await h.tipp(schalter); await h.bis(`!${ok}.disabled`); await h.tipp(ok); await h.bis("__k()._std() === 'Arbeit'"); await h.bis(`${lOhne} === 'Aufgaben'`); assert.equal(await h.wert(kOhne), 'Aufgaben');
+  await h.wert("__k()._aufgaben().filter((x) => x.k !== 'Aufgaben').forEach((x) => __k()._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }))");
   // Letzte eigene Liste: „Aufgaben“ kommt leer zurück
   await h.wert("__k()._listenSpeichern(['Aufgaben'])"); await h.bis('__k()._listen().length === 1'); await auf('Aufgaben'); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`);
   assert.ok((await h.wert(hin)).startsWith('Das ist deine letzte eigene Liste. Für neue Aufgaben kommt „Aufgaben“ leer zurück. Löscht')); await h.tipp(rot);
