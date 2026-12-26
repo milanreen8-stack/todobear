@@ -816,7 +816,7 @@ mit('Aufgaben sortieren: wählen, umdrehen, aufheben; die Wahl bleibt je Liste u
   assert.equal(await h.wert('__k()._sicht'), 'Haus'); assert.equal((await h.wert(titel))[0], 'Eintrag 5');
   await h.tipp(`${marke}.querySelector('.ow')`); await h.bis(`!${marke}`);
   assert.deepEqual(await h.wert(titel), eigen, 'die eigene Reihenfolge ist unverändert'); assert.ok(await h.wert(griffe) > 20);
-  assert.deepEqual(await h.wert("JSON.parse(localStorage.getItem('test-nutzer'))['fue-listen-sortierung']"), {});
+  assert.deepEqual(await h.wert("JSON.parse(localStorage.getItem('test-nutzer'))['fue-listen-sortierung']"), { '': 'Haus' }, 'nur noch die Standardliste, umbenannt');
 });
 
 mit('Standardliste: Ziel für Mein Tag bleibt beim Umsortieren und Umbenennen, beim Löschen steht das neue Ziel da', async (h) => {
@@ -836,18 +836,25 @@ mit('Standardliste: Ziel für Mein Tag bleibt beim Umsortieren und Umbenennen, b
   await h.wert("(() => { const k = __k(); k._zeige('Mein Tag'); k._addInp.value = 'Brief'; k._hinzu(k._addInp); })()");
   await h.bis("__k()._aufgaben().some((x) => x.it.summary === 'Brief' && x.k === 'Haus / Büro')");
   await auf('Haus / Büro'); assert.equal(await h.wert(`${schalter}.checked && ${schalter}.disabled`), true); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`);
-  assert.equal(await h.wert(hin), 'Das ist deine Standardliste. Neue Aufgaben aus „Mein Tag“ landen danach in „Aufgaben“. Löscht „Büro“ mit 1 offenen Aufgabe. Das lässt sich nicht rückgängig machen.');
-  await h.tipp(rot); await h.bis("!__k()._listen().includes('Haus / Büro')"); assert.equal(await chip(), 'Aufgaben');
+  assert.equal(await h.wert(hin), 'Das ist deine Standardliste. Neue Aufgaben ohne Liste kommen danach automatisch in „Ohne Liste“. Löscht „Büro“ mit 1 offenen Aufgabe. Das lässt sich nicht rückgängig machen.');
+  await h.tipp(rot); await h.bis("!__k()._listen().includes('Haus / Büro')"); assert.equal(await chip(), 'Ohne Liste', 'nicht still die nächste'); assert.equal(await h.wert("__k()._listen().includes('Ohne Liste')"), false, 'erst mit der ersten Aufgabe');
+  await auf('Aufgaben'); await h.tipp(schalter); await h.bis(`!${ok}.disabled`); await h.tipp(ok); await h.bis("__k()._std() === 'Aufgaben'");
   // Ohne Liste (Alexa, Automation): steht in der Standardliste und bleibt dort, wenn sie wechselt
   const lOhne = "(() => { const i = __k()._items.find((x) => x.summary === 'Von Alexa'); return __k()._meta(i).l; })()"; const kOhne = "(__k()._aufgaben().find((x) => x.it.summary === 'Von Alexa') || {}).k";
   await h.wert("__k()._listenSpeichern(['Haus / Putzen', 'Aufgaben', 'Arbeit'])"); await h.wert("__k()._svc('todo', 'add_item', { entity_id: __k()._ent, item: 'Von Alexa' })");
   await h.bis(`${kOhne} === 'Aufgaben'`); assert.equal(await h.wert(lOhne), '');
   await auf('Arbeit'); await h.tipp(schalter); await h.bis(`!${ok}.disabled`); await h.tipp(ok); await h.bis("__k()._std() === 'Arbeit'"); await h.bis(`${lOhne} === 'Aufgaben'`); assert.equal(await h.wert(kOhne), 'Aufgaben');
   await h.wert("__k()._aufgaben().filter((x) => x.k !== 'Aufgaben').forEach((x) => __k()._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }))");
-  // Letzte eigene Liste: „Aufgaben“ kommt leer zurück
-  await h.wert("__k()._listenSpeichern(['Aufgaben'])"); await h.bis('__k()._listen().length === 1'); await auf('Aufgaben'); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`);
-  assert.ok((await h.wert(hin)).startsWith('Das ist deine letzte eigene Liste. Für neue Aufgaben kommt „Aufgaben“ leer zurück. Löscht')); await h.tipp(rot);
-  await h.bis('__k()._aufgaben().length === 0'); assert.deepEqual(await h.wert('__k()._listen()'), ['Aufgaben']);
+  // Alles gelöscht: „Ohne Liste“ entsteht mit der ersten Aufgabe, unter allen anderen, und verschwindet mit der letzten
+  for (const l of ['Aufgaben', 'Arbeit', 'Haus / Putzen']) if (await h.wert(`__k()._listen().includes('${l}')`)) { await auf(l); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`); await h.tipp(rot); await h.bis(`!__k()._listen().includes('${l}')`); }
+  await h.bis('__k()._aufgaben().length === 0'); assert.deepEqual(await h.wert('__k()._listen()'), []); assert.equal(await chip(), 'Ohne Liste');
+  await h.wert("__k()._svc('todo', 'add_item', { entity_id: __k()._ent, item: 'Von Google' })"); await h.bis("__k()._listen().join() === 'Ohne Liste'");
+  await h.wert("__k()._listenSpeichern([...__k()._listenRoh(), 'Neu'])"); await h.bis("__k()._listen().join() === 'Neu,Ohne Liste'");
+  await h.wert("(() => { const k = __k(); k._zeige('Mein Tag'); k._addInp.value = 'Brief'; k._hinzu(k._addInp); })()"); await h.bis("__k()._aufgaben().filter((x) => x.k === 'Ohne Liste').length === 2");
+  assert.deepEqual(JSON.parse((await h.liste('todo.anna')).find((i) => i.summary === '⚙ Listen').description), ['Haus / ', 'Neu'], 'steht nicht im Merker');
+  // Umbenannt ist sie eine gewöhnliche Liste und bleibt die Standardliste
+  await auf('Ohne Liste'); await h.wert(`(() => { const i = ${R}.querySelector('.le .nlf input'); i.value = 'Kram'; i.dispatchEvent(new Event('input')); })()`); await h.tipp(ok);
+  await h.bis("__k()._listen().join() === 'Neu,Kram' && __k()._std() === 'Kram'");
 });
 
 mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Verschieben, Aufgabe an der Titelzeile', async (h) => {

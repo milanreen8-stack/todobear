@@ -332,8 +332,8 @@ lang_of = _lang
 
 
 def list_shown(name: str, language: str | None) -> str:
-    """The first list is always called "Aufgaben" in the data, people see it in their language."""
-    return "Tasks" if name == "Aufgaben" and _lang(language) != "de" else name
+    """The first list is always called "Aufgaben" in the data, the one for tasks without a list "Ohne Liste"; people see them in their language."""
+    return {"Aufgaben": "Tasks", "Ohne Liste": "No list"}.get(name, name) if _lang(language) != "de" else name
 
 
 def lex(language: str | None) -> dict[str, Any]:

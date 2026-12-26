@@ -44,6 +44,7 @@ LATE = timedelta(minutes=1)  # sent later than it was made: made without a conne
 
 DONE_BY_HA = "ha"
 VOICE = ("alexa", "google")
+NO_LIST = "Ohne Liste"  # what the cards call the place for tasks without a list; never among the names of the lists
 
 # Field between households (merge.py) → what the log calls it
 FIELD_ACTIONS = {
@@ -345,8 +346,8 @@ class History(Push):
         """[from, to, 1 if the new list is shared], None if the list was only renamed."""
         if source == target and not old["m"].get("l"):
             return None  # a task without a list gets one (the cards file it into the default list)
-        names = [str(t["m"].get("l") or "") or next(iter(self._list_names.get(eid, [])), "") for eid, t in ((source, old), (target, new))]
-        if source == target and (names[0] == names[1] or (names[0] and names[0] not in self._list_names.get(source, [names[0]]))):
+        names = [str(t["m"].get("l") or "") or NO_LIST for t in (old, new)]
+        if source == target and (names[0] == names[1] or (names[0] != NO_LIST and names[0] not in self._list_names.get(source, [names[0]]))):
             return None
         return [names[0], names[1], int(self.task_lists().get(target) is None)]
 

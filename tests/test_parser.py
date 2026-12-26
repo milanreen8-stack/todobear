@@ -157,6 +157,7 @@ def test_note_text(note, text):
 
 def test_first_list_shown_in_the_language():
     assert [list_shown("Aufgaben", x) for x in ("de", "de-AT", "en", "fr")] == ["Aufgaben", "Aufgaben", "Tasks", "Tasks"]
+    assert [list_shown("Ohne Liste", x) for x in ("de", "en")] == ["Ohne Liste", "No list"]
     assert list_shown("Garten", "en") == "Garten"
 
 

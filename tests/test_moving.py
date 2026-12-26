@@ -95,30 +95,36 @@ async def test_moves_everything(hass: HomeAssistant, anna) -> None:
     assert pushes == []
 
 
-async def test_tasks_without_list_go_with_the_only_list(hass: HomeAssistant, anna) -> None:
-    """With several lists only the cards know where tasks without a list belong: they stay private. Their description becomes the note."""
+async def test_tasks_without_list_stay_private(hass: HomeAssistant, anna) -> None:
+    """Only the cards know where tasks without a list belong, and they file them before a list is shared."""
     _, share, _ = anna
     await add(hass, ANNA, "Getippt", "beim Baumarkt")
     await add(hass, ANNA, "Ohne Liste", '⚙ {"l":""}')
-    assert await share("Haus") == 0
+    assert await share("Haus") == 0 and await share("Hof / Garten", "Garten") == 0
     assert tasks(await items(hass, SHARED)) == [] and len(tasks(await items(hass, ANNA))) == 2
-    assert await share("Hof / Garten", "Garten") == 2
-    assert [(i["summary"], meta(i)) for i in tasks(await items(hass, SHARED))] == [
-        ("Getippt", {"no": "beim Baumarkt", "l": "Garten"}), ("Ohne Liste", {"l": "Garten"})]
+
+
+async def test_nothing_saved_yet(hass: HomeAssistant, anna) -> None:
+    """Without the names of the lists there is only "Aufgaben", with all tasks; their description becomes the note."""
+    _, share, _ = anna
+    await hass.services.async_call("todo", "remove_item", {"entity_id": ANNA, "item": "⚙ Listen"}, blocking=True)
+    await add(hass, ANNA, "Getippt", "beim Baumarkt")
+    assert await share("Aufgaben", "Haus") == 1
+    assert [(i["summary"], meta(i)) for i in tasks(await items(hass, SHARED))] == [("Getippt", {"no": "beim Baumarkt", "l": "Haus"})]
+    await share.back("Haus")
+    assert names(await items(hass, ANNA)) == ["Aufgaben", "Haus"]
 
 
 async def test_empty_group_is_not_a_list(hass: HomeAssistant, anna) -> None:
-    """ "Leer / " in front: tasks without a list still belong to the only real one, and the group stays."""
     _, share, _ = anna
     await hass.services.async_call("todo", "update_item", {"entity_id": ANNA, "item": "⚙ Listen", "description": json.dumps(["Leer / ", "Haus"])}, blocking=True)
-    await add(hass, ANNA, "Getippt", "beim Baumarkt")
     with pytest.raises(ServiceValidationError):
         await share("Leer / ", "Leer")
-    assert await share("Haus") == 1
+    await share("Haus")
     assert names(await items(hass, ANNA)) == ["Leer / "]
-    # Only groups left: tasks without a list keep a list
+    # Only groups left: no other list comes back with it
     await share.back("Haus", "Garten")
-    assert names(await items(hass, ANNA)) == ["Aufgaben", "Leer / ", "Garten"]
+    assert names(await items(hass, ANNA)) == ["Leer / ", "Garten"]
 
 
 async def test_empty_list_and_new_shared_names(hass: HomeAssistant, anna) -> None:

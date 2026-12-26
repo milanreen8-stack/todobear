@@ -56,8 +56,11 @@ const FUE_AG_DATEN = {
   _listenRoh() {
     const mk = this._merker(); let l = [];
     if (mk) { try { l = JSON.parse((mk.description || '[]')); } catch (e) { l = []; } l = Array.isArray(l) ? l.map((x) => (x && typeof x.s === 'string' && x.s && typeof x.g === 'string' && x.g ? this._gZeile(x.g, x.s) : x)).filter((x) => typeof x === 'string') : []; }
-    const aus = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l).filter((x) => x && !this._leereGruppe(x));
-    l = [...new Set([...(l.some((x) => !this._leereGruppe(x) && this._gVon(x) === null) ? [] : ['Aufgaben']), ...l, ...aus])];
+    const alle = this._items.filter((i) => i.summary !== '⚙ Listen').map((i) => this._meta(i).l || ''); const aus = alle.filter((x) => x && !this._leereGruppe(x));
+    const fest = l.includes(FUE_OHNE_LISTE);
+    l = [...new Set([...(mk ? [] : ['Aufgaben']), ...l, ...aus])]; // noch nie etwas angelegt: „Aufgaben“
+    // „Ohne Liste“ steht nicht im Merker: Es gibt sie, solange Aufgaben darin sind, immer ganz unten
+    if (!fest) { const da = l.includes(FUE_OHNE_LISTE) || (alle.length > aus.length && this._stdAus(l) === FUE_OHNE_LISTE); l = l.filter((x) => x !== FUE_OHNE_LISTE); if (da) l.push(FUE_OHNE_LISTE); }
     const voll = new Set(l.filter((x) => !this._leereGruppe(x)).map((x) => this._gruppe(x)).filter(Boolean));
     return l.filter((x) => !voll.has(this._leereGruppe(x)));
   },
@@ -177,7 +180,7 @@ const FUE_AG_DATEN = {
   },
   /** weg: Gruppe, die verschwinden soll. Jede andere bleibt stehen, auch wenn ihre letzte Liste geht. */
   _listenSpeichern(l, weg) {
-    const roh = this._listenRoh();
+    const roh = this._listenRoh(); if (!(this._merker() || { description: '' }).description.includes(`"${FUE_OHNE_LISTE}"`)) l = l.filter((x) => x !== FUE_OHNE_LISTE);
     l = l.filter((x) => { const g = this._leereGruppe(x); return !g || !l.some((y) => y !== x && this._gruppe(y) === g); });
     this._gruppen().filter((g) => g !== weg && !l.some((x) => this._gruppe(x) === g)).forEach((g) => {
       const vor = roh.slice(0, roh.findIndex((x) => this._gruppe(x) === g)).reverse().find((x) => l.includes(x));
@@ -216,7 +219,7 @@ const FUE_AG_DATEN = {
     const gs = this._sicht.startsWith('grp:') ? listen.find((l) => this._gruppe(l) === this._sicht.slice(4)) : null;
     const std = gs || (['Mein Tag', 'Statistik'].includes(this._sicht) || this._ekSicht() ? this._std() : this._sicht);
     const w = this._addListe && this._addListe.sicht === this._sicht ? this._addListe.k : std;
-    return [...listen, ...g, 'Einkauf'].includes(w) ? w : this._std();
+    return [...listen, ...g, 'Einkauf', FUE_OHNE_LISTE].includes(w) ? w : this._std();
   },
   _datum(s) {
     if (!s) return '';

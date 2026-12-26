@@ -22,6 +22,7 @@ from .tasks import FEATURE_DUE_DATE, Tasks
 _LOGGER = logging.getLogger(__name__)
 
 # Item that holds the names of the lists (data-format.md), and the list the cards show when there is none yet
+# ("Ohne Liste", which they show for tasks without a list when the default list is gone, is never in there)
 LISTS_ITEM = "⚙ Listen"
 FIRST_LIST = "Aufgaben"
 GROUP_SEP = " / "
@@ -55,14 +56,14 @@ def _names(items: list[Item]) -> list[Any]:
 
 
 def _own_lists(items: list[Item]) -> list[str]:
-    """Names of a person's lists. "Garden / " is an empty group, not a list."""
-    return [n for n in _names(items) if isinstance(n, str) and not n.endswith(GROUP_SEP)]
+    """Names of a person's lists. "Garden / " is an empty group, not a list. Nothing saved yet: the cards show the first list."""
+    return [n for n in _names(items) if isinstance(n, str) and not n.endswith(GROUP_SEP)] if _marker(items) else [FIRST_LIST]
 
 
-def _unfiled_in(names: list[str]) -> str | None:
-    """Own list that holds the tasks without a list (Alexa, Google, automations). With several lists only the cards know it (the
-    person's default list), and they file such tasks before they share a list. What came in since then stays private."""
-    return names[0] if len(names) == 1 else None if names else FIRST_LIST
+def _in_own(item: Item, name: str, items: list[Item]) -> bool:
+    """Is this task in that list of the person? Where tasks without a list belong (Alexa, Google, automations) only the cards know
+    (the person's default list), and they file them before they share a list. What came in since then stays private."""
+    return (_list_of(item) or ("" if _marker(items) else FIRST_LIST)) == name
 
 
 def _without(names: list[Any], old: str) -> list[Any]:
@@ -217,9 +218,8 @@ class Moving(Tasks):
             source, target = self._both_lists(person)
             own, shared = await self._items(source), await self._items(target)
             names = _own_lists(own)
-            unfiled = _unfiled_in(names)
-            moving = [i for i in _tasks(own) if (_list_of(i) or unfiled) == old]
-            if not moving and old not in (names or [FIRST_LIST]):
+            moving = [i for i in _tasks(own) if _in_own(i, old, own)]
+            if not moving and old not in names:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_missing")
             if any(e.get("n") == name for e in _shared_entries(shared)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists", translation_placeholders={"name": name})
@@ -248,7 +248,7 @@ class Moving(Tasks):
             own, shared = await self._items(target), await self._items(source)
             if not any(e.get("n") == old and person in (e.get("p") or []) for e in _shared_entries(shared)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_missing")
-            if name in (_own_lists(own) or [FIRST_LIST]) or any(_list_of(i) == name for i in _tasks(own)):
+            if name in _own_lists(own) or any(_list_of(i) == name for i in _tasks(own)):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="list_exists_own", translation_placeholders={"name": name})
             moving = [i for i in _tasks(shared) if _list_of(i) == old]
             await self._move(source, target, moving, lambda i: own_meta(i, name, person), name, person)
@@ -281,7 +281,7 @@ class Moving(Tasks):
             await self._rewrite_refs(target, refs, set(copies.values()), series=copies)
             there = await self._items(target)
             names = _names(there)
-            if isinstance(entry, str) and not _own_lists(there):
+            if isinstance(entry, str) and not _marker(there):
                 names = [FIRST_LIST, *names]
             await self._write_names(target, there, [*names, entry])
         except BaseException:

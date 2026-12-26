@@ -86,6 +86,7 @@ const FUE_AG_ORDNER = {
         sp.textContent = !kinder.length ? (mitGeteilten ? 'Sicher? Geteilte Listen bleiben' : 'Sicher?') : `Sicher? Löscht ${kinder.length} Liste${kinder.length === 1 ? '' : 'n'}${alle.length ? ` und ${alle.length} erledigte Aufgabe${alle.length === 1 ? '' : 'n'}` : ''}`; return; }
       clearTimeout(b._t); this._oMenue = null;
       if (kinder.includes(this._sicht)) this._sicht = 'Mein Tag';
+      this._ordUmbenennen(Object.fromEntries(kinder.map((x) => [x, null])));
       this._listenSpeichern(this._listenRoh().filter((l) => this._gruppe(l) !== g), g);
       alle.forEach((x) => this._svc('todo', 'remove_item', { entity_id: x.e, item: x.it.uid }));
       this._zeichnen();
@@ -313,7 +314,8 @@ const FUE_AG_ORDNER = {
     const ok = document.createElement('button'); ok.className = 'nlb an'; ok.textContent = 'Anlegen';
     const hin = document.createElement('div'); hin.className = 'nlh'; hin.style.color = 'var(--m-err)';
     const pruef = () => { const v = nEw.wert().trim(); const doppelt = this._neuMit.size > 0 && this._gAlle().some((l) => l.n === v);
-      hin.textContent = doppelt ? `Eine geteilte Liste „${fueOhneEmoji(v)}“ gibt es schon.` : ''; ok.disabled = doppelt || !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
+      const ohne = !this._neuMit.size && !this._neuGruppe && fueIstOhne(v);
+      hin.textContent = doppelt ? `Eine geteilte Liste „${fueOhneEmoji(v)}“ gibt es schon.` : ohne ? 'Dieser Name ist reserviert.' : ''; ok.disabled = doppelt || ohne || !ni.value.trim() || v === 'Mein Tag' || v === 'Einkauf' || v === 'Statistik'; };
     ni.addEventListener('input', () => { this._neuName = nEw.wert(); pruef(); });
     const anlegen = () => {
       const n = nEw.wert().trim(); const mit = [...this._neuMit]; const hh = this._neuHh; const ich = this._person(); const gruppe = this._neuGruppe;
@@ -382,8 +384,8 @@ const FUE_AG_ORDNER = {
     const andere = this._gEnt && (gL || (!gIst && fueApp(this._hass).a.share)) ? this._bewohner().filter((y) => y !== this._person()) : [];
     const neuGewaehlt = () => { zeilen.malen(); pruef(); };
     // std: eben eingeschaltet, gilt ab dem Speichern
-    let std = false; const istStd = () => !gIst && this._std() === sicht; const stdName = (ohne) => fueOhneEmoji(fueListeT(this._zeilenName(this._std(ohne))));
-    const stdDanach = () => `Neue Aufgaben aus „Mein Tag“ landen danach in „${stdName(sicht)}“.`;
+    let std = false; const istStd = () => !gIst && this._std() === sicht; const stdName = () => fueOhneEmoji(fueListeT(this._zeilenName(this._std())));
+    const stdDanach = 'Neue Aufgaben ohne Liste kommen danach automatisch in „Ohne Liste“.';
     const hh = gIst && !gL ? null : this._hhTeilen(sicht, gL, () => !ok.disabled, neuGewaehlt);
     const hhDort = () => (hh && hh.h && !hh.ab() ? hh.h : null);
     const zeilen = fueWahlZeilen([
@@ -426,7 +428,7 @@ const FUE_AG_ORDNER = {
       const wer = sehen([...teilen]);
       // Je Satz ein eigener Text, so werden sie einzeln übersetzt
       return [`${wer} nach dem Speichern alles in dieser Liste${teil.length ? ', auch Notizen und Dateien' : ''}.`,
-        teil.length ? `Die Liste zieht mit ${anzahl} zu den geteilten Listen um.` : '', istStd() ? stdDanach() : ''].filter(Boolean).flatMap((s) => [fueText('span', '', s), ' ']);
+        teil.length ? `Die Liste zieht mit ${anzahl} zu den geteilten Listen um.` : '', istStd() ? stdDanach : ''].filter(Boolean).flatMap((s) => [fueText('span', '', s), ' ']);
     };
     // Name als eigene Liste, die Gruppe bleibt
     const eigen = (n) => (gruppe ? `${gruppe} / ${n}` : n);
@@ -436,7 +438,7 @@ const FUE_AG_ORDNER = {
       const neu = gIst ? wert : eigen(kurz);
       const alt = gIst ? this._titel(sicht) : sicht;
       let f = '';
-      if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik')) f = 'Dieser Name ist reserviert.';
+      if (kurz && (kurz === 'Mein Tag' || kurz === 'Einkauf' || kurz === 'Statistik' || (neu !== alt && !gIst && fueIstOhne(neu)))) f = 'Dieser Name ist reserviert.';
       else if (kurz && neu !== alt && (gIst ? gAlle.some((l) => l.n === neu) : listen.includes(neu))) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es ${gruppe && !gIst ? `in „${fueOhneEmoji(gruppe)}“ ` : ''}schon.`;
       else if (teilen.size && gAlle.some((l) => l.n === kurz)) f = `Eine geteilte Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
       else if (allein() && listen.includes(eigen(kurz))) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
@@ -454,8 +456,7 @@ const FUE_AG_ORDNER = {
         hin.textContent = teil.length ? `Löscht „${fueOhneEmoji(titel)}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${fueOhneEmoji(titel)}“.`;
         if (hh && hh.h) hin.replaceChildren(fueText('span', '', hin.textContent), ' ', fueText('span', '', `Bei ${this._hhName(hh.h, gL)} bleibt sie.`));
         if (istStd()) {
-          const letzte = listen.length < 2;
-          hin.prepend(fueText('b', '', letzte ? 'Das ist deine letzte eigene Liste.' : 'Das ist deine Standardliste.'), ' ', fueText('span', '', letzte ? 'Für neue Aufgaben kommt „Aufgaben“ leer zurück.' : stdDanach()), ' ');
+          hin.prepend(fueText('b', '', 'Das ist deine Standardliste.'), ' ', fueText('span', '', sicht === FUE_OHNE_LISTE ? 'Sie entsteht von selbst wieder, sobald eine Aufgabe ohne Liste dazukommt.' : stdDanach), ' ');
         }
         hin.style.color = fehler;
         clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, istStd() ? 8000 : 3000); // der Hinweis zur Standardliste braucht Zeit zum Lesen
@@ -463,10 +464,10 @@ const FUE_AG_ORDNER = {
       }
       clearTimeout(los._t); fueHaptik('success');
       this._listMenue = null; this._leEl = null;
+      this._ordUmbenennen({ [sicht]: null }); // vor dem Löschen, solange die Standardliste noch da ist
       if (gIst) this._gListenSpeichern(gAlle.filter((l) => l.n !== gL.n));
       else this._listenSpeichern(this._listenRoh().filter((l) => l !== sicht));
       teil.forEach((y) => this._svc('todo', 'remove_item', { entity_id: y.e, item: y.it.uid }));
-      this._ordUmbenennen({ [sicht]: null });
       this._sicht = 'Mein Tag'; this._sel = null;
       this._zeichnen();
     });
