@@ -88,6 +88,9 @@ class AppStore(Store[dict[str, Any]]):
         if old_minor < 10:
             # 1.10: who has which task of the shared lists (assigning.py); None = not looked yet
             data.setdefault("assigned", None)
+        if old_minor < 11:
+            # 1.11: who has TodoBear as an app on Android, and at which address (push.py)
+            data.setdefault("apps", {})
         return data
 
 
@@ -192,6 +195,7 @@ class Core:
             "restored": {},
             "notified": {},
             "assigned": None,
+            "apps": {},
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

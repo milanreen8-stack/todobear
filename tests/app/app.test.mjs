@@ -1487,3 +1487,24 @@ for (const maus of [false, true]) {
     };
   } });
 }
+
+mit('Aus einer Benachrichtigung: Die App springt an die richtige Stelle, eine Einladung wartet auf die Live-Seite', async (h) => {
+  const seite = new URL('/todo_app/app/index.html', h.p.url()).href; const da = () => h.bis("__wo() === 'live' && __k() && __k()._sicht"); // auch ohne Aufgaben in der Ansicht
+  await h.p.goto(`${seite}?statistik=listen&monat=2026-11`); await h.bis("__k() && __k()._sicht === 'Statistik'"); await da();
+  const h0 = new Date(); assert.deepEqual(await h.wert('[__k()._sicht, __k()._stTab, __k()._stArt, __k()._stVers]'), ['Statistik', 'listen', 'monat', Math.min(0, 2026 * 12 + 10 - h0.getFullYear() * 12 - h0.getMonth())]);
+  assert.equal(await h.wert('location.search'), '', 'Neuladen springt nicht wieder dorthin');
+  await h.p.goto(`${seite}?einkauf=`); await h.bis("__k() && __k()._sicht === 'Einkauf'"); await da(); assert.equal(await h.wert('__k()._sicht'), 'Einkauf');
+  await h.p.goto(`${seite}?liste=Garten`); await da(); assert.equal(await h.wert('__k()._sicht'), 'g:Garten');
+  await h.wert("(() => { const s = JSON.parse(localStorage.getItem('test-ha')); s.states['sensor.t'].attributes.households = []; localStorage.setItem('test-ha', JSON.stringify(s)); localStorage.setItem('test-antworten', JSON.stringify({ open_invitation: { household: 'box1', name: 'Haus am See', offers: [{ id: 'abababababababab', name: 'Garten', count: 4, by: 'Peter' }] } })); })()");
+  await h.p.goto(`${seite}?einladung=${'A'.repeat(43)}`); await da(); await h.bis(`(${R}.querySelector('.hh') || {}).textContent?.includes('Peter teilt „Garten“ mit dir')`); assert.equal(await h.wert('location.search'), '');
+});
+
+mit('Installierte App auf Android meldet ihre Adresse einmal je Start, im Browser nicht', async (h) => {
+  const gemeldet = () => h.wert("(JSON.parse(localStorage.getItem('test-rufe') || '[]')).filter((r) => r[0] === 'todo_app/app_opened').map((r) => r[1])");
+  await h.live(); await h.p.waitForTimeout(500); assert.deepEqual(await gemeldet(), []);
+  await h.p.addInitScript(() => {
+    const mm = window.matchMedia.bind(window); window.matchMedia = (q) => (q === '(display-mode: standalone)' ? { matches: true, addEventListener() {} } : mm(q));
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 17; Pixel 11) Chrome/150' });
+  });
+  await h.oeffnen(); await h.live(); await h.p.waitForTimeout(800); assert.deepEqual(await gemeldet(), [{ url: new URL(h.p.url()).origin }]);
+});

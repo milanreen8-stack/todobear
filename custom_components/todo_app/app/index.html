@@ -187,9 +187,19 @@
 <div id="inst"><img src="icon-192-baer.png" alt=""><div class="t"><b>TodoBear installieren</b><span id="txt">Als eigene App auf dem Startbildschirm.</span></div><button class="nein" id="nein">Später</button><button class="ja" id="ja">Installieren</button></div>
 <script>
   // Adressen und Fassung der Hülle
-  const STAND = 'v40';
+  const STAND = 'v41';
   // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
   const ZIEL = '/todo-app?kiosk';
+  // Aus einer Benachrichtigung geöffnet (push.py): Liste, Einkauf, Statistik oder Einladung geht an die Live-Seite mit.
+  // Die Karten mit dem gemerkten Stand springen auch gleich hin, nur eine neue Einladung kennen sie noch nicht.
+  const LINK = (() => {
+    const q = new URLSearchParams(location.search); const mit = new URLSearchParams();
+    ['liste', 'einkauf', 'statistik', 'monat', 'einladung'].forEach((k) => { if (q.has(k)) mit.set(k, q.get(k)); });
+    if (!String(mit)) return '';
+    q.delete('einladung');
+    try { history.replaceState(history.state, '', location.pathname + (String(q) ? `?${q}` : '')); } catch (e) {}
+    return `&${mit}`;
+  })();
   // Karten der Integration: ohne Home Assistant laufen sie direkt hier, aus dem Speicher der App (sw.js)
   const KARTEN = '/todo_app/frontend/todo-app.js';
   // Windows-App aus dem früheren Installer (bis 0.20.19: Chrome/Edge mit --app und eigenem Profil)
@@ -699,7 +709,9 @@
     } catch (e) {}
   });
   const zeigeLive = (versteckt) => {
-    const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'TodoBear'; f.allow = 'clipboard-write; screen-wake-lock';
+    // Ohne gemerkten Stand hat noch niemand die Angaben aus der Adresse genommen: Neuladen soll nicht wieder dorthin springen
+    if (LINK && /[?&](liste|einkauf|statistik)=/.test(location.search)) try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+    const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL + LINK; f.title = 'TodoBear'; f.allow = 'clipboard-write; screen-wake-lock';
     if (versteckt) f.setAttribute('aria-hidden', 'true');
     beobachten(f);
     document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSeit = Date.now(); hoehe();

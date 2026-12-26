@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 
+from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.util import slugify
+from homeassistant.util import dt as dt_util, slugify
 
 from .const import (
     CONF_PUSH_PREFIX,
@@ -22,9 +23,29 @@ _LOGGER = logging.getLogger(__name__)
 # show. The sender stays "Home Assistant" everywhere, its Companion app delivers the notification.
 BEAR = {"notification_icon": "mdi:teddy-bear", "color": "#2f5fa8", "icon_url": f"{URL_APP}/icon-192-baer.png"}
 
+# An app that has not reported for this long is taken as removed
+APP_DAYS = 60
+
 
 class Push(Lists):
     """Push to the phones."""
+
+    @callback
+    def set_app(self, user_id: str, url: str) -> None:
+        """Someone opened TodoBear as an installed app on Android; written at most once a day."""
+        seen = {"url": url, "seen": dt_util.now().date().isoformat()}
+        if (pid := self.person_of_user(user_id)) and self.data["apps"].get(pid) != seen:
+            self.data["apps"][pid] = seen
+            self._save()
+
+    def _tap_url(self, pid: str, url: str) -> str:
+        """Where a tap leads on Android. The Companion app opens a path in itself, but hands a whole address to Android.
+        Chrome gets it and starts the installed app it belongs to. For people without the app it stays the path."""
+        app = self.data["apps"].get(pid)
+        day = dt_util.parse_date(app["seen"]) if app else None
+        if not day or (dt_util.now().date() - day).days > APP_DAYS or not url.startswith(f"/{PANEL_URL}"):
+            return url
+        return f"{app['url']}{URL_APP}/index.html{url.removeprefix(f'/{PANEL_URL}')}"
 
     def notify_services(self, pid: str) -> list[str]:
         """notify.mobile_app_* services of the phones tracked by this person."""
@@ -51,9 +72,10 @@ class Push(Lists):
     ) -> None:
         prefix = (self.options.get(CONF_PUSH_PREFIX) or "").strip()
         full = f"{prefix}: {title}" if prefix else title
+        # iPhones take url, Android takes clickAction. iOS has no way to open an app from the home screen by its address
         # ttl 0 does not mean "now or never": Home Assistant's push service leaves out a 0, so Google delivers for weeks
         data = {
-            "tag": tag, "group": "todo_app", "url": url, "clickAction": url,
+            "tag": tag, "group": "todo_app", "url": url, "clickAction": self._tap_url(pid, url),
             "actions": actions, "priority": "high", "ttl": 0, "channel": "To Do",
             "push": {"interruption-level": level},
             **BEAR,

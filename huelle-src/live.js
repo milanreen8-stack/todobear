@@ -19,7 +19,9 @@ const beobachten = (f) => f.addEventListener('load', () => {
   } catch (e) {}
 });
 const zeigeLive = (versteckt) => {
-  const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL; f.title = 'TodoBear'; f.allow = 'clipboard-write; screen-wake-lock';
+  // Ohne gemerkten Stand hat noch niemand die Angaben aus der Adresse genommen: Neuladen soll nicht wieder dorthin springen
+  if (LINK && /[?&](liste|einkauf|statistik)=/.test(location.search)) try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+  const f = document.createElement('iframe'); f.id = 'live'; f.src = ZIEL + LINK; f.title = 'TodoBear'; f.allow = 'clipboard-write; screen-wake-lock';
   if (versteckt) f.setAttribute('aria-hidden', 'true');
   beobachten(f);
   document.body.insertBefore(f, document.body.firstChild); live = f; liveBereit = false; liveSeit = Date.now(); hoehe();

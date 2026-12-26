@@ -56,7 +56,7 @@ class FueListen extends HTMLElement {
     fueFarben(this, hass, [this, ...eks]);
     eks.forEach((e) => { e.hass = hass; }); this._ekHolen();
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
-    fueFlaecheMelden(this, hass);
+    fueFlaecheMelden(this, hass); fueAppMelden(hass);
     const p = this._person();
     const ent = p ? fueAufgabenListe(hass, p) : null;
     const eig = ent && hass.states[ent] ? ent : null;

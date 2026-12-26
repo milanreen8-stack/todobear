@@ -25,6 +25,7 @@ const FUE_AG_HUELLE = {
     if (a && b && a._gross !== b._gross) { b._modus(a._gross); neu = true; }
     if (a && b && a._tab !== b._tab) { b._tab = a._tab; b._zeichnen(); }
     if (k._sicht && k._sicht !== this._sicht) { this._sicht = k._sicht; this._sel = null; this._verlauf = [...(k._verlauf || [])]; this._gNeuBis = Math.max(this._gNeuBis || 0, k._gNeuBis || 0); neu = true; }
+    if (k._sicht === 'Statistik') ['_stTab', '_stArt', '_stVers'].forEach((x) => { if (k[x] !== this[x]) { this[x] = k[x]; neu = true; } });
     // Offene Aufgabe mitnehmen
     if ((k._sel || null) !== (this._sel || null)) { this._sel = k._sel || null; neu = true; }
     // Dort eben anders sortiert: übernehmen und an Home Assistant schicken

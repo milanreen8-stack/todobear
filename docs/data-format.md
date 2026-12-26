@@ -126,6 +126,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `restored` | Lists brought back from their copy (see below) in the last 7 days: `{"todo.tasks_anna": time}` |
 | `notified` | Reminders that are on phones, `{"todo.tasks_anna|uid": ["person.anna"]}`, to take them off once the task is done |
 | `assigned` | Open tasks of the shared lists that someone has, `{uid: ["person.anna", 1]}` (1: a push went out, it is taken off once the task is done); `null` = not looked yet |
+| `apps` | Who opened TodoBear as an installed app on Android, `{"person.anna": {"url": "https://ha.example.com", "seen": "2026-12-26"}}`: their notifications open the app at this address. Not used any more after 60 days without a visit |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
 
 `households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
@@ -206,3 +207,4 @@ that is per view the order (`d` due, `pr` priority, `c` added, `sub` open steps)
 | 0.30.0 | Storage 1.9: `restored`, `notified`. Copies of the lists |
 | 0.30.0 | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
 | 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task. Item "⚙ Listen" of a person: shared lists in groups (`{"s", "g"}`). Between households: `for` in the message `offer` (first names of the people it is for), kept with the offer; ability `pick` |
+| 0.31.5 | Storage 1.11: `apps` |

@@ -501,6 +501,32 @@ async def test_push_shows_the_bear(hass: HomeAssistant, setup, hass_client_no_au
     assert res.status == 200 and res.content_type == "image/png"
 
 
+async def test_push_opens_the_installed_app(hass: HomeAssistant, setup, hass_ws_client, hass_access_token, freezer) -> None:
+    """Whoever has TodoBear as an app on Android gets there with a tap, at the same place; everyone else to Home Assistant."""
+    app, pushes = setup["entry"].runtime_data, setup["pushes"]
+    token = hass.auth.async_validate_access_token(hass_access_token)
+    hass.states.async_set("person.anna", "home", {**hass.states.get("person.anna").attributes, "user_id": token.user.id})
+
+    async def tap(url: str = "/todo-app?liste=G%C3%A4ste") -> str:
+        await app.async_push("person.anna", "Titel", "Text", "tag", [], url=url)
+        data = pushes[-1].data["data"]
+        assert data["url"] == url  # iPhones
+        return data["clickAction"]
+
+    assert await tap() == "/todo-app?liste=G%C3%A4ste"
+    ws = await hass_ws_client(hass)
+    for bad in ("http://ha.example.com", "https://ha.example.com/x", "https://a b", "intent://x", "https://ha.example.com\n"):
+        await ws.send_json_auto_id({"type": "todo_app/app_opened", "url": bad})
+        assert not (await ws.receive_json())["success"], bad
+    assert app.data["apps"] == {}
+    await ws.send_json_auto_id({"type": "todo_app/app_opened", "url": "https://ha.example.com:8443"})
+    assert (await ws.receive_json())["success"]
+    assert await tap() == "https://ha.example.com:8443/todo_app/app/index.html?liste=G%C3%A4ste"
+    assert await tap("/todo-app") == "https://ha.example.com:8443/todo_app/app/index.html"
+    freezer.tick(61 * 86400)  # removed in the meantime
+    assert await tap() == "/todo-app?liste=G%C3%A4ste"
+
+
 async def test_reminder_later_and_tomorrow(hass: HomeAssistant, setup) -> None:
     """The reminder push has "1 hr" and "Tomorrow" next to "Done": the reminder comes again later."""
     await add(hass, "todo.aufgaben_anna", "Wäsche", "⚙ " + json.dumps({"l": "Haushalt", "r": "2020-01-01T08:15", "rn": 0}))
