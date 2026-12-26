@@ -3,7 +3,8 @@
 const FUE_AG_ZIEHEN = {
   // reihe = false: keine Aufgabenreihenfolge merken (_lokalReihe), z. B. für Schritte im Detail
   // ab: Ziele außerhalb der Reihe (Gruppen im Menü). orte(el) misst sie beim Aufnehmen, finden(p, el, mitte, orte) nennt das
-  // Ziel darunter, raus ist das Ziel für alles neben der eigenen Gruppe (gilt ohne Innehalten), ablegen(el, t) legt ab
+  // Ziel darunter, raus ist das Ziel für alles neben der eigenen Gruppe (gilt ohne Innehalten), ablegen(el, t) legt ab.
+  // rollen() nennt den rollenden Rahmen und den sichtbaren Bereich darin
   _ziehbar(box, achse, griff, fertig, ab, reihe = true) {
     const X = achse === 'x';
     box.querySelectorAll(':scope > .sort').forEach((el) => {
@@ -19,6 +20,7 @@ const FUE_AG_ZIEHEN = {
         // Eigene Größe samt Lücke: So viel machen die anderen Platz, auch neben einer hohen, offenen Gruppe
         const schritt = i0 < items.length - 1 ? anf(r[i0 + 1]) - anf(r[i0]) : end(r[i0]) - (i0 > 0 ? end(r[i0 - 1]) : anf(r[i0]));
         Object.assign(st, { aktiv: true, items, r, i0, ziel: i0, p0: pos(p), d: 0, anf, end, schritt, orte: ab ? ab.orte(el) : new Map(), gruppe: !!ab && el.classList.contains('ogr') });
+        if (ab) { const w = ab.rollen(); st.roll = { ...w, von: w.el.scrollTop, max: w.el.scrollHeight - w.el.clientHeight }; }
         this._zieht = true; el.classList.add('zieht');
         items.forEach((o) => { if (o !== el) o.classList.add('sortiert'); });
         el.style.transition = 'box-shadow .12s ease';
@@ -34,12 +36,23 @@ const FUE_AG_ZIEHEN = {
         st.drop = t; if (t) { t.classList.add(kl(t)); fueHaptik('light'); }
         malen();
       };
+      /** Nah am Rand rollt das Menü weiter, je näher, desto schneller */
+      const mitrollen = (p) => {
+        const w = st.roll; w.p = p; if (w.bild) return;
+        const { oben, unten } = w; const nah = p.clientY < oben + 36 ? p.clientY - oben - 36 : p.clientY > unten - 36 ? p.clientY - unten + 36 : 0;
+        const ziel = Math.max(0, Math.min(w.max, w.el.scrollTop + Math.sign(nah) * Math.min(10, Math.ceil(Math.abs(nah) / 5))));
+        if (!nah || Math.abs(ziel - w.el.scrollTop) < 1) return;
+        const s = st;
+        w.bild = requestAnimationFrame(() => { w.bild = 0; if (st !== s) return; w.el.scrollTop = ziel; bewegen(w.p); });
+      };
       const bewegen = (p) => {
         if (!st || !st.aktiv) return;
         const { items, r, i0, anf, end, schritt } = st;
         const lo = anf(r[0]) - anf(r[i0]); const hi = end(r[r.length - 1]) - end(r[i0]);
-        st.d = ab ? pos(p) - st.p0 : Math.max(lo - 12, Math.min(hi + 12, pos(p) - st.p0));
+        // Alles rechnet in den Plätzen vom Aufnehmen, was seitdem gerollt ist, kommt dazu
+        st.d = ab ? pos(p) - st.p0 + st.roll.el.scrollTop - st.roll.von : Math.max(lo - 12, Math.min(hi + 12, pos(p) - st.p0));
         malen();
+        if (ab) mitrollen(p);
         const mitte = (anf(r[i0]) + end(r[i0])) / 2 + st.d;
         if (ab) {
           const t = ab.finden(p, el, mitte, st.orte);
@@ -77,7 +90,7 @@ const FUE_AG_ZIEHEN = {
         if (!st) return;
         clearTimeout(st.t);
         const s = st; st = null;
-        clearTimeout(s.halt?.uhr);
+        clearTimeout(s.halt?.uhr); cancelAnimationFrame(s.roll?.bild);
         if (!s.aktiv) return;
         const { items, r, i0, ziel, anf, end } = s;
         if (s.drop) {

@@ -708,6 +708,24 @@ mit('Liste im Menü an Gruppen vorbeiziehen: nichts springt, erst Innehalten leg
   await h.bis(`${merker}.includes('b') && !${merker}.includes('Offen / b')`, 'heraus');
 }, { daten: () => ({ listen: { 'todo.anna': [{ uid: 'm', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Aufgaben', 'Post', 'Zu / a', 'Offen / b', 'Offen / c', 'Offen / d', 'Ski']) }, { uid: 'a', summary: 'Müll', status: 'needs_action', description: '⚙ ' + JSON.stringify({ l: 'Aufgaben', s: 'Offen', sub: [], day: heute(), c: '2026-01-05T10:00:00Z' }) }], 'todo.ek': [], 'todo.hist': [], 'todo.geteilt': [] } }) });
 
+mit('Menü am PC: Profil, „Mein Tag“ und Einkauf bleiben beim Rollen stehen, Ziehen am Rand rollt mit', async (h) => {
+  const namen = ['Aufgaben', ...Array.from({ length: 24 }, (_, i) => `Liste ${i + 1}`)];
+  await h.p.evaluate((l) => { const s = JSON.parse(localStorage.getItem('test-ha')); s.listen['todo.anna'].push({ uid: 'm0', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) }); localStorage.setItem('test-ha', JSON.stringify(s)); }, namen);
+  await h.p.setViewportSize({ width: 1200, height: 700 }); await h.oeffnen(); await h.live();
+  const nav = `${R}.querySelector('.nav')`; const zeileVon = (k) => `[...${R}.querySelectorAll('.nav .blk > .li.sort')].find((x) => x.dataset.key === '${k}')`;
+  await h.bis(`!!${zeileVon('Liste 24')}`);
+  const lage = () => h.wert(`[${nav}.querySelector('.navo').getBoundingClientRect().top - ${nav}.getBoundingClientRect().top, ${nav}.querySelector('.me').getBoundingClientRect().top, ...[...${nav}.querySelectorAll('.navo > .li')].map((e) => e.getBoundingClientRect().top)].map(Math.round)`);
+  const oben = await lage(); assert.deepEqual([oben[0], oben.length], [0, 4]);
+  await h.wert(`${nav}.scrollTop = 99999`); assert.ok(await h.wert(`${nav}.scrollTop`) > 200); assert.deepEqual(await lage(), oben, 'steht');
+  // Die letzte Liste an den Kopf ziehen: Das Menü rollt bis ganz nach oben, sie landet vorn
+  const o = await h.wert(`__ort(${zeileVon('Liste 24')})`); const kopf = await h.wert(`${nav}.querySelector('.navo').getBoundingClientRect().bottom`);
+  await h.p.mouse.move(120, (o.y + o.unten) / 2); await h.p.mouse.down(); await h.p.mouse.move(120, 400, { steps: 5 }); await h.p.mouse.move(120, kopf, { steps: 5 });
+  await h.bis(`${nav}.scrollTop === 0`, 'mitgerollt'); await h.p.mouse.up(); await h.bis('!__k()._zieht');
+  await h.bis(`JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen').description)[0] === 'Liste 24'`);
+  // Ist das Fenster sehr niedrig, rollt alles, damit Platz für die Listen bleibt
+  await h.p.setViewportSize({ width: 1200, height: 460 }); await h.bis(`getComputedStyle(${nav}.querySelector('.navo')).position === 'static'`, 'steht nicht mehr'); await h.wert(`${nav}.scrollTop = 300`); assert.ok((await lage())[0] < -200);
+});
+
 mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zwischen den eigenen Listen', async (h) => {
   const alle = [{ n: 'Fremd', p: ['person.ben'] }, { n: 'Haus', p: ['person.anna', 'person.ben'] }, { n: 'Garten', p: ['person.anna'], h: 'ab'.repeat(8) }, { n: 'Urlaub', p: ['person.anna'] }];
   await h.p.evaluate((l) => {

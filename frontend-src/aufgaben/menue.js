@@ -67,6 +67,7 @@ const FUE_AG_MENUE_CSS = `
   @media (min-width:721px){
     :host([seite]) ha-card:not(.app) .nav{position:sticky;top:var(--wrand);max-height:calc(100vh - 2 * var(--wrand));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
   }
+  .navo{display:contents}
   .me{display:flex;align-items:center;color:var(--secondary-text-color);position:relative;font-size:12px;padding:4px 8px 14px;gap:12px}
   .me .av{width:40px;height:40px;border-radius:14px;font-size:16px;font-weight:800}
   .li{display:flex;align-items:center;cursor:pointer;min-height:44px;box-sizing:border-box;padding:8px 16px;gap:14px;border-radius:22px;font-size:14px;font-weight:500;line-height:1.25;transition:background-color .25s var(--m-feder)}
@@ -125,6 +126,15 @@ const FUE_AG_MENUE_CSS = `
     .me{padding:2px 6px 10px;gap:10px}
     .me .av{width:34px;height:34px;border-radius:12px;font-size:16px}
     .einst{top:44px}
+    /* Profil, „Mein Tag“ und Einkauf bleiben beim Rollen stehen, passend zum Fuß. In sehr niedrigen Fenstern bliebe
+       dazwischen kaum Platz für die Listen, da rollt alles mit */
+    .navo{display:flex;flex-direction:column;gap:2px;flex:none;margin:-12px -10px 0;padding:12px 10px 0;background:var(--m-sfl)}
+    @media (min-height:520px){
+      .navo{position:sticky;top:-12px;z-index:2}
+      .navo:has(.einst){z-index:4}
+      .navo::after{content:'';position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--m-sfl),transparent);pointer-events:none}
+      .navo .einst{max-height:calc(100vh - 150px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
+    }
     .li{min-height:38px;padding:7px 14px;gap:12px;font-size:14px;border-radius:19px}
     .li ha-icon{--mdc-icon-size:20px}
     .nav .li>:is(ha-icon,.emo):first-child{--mdc-icon-size:20px;width:20px}
@@ -152,6 +162,12 @@ const FUE_AG_MENUE_CSS = `
   }
   ${fueSchieneCss((w) => `
     ${w}:not(.breit) .nav{padding:8px 4px;align-items:center;gap:4px;border-radius:24px}
+    ${w}:not(.breit) .navo{top:-8px;align-items:center;gap:4px;width:100%;box-sizing:border-box;margin:-8px 0 0;padding:8px 0 0}
+    /* Untereinander ist der Kopf doppelt so hoch, da steht er erst in höheren Fenstern */
+    @media (max-height:639px){
+      ${w}:not(.breit) .navo{position:static}
+      ${w}:not(.breit) .navo::after{display:none}
+    }
     ${w}:not(.breit) .me{flex-direction:column;padding:4px 0 8px;gap:6px}
     ${w}:not(.breit) .me .met,${w}:not(.breit) .me .netz span{display:none}
     ${w}:not(.breit) .me .netz{padding:0 7px;max-width:none}
@@ -161,6 +177,7 @@ const FUE_AG_MENUE_CSS = `
     /* fest, sonst schneidet die schmale Schiene (sie rollt) das Menü ab; ohne left/top bleibt es an seinem Platz */
     ${w}:not(.breit) .einst{position:fixed;inset:auto;align-self:flex-start;margin:42px 0 0;width:280px;box-sizing:border-box}
     ${w}:not(.breit) .li{flex-direction:column;justify-content:center;gap:4px;width:84px;min-height:56px;padding:4px 0;border-radius:16px;background:none !important;color:var(--m-onv);font-size:var(--m-lm);font-weight:500;text-align:center}
+    ${w}:not(.breit) .blk .li.zieht{background:var(--m-sfl) !important}
     ${w}:not(.breit) .li::before{display:none}
     ${w}:not(.breit) .li > :first-child{flex:none;box-sizing:content-box;width:24px;height:24px;padding:4px 16px;border-radius:16px;--mdc-icon-size:24px;display:flex;align-items:center;justify-content:center;font-size:20px;transition:background-color .2s}
     ${w}:not(.breit) .li:hover > :first-child{background:rgba(var(--m-rgbon),.08)}
@@ -270,17 +287,24 @@ const FUE_AG_MENUE = {
     // Bleibt unten stehen, die Listen rollen darunter durch
     if (eig) { const fuss = document.createElement('div'); fuss.className = 'fuss'; fuss.append(this._neuKnoepfe(), ver); nav.push(fuss); }
     ver.addEventListener('click', () => { const t = Date.now(); this._verTipp = [...(this._verTipp || []).filter((x) => t - x < 2500), t]; if (this._verTipp.length >= 5) { this._verTipp = []; fueTastatur.diagWechseln(); } });
+    // Am PC bleibt das oben stehen, die Listen rollen darunter durch
+    if (eig) { const oben = document.createElement('div'); oben.className = 'navo'; oben.append(...nav.splice(0, 4)); nav.unshift(oben); }
     this._el.nav.replaceChildren(...nav);
+    // Beim Ziehen rollt das Menü am Rand mit. Sichtbar sind Listen nur zwischen dem Kopf (wenn er steht) und dem Fuß
+    const rollen = () => {
+      const n = this._el.nav; const r = n.getBoundingClientRect(); const o = n.querySelector('.navo'); const u = n.querySelector('.fuss');
+      return { el: n, oben: Math.max(r.top, o && getComputedStyle(o).position === 'sticky' ? o.getBoundingClientRect().bottom : 0), unten: u ? u.getBoundingClientRect().top : r.bottom };
+    };
     // Jede Fläche sortiert für sich; in eine Gruppe ziehen geht aus beiden
     this._el.nav.querySelectorAll(':scope > .blk').forEach((blk) => this._ziehbar(blk, 'y', false, (keys) => this._sortSpeichern(keys), {
-      orte: (el) => this._ordnerOrte(el),
+      rollen, orte: (el) => this._ordnerOrte(el),
       finden: (pt, el, mitte, orte) => (el.dataset.key.startsWith('g:') && !this._gInGruppen() ? null : this._ordnerUnter(pt, mitte, orte)),
       ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t.dataset.g),
     }));
     this._el.nav.querySelectorAll('.ogr > .okids').forEach((kids) => {
       const g = kids.parentNode.dataset.g;
       this._ziehbar(kids, 'y', false, (keys) => this._gruppeSort(g, keys), {
-        orte: (el) => this._ordnerOrte(el),
+        rollen, orte: (el) => this._ordnerOrte(el),
         finden: (pt, el, mitte, orte) => { const o = this._ordnerUnter(pt, mitte, orte); if (o) return o; const r = kids.getBoundingClientRect(); const k = kids.parentNode.querySelector(':scope > .ordner').getBoundingClientRect(); return pt.clientY > r.bottom + 10 || pt.clientY < k.top - 4 || pt.clientX > r.right + 30 ? kids : null; },
         raus: kids,
         ablegen: (el, t) => this._listeVerschieben(el.dataset.key, t === kids ? null : t.dataset.g),
