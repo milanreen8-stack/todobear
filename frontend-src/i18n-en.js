@@ -373,7 +373,7 @@ const FUE_EN = {
   'Einkaufsliste mit Läden, Abteilungen und Personen': 'Shopping list with stores, departments and people',
   'Einkaufsmodus': 'Shopping mode',
   'Einkäufe': 'Shopping trips',
-  'Einstellungen und Neuerungen': 'Settings and what\'s new',
+  'Statistik, Einstellungen und Neuerungen': 'Statistics, settings and what\'s new',
   'Emoji der Liste': 'List emoji',
   'Entfernen': 'Remove',
   'Erinnerung': 'Reminder',

@@ -163,11 +163,11 @@ class FueListen extends HTMLElement {
     const a = document.createElement('span'); a.className = 'av'; a.style.background = this._farbe(p); a.style.color = fueAufFarbe(a.style.background); a.textContent = n.slice(0, 1).toUpperCase(); a.title = n;
     return a;
   }
-  // Kleines Menü hinter dem Avatar: Einstellungen, Neuerungen
+  // Kleines Menü hinter dem Avatar: Statistik, Einstellungen, Neuerungen
   _einstellungen() {
-    const box = document.createElement('div'); box.className = 'einst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Einstellungen und Neuerungen');
+    const box = document.createElement('div'); box.className = 'einst'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Statistik, Einstellungen und Neuerungen');
     box.addEventListener('click', (ev) => ev.stopPropagation());
-    box.append(...[this._einZeile(), this._nuZeile()].filter(Boolean));
+    box.append(...[this._statZeile(), this._einZeile(), this._nuZeile()].filter(Boolean));
     if (!this._einstZu) {
       this._einstZu = (ev) => { if (!this._einstOffen) return; if (ev.composedPath().some((x) => x.classList && (x.classList.contains('einst') || x.classList.contains('einstk')))) return; this._einstOffen = false; this._zeichnen(); };
       window.addEventListener('click', this._einstZu, true);
@@ -410,7 +410,7 @@ class FueListen extends HTMLElement {
       vb.addEventListener('click', () => { this._vorOffen = !this._vorOffen; this._zeichnen(); });
       kopf.appendChild(vb);
     }
-    const su = document.createElement('button'); su.className = 'knopf'; su.title = matchMedia('(hover:hover)').matches ? 'Suchen (/)' : 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
+    const su = document.createElement('button'); su.className = 'knopf suk'; su.title = matchMedia('(hover:hover)').matches ? 'Suchen (/)' : 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
     su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
     kopf.appendChild(su);
     const ord = this._ord();

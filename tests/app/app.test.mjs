@@ -544,30 +544,37 @@ mit('Aufgabenzeile: Titel höchstens zwei Zeilen, Details in einer, geöffnet ga
   assert.ok(await h.wert(`${feld}.scrollHeight <= ${feld}.clientHeight + 1`), 'geöffnet steht der ganze Titel da');
 });
 
-mit('Menü am Profilbild: in der schmalen Schiene am PC ganz zu sehen', async (h) => {
+mit('Schmale Schiene am PC: oben nur die Suche, das Menü am Profilbild ausgeklappt ganz zu sehen, dort auch die Statistik', async (h) => {
   await h.p.setViewportSize({ width: 760, height: 800 }); await h.p.waitForTimeout(500);
+  const da = (q) => h.wert(`${R}.querySelector('${q}').getClientRects().length > 0`);
+  assert.deepEqual([await da('.einstk'), await da('.me .stk')], [false, true]);
+  await h.wert("__k()._zeige('Einkauf')"); await h.tipp(`${R}.querySelector('.me .stk')`); await h.bis(`${R}.querySelector('.haupt > .sk')`, 'Suche auch aus dem Einkauf');
+  assert.equal(await h.wert(`${R}.querySelectorAll('.nav .li.an').length`), 0, 'gesucht wird in allen Listen, keine ist hervorgehoben'); await h.wert("__k()._zeige('Aufgaben')");
+  assert.equal(await da('.haupt .suk'), false, 'die Suche steht nur einmal da');
+  await h.tipp(`${R}.querySelector('.rk')`); await h.p.waitForTimeout(300);
   await h.tipp(`${R}.querySelector('.einstk')`); await h.bis(`${R}.querySelector('.einst')`); await h.p.waitForTimeout(300);
   assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.einst .en')].map((b) => { const r = b.getBoundingClientRect(); return [r.left + 4, r.right - 4].every((x) => b.contains(${R}.elementFromPoint(x, r.top + r.height / 2))); }).filter((x) => !x).length`), 0);
   assert.ok(await h.wert(`${R}.querySelectorAll('.einst .en').length`) > 0);
+  await h.tipp(`${R}.querySelector('.einst .en')`); await h.bis(`__k()._sicht === 'Statistik' && !${R}.querySelector('.einst') && !${R}.querySelector('.w.breit')`);
 });
 
-mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Auswahlfelder unter der Eingabe, Statistik nur in der breiten Leiste', async (h) => {
+mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Auswahlfelder unter der Eingabe, Profil nur in der breiten Leiste', async (h) => {
   const da = (s) => h.wert(`(() => { const e = ${R}.querySelector('${s}'); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`);
   const nav = () => h.wert(`Math.round(${R}.querySelector('.nav').getBoundingClientRect().width)`);
   await h.p.setViewportSize({ width: 1072, height: 800 }); await h.wert("__k()._zeige('Aufgaben')"); await h.bis(`${R}.querySelector('.nav').getBoundingClientRect().width === 272`);
-  assert.equal(await da('.stk'), true); assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.haupt .add'); const o = a.querySelector('.och').getBoundingClientRect(); return a.offsetHeight <= 90 && o.top >= a.querySelector('input').getBoundingClientRect().bottom && o.bottom < a.getBoundingClientRect().bottom; })()`), 'zwei Zeilen');
+  assert.equal(await da('.einstk'), true); assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.haupt .add'); const o = a.querySelector('.och').getBoundingClientRect(); return a.offsetHeight <= 90 && o.top >= a.querySelector('input').getBoundingClientRect().bottom && o.bottom < a.getBoundingClientRect().bottom; })()`), 'zwei Zeilen');
   // Das Menü der Listen bleibt im Feld
   await h.wert(`${R}.querySelector('.add .och').click()`);
   assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.add').getBoundingClientRect(); const m = ${R}.querySelector('.add .omen').getBoundingClientRect(); return m.width > 0 && m.right <= a.right + 1 && m.left >= a.left; })()`));
   await h.wert(`${R}.querySelector('.add .och').click()`);
   await h.wert(`${zeile(R, '.haupt .t', 'Reifen')}.click()`); await h.bis(`${R}.querySelector('.w > .det')`);
   const frei = () => h.wert(`(() => { const t = ${R}.querySelector('.haupt .t').getBoundingClientRect(); return t.right <= ${R}.querySelector('.w > .det').getBoundingClientRect().left ? Math.round(t.width) : 0; })()`);
-  assert.equal(await nav(), 272, 'auch neben der offenen Aufgabe ausgeklappt'); assert.equal(await da('.stk'), true); assert.ok(await frei() >= 340, 'die Liste ist noch zu lesen');
-  assert.ok(await h.wert(`(() => { const k = [...${R}.querySelectorAll('.haupt .kopf .knopf')].map((e) => Math.round(e.getBoundingClientRect().top)); return new Set(k).size === 1; })()`), 'Knöpfe am Titel in einer Zeile');
+  assert.equal(await nav(), 272, 'auch neben der offenen Aufgabe ausgeklappt'); assert.equal(await da('.einstk'), true); assert.ok(await frei() >= 340, 'die Liste ist noch zu lesen');
+  assert.ok(await h.wert(`(() => { const k = [...${R}.querySelectorAll('.haupt .kopf .knopf')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top)); return new Set(k).size === 1; })()`), 'Knöpfe am Titel in einer Zeile');
   // Die Aufgabe wird schmaler, statt die Leiste oder die Liste zu verdrängen
   await h.p.setViewportSize({ width: 1024, height: 800 }); await h.p.waitForTimeout(200); assert.equal(await nav(), 272); assert.ok(await frei() >= 338);
   await h.p.setViewportSize({ width: 1010, height: 800 }); await h.p.waitForTimeout(200);
-  assert.ok(await nav() < 110, 'erst jetzt die schmale Schiene'); assert.equal(await da('.stk'), false); assert.ok(await frei() >= 340);
+  assert.ok(await nav() < 110, 'erst jetzt die schmale Schiene'); assert.equal(await da('.einstk'), false); assert.ok(await frei() >= 340);
   await h.wert(`${R}.querySelector('.det .dzu').click()`); await h.bis(`!${R}.querySelector('.w > .det')`); assert.equal(await nav(), 272, 'ohne Aufgabe wieder ausgeklappt');
   await h.p.setViewportSize({ width: 780, height: 800 }); await h.p.waitForTimeout(200); assert.ok(await nav() < 110);
   await h.p.setViewportSize({ width: 1700, height: 800 }); await h.wert("__k()._zeige('Mein Tag')"); await h.p.waitForTimeout(300);
@@ -677,7 +684,7 @@ mit('Liste im Menü an Gruppen vorbeiziehen: nichts springt, erst Innehalten leg
   const mitlesen = () => h.wert(`(() => { window.__sp = []; window.__dr = 0; window.__mo?.disconnect(); window.__mo = new MutationObserver((ms) => ms.forEach((m) => { const e = m.target; if (e.classList.contains('drop')) window.__dr++; if (!e.classList.contains('zieht') && e.dataset.key && m.attributeName === 'style' && e.__t !== e.style.transform) { e.__t = e.style.transform; window.__sp.push(e.dataset.key + ' ' + e.style.transform); } }));
     ${R}.querySelectorAll('.nav .sort').forEach((e) => { e.__t = ''; window.__mo.observe(e, { attributes: true, attributeFilter: ['style', 'class'] }); }); return 1; })()`);
   const spruenge = () => h.wert('[window.__sp, window.__dr]');
-  const zeile = await h.wert(`${sorte('Ski')}.offsetHeight + 2`);
+  const zeile = await h.wert(`${sorte('Ski')}.offsetHeight`);
 
   // Unten nach oben, an der offenen und der zugeklappten Gruppe vorbei: Jede Zeile rückt genau einmal, um eine Zeile
   const oben = await mitte(sorte('Post'));
@@ -714,12 +721,12 @@ mit('Menü am PC: Profil, „Mein Tag“ und Einkauf bleiben beim Rollen stehen,
   await h.p.setViewportSize({ width: 1200, height: 700 }); await h.oeffnen(); await h.live();
   const nav = `${R}.querySelector('.nav')`; const zeileVon = (k) => `[...${R}.querySelectorAll('.nav .blk > .li.sort')].find((x) => x.dataset.key === '${k}')`;
   await h.bis(`!!${zeileVon('Liste 24')}`);
-  const lage = () => h.wert(`[${nav}.querySelector('.navo').getBoundingClientRect().top - ${nav}.getBoundingClientRect().top, ${nav}.querySelector('.me').getBoundingClientRect().top, ...[...${nav}.querySelectorAll('.navo > .li')].map((e) => e.getBoundingClientRect().top)].map(Math.round)`);
+  const lage = () => h.wert(`[${nav}.querySelector('.navo').getBoundingClientRect().top - ${nav}.getBoundingClientRect().top, ${nav}.querySelector('.me').getBoundingClientRect().top, ...[...${nav}.querySelectorAll('.navo .li')].map((e) => e.getBoundingClientRect().top)].map(Math.round)`);
   const oben = await lage(); assert.deepEqual([oben[0], oben.length], [0, 4]);
   await h.wert(`${nav}.scrollTop = 99999`); assert.ok(await h.wert(`${nav}.scrollTop`) > 200); assert.deepEqual(await lage(), oben, 'steht');
   // Die letzte Liste an den Kopf ziehen: Das Menü rollt bis ganz nach oben, sie landet vorn
   const o = await h.wert(`__ort(${zeileVon('Liste 24')})`); const kopf = await h.wert(`${nav}.querySelector('.navo').getBoundingClientRect().bottom`);
-  await h.p.mouse.move(120, (o.y + o.unten) / 2); await h.p.mouse.down(); await h.p.mouse.move(120, 400, { steps: 5 }); await h.p.mouse.move(120, kopf, { steps: 5 });
+  await h.p.mouse.move(120, (o.y + o.unten) / 2); await h.p.mouse.down(); await h.p.mouse.move(120, 400, { steps: 5 }); await h.p.mouse.move(120, kopf - 40, { steps: 5 });
   await h.bis(`${nav}.scrollTop === 0`, 'mitgerollt'); await h.p.mouse.up(); await h.bis('!__k()._zieht');
   await h.bis(`JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '⚙ Listen').description)[0] === 'Liste 24'`);
   // Ist das Fenster sehr niedrig, rollt alles, damit Platz für die Listen bleibt
@@ -753,7 +760,7 @@ mit('Geteilte Listen im Menü ziehen: keine fällt aus dem Merker, auch nicht zw
   assert.deepEqual(await h.wert(merker('todo.geteilt')), [alle[0], alle[3], alle[1], alle[2]]);
   await h.bis(`[...${R}.querySelectorAll('.nav .blk > .li.sort')].map((x) => x.dataset.key).join() === 'Projekte,Aufgaben,g:Urlaub,g:Haus,g:Garten'`);
   // Eigene und geteilte stehen in getrennten Flächen; die Knöpfe unten bleiben sichtbar, darunter die Version
-  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => [b.querySelector('.gh').textContent, b.querySelectorAll('.li.sort').length])`), [['Privat', 2], ['Geteilt', 3]]);
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.nav .blk')].map((b) => [b.previousElementSibling.textContent, b.querySelectorAll('.li.sort').length])`), [['Privat', 2], ['Geteilt', 3]]);
   await h.p.setViewportSize({ width: 390, height: 420 }); await h.p.waitForTimeout(300);
   const fuss = await h.wert(`(() => { const n = ${R}.querySelector('.nav'); n.scrollTop = 0; const y = (s) => n.querySelector(s).getBoundingClientRect(); return { rollt: n.scrollHeight > n.clientHeight, liste: y('.fk').bottom, gruppe: y('.fk.ng').bottom, ver: y('.ver'), unten: n.getBoundingClientRect().bottom }; })()`);
   assert.ok(fuss.rollt && fuss.liste === fuss.gruppe && fuss.liste <= fuss.ver.top && fuss.ver.bottom <= fuss.unten, JSON.stringify(fuss));

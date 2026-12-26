@@ -29,6 +29,13 @@ const FUE_STATISTIK = {
     }
     this._zeichnen();
   },
+  /** Zeile im Menü am Profilbild */
+  _statZeile() {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'en';
+    b.append(fueSym('mdi:chart-box-outline'), fueText('span', '', 'Statistik'), fueSym('mdi:chevron-right'));
+    b.addEventListener('click', () => { this._einstOffen = false; this._zeige('Statistik'); this._menue.zu(); });
+    return b;
+  },
   _statistik() {
     this._stLaden();
     const handy = this.clientWidth <= 720;

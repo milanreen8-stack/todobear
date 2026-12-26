@@ -26,7 +26,7 @@ const FUE_AG_ORDNER = {
       if (x.n) { kids.appendChild(geteiltEl(x)); return; }
       const e = eintrag(x, 'mdi:format-list-bulleted', this._zaehl(x)); e.classList.add('sort'); e.dataset.key = x;
       const em = fueEmoji(this._kurz(x)); let i2;
-      if (em.e) i2 = fueEmoEl(em.e); else { i2 = document.createElement('ha-icon'); i2.setAttribute('icon', 'mdi:format-list-bulleted'); }
+      if (em.e) i2 = fueEmoEl(em.e); else { i2 = document.createElement('ha-icon'); i2.setAttribute('icon', 'mdi:format-list-bulleted'); e.classList.add('ohne'); }
       e.replaceChild(i2, e.firstChild); e.children[1].textContent = em.e ? em.rest : this._kurz(x);
       kids.appendChild(e);
     });
