@@ -492,6 +492,7 @@ class FueListen extends HTMLElement {
       this._detDa = true;
     }
     this._menue.platz(); this._blatt.lage(); this._awMalen();
+    this._rollZiel(); // Größe des Titels vor dem Messen: Ein langer wird kleiner, sonst zuckt die Liste darunter bei jedem Zeichnen
     if (gleiten) fueGleitAnwenden(this._gleitVor);
     this._gleitVor = null;
   }

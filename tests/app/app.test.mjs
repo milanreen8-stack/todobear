@@ -289,6 +289,29 @@ mit('Für mich: Aufgabe jemandem geben und in der geteilten Liste nur die eigene
   };
 } });
 
+// Ein langer Titel wird kleiner gezeigt. Geschah das erst nach dem Messen, sprang die Liste bei jedem Zeichnen 12 px hoch
+for (const maus of [false, true]) mit(`Langer Titel: Neu Zeichnen und Hinzufügen lassen die Liste nicht zucken (${maus ? 'PC' : 'Handy'})`, async (h) => {
+  const lang = '🛠️ Brisa Tramuntana Planung';
+  for (const [sicht, wurzel, art] of [[lang, R, '.haupt > .wr'], [`g:${lang}`, R, '.haupt > .wr'], ['Einkauf', '__ek()', '.wr']]) {
+    await h.wert(`__k()._zeige('${sicht}')`); await h.bis(`${wurzel}.querySelectorAll('${art}').length > 1`); await h.p.waitForTimeout(700);
+    const erste = `${wurzel}.querySelector('${art}')`; const vorher = await h.wert(`__ort(${erste}).y`);
+    let lesen = await h.mitschreiben(`__ort(${erste}).y`);
+    for (let i = 0; i < 2; i++) { await h.wert(`${sicht === 'Einkauf' ? '__k()._ek' : '__k()'}._zeichnen()`); await h.p.waitForTimeout(400); }
+    const ruhig = await lesen(); assert.ok(ruhig.length > 10); assert.ok(ruhig.every((y) => Math.abs(y - vorher) < 1), `${sicht}: ${vorher} wird ${Math.min(...ruhig)} bis ${Math.max(...ruhig)}`);
+    if (sicht === 'Einkauf') continue;
+    const oben = `__ort([...${wurzel}.querySelectorAll('${art}')].find((z) => z.textContent.includes('Erste'))).y`;
+    lesen = await h.mitschreiben(oben);
+    await h.wert("(() => { const k = __k(); k._addInp.value = 'Neu'; k._hinzu(k._addInp); })()"); await h.bis(`${wurzel}.querySelectorAll('${art}').length === 3`); await h.p.waitForTimeout(900);
+    const l = await lesen(); assert.ok(Math.min(...l) > vorher - 1, `${sicht}: beim Hinzufügen nach oben gesprungen, ${vorher} auf ${Math.min(...l)}`);
+  }
+}, { maus, daten: () => {
+  const lang = '🛠️ Brisa Tramuntana Planung'; const d = testdaten(); const merker = (l) => ({ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(l) });
+  d.states['todo.ek'].attributes.friendly_name = 'Einkauf Brisa Tramuntana Santanyi';
+  d.listen['todo.anna'] = [merker(['Aufgaben', lang]), aufgabe('p1', 'Erste', { l: lang, day: tagHeute() }), aufgabe('p2', 'Zweite', { l: lang })];
+  d.listen['todo.geteilt'] = [merker([{ n: lang, p: ['person.anna', 'person.ben'] }]), aufgabe('q1', 'Erste', { l: lang, p: 'person.anna' }), aufgabe('q2', 'Zweite', { l: lang })];
+  return { states: d.states, listen: d.listen };
+} });
+
 mit('Detailblatt: kurz gezogen federt es zurück, weit gezogen schließt es; Schritte lassen sich anlegen und abhaken', async (h) => {
   const det = `${R}.querySelector('.haupt > .det')`; const sub = async () => JSON.parse((await h.liste('todo.anna')).find((i) => i.uid === 'a1').description.replace('⚙ ', '')).sub;
   await h.tipp(`${zeile(R, '.haupt .t', 'Reifen wechseln')}.querySelector('.tt, .n, span')`); await h.bis(det); await h.p.waitForTimeout(700);
