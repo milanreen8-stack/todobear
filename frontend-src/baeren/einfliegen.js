@@ -404,7 +404,11 @@ const fueFlugPruefen = (wurzel, box, f, fertig) => {
   const wr = box.querySelector('.wr[data-flug]'); if (!wr) return;
   f.phase = 'fliegt';
   const h = wr.offsetHeight;
-  const m = fueTastatur.messen(); const unten = Math.min(m.sicht, f.r.top > 0 ? f.r.top : m.sicht) - 12; const oben = 72;
+  // Am Handy steht das Feld unten und begrenzt den Platz; über der Liste (PC) zählt der ganze Schirm, sonst rollt jeder Eintrag
+  const m = fueTastatur.messen(); const unten = Math.min(m.sicht, f.r.top > m.sicht / 2 ? f.r.top : m.sicht) - 12;
+  // Unter der Titelzeile und am PC auch unter dem Eingabefeld, das dort stehen bleibt
+  const feld = wurzel.querySelector('.fe'); const fs = feld && getComputedStyle(feld); const klebt = !!fs && fs.position === 'sticky';
+  const oben = klebt ? parseFloat(fs.top) + feld.offsetHeight + 20 : 72;
   const r0 = wr.getBoundingClientRect();
   const los = () => { const w2 = (wr.isConnected ? wr : box.querySelector('.wr[data-flug]')) || wr; const r = w2.getBoundingClientRect(); fliegen({ left: r.left, top: r.top, width: r.width, height: h }); };
   if (r0.top + h > unten || r0.top < oben) {

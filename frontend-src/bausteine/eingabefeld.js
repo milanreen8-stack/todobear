@@ -27,6 +27,11 @@ const FUE_EINGABE_CSS = `
     .add .opt{order:2;flex:0 1 auto;min-width:0;max-width:60%;padding:0}
     .add > button{order:3;flex:none}
     .add .och > span:not(.ox){max-width:150px;overflow:hidden;text-overflow:ellipsis}
+    /* Eigene Seite: Das Feld bleibt beim Rollen unter der stehenden Titelzeile (--kopfh: ihre Höhe, titelleiste.js), so lässt
+       sich gleich das Nächste eintragen, auch wenn die Liste zum neuen Eintrag rollt. Der Schatten deckt die Ecken ab.
+       Beim Auswählen steht dort die Auswahlzeile, das Feld rollt dann mit. */
+    :host([seite]) ha-card:not(.auswahl) .fe:not(.fe-unten){position:sticky;top:calc(16px + var(--kopfh, 52px));z-index:4;box-shadow:0 0 0 8px var(--m-sf)}
+    :host([seite]) ha-card:not(.auswahl) .eingabe.fe:not(.fe-unten){top:calc(8px + var(--kopfh, 52px));background:var(--m-sf);border-radius:18px}
   }
   @media (max-width:720px){
     .fe-unten{left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom, 0px))}

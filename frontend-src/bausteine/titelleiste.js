@@ -100,7 +100,12 @@ const fueTitelleiste = (karte, leiste, klein) => {
     if (t.source) an(leiste, [{ opacity: 0 }, { opacity: 1 }], new ScrollTimeline({ source: t.source }), '0px', '24px', { pseudoElement: '::after' });
   };
   const groessen = new Map();
-  const passen = () => { if (titel && titel.isConnected) fueTitelPassen(titel, groessen); };
+  const passen = () => {
+    if (!titel || !titel.isConnected) return;
+    fueTitelPassen(titel, groessen);
+    // Höhe der Titelzeile, auch zweizeilig: Darunter bleibt am PC das Eingabefeld stehen (eingabefeld.js)
+    const host = titel.getRootNode().host; const h = `${titel.parentElement.offsetHeight}px`; if (host && host.style.getPropertyValue('--kopfh') !== h) host.style.setProperty('--kopfh', h);
+  };
   // Neue Breite neben oder nach einer offenen Aufgabe, auch ohne neues Zeichnen
   const zr = new ResizeObserver(passen); let zeileKopf = null;
   const folgen = () => { const k = titel && titel.parentElement; if (k === zeileKopf) return; zr.disconnect(); zeileKopf = k; if (k) zr.observe(k); };

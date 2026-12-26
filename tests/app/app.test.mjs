@@ -574,6 +574,25 @@ mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Eingabefeld i
   assert.equal(await h.wert(`Math.max(...[...${R}.querySelectorAll('.haupt > *')].map((e) => Math.round(e.getBoundingClientRect().width)))`), 900);
 });
 
+mit('Eintragen am PC: das Feld bleibt beim Rollen unter dem Titel stehen, der neue Eintrag landet sichtbar darunter', async (h) => {
+  await h.p.setViewportSize({ width: 1200, height: 700 });
+  for (const sicht of ['Aufgaben', 'Einkauf']) {
+    const w = sicht === 'Einkauf' ? '__ek()' : R; const feld = `${w}.querySelector('.fe')`; const kopf = `${w}.querySelector('${sicht === 'Einkauf' ? '.hd' : '.haupt > .kopf'}')`;
+    await h.wert(`__k()._zeige('${sicht}')`); await h.bis(`${feld} && ${feld}.getClientRects().length > 0`);
+    for (const t of ['Zimt eins', 'Zimt zwei']) {
+      await h.wert(`${feld}.querySelector('input').focus()`); await h.p.keyboard.type(t); await h.p.keyboard.press('Enter');
+      await h.bis(`[...${w}.querySelectorAll('.wr:not(.wartet)')].some((x) => x.textContent.includes('${t}'))`, `${sicht}: ${t} ist gelandet`, 12000);
+      const [k, f, z] = await h.wert(`[${kopf}, ${feld}, [...${w}.querySelectorAll('.wr')].find((x) => x.textContent.includes('${t}'))].map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; })`);
+      assert.ok(f[0] >= k[1] - 1 && f[1] < 260, `${sicht}: Feld ${f} unter dem Titel ${k}`); assert.ok(z[0] >= f[1] && z[1] <= 700, `${sicht}: ${t} ${z} zu sehen, Feld ${f}`);
+    }
+    // Weit unten in einer langen Liste, auch nach dem Auswählen; dabei rollt das Feld mit
+    await h.wert(`(() => { __k()._el.haupt.style.minHeight = '2500px'; const c = ${w}.host.shadowRoot.querySelector('ha-card'); c.style.minHeight = '2400px'; let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = 500; })()`);
+    const unten = `(() => { const k = ${kopf}.getBoundingClientRect(); const f = ${feld}.getBoundingClientRect(); return k.top === 8 && f.top >= k.bottom - 1 && f.top <= k.bottom + 9; })()`;
+    await h.bis(unten, `${sicht}: Feld steht unter dem Titel`);
+    const karte = `${w}.host`; await h.wert(`${karte}._awStart()`); await h.bis(`getComputedStyle(${feld}).position !== 'sticky'`); await h.wert(`${karte}._awEnde()`); await h.bis(unten, `${sicht}: nach dem Auswählen wieder`);
+  }
+});
+
 mit('Gruppe im Menü: ihr Symbol sitzt auf dem Ordner, offen und zu, ohne Symbol bleibt er leer', async (h) => {
   await h.p.setViewportSize({ width: 1400, height: 800 });
   await h.bis(`${R}.querySelectorAll('.nav .ogr').length === 2`);
