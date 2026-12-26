@@ -21,12 +21,11 @@ const FUE_EINGABE_CSS = `
     .add{min-height:50px;padding:5px 5px 5px 18px;border-radius:18px}
     .add > button{height:40px;min-width:40px;border-radius:13px;--mdc-icon-size:22px}
     .add .och{height:28px;font-size:12px}
-    /* Am PC eine Zeile: Text, Liste und Fälligkeit bzw. Menge, Plus */
-    .add{flex-wrap:nowrap}
-    .add input{order:1;text-overflow:ellipsis}
-    .add .opt{order:2;flex:0 1 auto;min-width:0;max-width:60%;padding:0}
-    .add > button{order:3;flex:none}
-    .add .och > span:not(.ox){max-width:150px;overflow:hidden;text-overflow:ellipsis}
+    /* Zwei Zeilen wie am Handy (Milan 26.12.2026): oben Text und Plus, darunter Liste und Fälligkeit bzw. Menge */
+    .add{gap:0 6px;padding-bottom:8px}
+    .add input{text-overflow:ellipsis}
+    .add .opt{margin-left:-4px;padding:2px 0 0}
+    .add .och > span:not(.ox){max-width:240px;overflow:hidden;text-overflow:ellipsis}
     /* Eigene Seite: Das Feld bleibt beim Rollen unter der stehenden Titelzeile (--kopfh: ihre Höhe, titelleiste.js), so lässt
        sich gleich das Nächste eintragen, auch wenn die Liste zum neuen Eintrag rollt. Der Schatten deckt die Ecken ab.
        Beim Auswählen steht dort die Auswahlzeile, das Feld rollt dann mit. */

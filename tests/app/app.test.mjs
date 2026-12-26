@@ -551,12 +551,12 @@ mit('Menü am Profilbild: in der schmalen Schiene am PC ganz zu sehen', async (h
   assert.ok(await h.wert(`${R}.querySelectorAll('.einst .en').length`) > 0);
 });
 
-mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Eingabefeld in einer Zeile, Statistik nur in der breiten Leiste', async (h) => {
+mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Auswahlfelder unter der Eingabe, Statistik nur in der breiten Leiste', async (h) => {
   const da = (s) => h.wert(`(() => { const e = ${R}.querySelector('${s}'); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`);
   const nav = () => h.wert(`Math.round(${R}.querySelector('.nav').getBoundingClientRect().width)`);
   await h.p.setViewportSize({ width: 1072, height: 800 }); await h.wert("__k()._zeige('Aufgaben')"); await h.bis(`${R}.querySelector('.nav').getBoundingClientRect().width === 272`);
-  assert.equal(await da('.stk'), true); assert.ok(await h.wert(`${R}.querySelector('.haupt .add').offsetHeight`) <= 52, 'eine Zeile');
-  // Das Menü der Listen steht jetzt rechts und bleibt im Feld
+  assert.equal(await da('.stk'), true); assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.haupt .add'); const o = a.querySelector('.och').getBoundingClientRect(); return a.offsetHeight <= 90 && o.top >= a.querySelector('input').getBoundingClientRect().bottom && o.bottom < a.getBoundingClientRect().bottom; })()`), 'zwei Zeilen');
+  // Das Menü der Listen bleibt im Feld
   await h.wert(`${R}.querySelector('.add .och').click()`);
   assert.ok(await h.wert(`(() => { const a = ${R}.querySelector('.add').getBoundingClientRect(); const m = ${R}.querySelector('.add .omen').getBoundingClientRect(); return m.width > 0 && m.right <= a.right + 1 && m.left >= a.left; })()`));
   await h.wert(`${R}.querySelector('.add .och').click()`);
@@ -583,7 +583,7 @@ mit('Eintragen am PC: das Feld bleibt beim Rollen unter dem Titel stehen, der ne
       await h.wert(`${feld}.querySelector('input').focus()`); await h.p.keyboard.type(t); await h.p.keyboard.press('Enter');
       await h.bis(`[...${w}.querySelectorAll('.wr:not(.wartet)')].some((x) => x.textContent.includes('${t}'))`, `${sicht}: ${t} ist gelandet`, 12000);
       const [k, f, z] = await h.wert(`[${kopf}, ${feld}, [...${w}.querySelectorAll('.wr')].find((x) => x.textContent.includes('${t}'))].map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; })`);
-      assert.ok(f[0] >= k[1] - 1 && f[1] < 260, `${sicht}: Feld ${f} unter dem Titel ${k}`); assert.ok(z[0] >= f[1] && z[1] <= 700, `${sicht}: ${t} ${z} zu sehen, Feld ${f}`);
+      assert.ok(f[0] >= k[1] - 1 && f[1] < 300, `${sicht}: Feld ${f} unter dem Titel ${k}`); assert.ok(z[0] >= f[1] && z[1] <= 700, `${sicht}: ${t} ${z} zu sehen, Feld ${f}`);
     }
     // Weit unten in einer langen Liste, auch nach dem Auswählen; dabei rollt das Feld mit
     await h.wert(`(() => { __k()._el.haupt.style.minHeight = '2500px'; const c = ${w}.host.shadowRoot.querySelector('ha-card'); c.style.minHeight = '2400px'; let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; n.scrollTop = 500; })()`);
