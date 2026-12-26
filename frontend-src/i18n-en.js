@@ -368,6 +368,7 @@ const FUE_EN = {
   'Bär statt Logo von Home Assistant in den Benachrichtigungen, Bereiche im Menü heißen „Privat“ und „Geteilt“, Griff zum Umsortieren am PC ganz rechts': 'A bear instead of the Home Assistant logo in notifications, the menu sections are called "Private" and "Shared", the reorder handle on the computer is on the far right',
   'Eigener Kalender mit Uhrzeit für „Wann“, nochmal antippen nimmt weg, „In 1 Stunde“, ruhigeres Ziehen im Menü, eine Farbe für Ausgewähltes': 'A calendar with time of its own for "When", tapping again removes, "In 1 hour", calmer dragging in the menu, one color for what is selected',
   'Benachrichtigungen öffnen auf Android die installierte TodoBear-App (clickAction, Speicher 1.11)': 'On Android, notifications open the installed TodoBear app (clickAction, storage 1.11)',
+  'Menü in Karten, Suche neben dem Namen, Statistik am Profilbild, Standardliste je Person (sonst „Ohne Liste“), Eingabefeld am PC bleibt stehen, Notizen kopieren mit Nummern, Kästchen und Links': 'Menu in cards, search next to the name, statistics behind the profile picture, a default list per person (otherwise "No list"), the input field stays put on the computer, copying notes keeps numbers, checkboxes and links',
   'Liste anlegen oder hierher ziehen': 'Create a list or drag one here',
   'Einkauf': 'Shopping',
   'Einkaufsliste mit Läden, Abteilungen und Personen': 'Shopping list with stores, departments and people',

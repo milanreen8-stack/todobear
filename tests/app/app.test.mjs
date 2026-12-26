@@ -381,6 +381,22 @@ mit('Schnell-Hinzufügen: Geht die Antwort von Home Assistant verloren, kommt de
   assert.equal(gesendet, 1); assert.equal((await eintraege()).filter((i) => i.summary === 'Hefe').length, 1);
 });
 
+mit('Schnell-Hinzufügen und Mein Tag: „Aufgaben“ mit einem Symbol davor ist ohne Wahl die Standardliste, nicht „Ohne Liste“', async (h) => {
+  await h.p.evaluate(() => {
+    const t = JSON.parse(localStorage.getItem('test-ha')); const l = t.listen['todo.anna'];
+    l.forEach((i) => { i.description = (i.description || '').replaceAll('"Aufgaben"', '"📋 Aufgaben"'); });
+    l.push({ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Arbeit', '📋 Aufgaben']) });
+    localStorage.setItem('test-ha', JSON.stringify(t));
+  });
+  await h.p.reload(); await h.live(); await h.bis("__k()._listen().includes('Arbeit')");
+  await h.wert("__k()._zeige('Mein Tag')"); assert.equal(await h.wert('__k()._addZiel()'), '📋 Aufgaben');
+  await h.bis("(JSON.parse(localStorage.getItem('fue-off-items'))['todo.anna'] || { items: [] }).items.some((i) => i.uid === 'mk')", 'Stand gemerkt');
+  await h.p.goto(new URL('/todo_app/app/index.html?schnell=aufgabe', h.p.url()).href);
+  await h.p.fill('#sin', 'Paket abholen'); await h.p.click('#sadd');
+  const d = await h.wert(`(JSON.parse(localStorage.getItem('fue-off-queue')) || []).map((o) => o.d).concat(JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].map((i) => ({ item: i.summary, description: i.description }))).find((d) => d.item.startsWith('Paket'))`);
+  assert.equal(JSON.parse(d.description.replace('⚙ ', '')).l, '📋 Aufgaben');
+});
+
 mit('Schnell-Hinzufügen: Steht eine leere Gruppe ganz oben, kommt die Aufgabe in die Standardliste; früher dort abgelegte tauchen wieder auf', async (h) => {
   await h.p.evaluate(() => {
     const t = JSON.parse(localStorage.getItem('test-ha')); const l = t.listen['todo.anna'];

@@ -18,6 +18,7 @@ const ersteListe = (ent) => {
     alle.forEach((i) => { const d = String(i.description || ''); if (i !== mk && d.startsWith('⚙')) try { l.push(JSON.parse(d.slice(1)).l); } catch (e) {} });
     if (w === 'Ohne Liste' || (w && l.includes(w))) return w;
     if (l.includes('Aufgaben')) return 'Aufgaben';
+    const mitSymbol = l.find((x) => String(x || '').replace(/^[^\p{L}\p{N}]+/u, '') === 'Aufgaben'); if (mitSymbol) return mitSymbol;
   } catch (e) {}
   return 'Ohne Liste';
 };

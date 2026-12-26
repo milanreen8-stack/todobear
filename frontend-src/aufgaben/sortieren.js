@@ -109,10 +109,10 @@ const FUE_AG_SORT = {
     this._ordSpeichern(alle);
   },
   /** Standardliste: Ziel neuer Aufgaben aus „Mein Tag“ und Platz für Aufgaben ohne Liste. Sie steht ohne Namen ('') bei der
-   *  Sortierung, denn so gilt auch sie je Person und offline. Ohne Wahl ist es „Aufgaben“. Gibt es sie nicht mehr, ist es
+   *  Sortierung, denn so gilt auch sie je Person und offline. Ohne Wahl ist es „Aufgaben“, auch mit einem Symbol davor. Gibt es sie nicht mehr, ist es
    *  „Ohne Liste“, die von selbst da ist, sobald etwas darin liegt (_listenRoh). Genauso: ersteListe in huelle-src/speicher.js */
   _std() { return this._stdAus(this._listen()); },
-  _stdAus(l) { const w = this._ordAlle()['']; return w === FUE_OHNE_LISTE || l.includes(w) ? w : l.includes('Aufgaben') ? 'Aufgaben' : FUE_OHNE_LISTE; },
+  _stdAus(l) { const w = this._ordAlle()['']; return w === FUE_OHNE_LISTE || l.includes(w) ? w : l.includes('Aufgaben') ? 'Aufgaben' : l.find((x) => fueOhneEmoji(x) === 'Aufgaben') || FUE_OHNE_LISTE; },
   /** Aufgaben ohne Liste fest in die Standardliste schreiben: bevor sie wechselt (sonst wandern alle mit) und bevor die
    *  Integration eine Liste teilt (sie kennt die Wahl nicht und nähme Aufgaben ohne Liste zur obersten) */
   _stdEinordnen() {
