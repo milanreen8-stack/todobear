@@ -16,6 +16,17 @@ const fueNotizZiel = (u) => {
   if (/^(https?:\/\/[^\s/]|mailto:\S|tel:\S)/i.test(u)) return u;
   return /^[^\s/:?#.]+(\.[^\s/:?#.]+)+(:\d+)?([/?#]|$)/.test(u) ? 'https://' + u : '';
 };
+/** Name eines Links ohne eigenen Text: der Kern der Domain, groß geschrieben (https://www.meinebackwelt.de/Rezepte → Meinebackwelt,
+ *  bbc.co.uk → Bbc). IP-Adressen und Punycode bleiben ganz, bei mailto und tel die Adresse. */
+const fueNotizName = (h) => {
+  const m = String(h || '').match(/^https?:\/\/(?:[^\s/?#@]*@)?([^\s/?#:]+)/i);
+  if (!m) return String(h || '').replace(/^(mailto|tel):/i, '').replace(/\?.*$/, '');
+  const host = m[1].replace(/\.$/, ''); const t = host.split('.');
+  if (/^[\d.]+$|^\[|(^|\.)xn--/i.test(host)) return host;
+  let i = Math.max(0, t.length - 2);
+  if (i > 0 && t[t.length - 1].length === 2 && /^(com?|org?|net?|ac|edu|gov|gv)$/i.test(t[i])) i--;
+  return t[i].charAt(0).toUpperCase() + t[i].slice(1);
+};
 const FUE_NOTIZ_TAG = { '**': 'b', '*': 'i', '~~': 's', '++': 'u' };
 /** Fett und Co. mit einem Stapel wie in CommonMark: Sternchen öffnen nur vor, schließen nur nach einem Zeichen, das kein
  *  Leerraum ist (5 * 3 bleibt Text); ~~ und ++ nur paarweise. Was nicht geschlossen wird, bleibt als Zeichen stehen. */
@@ -54,12 +65,12 @@ const fueNotizInline = (v) => {
   const a = (h, inhalt) => platz(`<a href="${fueNotizEsc(h)}" target="_blank" rel="noopener">${inhalt}</a>`);
   const s = String(v || '').replace(/[\uE000\uE001]/g, '')
     .replace(/\\([!-/:-@[-`{-~])/g, (_, c) => platz(fueNotizEsc(c)))
-    .replace(/\[([^\]]+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)\s*\)/g, (g, txt, u) => { const h = fueNotizZiel(u); return h ? a(h, fueNotizFormat(txt)) : g; })
+    .replace(/\[([^\]]+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)\s*\)/g, (g, txt, u) => { const h = fueNotizZiel(u); return h ? a(h, txt.trim() === 'Link' ? fueNotizEsc(fueNotizName(h)) : fueNotizFormat(txt)) : g; })
     .replace(/\b(?:https?:\/\/|www\.)[^\s<>"\uE000\uE001]+/gi, (u) => {
       let rest = '';
       while (/[.,;:!?'*]$/.test(u) || (u.endsWith(')') && u.split('(').length < u.split(')').length)) { rest = u.slice(-1) + rest; u = u.slice(0, -1); }
       const h = fueNotizZiel(u);
-      return (h ? a(h, fueNotizEsc(u)) : u) + rest;
+      return (h ? a(h, fueNotizEsc(fueNotizName(h))) : u) + rest;
     });
   let html = fueNotizFormat(s);
   for (let k = 0; k < 4 && html.includes('\uE000'); k++) html = html.replace(/\uE000(\d+)\uE001/g, (_, i) => teile[+i]);
@@ -135,7 +146,7 @@ const fueNotizMd = (wurzel, eingefuegt = false) => {
   const zu = () => {
     if (!laeufe) return;
     let z = fueNotizLaeufe(laeufe);
-    if (!pre) z = z.replace(/^(\s*)([-•+] )/, '$1\\$2').replace(/^(\s*\d+)([.)] )/, '$1\\$2');
+    if (!pre) z = z.replace(/^(\s*)([-+] )/, '$1\\$2').replace(/^(\s*\d+)([.)] )/, '$1\\$2');
     zeilen.push(pre + z); laeufe = null; pre = '';
   };
   const auf = () => { if (!laeufe) { laeufe = []; pre = liPre || ''; liPre = null; } };
@@ -170,7 +181,7 @@ const fueNotizMd = (wurzel, eingefuegt = false) => {
       zu(); const vorher = zeilen.length;
       if (tag === 'LI') {
         const ol = k.parentElement && k.parentElement.tagName === 'OL';
-        const nr = ol ? [...k.parentElement.children].filter((x) => x.tagName === 'LI').indexOf(k) + 1 : 0;
+        const nr = ol ? [...k.parentElement.children].filter((x) => x.tagName === 'LI').indexOf(k) + (k.parentElement.start || 1) : 0;
         liPre = k.classList.contains('nck') ? (k.classList.contains('an') ? '- [x] ' : '- [ ] ') : ol ? `${nr}. ` : '- ';
       }
       geh(k, nf);
@@ -184,6 +195,42 @@ const fueNotizMd = (wurzel, eingefuegt = false) => {
   while (zeilen.length && /^\s*([-*•] (\[[ x]\] ?)?|\d+[.)] )?\s*$/i.test(zeilen[zeilen.length - 1])) zeilen.pop();
   return zeilen.join('\n').replace(/\s+$/, '');
 };
+/** Markdown der Notiz → Text zum Einfügen in andere Apps: Nummern bleiben, Aufzählung •, Kästchen ☐/☑ (wie note_text in
+ *  parser.py), Links mit Adresse, nach eigenem Linktext in Klammern */
+const fueNotizText = (md) => {
+  const d = document.createElement('div');
+  return md.split('\n').map((z) => {
+    const m = z.match(/^\s*(?:[-*•] \[( |x)\] ?|([-*•]) |(\d+[.)]) )?(.*)$/i);
+    d.innerHTML = fueNotizInline(m[4]);
+    d.querySelectorAll('a').forEach((a) => {
+      const h = a.getAttribute('href'); const t = a.textContent.trim(); const kurz = h.replace(/^(mailto|tel):/i, '');
+      a.textContent = t === fueNotizName(h) || t === h ? kurz : `${t} (${kurz})`;
+    });
+    return (m[1] ? (m[1].trim() ? '☑ ' : '☐ ') : m[2] ? '• ' : m[3] ? m[3] + ' ' : '') + d.textContent;
+  }).join('\n');
+};
+/** Markierter Teil der Notiz für die Zwischenablage: { text, html }. Der Browser lässt Nummern, Punkte und Kästchen im
+ *  reinen Text weg. Teil einer einzigen Zeile: null, das kopiert der Browser richtig (außer ganze Links). */
+const fueNotizKopie = (ed, r) => {
+  let inhalt = r.cloneContents(); let el = fueNotizEl(r.commonAncestorContainer);
+  for (; el && el !== ed; el = el.parentElement) { const h = el.cloneNode(false); h.appendChild(inhalt); inhalt = h; }
+  const w = document.createElement('div'); w.appendChild(inhalt);
+  const li = fueNotizEl(r.startContainer).closest('ol > li'); const ol = w.querySelector('ol');
+  if (li && ol && ed.contains(li)) ol.start = [...li.parentElement.children].indexOf(li) + 1;
+  const md = fueNotizMd(w); if (!md) return null;
+  if (!md.includes('\n')) {
+    const as = [...w.querySelectorAll('a')];
+    if (!as.some((a) => a.textContent.trim() === fueNotizName(a.getAttribute('href')))) return null;
+    return { text: fueNotizText(md.replace(/^\s*([-*•] (\[[ x]\] ?)?|\d+[.)] )/i, '')), html: fueNotizInline(md.replace(/^\s*([-*•] (\[[ x]\] ?)?|\d+[.)] )/i, '')) };
+  }
+  const aus = document.createElement('div'); aus.innerHTML = fueNotizHtml(md);
+  if (ol && ol.start > 1 && aus.querySelector('ol')) aus.querySelector('ol').start = ol.start;
+  aus.querySelectorAll('li.nck').forEach((x) => { x.prepend(x.classList.contains('an') ? '☑ ' : '☐ '); x.removeAttribute('class'); x.style.listStyle = 'none'; });
+  aus.querySelectorAll('ul.cl').forEach((x) => x.removeAttribute('class'));
+  return { text: fueNotizText(md), html: aus.innerHTML };
+};
+/** Eingefügtes Markdown: Zeilen mit ☐/☑ (aus einer kopierten Notiz oder einer anderen App) werden wieder Kästchen */
+const fueNotizHaken = (md) => md.replace(/^\s*(?:[-*•] )?([☐☑☒]) ?/gmu, (_, c) => (c === '☐' ? '- [ ] ' : '- [x] '));
 /** Auswahl im Editor als Range (auch im Shadow DOM: getSelection der Wurzel, sonst getComposedRanges) oder null */
 const fueNotizBereich = (ed) => {
   const wz = ed.getRootNode(); const sel = wz.getSelection ? wz.getSelection() : document.getSelection(); if (!sel) return null;
@@ -203,7 +250,10 @@ const fueNotizKlar = (() => {
     t = String(t || ''); if (!t) return '';
     let v = zwischen.get(t);
     if (v === undefined) {
-      d = d || document.createElement('div'); d.innerHTML = fueNotizHtml(t); v = d.textContent;
+      d = d || document.createElement('div'); d.innerHTML = fueNotizHtml(t);
+      // Links ohne eigenen Text auch über ihre Adresse finden
+      d.querySelectorAll('a').forEach((x) => { const h = x.getAttribute('href'); if (x.textContent === fueNotizName(h) && t.includes(h)) x.textContent += ` (${h})`; });
+      v = d.textContent;
       if (zwischen.size > 300) zwischen.clear(); zwischen.set(t, v);
     }
     return v;

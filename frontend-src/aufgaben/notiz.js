@@ -162,11 +162,19 @@ const FUE_AG_NOTIZ = {
       const html = dt.getData('text/html'); let md;
       if (html) { const t = document.createElement('template'); t.innerHTML = html; md = fueNotizMd(t.content, true); }
       else md = (dt.getData('text/plain') || '').replace(/\r\n?/g, '\n').replace(/[\\*[\]~+]/g, '\\$&');
-      if (!md) return;
+      if (!md) return; md = fueNotizHaken(md);
       const z = md.split('\n');
       const h = z.length === 1 && !/^\s*([-*•] |\d+[.)] )/.test(z[0]) ? fueNotizInline(z[0]) : fueNotizHtml(md);
       fueNotizBefehl('insertHTML', h); spaeter(); leer(); zustand();
     });
+    // Kopieren und Ausschneiden: Nummern, Punkte, Kästchen und Adressen kommen auch in reinen Text mit
+    const kopieren = (e) => {
+      const r = bereich(); const k = r && !r.collapsed && e.clipboardData && fueNotizKopie(ed, r); if (!k) return;
+      if (e.type === 'cut' && !editiert()) return;
+      e.preventDefault(); e.clipboardData.setData('text/plain', k.text); e.clipboardData.setData('text/html', k.html);
+      if (e.type === 'cut') { fueNotizBefehl('delete'); spaeter(); leer(); zustand(); }
+    };
+    ed.addEventListener('copy', kopieren); ed.addEventListener('cut', kopieren);
     ed.addEventListener('drop', (e) => { if (editiert()) e.preventDefault(); });
     // Checkliste an/aus für die markierten Zeilen
     const lis = (r) => [...ed.querySelectorAll('li')].filter((li) => r.intersectsNode(li));
@@ -213,7 +221,11 @@ const FUE_AG_NOTIZ = {
     const linkSetzen = () => {
       const roh = inp.value.trim(); const h = roh && fueNotizZiel(roh);
       if (roh && !h) { f.classList.add('fehl'); inp.focus(); return; }
-      linkA.forEach((a) => { if (!a.isConnected) return; if (h) { a.setAttribute('href', h); a.removeAttribute('data-neu'); a.target = '_blank'; a.rel = 'noopener'; } else fueNotizAuspacken(a); });
+      linkA.forEach((a) => {
+        if (!a.isConnected) return;
+        const t = a.textContent.trim(); if (h && (t === 'Link' || t === fueNotizName(a.getAttribute('href')))) a.textContent = fueNotizName(h);
+        if (h) { a.setAttribute('href', h); a.removeAttribute('data-neu'); a.target = '_blank'; a.rel = 'noopener'; } else fueNotizAuspacken(a);
+      });
       const letzt = h ? linkA[linkA.length - 1] : null; linkA = []; lz.hidden = true;
       tippen = Date.now(); ed.focus();
       if (letzt && letzt.isConnected) { const p = letzt.parentNode; sel().collapse(p, [...p.childNodes].indexOf(letzt) + 1); } else marke();

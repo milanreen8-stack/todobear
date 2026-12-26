@@ -1547,3 +1547,17 @@ mit('Installierte App auf Android meldet ihre Adresse einmal je Start, im Browse
   });
   await h.oeffnen(); await h.live(); await h.p.waitForTimeout(800); assert.deepEqual(await gemeldet(), [{ url: new URL(h.p.url()).origin }]);
 });
+
+mit('Notiz: Kopieren nimmt Nummern, Kästchen und Adressen mit, Links heißen wie die Seite', async (h) => {
+  await h.p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await h.wert(`${zeile(R, '.haupt .t', 'Reifen')}.querySelector('.tt').click()`); const n = `${R}.querySelector('.det .nvor')`; await h.bis(n); await h.p.waitForTimeout(500);
+  const auswahl = `${n}.ownerDocument.getSelection()`; const li = (i) => `${n}.querySelectorAll('li')[${i}].firstChild`;
+  assert.equal(await h.wert(`[...${n}.querySelectorAll('a')].map((a) => a.textContent + ' ' + a.getAttribute('href')).join('|')`), 'Meinebackwelt https://meinebackwelt.de/Rezepte|Oma https://x.de/1');
+  await h.wert(`(() => { ${n}.click(); ${n}.focus(); })()`); await h.bis(`${n}.isContentEditable`);
+  const kopie = async (taste, ...von) => { await h.wert(`${auswahl}.setBaseAndExtent(${von.join(', ')})`); await h.p.keyboard.press(`Control+${taste}`); await h.p.waitForTimeout(150); return h.p.evaluate(() => navigator.clipboard.readText()); };
+  assert.equal(await kopie('C', li(0), 0, li(0), 2), 'Me', 'Teil einer Zeile bleibt, wie er ist');
+  assert.equal(await kopie('C', li(1), 0, `${n}.lastChild.lastChild.firstChild`, 3), '2. Hefe\n☐ Papier\n☑ Form\nhttps://meinebackwelt.de/Rezepte und Oma (https://x.de/1)');
+  assert.equal(await kopie('X', li(0), 0, li(1), 4), '1. Mehl\n2. Hefe'); assert.ok(!(await h.wert(`${n}.textContent`)).includes('Hefe'));
+  await h.p.evaluate(() => navigator.clipboard.writeText('☐ eins\n☑ zwei')); await h.wert(`(() => { ${auswahl}.selectAllChildren(${n}); })()`); await h.p.keyboard.press('Control+V');
+  await h.bis(`${n}.querySelectorAll('li.nck').length === 2 && ${n}.querySelectorAll('li.nck.an').length === 1`, '☐ und ☑ werden Kästchen');
+}, { daten: () => { const t = testdaten(); t.listen['todo.anna'][0] = aufgabe('a1', 'Reifen wechseln', { day: new Date().toLocaleDateString('sv'), no: '1. Mehl\n2. Hefe\n- [ ] Papier\n- [x] Form\n[Link](https://meinebackwelt.de/Rezepte) und [Oma](https://x.de/1)' }); return { listen: t.listen }; } });
