@@ -68,7 +68,7 @@ Zu früh abgehakt, das Falsche gelöscht oder verschoben? Ein paar Sekunden lang
 im Einkauf. Am Computer geht das auch mit Strg+Z, N beginnt eine neue Aufgabe und / öffnet die Suche.
 
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
-wenn sie schon voll ist, und das Teilen wieder beenden. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
+wenn sie schon voll ist, und das Teilen wieder beenden. Neue Aufgaben aus „Mein Tag“ landen in deiner Standardliste, welche das ist, legst du in „Liste bearbeiten“ fest. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
 Fälligkeit, nach Priorität, nach offenen Schritten oder danach, was am längsten liegt. Was dir gehört,
 siehst in der App nur du ([was das genau heißt](#fragen)).
 

@@ -102,10 +102,20 @@ const FUE_AG_SORT = {
   /** Listen heißen jetzt anders: { alt: neu }, neu = null: gelöscht; ihre Sortierung zieht mit um */
   _ordUmbenennen(map) {
     const alle = { ...this._ordAlle() }; const um = Object.keys(map).filter((k) => alle[k] && map[k] !== k);
-    if (!um.length) return;
+    const std = this._std(); const stdNeu = std in map && map[std] !== std && (alle[''] === std || this._listen().length > 1);
+    if (!um.length && !stdNeu) return;
     const werte = um.map((k) => alle[k]); um.forEach((k) => delete alle[k]); um.forEach((k, i) => { if (map[k]) alle[map[k]] = werte[i]; });
+    // Gelöscht oder jetzt geteilt: Es gilt wieder die Vorgabe
+    if (stdNeu) { if (map[std] && !map[std].startsWith('g:')) alle[''] = map[std]; else delete alle['']; }
     this._ordSpeichern(alle);
   },
+  /** Standardliste: Ziel neuer Aufgaben aus „Mein Tag“. Sie steht ohne Namen ('') bei der Sortierung, denn so gilt auch sie je
+   *  Person und offline. Ohne Wahl ist es „Aufgaben“, sonst die oberste eigene Liste. ohne: als gäbe es diese Liste nicht mehr */
+  _std(ohne) {
+    const l = this._listen().filter((x) => x !== ohne); const w = this._ordAlle()[''];
+    return l.includes(w) ? w : l.includes('Aufgaben') ? 'Aufgaben' : l[0] || 'Aufgaben';
+  },
+  _stdSetzen(l) { this._addListe = null; this._ordSpeichern({ ...this._ordAlle(), '': l }); },
   _ordKnopf() {
     const b = document.createElement('button'); b.className = 'knopf ordk' + (this._ord() ? ' ordan' : ''); b.title = 'Sortieren';
     b.setAttribute('aria-label', 'Sortieren'); b.setAttribute('aria-haspopup', 'dialog'); b.appendChild(fueSym('mdi:sort'));

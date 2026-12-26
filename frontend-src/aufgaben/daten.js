@@ -214,9 +214,9 @@ const FUE_AG_DATEN = {
   _addZiel() {
     const listen = this._listen(); const g = this._geteilt().map((l) => 'g:' + l.n);
     const gs = this._sicht.startsWith('grp:') ? listen.find((l) => this._gruppe(l) === this._sicht.slice(4)) : null;
-    const std = gs || (['Mein Tag', 'Statistik'].includes(this._sicht) || this._ekSicht() ? listen[0] : this._sicht);
+    const std = gs || (['Mein Tag', 'Statistik'].includes(this._sicht) || this._ekSicht() ? this._std() : this._sicht);
     const w = this._addListe && this._addListe.sicht === this._sicht ? this._addListe.k : std;
-    return [...listen, ...g, 'Einkauf'].includes(w) ? w : listen[0];
+    return [...listen, ...g, 'Einkauf'].includes(w) ? w : this._std();
   },
   _datum(s) {
     if (!s) return '';

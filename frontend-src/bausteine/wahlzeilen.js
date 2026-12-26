@@ -1,22 +1,25 @@
-// Zeilen, die zusammengehören und je ein Blatt öffnen („Gruppe“, „Teilen“): Name, darunter der gewählte Wert, rechts ein Pfeil.
+// Zeilen, die zusammengehören und je ein Blatt öffnen („Gruppe“, „Teilen“): Name, darunter der gewählte Wert, rechts ein Pfeil
+// oder ein Schalter („Standardliste“).
 // Dazu das Blatt selbst (fueStufen): Seiten mit Auswahlzeilen, von einer Stufe geht es mit dem Pfeil zurück.
 const FUE_WZ_CSS = `
   .wz{display:flex;flex-direction:column;gap:4px;margin:4px 0 20px}
-  .wz button{display:flex;align-items:center;gap:16px;min-height:72px;box-sizing:border-box;padding:8px 12px 8px 16px;border:none;background:var(--m-sfl);color:var(--m-on);font:inherit;text-align:left;cursor:pointer;border-radius:8px;width:100%;position:relative}
-  .wz button:first-child{border-top-left-radius:24px;border-top-right-radius:24px}
-  .wz button:last-child{border-bottom-left-radius:24px;border-bottom-right-radius:24px}
-  .wz button::before,.stu .teiz::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
+  .wz > *{display:flex;align-items:center;gap:16px;min-height:72px;box-sizing:border-box;padding:8px 12px 8px 16px;border:none;background:var(--m-sfl);color:var(--m-on);font:inherit;text-align:left;cursor:pointer;border-radius:8px;width:100%;position:relative}
+  .wz > :first-child{border-top-left-radius:24px;border-top-right-radius:24px}
+  .wz > :last-child{border-bottom-left-radius:24px;border-bottom-right-radius:24px}
+  .wz > ::before,.stu .teiz::before{content:'';position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:0;pointer-events:none;transition:opacity .15s}
   @media (hover:hover){
-    .wz button:not(:disabled):hover::before,.stu .teiz:hover::before{opacity:.05}
+    .wz > :not(:disabled,.aus):hover::before,.stu .teiz:hover::before{opacity:.05}
   }
   .wz button:not(:disabled):is(:focus-visible,:active)::before,.stu .teiz:is(:focus-visible,:active)::before{opacity:.1}
   .wz :is(ha-icon,.avs){flex:none}
-  .wz button > ha-icon:first-child{color:var(--m-p)}
+  .wz > * > ha-icon:first-child{color:var(--m-p)}
   .wz .pf{color:var(--m-onv)}
   .wz .tt{flex:1;min-width:0}
   .wz b{display:block;font-size:16px;line-height:24px;font-weight:600}
   .wz small{display:block;font-size:14px;line-height:20px;color:var(--m-onv);overflow-wrap:anywhere}
-  .wz button:disabled{cursor:default}
+  .wz :is(button:disabled,.aus,.aus input){cursor:default}
+  .wz .teiz .tt{padding:0}
+  .wz .aus input{opacity:.45}
   .wz button:disabled :is(b,.pf),.wz button:disabled > ha-icon:first-child{opacity:.45}
   .wz .avs{display:flex}
   .wz .avs:empty,.stu small[hidden]{display:none}
@@ -40,10 +43,16 @@ const FUE_WZ_CSS = `
 `;
 /** Text oder mehrere Teile mit Punkt dazwischen; jeder Teil steht für sich und wird für sich übersetzt */
 const fueWzText = (el, t) => el.replaceChildren(...[].concat(t).filter(Boolean).flatMap((x, i) => [...(i ? [' · '] : []), fueText('span', '', x)]));
-/** zeilen: { icon, titel, wert(), bilder(), gesperrt(), tun(anker) }. el.malen() frischt die Werte auf, die Zeilen selbst bleiben. */
+/** zeilen: { icon, titel, wert(), bilder(), gesperrt(), tun(anker) }, mit an() ein Schalter: tun(an). el.malen() frischt die Werte auf, die Zeilen selbst bleiben. */
 const fueWahlZeilen = (zeilen) => {
   const el = document.createElement('div'); el.className = 'wz';
   const teile = zeilen.map((z) => {
+    if (z.an) {
+      const l = document.createElement('label'); l.className = 'teiz'; const t = document.createElement('span'); t.className = 'tt'; const w = fueText('small', '', '');
+      const i = document.createElement('input'); i.type = 'checkbox'; i.setAttribute('role', 'switch'); i.addEventListener('change', () => { fueHaptik('light'); z.tun(i.checked); });
+      t.append(fueText('b', '', z.titel), w); l.append(fueSym(z.icon, 24), t, i); el.appendChild(l);
+      return () => { fueWzText(w, z.wert()); i.checked = z.an(); i.disabled = z.gesperrt(); l.classList.toggle('aus', i.disabled); };
+    }
     const b = document.createElement('button'); b.type = 'button'; const t = document.createElement('span'); t.className = 'tt'; const w = fueText('small', '', '');
     t.append(fueText('b', '', z.titel), w); const a = document.createElement('span'); a.className = 'avs'; const p = fueSym('mdi:chevron-right', 24); p.classList.add('pf');
     b.append(fueSym(z.icon, 24), t, a, p); b.setAttribute('aria-haspopup', 'dialog'); b.addEventListener('click', () => z.tun(b)); el.appendChild(b);

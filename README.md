@@ -67,7 +67,7 @@ Ticked off too early, or deleted or moved the wrong one? For a few seconds "Undo
 a computer Ctrl+Z does the same, N starts a new task and / opens the search.
 
 You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
-when it is already full, and stop sharing it again. Within a list you drag the tasks into your own order or have them sorted: by due date, by priority, by open
+when it is already full, and stop sharing it again. New tasks from My Day go to your default list, which you pick in "Edit list". Within a list you drag the tasks into your own order or have them sorted: by due date, by priority, by open
 steps or by what has been waiting the longest. Your own tasks stay
 yours in the app ([what that means exactly](#questions)).
 

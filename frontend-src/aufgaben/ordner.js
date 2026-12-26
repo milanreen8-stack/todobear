@@ -380,6 +380,9 @@ const FUE_AG_ORDNER = {
     const teilen = new Set(); const vorher = gL ? (gL.p || []).filter((y) => y !== this._person()) : []; const gew = gL ? new Set(vorher) : null;
     const andere = this._gEnt && (gL || (!gIst && fueApp(this._hass).a.share)) ? this._bewohner().filter((y) => y !== this._person()) : [];
     const neuGewaehlt = () => { zeilen.malen(); pruef(); };
+    // std: eben eingeschaltet, gilt ab dem Speichern
+    let std = false; const istStd = () => !gIst && this._std() === sicht; const stdName = (ohne) => fueOhneEmoji(fueListeT(this._zeilenName(this._std(ohne))));
+    const stdDanach = () => `Neue Aufgaben aus „Mein Tag“ landen danach in „${stdName(sicht)}“.`;
     const hh = gIst && !gL ? null : this._hhTeilen(sicht, gL, () => !ok.disabled, neuGewaehlt);
     const hhDort = () => (hh && hh.h && !hh.ab() ? hh.h : null);
     const zeilen = fueWahlZeilen([
@@ -388,6 +391,8 @@ const FUE_AG_ORDNER = {
       ...(andere.length || hh ? [this._teilZeile({ wer: andere, gew: gew || teilen, haeuser: (st, eins) => (hh ? hh.zeilen(st, eins) : []), neu: neuGewaehlt,
         wert: () => { const ps = [...(gew || teilen)]; const w = this._teilStand(ps.map((p) => this._teilName(p)), hhDort(), hhDort() ? this._hhNamen(hh.h, gL) : []); return hh && hh.wartet ? [...(ps.length ? [].concat(w) : []), 'Einladung noch nicht angenommen'] : w; },
         bilder: () => [...(gew || teilen), ...(hhDort() ? this._hhNamen(hh.h, gL).map((n) => `h.${n}`) : [])].map((p) => this._avatar(p)) })] : []),
+      ...(gIst ? [] : [{ icon: 'mdi:white-balance-sunny', titel: 'Standardliste', an: () => !teilen.size && (istStd() || std), gesperrt: () => istStd() || teilen.size > 0, tun: (an) => { std = an; neuGewaehlt(); },
+        wert: () => (teilen.size ? 'Geht nur bei Listen, die du nicht teilst.' : istStd() ? 'Neue Aufgaben aus „Mein Tag“ landen hier. Zum Ändern den Schalter bei einer anderen Liste einschalten.' : `Neue Aufgaben aus „Mein Tag“ landen hier statt in „${stdName()}“.`) }]),
     ]);
     box.appendChild(zeilen); box._hhMalen = zeilen.malen;
     // Immer im neuesten Stand: Solange die Seite offen ist, können andere Aufgaben eintragen oder verschieben
@@ -420,7 +425,7 @@ const FUE_AG_ORDNER = {
       const wer = sehen([...teilen]);
       // Je Satz ein eigener Text, so werden sie einzeln übersetzt
       return [`${wer} nach dem Speichern alles in dieser Liste${teil.length ? ', auch Notizen und Dateien' : ''}.`,
-        teil.length ? `Die Liste zieht mit ${anzahl} zu den geteilten Listen um.` : ''].filter(Boolean).flatMap((s) => [fueText('span', '', s), ' ']);
+        teil.length ? `Die Liste zieht mit ${anzahl} zu den geteilten Listen um.` : '', istStd() ? stdDanach() : ''].filter(Boolean).flatMap((s) => [fueText('span', '', s), ' ']);
     };
     // Name als eigene Liste, die Gruppe bleibt
     const eigen = (n) => (gruppe ? `${gruppe} / ${n}` : n);
@@ -435,7 +440,7 @@ const FUE_AG_ORDNER = {
       else if (teilen.size && gAlle.some((l) => l.n === kurz)) f = `Eine geteilte Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
       else if (allein() && listen.includes(eigen(kurz))) f = `Eine Liste „${fueOhneEmoji(kurz)}“ gibt es schon.`;
       if (!los.classList.contains('an')) { hin.replaceChildren(...(f ? [f] : teilen.size ? umzug() : allein() ? zurueck() : hhAb() ? [`Das Teilen mit ${this._hhName(hh.h, gL)} endet. Ihr behaltet beide eure Kopie.`] : [])); hin.style.color = f ? fehler : ''; }
-      ok.disabled = !!f || !kurz || (!ni.value.trim() && !!fueEmoji(titel).rest) || (neu === alt && gruppe === gruppeAlt && !teilen.size && !wechsel());
+      ok.disabled = !!f || !kurz || (!ni.value.trim() && !!fueEmoji(titel).rest) || (neu === alt && gruppe === gruppeAlt && !teilen.size && !wechsel() && !std);
       box._neu = neu; box._kurz = kurz;
     };
     ni.addEventListener('input', pruef);
@@ -447,8 +452,12 @@ const FUE_AG_ORDNER = {
         los._stand = stand; los.classList.add('an'); losT.textContent = 'Sicher?'; fueHaptik('warning');
         hin.textContent = teil.length ? `Löscht „${fueOhneEmoji(titel)}“ mit ${anzahl}. Das lässt sich nicht rückgängig machen.` : `Löscht die leere Liste „${fueOhneEmoji(titel)}“.`;
         if (hh && hh.h) hin.replaceChildren(fueText('span', '', hin.textContent), ' ', fueText('span', '', `Bei ${this._hhName(hh.h, gL)} bleibt sie.`));
+        if (istStd()) {
+          const letzte = listen.length < 2;
+          hin.prepend(fueText('b', '', letzte ? 'Das ist deine letzte eigene Liste.' : 'Das ist deine Standardliste.'), ' ', fueText('span', '', letzte ? 'Für neue Aufgaben kommt „Aufgaben“ leer zurück.' : stdDanach()), ' ');
+        }
         hin.style.color = fehler;
-        clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, 3000);
+        clearTimeout(los._t); los._t = setTimeout(() => { los.classList.remove('an'); losT.textContent = 'Löschen'; pruef(); }, istStd() ? 8000 : 3000); // der Hinweis zur Standardliste braucht Zeit zum Lesen
         return;
       }
       clearTimeout(los._t); fueHaptik('success');
@@ -472,6 +481,7 @@ const FUE_AG_ORDNER = {
         return;
       }
       this._listMenue = null; this._leEl = null;
+      if (std) this._stdSetzen(sicht); // zieht beim Umbenennen gleich mit um
       if (gIst) {
         // Wer die Personen ändert, steht vorn (die Integration nennt ihn im Push an neue Personen)
         const p = wechsel() ? [this._person(), ...gew] : gL.p;
@@ -481,6 +491,7 @@ const FUE_AG_ORDNER = {
         this._gEinordnen(gL.n, neu, gruppe); this._ordUmbenennen({ [sicht]: 'g:' + neu });
         this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + neu; this._zeichnen();
       } else if ((gruppe || null) !== (this._gruppe(sicht) || null)) this._listeVerschieben(sicht, gruppe, box._kurz);
+      else if (neu === alt) this._zeichnen();
       else this._listenAendern(this._listenRoh().map((l) => (l === sicht ? neu : l)), { [sicht]: neu });
     });
     const knoepfe = document.createElement('div'); knoepfe.className = 'nlk'; knoepfe.append(los, sp, ab, ok);

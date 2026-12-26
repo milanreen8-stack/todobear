@@ -799,6 +799,31 @@ mit('Aufgaben sortieren: wählen, umdrehen, aufheben; die Wahl bleibt je Liste u
   assert.deepEqual(await h.wert("JSON.parse(localStorage.getItem('test-nutzer'))['fue-listen-sortierung']"), {});
 });
 
+mit('Standardliste: Ziel für Mein Tag bleibt beim Umsortieren und Umbenennen, beim Löschen steht das neue Ziel da', async (h) => {
+  const chip = async () => { await h.wert("__k()._zeige('Mein Tag')"); return h.wert('__k()._addZiel()'); };
+  const auf = async (l) => { await h.wert(`(() => { const k = __k(); k._zeige('${l}'); k._listMenue = '${l}'; k._leEl = null; k._zeichnen(); })()`); await h.bis(`${R}.querySelector('.le') && ${R}.querySelector('.le')._s === '${l}'`); };
+  const schalter = `${R}.querySelector('.le .wz input')`; const ok = `${R}.querySelector('.le .nlk .nlb.an:not(.rot)')`; const rot = `${R}.querySelector('.le .nlb.rot')`; const hin = `${R}.querySelector('.le .nlh').textContent`;
+  await h.wert("__k()._listenSpeichern(['Haus / Putzen', 'Aufgaben', 'Arbeit'])"); await h.bis('__k()._listen().length === 3');
+  assert.equal(await chip(), 'Aufgaben', 'ohne Wahl „Aufgaben“, auch wenn es nicht oben steht');
+  // Einschalten gilt erst mit dem Speichern
+  await auf('Arbeit'); await h.tipp(schalter); await h.bis(`!${ok}.disabled`); await h.wert("__k()._listMenue = null; __k()._leEl = null"); assert.equal(await chip(), 'Aufgaben');
+  await auf('Arbeit'); assert.equal(await h.wert(`${schalter}.checked`), false); await h.tipp(schalter); await h.bis(`!${ok}.disabled`);
+  await h.wert(`(() => { const i = ${R}.querySelector('.le .nlf input'); i.value = 'Büro'; i.dispatchEvent(new Event('input')); })()`); await h.tipp(ok);
+  await h.bis("__k()._listen().includes('Büro') && !__k()._listen().includes('Arbeit')"); assert.equal(await chip(), 'Büro', 'umbenannt');
+  await h.wert("__k()._listeVerschieben('Büro', 'Haus')"); await h.bis("__k()._listen().includes('Haus / Büro')"); assert.equal(await chip(), 'Haus / Büro', 'in eine Gruppe gezogen');
+  await h.wert("localStorage.removeItem('fue-listen-sortierung')"); await h.oeffnen(); await h.live(); await h.bis("__k()._std() === 'Haus / Büro'", 'aus Home Assistant geholt');
+  // Die Aufgabe landet wirklich dort
+  await h.wert("(() => { const k = __k(); k._zeige('Mein Tag'); k._addInp.value = 'Brief'; k._hinzu(k._addInp); })()");
+  await h.bis("__k()._aufgaben().some((x) => x.it.summary === 'Brief' && x.k === 'Haus / Büro')");
+  await auf('Haus / Büro'); assert.equal(await h.wert(`${schalter}.checked && ${schalter}.disabled`), true); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`);
+  assert.equal(await h.wert(hin), 'Das ist deine Standardliste. Neue Aufgaben aus „Mein Tag“ landen danach in „Aufgaben“. Löscht „Büro“ mit 1 offenen Aufgabe. Das lässt sich nicht rückgängig machen.');
+  await h.tipp(rot); await h.bis("!__k()._listen().includes('Haus / Büro')"); assert.equal(await chip(), 'Aufgaben');
+  // Letzte eigene Liste: „Aufgaben“ kommt leer zurück
+  await h.wert("__k()._listenSpeichern(['Aufgaben'])"); await h.bis('__k()._listen().length === 1'); await auf('Aufgaben'); await h.tipp(rot); await h.bis(`${rot}.classList.contains('an')`);
+  assert.ok((await h.wert(hin)).startsWith('Das ist deine letzte eigene Liste. Für neue Aufgaben kommt „Aufgaben“ leer zurück. Löscht')); await h.tipp(rot);
+  await h.bis('__k()._aufgaben().length === 0'); assert.deepEqual(await h.wert('__k()._listen()'), ['Aufgaben']);
+});
+
 mit('Blätter lassen sich nach unten wegziehen: Sortieren, Auswahlfelder, Verschieben, Aufgabe an der Titelzeile', async (h) => {
   const wahl = `${R}.querySelector('.wahl')`; const det = `${R}.querySelector('.haupt > .det')`; const lage = (el) => `new DOMMatrix(getComputedStyle(${el}).transform).f`;
   const auf = async (knopfDavon) => { await h.tipp(knopfDavon); await h.bis(wahl); await h.p.waitForTimeout(450); };
