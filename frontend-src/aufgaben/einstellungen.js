@@ -146,7 +146,16 @@ const FUE_AG_EINST = {
   _eiFehlt() {
     const ol = document.createElement('ol');
     ['In Home Assistant unter Einstellungen → Personen auf „Person hinzufügen“ tippen und den Namen eintragen.', '„Person darf sich anmelden“ einschalten, damit sie TodoBear auf dem eigenen Handy öffnen kann.', 'Hierher zurückkommen und die Person einschalten.'].forEach((t) => ol.append(fueText('li', '', t)));
-    const u = document.createElement('div'); u.className = 'gzu'; const a = document.createElement('a'); a.className = 'nlb an'; a.href = '/config/person'; a.textContent = 'Personen öffnen'; if (fueKiosk()) { a.target = '_blank'; a.rel = 'noopener'; } u.append(a);
+    const u = document.createElement('div'); u.className = 'gzu';
+    const link = (ziel, text, art, wohin) => { const a = document.createElement('a'); a.className = art; a.href = ziel; a.textContent = text; if (wohin) { a.target = wohin; a.rel = 'noopener'; } u.append(a); };
+    // In der installierten App am Handy öffnet der Link die App von Home Assistant, über den Namen auf dem Server, auf dem
+    // TodoBear läuft. Passt er nicht (in der App umbenannt), fragt Android nach, das iPhone nimmt den ersten Server.
+    // Ob die App installiert ist, lässt sich nicht erkennen, darum der zweite Weg über den Browser.
+    if (fueKiosk() && fueHandy()) {
+      const name = this._hass && this._hass.config && this._hass.config.location_name;
+      link('homeassistant://navigate/config/person' + (name ? '?server=' + encodeURIComponent(name) : ''), 'Personen öffnen', 'nlb an', '_top');
+      link('/config/person', 'Im Browser öffnen', 'nlb', '_blank');
+    } else link('/config/person', 'Personen öffnen', 'nlb an', fueKiosk() && '_blank');
     return [ol, u];
   },
   _eiApp() {

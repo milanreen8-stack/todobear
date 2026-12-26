@@ -22,3 +22,5 @@ const fueNetzGrund = async () => {
 };
 const fueEingangAbrufen = (hass) => (fueApp(hass) ? hass.callService('todo_app', 'fetch_inbox', {}).catch(() => {}) : Promise.resolve());
 const fueKiosk = () => fueAppSeite() || window.self !== window.top;
+/** Handy oder Tablet. Das iPad meldet sich als Mac, nur mit Fingern. */
+const fueHandy = () => /Android|iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

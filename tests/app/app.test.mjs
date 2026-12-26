@@ -963,6 +963,20 @@ mit('Einrichten in der App: wer mitmacht, Einstellungen, jemand geht, später da
   await h.bis(`!${G} && ${karte}._person() === 'person.carla'`); assert.deepEqual((await rufe('todo_app/join')).pop(), { person: 'person.carla' });
 });
 
+mit('Person hinzufügen: am Handy in die App von Home Assistant, daneben der Browser, am PC wie bisher', async (h) => {
+  const G = `${R}.querySelector('.gz')`; const links = () => h.wert(`[...${G}.querySelectorAll('.gzu a')].map((a) => [a.textContent, a.getAttribute('href'), a.target])`);
+  const geraet = (ua) => h.wert(`(() => { for (const n of [navigator, __k().ownerDocument.defaultView.navigator]) { Object.defineProperty(n, 'userAgent', { value: '${ua}', configurable: true }); Object.defineProperty(n, 'maxTouchPoints', { value: 0, configurable: true }); } })()`);
+  const auf = async (name) => { await h.wert(`(() => { const k = __k(); k._hass = { ...k._hass, config: { ...k._hass.config, location_name: ${JSON.stringify(name)} } }; k._einAuf({ art: 'ei-start', von: 'zu' }); k._einAuf({ art: 'ei-fehlt' }); })()`); await h.bis(`${G}.querySelector('h1').textContent === 'Person hinzufügen' && ${G}.querySelector('.gzu a')`); };
+  await geraet('Mozilla/5.0 (Linux; Android 17; Pixel 11) Chrome/150'); await auf('Haus Süd & Co');
+  const browser = ['Im Browser öffnen', '/config/person', '_blank'];
+  assert.deepEqual(await links(), [['Personen öffnen', 'homeassistant://navigate/config/person?server=Haus%20S%C3%BCd%20%26%20Co', '_top'], browser]);
+  // Ohne die App von Home Assistant passiert beim Antippen nichts: TodoBear bleibt stehen, kein leeres Fenster
+  await h.p.waitForTimeout(500); if (process.env.BILD) await h.p.screenshot({ path: process.env.BILD }); await h.tipp(`${G}.querySelector('.gzu a')`); await h.p.waitForTimeout(800);
+  assert.equal(await h.wert(`${G}.querySelector('h1').textContent`), 'Person hinzufügen'); assert.equal(h.p.context().pages().length, 1);
+  await auf(''); assert.deepEqual((await links())[0][1], 'homeassistant://navigate/config/person');
+  await geraet('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/150'); await auf('Zuhause'); assert.deepEqual(await links(), [['Personen öffnen', '/config/person', '_blank']]);
+});
+
 mit('Profilfarbe: acht zur Wahl, vergebene zeigen den Buchstaben, gilt sofort in der Leiste', async (h) => {
   const karte = "document.querySelector('home-assistant').shadowRoot.querySelector('todo-app-panel').shadowRoot.querySelector('todo-app-listen')"; const G = `${karte}.shadowRoot.querySelector('.gz')`;
   const setzen = (f) => h.p.evaluate((g) => { const s = JSON.parse(localStorage.getItem('test-ha')); new Function('s', 'a', g)(s, s.states['sensor.t'].attributes); localStorage.setItem('test-ha', JSON.stringify(s)); }, f);

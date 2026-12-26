@@ -147,6 +147,7 @@ const FUE_EN = {
   '„Person darf sich anmelden“ einschalten, damit sie TodoBear auf dem eigenen Handy öffnen kann.': 'Turn on "Allow login" so that the person can open TodoBear on their own phone.',
   'Hierher zurückkommen und die Person einschalten.': 'Come back here and turn the person on.',
   'Personen öffnen': 'Open people',
+  'Im Browser öffnen': 'Open in browser',
   'TodoBear hat dann ein eigenes Symbol, startet schneller und geht auch ohne Netz.': 'TodoBear then has its own icon, starts faster and works offline.',
   'Dafür braucht Home Assistant eine Adresse mit https, zum Beispiel über Nabu Casa oder eine eigene Domain.': 'For this, Home Assistant needs an https address, for example through Nabu Casa or your own domain.',
   'Diese Adresse in Safari öffnen und anmelden.': 'Open this address in Safari and sign in.',
