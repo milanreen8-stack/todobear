@@ -108,6 +108,30 @@ mit('Ansicht wählen schließt, was darüber liegt: Suche, neue Liste, Ordner, L
   }
 });
 
+mit('Suchknopf schließt die Suche wieder: am Handy an derselben Stelle, in der Leiste zurück in Einkauf, Statistik und zur offenen Aufgabe', async (h) => {
+  const L = `${R}.querySelector('.abk .suk')`; const S = `${R}.querySelector('.me .stk')`;
+  const mitte = () => h.wert(`(() => { const r = ${L}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2].map(Math.round); })()`);
+  const offen = async (an, was) => { await h.bis(`!!__k()._suchAn === ${an} && !!${R}.querySelector('.haupt > .sk') === ${an}`, was); await h.p.waitForTimeout(400); };
+  for (const s of ['Mein Tag', 'Aufgaben']) {
+    await h.wert(`__k()._zeige('${s}')`); await h.p.waitForTimeout(400); const [x, y] = await mitte();
+    await h.p.mouse.click(x, y); await offen(true, s); assert.deepEqual(await mitte(), [x, y], 'die Lupe bleibt, wo sie war'); assert.equal(await h.wert(`${L}.getAttribute('aria-label')`), 'Suche schließen');
+    await h.p.keyboard.type('Heiz'); await h.p.mouse.click(x, y); await offen(false, `${s}: zweiter Tipp schließt`); assert.equal(await h.wert('__k()._sicht'), s);
+  }
+  // Eine lange Liste steht danach wieder dort, wo man war
+  const roll = (y) => h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; ${y === undefined ? '' : `n.scrollTop = ${y};`} return n.scrollTop; })()`);
+  await h.p.setViewportSize({ width: 400, height: 320 }); await h.wert("__k()._zeige('Aufgaben')"); await h.p.waitForTimeout(500); const y0 = await roll(60); assert.ok(y0 > 20, `die Liste rollt (${y0})`);
+  await h.tipp(L); await offen(true, 'gerollt'); await h.tipp(L); await offen(false, 'gerollt, wieder zu'); assert.equal(await roll(), y0);
+  await h.p.setViewportSize({ width: 1240, height: 500 }); await h.p.waitForTimeout(500);
+  for (const s of ['Einkauf', 'Statistik', 'Aufgaben']) for (const zu of [() => h.tipp(S), () => h.p.keyboard.press('Escape'), () => h.wert('history.back()')]) {
+    await h.wert(`__k()._zeige('${s}')`); await h.p.waitForTimeout(400); const v = await h.wert('__k()._verlauf.length');
+    await h.tipp(S); await offen(true, s); await zu(); await h.bis(`!__k()._suchAn && __k()._sicht === '${s}'`, `zurück in ${s}`); await h.p.waitForTimeout(300);
+    assert.equal(await h.wert('__k()._verlauf.length'), v, 'die Suche hinterlässt keinen Schritt für Zurück');
+  }
+  await h.wert("(() => { const k = __k(); k._zeige('Aufgaben'); k._sel = 'a2'; k._zeichnen(); })()"); await h.bis(`${R}.querySelector('.det')`);
+  await h.tipp(S); await offen(true, 'Suche über offener Aufgabe'); assert.equal(await h.wert('__k()._sel'), null);
+  await h.tipp(S); await offen(false, 'wieder zu'); await h.bis(`__k()._sel === 'a2' && ${R}.querySelector('.det')`, 'die Aufgabe ist wieder offen');
+});
+
 mit('Abhaken: in Mein Tag und im Einkauf, Balken und Listen in Home Assistant ziehen mit', async (h) => {
   await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.cb')`);
   await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.uid === 'a2').status === 'completed'", 'Aufgabe ist in Home Assistant erledigt');

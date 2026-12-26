@@ -35,6 +35,7 @@ class FueListen extends HTMLElement {
         else if (this._notizVoll) { this._notizVoll(); }
         else if (this._awOffen()) { const w = this._awOffen(); if (!w._awMenueZu()) w._awEnde(); }
         else if (this._sel) { this._zurueck = true; this._blatt.schliessen(); }
+        else if (this._suchAn) this._sucheZu();
         else if (this._drueber()) { this._drueberZu(); this._zurueck = true; this._zeichnen(); }
         else if (this._verlauf.length) { this._sicht = this._verlauf.pop(); this._zurueck = true; this._zeichnen(); }
         else if (this._sicht && this._sicht !== 'Mein Tag') { this._sicht = 'Mein Tag'; this._zurueck = true; this._zeichnen(); }
@@ -227,15 +228,15 @@ class FueListen extends HTMLElement {
     else if (this._items.length && this._sicht && !['Mein Tag', 'Einkauf', 'Statistik', ...listen].includes(this._sicht) && !this._sicht.startsWith('g:') && !this._ekHaus()
       && !(this._halten && this._halten.s === this._sicht && this._halten.bis > Date.now())) this._sicht = 'Mein Tag';
     if (eig && this._sicht) fueMerk('fue-listen-sicht', this._sicht);
-    // Andere Liste (oder „Neue Liste“) gewählt, egal wie (Leiste, Menü, Chips, Seitenleiste, Zurück, Suchtreffer):
+    // Andere Liste (oder „Neue Liste“, Suche) gewählt, egal wie (Leiste, Menü, Chips, Seitenleiste, Zurück, Suchtreffer):
     // Position der alten Liste merken (nur bis zum Neuladen), die neue steht dort, wo man sie verlassen hat, beim
     // ersten Besuch oben. Hier steht noch die alte Liste; gerollt wird nach dem Neuzeichnen.
-    { const blatt = this._neuOffen ? '+' : this._sicht;
+    { const blatt = this._neuOffen ? '+' : this._suchAn ? '?' : this._sicht;
       if (this._blattAlt !== undefined && blatt !== this._blattAlt) {
-        this._blendeEin();
+        if (blatt !== '?' && this._blattAlt !== '?') this._blendeEin(); // Auf und Zu der Suche ohne Einblenden
         const roller = fueRoller(this); if (!this._rollPos) this._rollPos = new Map();
         this._rollPos.set(this._blattAlt, roller.map((n) => [n, n.scrollTop]));
-        const pos = blatt === '+' ? null : this._rollPos.get(blatt);
+        const pos = blatt === '+' || blatt === '?' ? null : this._rollPos.get(blatt);
         requestAnimationFrame(() => {
           if (!pos) { fueAnfangZeigen(this, roller); return; }
           pos.forEach(([n, t]) => { if (n.isConnected && n.scrollTop !== t) n.scrollTop = t; });
@@ -410,9 +411,7 @@ class FueListen extends HTMLElement {
       vb.addEventListener('click', () => { this._vorOffen = !this._vorOffen; this._zeichnen(); });
       kopf.appendChild(vb);
     }
-    const su = document.createElement('button'); su.className = 'knopf suk'; su.title = matchMedia('(hover:hover)').matches ? 'Suchen (/)' : 'Suchen'; su.setAttribute('aria-label', 'Suchen'); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
-    su.addEventListener('click', () => { this._suchAn = true; this._suche = ''; this._zeichnen(); });
-    kopf.appendChild(su);
+    kopf.appendChild(this._lupe());
     const ord = this._ord();
     if (sicht !== 'Mein Tag' && (ord || teil.some((x) => x.it.status === 'needs_action'))) kopf.appendChild(this._ordKnopf());
     if (teil.length && this._awGeht()) {

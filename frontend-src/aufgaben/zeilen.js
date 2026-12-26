@@ -29,13 +29,18 @@ const FUE_AG_ZEILEN = {
     });
     return box;
   },
+  _lupe() {
+    const su = document.createElement('button'); su.className = 'knopf suk'; this._suchText(su); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
+    su.addEventListener('click', () => { if (this._suchAn) this._sucheZu(); else this._sucheAuf(su); });
+    return su;
+  },
   _suchen(alle0) {
     let alle = alle0;
     if (!this._suchSk) {
       const sk0 = document.createElement('div'); sk0.className = 'sk';
       const inp0 = document.createElement('input'); inp0.type = 'search'; inp0.placeholder = 'In allen Listen suchen …';
       const zu0 = document.createElement('button'); zu0.setAttribute('aria-label', 'Suche schließen'); zu0.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>';
-      zu0.addEventListener('click', () => { this._suchAn = false; this._suche = ''; this._keep = null; this._zeichnen(); });
+      zu0.addEventListener('click', () => this._sucheZu());
       inp0.addEventListener('input', () => { this._suche = inp0.value; this._suchZeigen(); });
       inp0.addEventListener('keydown', (e) => { if (e.key === 'Escape') zu0.click(); });
       sk0.append(inp0, zu0); this._suchSk = sk0; this._suchInp = inp0; this._suchErg = document.createElement('div');
@@ -84,7 +89,11 @@ const FUE_AG_ZEILEN = {
     zeigen();
     if (sk.parentNode === this._el.haupt) this._keep = sk;
     this._ersetzen(this._el.haupt, out); this._keep = null;
-    if (this._el.abk) this._el.abk.replaceChildren();
+    if (this._el.abk) {
+      const da = this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [this._lupe()] : [];
+      if (da.length) { da[0].classList.add('an'); da[0].style.marginRight = `${(this._suchVon && this._suchVon.rechts) || 0}px`; }
+      this._el.abk.replaceChildren(...da);
+    }
     if (!this._suchFokus) { this._suchFokus = true; setTimeout(() => { inp.focus(); this._suchFokus = false; }, 30); }
   },
   _meinTagReihe(keys) {

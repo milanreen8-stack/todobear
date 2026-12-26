@@ -224,8 +224,8 @@ const FUE_AG_MENUE = {
       av.addEventListener('click', (ev) => { ev.stopPropagation(); this._einstOffen = !this._einstOffen; this._zeichnen(); });
       // Suche in allen Listen, immer an derselben Stelle (Milans Wunsch 26.12.2026); die Statistik steht im Menü am Profilbild
       const sk = document.createElement('button'); sk.className = 'knopf stk' + (this._suchAn ? ' an' : '');
-      sk.title = matchMedia('(hover:hover)').matches ? 'Suchen (/)' : 'Suchen'; sk.setAttribute('aria-label', 'Suchen'); sk.appendChild(fueSym('mdi:magnify', 22));
-      sk.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._einstOffen = false; this._zeige(this._sicht || 'Mein Tag'); this._sucheAuf(); this._menue.zu(); });
+      this._suchText(sk); sk.appendChild(fueSym('mdi:magnify', 22));
+      sk.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._einstOffen = false; if (this._suchAn) this._sucheZu(); else this._sucheAuf(); this._menue.zu(); });
       me.append(av, mt, nz, sk);
       if (this._einstOffen) me.appendChild(this._einstellungen());
       nav.push(me); this._netzMalen(me);

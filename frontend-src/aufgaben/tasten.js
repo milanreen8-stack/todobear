@@ -26,8 +26,28 @@ const FUE_AG_TASTEN = {
     const ek = this._ekSicht(); const f = ek ? this._ek._feld : this._feld;
     if (this.clientWidth <= 720) f.auf(this._leiste.el); else (ek ? this._ek._el.inp : this._addInp).focus();
   },
-  _sucheAuf() {
-    if (this._ekSicht() || this._sicht === 'Statistik') this._zeige('Mein Tag');
-    this._suchAn = true; this._suche = ''; this._zeichnen();
+  /** knopf: die Lupe in der App-Leiste. Ihr Abstand vom rechten Rand bleibt, damit ein zweiter Tipp sie wieder trifft */
+  _sucheAuf(knopf) {
+    if (this._suchAn) { this._suchInp.focus(); return; }
+    const leiste = knopf && knopf.closest('.appbar .abk');
+    const rechts = leiste ? leiste.lastElementChild.getBoundingClientRect().right - knopf.getBoundingClientRect().right : 0;
+    const von = { sicht: this._sicht || 'Mein Tag', sel: this.clientWidth > 720 ? this._sel : null, rechts };
+    this._drueberZu(); this._sel = null; this._suchVon = von;
+    this._sicht = this._ekSicht() || von.sicht === 'Statistik' ? 'Mein Tag' : von.sicht;
+    this._suchAn = true; this._zeichnen();
+  },
+  /** Suche schließen, egal womit (Suchknopf, Kreuz, Esc, Zurück): Man steht wieder dort, wo man sie geöffnet hat */
+  _sucheZu() {
+    const von = this._suchVon; this._drueberZu(); this._keep = null;
+    if (von) {
+      if (von.sicht !== this._sicht && this._verlauf && this._verlauf[this._verlauf.length - 1] === von.sicht) this._verlauf.pop();
+      this._sicht = von.sicht; this._sel = von.sel; this._zurueck = true;
+    }
+    this._zeichnen();
+  },
+  /** Beschriftung der Suchknöpfe: Offen schließen sie die Suche */
+  _suchText(b) {
+    const t = this._suchAn ? 'Suche schließen' : 'Suchen';
+    b.title = !this._suchAn && matchMedia('(hover:hover)').matches ? 'Suchen (/)' : t; b.setAttribute('aria-label', t);
   },
 };
