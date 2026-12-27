@@ -402,9 +402,15 @@ mit('Laden mit wenigen Abteilungen: Fleisch & Wurst steht trotzdem in der Auswah
   await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e3').description.slice(2)).a === 'Fleisch & Wurst'", 'Joghurt gezogen');
   // Ein Baumarkt bleibt ein Baumarkt
   assert.deepEqual(await h.wert("(() => { const e = __k()._ek; const k = e._hass.states['sensor.t'].attributes; k.shops.Baumarkt = ['Werkzeug', 'Sonstiges']; const r = e._abteilungen('Baumarkt'); delete k.shops.Baumarkt; return r; })()"), ['Werkzeug', 'Sonstiges']);
-  await h.wert('__k()._ek._laedenUmschalten()'); await h.wert("(() => { const f = [...__ek().querySelectorAll('.led input')].find((i) => i.placeholder.startsWith('Neuer Laden')); f.value = 'Insel'; f.nextSibling.click(); })()");
-  for (let i = 0; i < 40 && !(await h.rufe()).some((r) => r[0] === 'todo_app.set_stores'); i++) await h.p.waitForTimeout(50);
-  assert.deepEqual((await h.rufe()).findLast((r) => r[0] === 'todo_app.set_stores')[1].stores.at(-1).a, alle);
+  // Neuer Laden: Das Blatt fragt nach der Art, erst danach gibt es ihn. Zuziehen legt nichts an
+  const laden = () => h.rufe().then((r) => r.filter((x) => x[0] === 'todo_app.set_stores').map((x) => x[1].stores.at(-1))); const art = (t) => `[...__ek().querySelectorAll('.stu .teiz')].find((b) => b.querySelector('.tt span').textContent === '${t}')`;
+  const neu = async (n) => { await h.wert(`(() => { const f = [...__ek().querySelectorAll('.led input')].find((i) => i.placeholder.startsWith('Neuer Laden')); f.scrollIntoView({ block: 'center' }); f.value = '${n}'; f.nextSibling.click(); })()`); await h.bis(art('Supermarkt')); await h.p.waitForTimeout(500); };
+  await h.wert('__k()._ek._laedenUmschalten()'); await neu('Insel'); await h.wert('history.back()'); await h.bis("!__ek().querySelector('.stu')", 'Zurück schließt das Blatt'); assert.equal((await laden()).length, 0);
+  for (const [n, t, soll] of [['Insel', 'Supermarkt', alle], ['Kiste', 'Technik', ['Computer', 'Handy', 'TV & Audio', 'Foto', 'Haushaltsgeräte', 'Kabel & Batterien', 'Sonstiges']], ['Blumen', 'Sonstiges', ['Sonstiges']]]) {
+    await neu(n); await h.tipp(art(t)); await h.bis(`!__ek().querySelector('.stu') && __ek().querySelector('.led .lz.offen b').textContent === '${n}'`, `${n} ist angelegt und offen`);
+    const l = (await laden()).at(-1); assert.deepEqual([l.n, l.w, l.a], [n, [n.toLowerCase()], soll]);
+  }
+  await h.bis("__ek().activeElement && __ek().activeElement.placeholder === '+ Abteilung'", 'bei „Sonstiges“ gleich eigene Abteilungen eintippen');
 });
 
 mit('Menge: Knopf unter dem Einkaufsfeld, Zahl und Einheit, getippte Mengen werden erkannt', async (h) => {

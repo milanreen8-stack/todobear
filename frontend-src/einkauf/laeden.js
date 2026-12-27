@@ -198,8 +198,12 @@ const FUE_EK_LAEDEN = {
     const nb = document.createElement('button'); nb.appendChild(fueSym('mdi:plus')); nb.setAttribute('aria-label', 'Hinzufügen');
     const anlegen = () => {
       const v = nin.value.trim(); if (!v || v === 'Alle' || L.some((l) => l.n === v)) return;
-      L.push({ n: v, w: [v.toLowerCase()], a: FUE_LEBENSMITTEL.map(fueT) });
-      this._lOffen = v; speichern();
+      nin.blur(); const st = fueStufen(neu, 'Neuer Laden');
+      const rund = (icon) => { const r = document.createElement('span'); r.className = 'av'; r.style.cssText = 'background:var(--m-sc);color:var(--m-onsc)'; r.appendChild(fueSym(icon, 24)); return r; };
+      st.seite({ titel: `Was für ein Laden ist ${v}?`, text: 'Danach richten sich die Abteilungen. Du kannst sie später ändern.',
+        zeilen: FUE_LADENARTEN.map(([icon, name, klein, abt]) => ({ bild: rund(icon), name, klein: () => klein, tun: () => {
+          st.zu(); L.push({ n: v, w: [v.toLowerCase()], a: abt.map(fueT) }); this._lOffen = v; if (abt.length < 2) this._lFokus = 'a'; speichern();
+        } })) });
     };
     nb.addEventListener('click', anlegen); nin.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); });
     neu.append(nin, nb); ed.appendChild(neu);
