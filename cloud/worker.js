@@ -71,11 +71,25 @@ const allowance = async (db, kind, who, day, want, max) => {
   return grant;
 };
 
+/** Text of the body, null once it is longer than max bytes: the rest is not read, whatever content-length says. */
+const readCapped = async (request, max) => {
+  if (Number(request.headers.get('content-length') || 0) > max) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = ''; let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    text += decoder.decode(value, { stream: true });
+  }
+};
+
 async function contribute(request, env, now) {
-  const length = Number(request.headers.get('content-length') || 0);
-  if (length > LIMITS.body) return json({ error: 'too_large' }, 413);
-  const text = await request.text();
-  if (text.length > LIMITS.body) return json({ error: 'too_large' }, 413);
+  const text = await readCapped(request, LIMITS.body);
+  if (text === null) return json({ error: 'too_large' }, 413);
   let body;
   try { body = JSON.parse(text); } catch { return json({ error: 'bad_json' }, 400); }
   const id = String(body?.id ?? '');

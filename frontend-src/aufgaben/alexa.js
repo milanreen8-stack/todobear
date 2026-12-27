@@ -10,6 +10,7 @@ const FUE_ALEXA_FEHLER = {
   no_code: 'Amazon hat keinen Code geschickt. Bitte später noch einmal versuchen.',
   expired: 'Der Code wurde nicht rechtzeitig bestätigt. Bitte noch einmal anfangen.',
   other_account: 'Du hast dich bei Amazon mit einem anderen Konto angemeldet. Bitte nimm das Konto, das hier steht.',
+  library: 'Mit dieser Version von Home Assistant geht die Anmeldung noch nicht. Bitte nach einem Update für TodoBear suchen.',
   failed: 'Amazon hat den Code angenommen, danach ging etwas schief. Bitte noch einmal versuchen.',
 };
 const FUE_AG_ALEXA = {
@@ -79,7 +80,7 @@ const FUE_AG_ALEXA = {
       sagen(''); fehler(''); const account = mail.value.trim(); if (!account) { fehler('Bitte zuerst die E-Mail eintragen.'); mail.focus(); return; }
       los.disabled = true; let s; try { s = await this._einRuf('alexa_code', { account }); } catch (x) { fehler(this._einFehler(x)); return; } finally { los.disabled = false; }
       if (this._grpDlg !== d) return;
-      const c = s.voice.alexa_devices.code; if (c && c.state === 'waiting') codeSeite(c); else fehler(FUE_ALEXA_FEHLER.no_code);
+      const c = s.voice.alexa_devices.code; if (c && c.state === 'waiting') codeSeite(c); else fehler(FUE_ALEXA_FEHLER[(c || {}).state] || FUE_ALEXA_FEHLER.no_code);
     });
     if (v.code && v.code.state === 'waiting') codeSeite(v.code); else zeigen();
     return form;

@@ -62,20 +62,21 @@ def _sync_due(m: dict[str, Any], item: dict[str, Any]) -> tuple[bool, dict[str, 
 class Tasks(History):
     """Tasks: creating, completing, reminders and the buttons in the push."""
 
+    def task_targets(self, target: str | None) -> list[str]:
+        """The lists a task for this target goes to: of one person, one list, or of everyone in scope."""
+        if target and target.startswith("todo."):
+            return [target]
+        people = [target] if target and target.startswith("person.") else self.persons()
+        return [eid for p in people if (eid := self.person_list(p))]
+
     async def async_create_task(
         self, title: str, key: str, note: str = "", due_today: bool = False, target: str | None = None, list_name: str = ""
     ) -> int:
         """Add a task from an automation, once per key: to one person (or list), or to everyone in scope."""
-        if target and target.startswith("person."):
-            targets = [self.person_list(target)]
-        elif target and target.startswith("todo."):
-            targets = [target]
-        else:
-            targets = [self.person_list(p) for p in self.persons()]
         meta = {"l": list_name or "", "d": dt_util.now().date().isoformat() if due_today else "", "no": note or "",
                 "q": "ha", "k": key, "s": "Offen", "sub": []}
         added = 0
-        for eid in [t for t in targets if t]:
+        for eid in self.task_targets(target):
             if not available(self.hass.states.get(eid)):
                 continue
             if any((read_meta(i.get("description")) or {}).get("k") == key for i in await self._items(eid, ["needs_action"])):

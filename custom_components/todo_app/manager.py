@@ -22,7 +22,7 @@ from homeassistant.helpers.event import async_call_later, async_track_time_chang
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util, slugify
 
-from .alexa import AlexaCode
+from .alexa import ISSUE as ALEXA_ISSUE, AlexaCode
 from .assigning import Assigning
 from .const import (
     DOMAIN,
@@ -112,6 +112,7 @@ class ToDoApp(HouseholdShopping, Recurring, Assigning, Onboarding, Statistics, S
         for iid in self._issues:
             ir.async_delete_issue(self.hass, DOMAIN, iid)
         self._issues.clear()
+        ir.async_delete_issue(self.hass, DOMAIN, ALEXA_ISSUE)
         for pid in self._told:
             persistent_notification.async_dismiss(self.hass, f"todo_app_due_{slugify(pid)}")
         self._told = {}

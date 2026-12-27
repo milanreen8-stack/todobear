@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.10** (TodoBear 0.30.0).
+Current versions: **⚙ format 2**, **storage 1.12** (after TodoBear 0.31.7).
 
 ## Lists
 
@@ -105,7 +105,7 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.10**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.12**:
 
 | Key | Meaning |
 |---|---|
@@ -128,8 +128,19 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 | `assigned` | Open tasks of the shared lists that someone has, `{uid: ["person.anna", 1]}` (1: a push went out, it is taken off once the task is done); `null` = not looked yet |
 | `apps` | Who opened TodoBear as an installed app on Android, `{"person.anna": {"url": "https://ha.example.com", "seen": "2026-12-26"}}`: their notifications open the app at this address. Not used any more after 60 days without a visit |
 | `invites` | Invitations nobody has accepted yet, by mailbox id, with their secret and the time they end |
+| `ended` | Mailboxes that are over, but the service could not be reached to say so: `{id: access token}`. It is told as soon as possible, then the entry goes |
 
-`households` and `invites` hold secrets, like other files in `.storage`. Diagnostics only contain counts of them.
+### Keys in backups
+
+`households`, `invites` and `ended` hold secrets, not encrypted, like other files in `.storage`. They are in every backup of Home
+Assistant. Diagnostics only contain counts of them.
+
+- `households`: the access token of the mailbox and the key both households encrypt with. Whoever has them can read what is
+  exchanged from then on, and send changes to the shared lists in the name of this household.
+- `invites`: the token and the secret of a link nobody has accepted yet. It ends after a day.
+
+Disconnecting closes the mailbox, and the keys in older backups open nothing any more. If the service cannot be reached at that
+moment, the household is gone here at once, and the mailbox is closed later (`ended`).
 
 ## Copies of the lists
 
@@ -209,3 +220,4 @@ Under the empty name is the person's default list, where new tasks from My Day a
 | 0.30.0 | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
 | 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task. Item "⚙ Listen" of a person: shared lists in groups (`{"s", "g"}`). Between households: `for` in the message `offer` (first names of the people it is for), kept with the offer; ability `pick` |
 | 0.31.5 | Storage 1.11: `apps` |
+| after 0.31.7 | Storage 1.12: `ended` |

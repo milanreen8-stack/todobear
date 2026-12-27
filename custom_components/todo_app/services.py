@@ -10,9 +10,10 @@ from typing import Any
 
 import voluptuous as vol
 
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError, Unauthorized, UnknownUser
 from homeassistant.helpers import config_validation as cv
 
 from .const import COLORS, DOMAIN, SHOPPING_FIELDS
@@ -26,6 +27,22 @@ def _app(hass: HomeAssistant) -> ToDoApp:
     if not entries:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
     return entries[0].runtime_data
+
+
+async def _may_change(call: ServiceCall, hass: HomeAssistant, *lists: str | None) -> None:
+    """The same check Home Assistant makes for its own to-do actions: an account that may not change these lists there may
+    not do it here either. TodoBear writes to them in its own name, so nobody else would ask. Automations have no user.
+
+    Not a check for a person: a wall display has an account without one and shows the shopping list, and a script
+    started by one person may create a task for another."""
+    if not call.context.user_id:
+        return
+    user = await hass.auth.async_get_user(call.context.user_id)
+    if user is None:
+        raise UnknownUser(context=call.context)
+    for eid in lists:
+        if eid and not user.permissions.check_entity(eid, POLICY_CONTROL):
+            raise Unauthorized(context=call.context, entity_id=eid, permission=POLICY_CONTROL)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "todo_app/statistics"})
@@ -158,65 +175,81 @@ def async_register_websocket(hass: HomeAssistant) -> None:
 def async_register(hass: HomeAssistant) -> None:
     """Register all actions once (in async_setup)."""
 
+    async def for_shopping(call: ServiceCall) -> ToDoApp:
+        app = _app(hass)
+        await _may_change(call, hass, app.list_id("shopping"))
+        return app
+
+    async def for_sharing(call: ServiceCall) -> ToDoApp:
+        app = _app(hass)
+        await _may_change(call, hass, app.list_id("shared"))
+        return app
+
     async def update_shopping_item(call: ServiceCall) -> None:
-        await _app(hass).async_set_field(call.data["item"], SHOPPING_FIELDS[call.data["field"]], call.data.get("value"), call.data.get("list"))
+        app = _app(hass)
+        await _may_change(call, hass, call.data.get("list") or app.list_id("shopping"))
+        await app.async_set_field(call.data["item"], SHOPPING_FIELDS[call.data["field"]], call.data.get("value"), call.data.get("list"))
 
     async def set_stores(call: ServiceCall) -> None:
-        _app(hass).set_stores(call.data["stores"], call.data.get("default"), call.data.get("emoji"), call.data.get("name"))
+        (await for_shopping(call)).set_stores(call.data["stores"], call.data.get("default"), call.data.get("emoji"), call.data.get("name"))
 
     async def archive_cart(call: ServiceCall) -> ServiceResponse:
-        return {"archived": await _app(hass).async_archive()}
+        return {"archived": await (await for_shopping(call)).async_archive()}
 
     async def hide_cart(call: ServiceCall) -> None:
-        _app(hass).hide_cart()
+        (await for_shopping(call)).hide_cart()
 
     async def create_task(call: ServiceCall) -> ServiceResponse:
-        added = await _app(hass).async_create_task(
+        app = _app(hass)
+        await _may_change(call, hass, *app.task_targets(call.data.get("target")))
+        added = await app.async_create_task(
             call.data["title"], call.data["key"], call.data.get("note", ""), call.data.get("due_today", False),
             call.data.get("target"), call.data.get("list", ""),
         )
         return {"added": added}
 
     async def complete_task(call: ServiceCall) -> ServiceResponse:
-        return {"completed": await _app(hass).async_complete_task(call.data["key"], call.context.user_id)}
+        app = _app(hass)
+        await _may_change(call, hass, *app.task_lists())
+        return {"completed": await app.async_complete_task(call.data["key"], call.context.user_id)}
 
     async def share_list(call: ServiceCall) -> ServiceResponse:
-        moved = await _app(hass).async_share_list(
+        moved = await (await for_sharing(call)).async_share_list(
             call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"], call.data["persons"], call.data.get("group")
         )
         return {"moved": moved}
 
     async def unshare_list(call: ServiceCall) -> ServiceResponse:
-        moved = await _app(hass).async_unshare_list(call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"])
+        moved = await (await for_sharing(call)).async_unshare_list(call.context.user_id, call.data["list"], call.data.get("name") or call.data["list"])
         return {"moved": moved}
 
     async def invite_household(call: ServiceCall) -> ServiceResponse:
-        return await _app(hass).async_invite_household(call.context.user_id, call.data["list"], call.data["shared"], call.data["shopping"])
+        return await (await for_sharing(call)).async_invite_household(call.context.user_id, call.data["list"], call.data["shared"], call.data["shopping"])
 
     async def cancel_invite(call: ServiceCall) -> None:
-        await _app(hass).async_withdraw_invite(call.context.user_id, call.data["invite"])
+        await (await for_sharing(call)).async_withdraw_invite(call.context.user_id, call.data["invite"])
 
     async def open_invitation(call: ServiceCall) -> ServiceResponse:
-        return await _app(hass).async_open_invitation(call.context.user_id, call.data["link"])
+        return await (await for_sharing(call)).async_open_invitation(call.context.user_id, call.data["link"])
 
     async def offer_list(call: ServiceCall) -> None:
         if call.data["shopping"]:
-            await _app(hass).async_offer_shopping(call.context.user_id, call.data["household"])
+            await (await for_sharing(call)).async_offer_shopping(call.context.user_id, call.data["household"])
             return
-        await _app(hass).async_offer_list(call.context.user_id, call.data["household"], call.data["list"], call.data["shared"], call.data["people"])
+        await (await for_sharing(call)).async_offer_list(call.context.user_id, call.data["household"], call.data["list"], call.data["shared"], call.data["people"])
 
     async def answer_offer(call: ServiceCall) -> ServiceResponse:
         d = call.data
-        return {"list": await _app(hass).async_answer_offer(call.context.user_id, d["household"], d["offer"], d["accept"], d["persons"], d.get("name") or "")}
+        return {"list": await (await for_sharing(call)).async_answer_offer(call.context.user_id, d["household"], d["offer"], d["accept"], d["persons"], d.get("name") or "")}
 
     async def leave_household_list(call: ServiceCall) -> None:
         if shopping := call.data.get("shopping"):
-            await _app(hass).async_leave_shopping(call.context.user_id, shopping)
+            await (await for_sharing(call)).async_leave_shopping(call.context.user_id, shopping)
         else:
-            await _app(hass).async_leave_list(call.context.user_id, call.data.get("list", ""))
+            await (await for_sharing(call)).async_leave_list(call.context.user_id, call.data.get("list", ""))
 
     async def disconnect_household(call: ServiceCall) -> None:
-        await _app(hass).async_disconnect_household(call.context.user_id, call.data["household"])
+        await (await for_sharing(call)).async_disconnect_household(call.context.user_id, call.data["household"])
 
     async def fetch_inbox(call: ServiceCall) -> None:
         await _app(hass).async_fetch_inbox()

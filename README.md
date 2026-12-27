@@ -330,7 +330,11 @@ In your Home Assistant: the lists are Local To-do lists, store settings and lear
 integration, files attached to tasks (up to 50 MB each, 200 MB per task) are in the folder `todobear_files` of its configuration. All of it is part of the
 Home Assistant backups, so large files make those larger. TodoBear also keeps a copy of each list. If a list comes up empty
 after a power failure or with a full disk, TodoBear brings it back and tells you under Settings → System → Repairs. This does not replace
-backups. Besides push notifications (see below), only these things go out: the department corrections for [shared learning](#shared-learning) (item name
+backups.
+If you share lists with another household, the keys for that are in the backups too, not encrypted. Someone who gets hold of a backup
+could read and change the shared lists with them, so encrypt your backups or keep them somewhere safe. If one does get lost, disconnect
+the household in TodoBear and connect again: the old keys then no longer fit.
+Besides push notifications (see below), only these things go out: the department corrections for [shared learning](#shared-learning) (item name
 and department; no people, stores or tasks), the encrypted changes to lists you share with
 [another household](#sharing-with-another-household), signing in and fetching the lists at Amazon or Google if you connect
 Alexa or Google Tasks, and, only when Home Assistant cannot be reached, one request of the app

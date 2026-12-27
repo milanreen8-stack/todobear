@@ -416,6 +416,10 @@
     "list_restored": {
       "title": "List brought back: {list}",
       "description": "The file of the list {list} was empty or incomplete. This happens when the disk is full or the power fails while Home Assistant is saving. TodoBear brought the list back from its own copy ({time}). Changes from the last minute before that may be missing.\n\nPlease check under Settings → System → Storage whether there is enough free space. This notice disappears by itself after a week."
+    },
+    "alexa_library": {
+      "title": "Signing in to Alexa does not work with this version of Home Assistant",
+      "description": "To sign in with a code, TodoBear needs a library that comes with Home Assistant ({library}). In this version it is built differently than TodoBear expects, so TodoBear stopped.\n\nAn Alexa that is already connected keeps working. Please look for an update of TodoBear and then try again. This notice disappears by itself after signing in or restarting."
     }
   }
 }

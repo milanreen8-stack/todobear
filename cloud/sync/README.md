@@ -40,4 +40,6 @@ compare their lists in full. Per address and minute 10 invitations and 60 connec
    `npx wrangler deploy`. Deploy.
 
 From then on every push to the repository deploys it again. With Node on your computer, `npx wrangler deploy` in this
-folder does the same once.
+folder does the same once. Both also set the limits per minute from `wrangler.toml`. Cloudflare counts them roughly, not to the
+exact request. To check them, send `{}` to `/v1/invite` often over one connection: after about ten answers with 400 it has to
+answer 429, and no invitation comes into being.

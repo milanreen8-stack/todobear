@@ -64,6 +64,8 @@ class Service:
         role = next((r for r in "ab" if b[r] == token_hash(token)), None)
         if not role:
             raise Refused("forbidden")
+        if b["ended"] == role:
+            raise Refused("ended")
         other = "b" if role == "a" else "a"
         if role in b["ws"]:
             b["ws"][role].put_nowait(None)
@@ -73,6 +75,9 @@ class Service:
         tell(other, {"t": "peer", "on": 1})
         for s, d in b["msg"][role].items():
             q.put_nowait({"t": "msg", "s": s, "d": d})
+        if b["ended"]:
+            q.put_nowait({"t": "ended"})
+            self.boxes.pop(box, None)
 
         async def say(**m):
             if b["ws"].get(role) is not q:
@@ -88,8 +93,11 @@ class Service:
             elif m["t"] == "pair" and not b.get("paired"):
                 b["paired"], b["b"] = True, m["h"]
             elif m["t"] == "end":
-                tell(other, {"t": "ended"})
-                self.boxes.pop(box, None)
+                # Whoever is away hears of it later
+                b["ended"] = role
+                if other in b["ws"] or not b.get("paired"):
+                    tell(other, {"t": "ended"})
+                    self.boxes.pop(box, None)
 
         mailbox = Mailbox(None)
         mailbox.say, mailbox.hear = say, q.get
@@ -481,6 +489,28 @@ async def test_disconnect(shared) -> None:
     assert set(await a.tasks()) == set(await b.tasks()) == {"Hecke", "Rasen"}
 
 
+@pytest.mark.parametrize("restart", [False, True])
+async def test_disconnect_without_connection(shared, restart) -> None:
+    """Gone here at once. The service hears of it when it can be reached again, also after a restart, and then neither the
+    other household nor the token of an old backup has a mailbox any more."""
+    a, b = shared.a, shared.b
+    hid = shared.offer["household"]
+    token = a.app.data["households"][hid]["token"]
+    shared.service.off()
+    await a.call("disconnect_household", household=hid)
+    assert not a.app.data["households"] and a.app.data["ended"] == {hid: token}
+    assert hid in shared.service.boxes and b.app.data["households"]
+    if restart:
+        a.app.async_stop_households()
+        shared.service.off(False)
+        a.app.async_start_households()
+    else:
+        shared.service.off(False)
+    await soon(lambda: not a.app.data["ended"] and not b.app.data["households"])
+    assert hid not in shared.service.boxes
+    assert set(await a.tasks()) == set(await b.tasks()) == {"Hecke", "Rasen"}
+
+
 async def second_list(two) -> None:
     """Fest, shared by the first household over the connection that is there."""
     a, b = two.a, two.b
@@ -585,8 +615,8 @@ async def test_link_after_the_connection_was_lost(shared) -> None:
 
 async def test_only_who_has_the_list_may_end_it(shared) -> None:
     a = shared.a
-    user = await a.hass.auth.async_create_user("Ben")
-    guest = await a.hass.auth.async_create_user("Gast")
+    user = await a.hass.auth.async_create_user("Ben", group_ids=["system-users"])
+    guest = await a.hass.auth.async_create_user("Gast", group_ids=["system-users"])
     state = a.hass.states.get("person.ben")
     a.hass.states.async_set("person.ben", state.state, {**state.attributes, "user_id": user.id})
     ben, stranger = Home(a.hass, a.app, user.id, []), Home(a.hass, a.app, guest.id, [])

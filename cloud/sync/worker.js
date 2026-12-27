@@ -27,6 +27,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 export const LIMITS = {
+  body: 1000, // bytes of an invitation
   message: 256 * 1024, // characters of d
   waiting: 5000, // messages waiting for one household
   waitingSize: 8 * 1024 * 1024,
@@ -225,14 +226,27 @@ export class Box extends DurableObject {
   }
 }
 
-const body = async (request) => {
-  const text = await request.text();
-  if (text.length > 1000) return null;
-  try { return JSON.parse(text); } catch { return null; }
+/** Text of the body, null once it is longer than max bytes: the rest is not read, whatever content-length says. */
+const readCapped = async (request, max) => {
+  if (Number(request.headers.get('content-length') || 0) > max) return null;
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let text = ''; let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > max) { await reader.cancel().catch(() => {}); return null; }
+    text += decoder.decode(value, { stream: true });
+  }
 };
 
 async function invite(request, env) {
-  const b = await body(request);
+  const text = await readCapped(request, LIMITS.body);
+  if (text === null) return json({ error: 'too_large' }, 413);
+  let b;
+  try { b = JSON.parse(text); } catch { return json({ error: 'bad_request' }, 400); }
   if (!HASH.test(b?.a ?? '') || !HASH.test(b?.b ?? '') || b.a === b.b) return json({ error: 'bad_request' }, 400);
   const box = hex(crypto.getRandomValues(new Uint8Array(16)));
   const until = Date.now() + LIMITS.invite;

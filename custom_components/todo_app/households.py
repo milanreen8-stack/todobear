@@ -122,6 +122,7 @@ class Households(Moving):
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
         self._waiting: dict[str, asyncio.Task[None]] = {}
+        self._ending: asyncio.Task[None] | None = None
         self._links: dict[str, Link] = {}
         self._settle: Callable[[], None] | None = None
         self._sync_lock = asyncio.Lock()
@@ -139,9 +140,13 @@ class Households(Moving):
             self._link(hid)
         for box in self.data["invites"]:
             self._wait(box)
+        self._end_later(0)
 
     @callback
     def async_stop_households(self) -> None:
+        if self._ending:
+            self._ending.cancel()
+            self._ending = None
         if self._settle:
             self._settle()
             self._settle = None
@@ -288,10 +293,40 @@ class Households(Moving):
         await self._end_mailbox(box, inv["token"])
 
     async def _end_mailbox(self, box: str, token: str) -> None:
-        # If the service cannot be reached, the mailbox runs out by itself, and the other household sees nobody there
-        with suppress(aiohttp.ClientError, TimeoutError, Refused, ConnectionError):
+        """Tell the service that this mailbox is over. Until it knows, the other household believes to be connected and
+        the token, which is also in older backups, opens the mailbox: without a connection it is told later."""
+        self.data["ended"][box] = token
+        self._save()
+        if not await self._say_end(box, token):
+            self._end_later(RETRY[0])
+
+    async def _say_end(self, box: str, token: str) -> bool:
+        """True once the mailbox is closed."""
+        try:
             async with async_open(self.hass, box, token) as mailbox:
                 await mailbox.say(t="end")
+        except Refused as err:
+            if err.reason not in ("not_found", "forbidden", "ended"):
+                return False
+        except (aiohttp.ClientError, TimeoutError, ConnectionError):
+            return False
+        self.data["ended"].pop(box, None)
+        self._save()
+        return True
+
+    @callback
+    def _end_later(self, wait: float) -> None:
+        if self.data["ended"] and (not self._ending or self._ending.done()):
+            self._ending = self.hass.async_create_background_task(self._end_rest(wait), "todo_app end mailboxes")
+
+    async def _end_rest(self, wait: float) -> None:
+        failed = 0
+        while self.data["ended"]:
+            await asyncio.sleep(wait)
+            for box, token in list(self.data["ended"].items()):
+                await self._say_end(box, token)
+            failed += 1
+            wait = RETRY[min(failed, len(RETRY) - 1)]
 
     @callback
     def _wait(self, box: str) -> None:

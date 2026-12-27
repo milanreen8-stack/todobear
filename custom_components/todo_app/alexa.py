@@ -5,8 +5,9 @@ Amazon does the asking itself: TodoBear shows five characters, the person enters
 never sees a password. The result becomes an ordinary entry of Alexa Devices, which that integration then uses as always.
 
 The way is described in https://github.com/chemelli74/aioamazondevices/issues/1405. Its library can't do this by itself yet, so
-CodeLogin steps in at two private places of it. If they change, the start or the end fails and the page says so
-(frontend-src/aufgaben/alexa.js). Accounts connected with a password keep working, and are renewed with a code too.
+CodeLogin steps in at two private places of it. The version comes with Home Assistant and is a new one almost every month,
+so not the version is checked but whether these places are there. If not, nothing goes to Amazon, the page says so
+(frontend-src/aufgaben/alexa.js), and so does a repair notice with the version. Accounts connected with a password keep working, and are renewed with a code too.
 """
 
 from __future__ import annotations
@@ -21,11 +22,11 @@ from yarl import URL
 
 from homeassistant.config_entries import SOURCE_REAUTH, SOURCE_USER, ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers import aiohttp_client, issue_registry as ir
 from homeassistant.helpers.storage import STORAGE_DIR
 from homeassistant.requirements import async_get_integration_with_requirements
 
-from .const import ALEXA
+from .const import ALEXA, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +48,14 @@ def site_of(hass: HomeAssistant) -> str:
     return "amazon.de" if hass.config.language.startswith("de") else "amazon.com"
 
 
+# Repair notice: the library is not built the way CodeLogin needs it
+ISSUE = "alexa_library"
+
+
+class LibraryChanged(Exception):
+    """The library no longer has the places where CodeLogin steps in."""
+
+
 class OtherAccount(Exception):
     """Renewing, but the code was confirmed with another Amazon account."""
 
@@ -55,12 +64,19 @@ class CodeLogin:
     """One attempt: get a code, wait until it is confirmed, finish the way the library does."""
 
     def __init__(self, api: Any, site: str) -> None:
-        self._login = api.login
-        self._http = api._http_wrapper  # noqa: SLF001
+        # Replacing something that is not there would not fail: the library would go on to Amazon's sign-in pages, with an
+        # empty password, again and again
+        self._login = getattr(api, "login", None)
+        self._http = getattr(api, "_http_wrapper", None)
+        for part, name in ((self._http, "session_request"), (self._login, "login_mode_interactive"), (self._login, "_login_mode_interactive_oauth")):
+            if not callable(getattr(part, name, None)):
+                raise LibraryChanged(name)
+        if not hasattr(self._login, "_serial"):
+            raise LibraryChanged("_serial")
         self._request = self._http.session_request
         self._host = f"api.{site}"
         self._pair: dict[str, str] = {}
-        self._registered = False
+        self._asked = self._registered = False
         self.url = f"https://www.{site}/code"
 
     async def start(self) -> str:
@@ -90,6 +106,7 @@ class CodeLogin:
         """Every request of the library goes through unchanged, only the registration carries the code."""
         if url.path != "/auth/register":
             return await self._request(method, url, input_data, *args, **kwargs)
+        self._asked = True
         body = {**input_data, "auth_data": {"code_pair": self._pair, "use_global_authentication": "true"}}
         log = logging.getLogger("aioamazondevices")
         before = log.level
@@ -109,20 +126,31 @@ class CodeLogin:
             while True:
                 try:
                     return await self._login.login_mode_interactive("")
-                except (CannotAuthenticate, CannotConnect):
+                except (CannotAuthenticate, CannotConnect) as err:
                     if self._registered:
                         raise
+                    if not self._asked:
+                        raise LibraryChanged("/auth/register") from err
                 await asyncio.sleep(INTERVAL)
 
 
 class AlexaCode:
-    """The attempt of this household. state goes to the settings page: None, or {"state": waiting | expired | other_account | failed | no_code}."""
+    """The attempt of this household. state goes to the settings page: None, or {"state": waiting | expired | other_account | failed | no_code | library}."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self._entry = entry
         self._task: asyncio.Task[None] | None = None
         self.state: dict[str, str] | None = None
+        self._library = ""
+
+    def _changed(self, err: LibraryChanged) -> None:
+        _LOGGER.error("Signing in to Alexa does not work with %s: %s is missing", self._library, err)
+        self.state = {"state": "library"}
+        ir.async_create_issue(
+            self.hass, DOMAIN, ISSUE, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+            translation_key=ISSUE, translation_placeholders={"library": self._library},
+        )
 
     def cancel(self) -> None:
         if self._task:
@@ -134,7 +162,8 @@ class AlexaCode:
         self.cancel()
         try:
             # Installs the library in exactly the version Alexa Devices wants
-            await async_get_integration_with_requirements(self.hass, ALEXA)
+            integration = await async_get_integration_with_requirements(self.hass, ALEXA)
+            self._library = ", ".join(integration.requirements) or "aioamazondevices"
             from aioamazondevices.api import AmazonEchoApi
             from aioamazondevices.structures import AmazonSaveDataConfig
 
@@ -143,6 +172,9 @@ class AlexaCode:
                 save_data=AmazonSaveDataConfig(path=Path(self.hass.config.path(STORAGE_DIR, ALEXA))),
             ), site_of(self.hass))
             code = await attempt.start()
+        except LibraryChanged as err:
+            self._changed(err)
+            return
         except Exception:
             _LOGGER.exception("Amazon sent no code for signing in to Alexa")
             self.state = {"state": "no_code"}
@@ -158,11 +190,14 @@ class AlexaCode:
             self.state = {"state": "expired"}
         except OtherAccount:
             self.state = {"state": "other_account"}
+        except LibraryChanged as err:
+            self._changed(err)
         except Exception:
             _LOGGER.exception("Signing in to Alexa with a code failed")
             self.state = {"state": "failed"}
         else:
             self.state = None
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE)
 
     async def _write(self, login: dict[str, Any], account: str) -> None:
         """What the dialog of Alexa Devices stores, without a password. The same account keeps its entry."""

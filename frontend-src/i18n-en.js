@@ -99,6 +99,7 @@ const FUE_EN = {
   'Aufgaben ohne Namen': 'Tasks without a name',
   'Mit Namen geht es direkt: „Anna: Zahnarzt anrufen morgen“.': 'With a name it goes straight to that person: "Anna: call the dentist tomorrow".',
   'Alexa ist eingerichtet, zeigt aber keine Listen. Die gibt es ab Home Assistant 2026.7.': 'Alexa is set up but shows no lists. They need Home Assistant 2026.7 or newer.',
+  'Mit dieser Version von Home Assistant geht die Anmeldung noch nicht. Bitte nach einem Update für TodoBear suchen.': 'Signing in does not work with this version of Home Assistant yet. Please look for an update of TodoBear.',
   'Amazon hat keinen Code geschickt. Bitte später noch einmal versuchen.': 'Amazon didn\'t send a code. Please try again later.',
   'Der Code wurde nicht rechtzeitig bestätigt. Bitte noch einmal anfangen.': 'The code wasn\'t confirmed in time. Please start again.',
   'Amazon hat den Code angenommen, danach ging etwas schief. Bitte noch einmal versuchen.': 'Amazon accepted the code, but something went wrong afterwards. Please try again.',

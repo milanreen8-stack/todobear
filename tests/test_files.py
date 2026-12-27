@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
 from urllib.parse import quote
 
 import pytest
 from homeassistant.core import HomeAssistant
+from yarl import URL
 
 from custom_components.todo_app import files as mod
 
@@ -147,3 +149,19 @@ def test_clean_name() -> None:
     assert mod.clean_name("a\u202egnp.exe\n") == "agnp.exe"
     assert mod.clean_name("..") == ".." and mod.clean_name("") == "file"
     assert mod.clean_name("x" * 300 + ".pdf").endswith(".pdf") and len(mod.clean_name("x" * 300 + ".pdf")) == 120
+
+
+@pytest.mark.parametrize("fid", ["..%2f..%2fconfiguration.yaml", "../../configuration.yaml", ".storage", "x" * 32, "a" * 31, "A" * 32])
+async def test_only_ids_become_a_path(hass: HomeAssistant, anna, fid) -> None:
+    """Even if the search let everything through, an address that is no id gets nowhere near the disk."""
+    async def everything(*_):
+        return ANNA, {}
+
+    with patch.object(mod.TaskFiles, "find", everything), patch.object(mod.TaskFiles, "info", side_effect=AssertionError), \
+            patch.object(mod.TaskFiles, "remove", side_effect=AssertionError), patch.object(mod.TaskFiles, "set_thumb", side_effect=AssertionError):
+        for method, end in (("get", ""), ("delete", ""), ("get", "/thumb"), ("post", "/thumb")):
+            res = await anna.client.request(method, URL(f"{UP}/{fid}{end}", encoded=True))
+            # Home Assistant itself refuses encoded slashes with 400
+            assert res.status == (400 if "%" in fid else 404)
+            if "/" not in fid and "%" not in fid:
+                assert await res.json() == {"error": "no_file"}

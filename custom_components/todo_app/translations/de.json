@@ -416,6 +416,10 @@
     "list_restored": {
       "title": "Liste zurückgeholt: {list}",
       "description": "Die Datei der Liste {list} war leer oder unvollständig. Das passiert, wenn der Speicher voll ist oder beim Speichern der Strom ausfällt. TodoBear hat die Liste aus seiner eigenen Sicherheitskopie zurückgeholt ({time}). Änderungen aus der letzten Minute davor können fehlen.\n\nSieh bitte unter Einstellungen → System → Speicher nach, ob noch genug Platz frei ist. Der Hinweis verschwindet nach einer Woche von selbst."
+    },
+    "alexa_library": {
+      "title": "Anmelden bei Alexa geht mit dieser Version von Home Assistant nicht",
+      "description": "Für die Anmeldung mit Code braucht TodoBear eine Bibliothek, die Home Assistant mitbringt ({library}). In dieser Version ist sie anders aufgebaut, als TodoBear es erwartet. Darum hat TodoBear abgebrochen.\n\nEin schon verbundenes Alexa läuft weiter. Such bitte nach einem Update für TodoBear und versuch es dann noch einmal. Der Hinweis verschwindet nach der Anmeldung oder einem Neustart von selbst."
     }
   }
 }

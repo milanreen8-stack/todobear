@@ -11,6 +11,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.config_entries import ConfigEntryState, ConfigFlow, ConfigFlowResult
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockModule, mock_config_flow, mock_integration, mock_platform
 from yarl import URL
 
@@ -180,6 +181,48 @@ async def test_what_can_go_wrong(hass: HomeAssistant, tmp_path, page, amazon, ha
     asked = len(amazon.bodies)
     await asyncio.sleep(0.1)
     assert len(amazon.bodies) == asked and not hass.config_entries.async_entries("alexa_devices")
+
+
+@pytest.mark.parametrize("gone", ["pages", "http", "path"])
+async def test_library_changed(hass: HomeAssistant, tmp_path, page, amazon, gone) -> None:  # noqa: F811
+    """The library is not built as expected: no attempt with an empty password, a repair notice, and it goes once it works."""
+    await ready(hass, tmp_path)
+    admin = await page()
+    api = sys.modules["aioamazondevices.api"].AmazonEchoApi
+    pages = []
+
+    def changed(*args: Any, **kwargs: Any) -> Any:
+        it = api(*args, **kwargs)
+        kind = type(it.login)
+        if gone == "http":
+            del it._http_wrapper
+        elif gone == "pages":
+            class Renamed:
+                _serial = "SERIAL"
+
+                async def login_mode_interactive(self, otp: str) -> None:
+                    pages.append(otp)
+                    raise CannotAuthenticate
+            it.login = Renamed()
+        else:
+            class Moved(kind):
+                async def login_mode_interactive(self, otp: str) -> None:
+                    await self._login_mode_interactive_oauth(otp)
+                    pages.append(otp)
+                    raise CannotAuthenticate
+            it.login = Moved(it._http_wrapper)
+        return it
+
+    issue = lambda: ir.async_get(hass).async_get_issue("todo_app", "alexa_library")  # noqa: E731
+    with patch.object(sys.modules["aioamazondevices.api"], "AmazonEchoApi", changed):
+        await admin("alexa_code", account="a@b.de")
+        await until(admin, "library")
+    assert len(pages) == (gone == "path") and not amazon.bodies
+    assert issue().translation_placeholders == {"library": "aioamazondevices"}
+    amazon.confirmed = True
+    await admin("alexa_code", account="a@b.de")
+    await until(admin, None)
+    assert issue() is None
 
 
 @pytest.mark.parametrize(("country", "language", "site"), [("DE", "en", "amazon.de"), ("US", "de", "amazon.com"), (None, "de", "amazon.de"), (None, "en", "amazon.com")])

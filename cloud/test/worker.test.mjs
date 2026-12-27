@@ -110,3 +110,26 @@ test('department list matches the integration', async () => {
   const ids = [...block.matchAll(/^\s{4}"([a-z_]+)":/gm)].map((m) => m[1]);
   assert.deepEqual(ids, DEPARTMENTS);
 });
+
+/** A body that comes in pieces, without content-length; counts what was taken. */
+const pieces = (size, count) => {
+  const taken = { n: 0 };
+  const body = new ReadableStream({ pull(c) { if (taken.n++ < count) c.enqueue(new Uint8Array(size).fill(32)); else c.close(); } }, { highWaterMark: 0 });
+  return { taken, init: { method: 'POST', body, duplex: 'half' } };
+};
+
+test('a body that is too long is refused without reading all of it', async () => {
+  const { taken, init } = pieces(8 * 1024, 1000);
+  const r = await worker.fetch(new Request('https://x/v1/contribute', init), { DB: d1() });
+  assert.deepEqual([r.status, await r.json()], [413, { error: 'too_large' }]);
+  assert.ok(taken.n <= 6, `${taken.n} pieces`);
+  const announced = pieces(1, 1);
+  const q = await worker.fetch(new Request('https://x/v1/contribute', { ...announced.init, headers: { 'content-length': '99999' } }), { DB: d1() });
+  assert.deepEqual([q.status, announced.taken.n], [413, 0]);
+  // Letters cut in two between pieces, and bytes count, not letters
+  const bytes = new TextEncoder().encode(JSON.stringify({ id: ID(1), lang: 'de', country: 'DE', items: [{ w: 'käse', a: 'chilled' }] }));
+  const env = { DB: d1() };
+  const cut = new ReadableStream({ start(c) { for (const b of bytes) c.enqueue(new Uint8Array([b])); c.close(); } });
+  assert.equal((await worker.fetch(new Request('https://x/v1/contribute', { method: 'POST', body: cut, duplex: 'half' }), env)).status, 200);
+  assert.deepEqual((await lexicon(env, 'lang=de&country=DE')).words, { käse: 'chilled' });
+});

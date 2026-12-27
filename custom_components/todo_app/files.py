@@ -245,6 +245,13 @@ def _files(hass: HomeAssistant) -> TaskFiles:
     return entries[0].runtime_data.files
 
 
+def _checked(fid: str) -> str:
+    """Becomes part of a path, so it is looked at before anything else happens."""
+    if not FILE_ID.fullmatch(fid):
+        raise FileError(HTTPStatus.NOT_FOUND, "no_file")
+    return fid
+
+
 class _View(HomeAssistantView):
     requires_auth = True
 
@@ -279,6 +286,7 @@ class FileView(_View):
 
     async def get(self, request: web.Request, fid: str) -> web.StreamResponse:
         try:
+            _checked(fid)
             files = _files(request.app[KEY_HASS])
             await files.find(request[KEY_HASS_USER], fid)
             info = await files.hass.async_add_executor_job(files.info, fid)
@@ -298,7 +306,7 @@ class FileView(_View):
         try:
             q = request.query
             task = (q["list"], q["task"]) if q.get("list") and q.get("task") else None
-            await _files(request.app[KEY_HASS]).remove(request[KEY_HASS_USER], fid, task)
+            await _files(request.app[KEY_HASS]).remove(request[KEY_HASS_USER], _checked(fid), task)
         except FileError as err:
             return self._refused(err)
         return self.json({"ok": True})
@@ -312,6 +320,7 @@ class ThumbView(_View):
 
     async def get(self, request: web.Request, fid: str) -> web.StreamResponse:
         try:
+            _checked(fid)
             files = _files(request.app[KEY_HASS])
             await files.find(request[KEY_HASS_USER], fid)
         except FileError as err:
@@ -323,6 +332,7 @@ class ThumbView(_View):
 
     async def post(self, request: web.Request, fid: str) -> web.Response:
         try:
+            _checked(fid)
             if (request.content_length or 0) > MAX_THUMB:
                 raise FileError(HTTPStatus.BAD_REQUEST, "bad_thumb")
             await _files(request.app[KEY_HASS]).set_thumb(request[KEY_HASS_USER], fid, await request.content.read(MAX_THUMB + 1))

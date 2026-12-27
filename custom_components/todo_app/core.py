@@ -91,6 +91,9 @@ class AppStore(Store[dict[str, Any]]):
         if old_minor < 11:
             # 1.11: who has TodoBear as an app on Android, and at which address (push.py)
             data.setdefault("apps", {})
+        if old_minor < 12:
+            # 1.12: mailboxes the service does not know to be over yet (households.py)
+            data.setdefault("ended", {})
         return data
 
 
@@ -196,6 +199,7 @@ class Core:
             "notified": {},
             "assigned": None,
             "apps": {},
+            "ended": {},
             **(data or {}),
         }
         self.data["lists"].setdefault("persons", {})

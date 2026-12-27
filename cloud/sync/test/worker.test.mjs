@@ -168,3 +168,19 @@ test('page of the link: in the language of the browser, without any connection',
   assert.equal(open(`#${code}&v=Anna&n=`).h.textContent, 'Anna teilt etwas mit dir');
   assert.equal(open(`#${code}x`).no.hidden, false);
 });
+
+/** A body that comes in pieces, without content-length; counts what was taken. */
+const pieces = (size, count) => {
+  const taken = { n: 0 };
+  const body = new ReadableStream({ pull(c) { if (taken.n++ < count) c.enqueue(new Uint8Array(size).fill(32)); else c.close(); } }, { highWaterMark: 0 });
+  return { taken, init: { method: 'POST', body, duplex: 'half' } };
+};
+
+test('an invitation that is too long is refused without reading all of it', async () => {
+  const s = service();
+  const { taken, init } = pieces(300, 1000);
+  assert.equal((await s.call('/v1/invite', init)).status, 413);
+  assert.ok(taken.n <= 5, `${taken.n} pieces`);
+  assert.equal((await s.call('/v1/invite', { method: 'POST' })).status, 400);
+  assert.equal(s.all.length, 0);
+});

@@ -349,6 +349,9 @@ angehängte Dateien (je bis 50 MB, 200 MB pro Aufgabe) liegen im Ordner `todobea
 Assistant enthalten, große Dateien machen sie also größer.
 Zusätzlich hält TodoBear von jeder Liste eine Sicherheitskopie. Ist eine Liste nach einem Stromausfall oder bei vollem Speicher
 plötzlich leer, holt TodoBear sie zurück und meldet es unter Einstellungen → System → Reparaturen. Backups ersetzt das nicht.
+Teilst du Listen mit einem anderen Haushalt, liegen auch die Schlüssel dafür unverschlüsselt in den Backups. Wer ein Backup in die Hand
+bekommt, könnte damit die geteilten Listen mitlesen und ändern. Verschlüssle deine Backups also oder bewahr sie sicher auf. Kommt doch
+eines weg, trenn den Haushalt in TodoBear und verbinde ihn neu: Die alten Schlüssel passen dann nicht mehr.
 Nach außen gehen neben Push-Nachrichten (siehe unten) nur diese Dinge: die Abteilungs-Korrekturen fürs [gemeinsame Lernen](#gemeinsam-lernen) (Artikelname
 und Abteilung, keine Personen, Läden oder Aufgaben), die verschlüsselten Änderungen an Listen, die du mit
 [einem anderen Haushalt](#teilen-mit-einem-anderen-haushalt) teilst, die Anmeldung und das Abholen der Listen bei Amazon oder Google, wenn du Alexa oder Google Tasks verbindest, und, nur wenn Home Assistant nicht erreichbar ist, eine Anfrage
