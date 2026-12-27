@@ -96,6 +96,7 @@ aufgaben/wann.js
 aufgaben/kalender.js
 aufgaben/detail.js
 aufgaben/dateien.js
+aufgaben/ablegen.js
 aufgaben/notiz.js
 aufgaben/huelle.js
 aufgaben/versionen.js

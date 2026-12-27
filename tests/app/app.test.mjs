@@ -1684,3 +1684,39 @@ mit('Notiz: Kopieren nimmt Nummern, Kästchen und Adressen mit, Links heißen wi
   await h.p.evaluate(() => navigator.clipboard.writeText('☐ eins\n☑ zwei')); await h.wert(`(() => { ${auswahl}.selectAllChildren(${n}); })()`); await h.p.keyboard.press('Control+V');
   await h.bis(`${n}.querySelectorAll('li.nck').length === 2 && ${n}.querySelectorAll('li.nck.an').length === 1`, '☐ und ☑ werden Kästchen');
 }, { daten: () => { const t = testdaten(); t.listen['todo.anna'][0] = aufgabe('a1', 'Reifen wechseln', { day: new Date().toLocaleDateString('sv'), no: '1. Mehl\n2. Hefe\n- [ ] Papier\n- [x] Form\n[Link](https://meinebackwelt.de/Rezepte) und [Oma](https://x.de/1)' }); return { listen: t.listen }; } });
+
+// Wie Android es macht: Teilen ruft die Adresse aus dem Manifest mit der Datei auf, der Service Worker nimmt sie an
+const teilen = async (h, ...namen) => {
+  await h.p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(async () => { await h.oeffnen(); await h.p.waitForFunction(() => navigator.serviceWorker.controller); });
+  await Promise.all([h.p.waitForNavigation({ url: /geteilt=/ }), h.p.evaluate((l) => {
+    const f = document.createElement('form'); f.method = 'POST'; f.enctype = 'multipart/form-data'; f.action = '/todo_app/app/teilen'; const i = document.createElement('input'); i.type = 'file'; i.name = 'dateien'; i.multiple = true;
+    const d = new DataTransfer(); l.forEach((n) => d.items.add(new File([`Inhalt ${n}`], n, { type: 'application/pdf' }))); i.files = d.files; f.append(i); document.body.append(f); f.submit();
+  }, namen)]);
+};
+const abgelegt = "caches.has('todo-app-geteilt')";
+
+mit('Scan aus einer anderen App geteilt: Das Blatt fragt nach der Aufgabe, zuletzt geöffnete zuerst, und hängt ihn an', async (h) => {
+  await h.wert(`${zeile(R, '.haupt .t', 'Geschenk')}.querySelector('.tt').click()`); await h.bis(`${R}.querySelector('.det')`);
+  const vorher = u.hochgeladen.length; await teilen(h, 'Scan_1.pdf');
+  await h.bis(stufe('Geschenk bestellen')); assert.deepEqual(await h.wert(`[...${blatt}.querySelectorAll('.ab, .teiz .tt > span:first-child')].map((e) => e.textContent)`), ['Zuletzt geöffnet', 'Geschenk bestellen', 'Mein Tag', 'Reifen wechseln', 'Heizung entlüften', 'Oder', 'Andere Aufgabe', 'Neue Aufgabe']);
+  assert.equal(await h.wert(`${blatt}.querySelector('p').textContent`), 'Scan_1.pdf');
+  await h.p.reload(); await druck(h, stufe('Geschenk bestellen')); // Neuladen verliert die Datei nicht
+  await h.bis(`${R}.querySelector('.det .titel')?.value === 'Geschenk bestellen'`);
+  for (let i = 0; i < 100 && u.hochgeladen.length === vorher; i++) await h.p.waitForTimeout(100);
+  assert.deepEqual(u.hochgeladen.slice(vorher), [{ task: 'a3', name: 'Scan_1.pdf', text: 'Inhalt Scan_1.pdf' }]);
+  assert.equal(await h.wert('location.search'), ''); await h.p.waitForFunction(() => caches.has('todo-app-geteilt').then((x) => !x));
+  await h.live(); await h.p.waitForTimeout(500); assert.equal(await h.wert(`!!${blatt}`), false, 'die Live-Seite fragt nicht noch einmal');
+}, { sw: true });
+
+mit('Geteilte Dateien: neue Aufgabe, Aufgabe aus einer Liste, Abbrechen', async (h) => {
+  const vorher = u.hochgeladen.length; const neu = () => u.hochgeladen.slice(vorher).map((x) => x.name);
+  await teilen(h, 'Rechnung_Heizung.pdf', 'Seite 2.pdf'); await druck(h, stufe('Neue Aufgabe'));
+  await h.bis(`${R}.querySelector('.det .titel')?.value === 'Rechnung Heizung'`);
+  for (let i = 0; i < 100 && neu().length < 2; i++) await h.p.waitForTimeout(100);
+  const da = (await h.liste('todo.anna')).filter((i) => i.summary === 'Rechnung Heizung'); assert.equal(da.length, 1); assert.deepEqual(neu(), ['Rechnung_Heizung.pdf', 'Seite 2.pdf']); assert.ok(u.hochgeladen.slice(vorher).every((x) => x.task === da[0].uid));
+  await teilen(h, 'a.pdf'); await druck(h, stufe('Andere Aufgabe'), stufe('Aufgaben')); await h.bis(`${blatt}.querySelectorAll('.teiz').length > 5`);
+  await h.wert(`${blatt}.querySelector('.stuk button').click()`); await h.bis(stufe('Aufgaben')); await druck(h, stufe('Aufgaben'), stufe('Reifen wechseln')); await h.bis(`${R}.querySelector('.det .titel')?.value === 'Reifen wechseln'`);
+  for (let i = 0; i < 100 && neu().length < 3; i++) await h.p.waitForTimeout(100); assert.equal(u.hochgeladen.at(-1).task, 'a1');
+  await teilen(h, 'b.pdf'); await h.bis(blatt); assert.equal(await h.wert(abgelegt), true); await h.wert(`${R}.querySelector('.wahl-s').click()`);
+  await h.bis(`!${blatt} && location.search === ''`); await h.p.waitForFunction(() => caches.has('todo-app-geteilt').then((x) => !x)); assert.equal(neu().length, 3);
+}, { sw: true });

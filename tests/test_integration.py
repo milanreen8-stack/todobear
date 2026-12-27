@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import asyncio
 from datetime import datetime, timedelta
 
@@ -298,6 +299,10 @@ async def test_manifest(hass: HomeAssistant, setup, hass_client, hass_ws_client)
     resp = await client.get("/todo_app/manifest.webmanifest")
     m = await resp.json(content_type=None)
     assert m["lang"] == "de" and m["shortcuts"][0]["name"] == "Einkauf hinzufügen"
+    # Scans and other files shared to the app: the service worker takes them under the same address and name
+    share = m["share_target"]
+    worker = (Path(__file__).parents[1] / "custom_components/todo_app/app/sw.js").read_text(encoding="utf-8")
+    assert f"'{share['action']}'" in worker and f"getAll('{share['params']['files'][0]['name']}')" in worker
     assert m["theme_color"] == m["background_color"] == "#111111"
 
     ws = await hass_ws_client(hass)

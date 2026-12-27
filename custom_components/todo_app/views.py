@@ -71,6 +71,12 @@ class ManifestView(HomeAssistantView):
                 {"src": f"{app}icon-512-baer.png?v=5", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                 {"src": f"{app}icon-maskable-512-baer.png?v=5", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
             ],
+            # The share sheet of Android offers the app for files (a scan from Google Files). The app itself takes the
+            # request (sw.js), it does not reach Home Assistant. No text/*: links and text would come without a file.
+            "share_target": {
+                "action": f"{app}teilen", "method": "POST", "enctype": "multipart/form-data",
+                "params": {"files": [{"name": "dateien", "accept": ["application/pdf", "application/*", "image/*", "audio/*", "video/*"]}]},
+            },
             "shortcuts": [
                 {"name": t["shop"], "short_name": t["shop_short"], "description": t["shop_desc"],
                  "url": f"{app}index.html?schnell=einkauf", "icons": [{"src": f"{app}kurz-einkauf.png?v=5", "sizes": "192x192", "type": "image/png"}]},

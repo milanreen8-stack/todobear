@@ -173,6 +173,6 @@ const FUE_AG_DATEIEN = {
       const t = { too_large: 'Zu groß', task_full: 'Kein Platz mehr an dieser Aufgabe', no_space: 'Zu wenig Speicherplatz in Home Assistant', no_task: 'Die Aufgabe gibt es nicht mehr', not_allowed: 'Keine Berechtigung', proxy: 'Zu groß für den Zugang von außen' };
       if (e.code !== 'ab') { h.fehler = t[e.code] || 'Hochladen fehlgeschlagen'; fueHaptik('warning'); }
       h.fertig = false;
-    } finally { h.datei = null; this._hochLaeuft = false; this._dateienMalen(); this._hochWeiter(); }
+    } finally { h.datei = null; this._hochLaeuft = false; this._dateienMalen(); this._ablAufraeumen(); this._hochWeiter(); }
   },
 };

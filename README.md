@@ -56,6 +56,9 @@ My Day. Tasks can have steps, notes with formatting, files, a due date, a priori
 you can tick the task off or postpone it right there. At the very bottom of a task, tap "Created" to see its log:
 who changed what, and when.
 
+To get paper onto a task on an Android phone, scan it with Files by Google, tap Share and pick TodoBear. The app then
+asks which task the scan belongs to. Photos and files from other apps work the same way.
+
 A task can also repeat: daily, on weekdays, weekly, every other week, monthly, yearly or in a rhythm of your own. When you tick it off,
 the next one appears with its new date. It brings along the note, files, steps and reminder. If you missed a few
 weeks, you still get only one. If it should count from the day you got it done, you can set that too.

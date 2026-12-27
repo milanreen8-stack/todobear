@@ -62,8 +62,8 @@ const fueWahlZeilen = (zeilen) => {
 };
 /** Blatt mit Stufen. seite({ titel, zurueck, text, zeilen, knopf: [Text, tun] }) zeigt eine; zeilen: Text für eine
  *  Überschrift oder { bild, name, klein(), tun() } mit an() (Haken; einer: nur eine davon) oder sonst einem Pfeil. */
-const fueStufen = (anker, name) => {
-  const b = fueWahlBlatt(anker.getRootNode(), anker, 380, name); const w = document.createElement('div'); w.className = 'stu'; b.box.appendChild(w);
+const fueStufen = (anker, name, beimZu) => {
+  const b = fueWahlBlatt(anker.getRootNode(), anker, 380, name, beimZu); const w = document.createElement('div'); w.className = 'stu'; b.box.appendChild(w);
   let offen = false;
   const zeile = (z) => {
     if (typeof z === 'string') return [fueText('div', 'ab', z), () => {}];
@@ -83,5 +83,5 @@ const fueStufen = (anker, name) => {
     if (offen) b.lage(); else { offen = true; b.auf(); }
     b.box.scrollTop = 0; t.focus({ preventScroll: true });
   };
-  return { seite, zu: b.zu };
+  return { seite, zu: b.zu, da: () => b.box.isConnected };
 };

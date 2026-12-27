@@ -56,6 +56,9 @@ das steht dann in „Mein Tag“. Eine Aufgabe kann Schritte haben, eine Notiz m
 und eine Erinnerung. Die Erinnerung kommt aufs Handy, und du kannst die Aufgabe dort gleich abhaken oder verschieben.
 Tippst du ganz unten in der Aufgabe auf „Erstellt“, siehst du ihr Protokoll: wer wann was geändert hat.
 
+Papier bekommst du am Android-Handy so an eine Aufgabe: mit Google Files scannen, „Teilen“ antippen und TodoBear auswählen.
+Die App fragt dann, zu welcher Aufgabe der Scan gehört. Mit Fotos und Dateien aus anderen Apps geht das genauso.
+
 Aufgaben können sich auch wiederholen: täglich, werktags, wöchentlich, alle zwei Wochen, monatlich, jährlich oder im eigenen
 Rhythmus. Hakst du eine ab, steht die nächste mit dem neuen Datum da und bringt Notiz, Dateien, Schritte und
 Erinnerung mit. Hast du ein paar Wochen verpasst, kommt trotzdem nur eine. Auf Wunsch zählt der Rhythmus ab dem Tag, an

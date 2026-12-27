@@ -14,8 +14,14 @@ export const TASTATUR = 340;
 /** Version, deren Neuerungen das Blatt „Das ist neu“ zeigt */
 export const [, NEU, NEU_VON_SELBST] = /v: '([\d.]+)', seit: '(.*?)'/.exec(await readFile(new URL('../../frontend-src/aufgaben/neuerungen.js', import.meta.url), 'utf8'));
 
+const hochgeladen = []; // was die Karten als Datei an die Integration schicken: { task, name, text }
 const antworten = async (q, r) => {
   const pfad = new URL(q.url, 'http://x').pathname;
+  if (q.method === 'POST' && pfad === '/api/todo_app/files') {
+    const teile = []; for await (const t of q) teile.push(t);
+    hochgeladen.push({ task: new URL(q.url, 'http://x').searchParams.get('task'), name: decodeURIComponent(q.headers['x-file-name']), text: Buffer.concat(teile).toString() });
+    r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(JSON.stringify({ i: `f${hochgeladen.length}` })); return;
+  }
   const datei = pfad === '/todo-app' ? join(HIER, 'ha.html') : pfad.startsWith('/todo_app/') && !pfad.includes('..') ? join(INTEGRATION, pfad.slice(10)) : '';
   try {
     let inhalt = datei ? await readFile(datei) : pfad === '/manifest.json' ? '{}' : null;
@@ -78,9 +84,10 @@ export const starten = async () => {
    *  Desktopmodus auf 120 % (siehe Anfang von app/index.html): weniger CSS-Pixel als das Fenster, Tastatur geteilt.
    *  daten: auch als Funktion, für alles mit dem heutigen Tag (sonst schlägt der Test über Mitternacht fehl)
    *  nutzer: Nutzerdaten in Home Assistant, ohne Angabe kennt die Person die Neuerungen schon
-   *  maus: PC mit Maus und breitem Fenster statt Handy mit Finger */
-  const handy = async ({ zoom = 1, daten = {}, nutzer = { 'fue-neuerungen': NEU }, maus = false } = {}) => {
-    const kontext = await browser.newContext({ ...(maus ? { viewport: { width: 1400, height: 800 } } : { viewport: { width: Math.round(412 / zoom), height: Math.round(870 / zoom) }, screen: { width: 412, height: 870 }, hasTouch: true, isMobile: true }), colorScheme: 'dark', locale: 'de-DE', serviceWorkers: 'block' });
+   *  maus: PC mit Maus und breitem Fenster statt Handy mit Finger
+   *  sw: mit dem Service Worker der App */
+  const handy = async ({ zoom = 1, daten = {}, nutzer = { 'fue-neuerungen': NEU }, maus = false, sw = false } = {}) => {
+    const kontext = await browser.newContext({ ...(maus ? { viewport: { width: 1400, height: 800 } } : { viewport: { width: Math.round(412 / zoom), height: Math.round(870 / zoom) }, screen: { width: 412, height: 870 }, hasTouch: true, isMobile: true }), colorScheme: 'dark', locale: 'de-DE', serviceWorkers: sw ? 'allow' : 'block' });
     await kontext.addInitScript(vorab, { daten: { ...testdaten(), ...(typeof daten === 'function' ? daten() : daten) }, tastatur: Math.floor(TASTATUR / zoom), zoom, nutzer });
     const p = await kontext.newPage(); const cdp = await kontext.newCDPSession(p); const fehler = [];
     p.on('pageerror', (e) => fehler.push(e.message));
@@ -119,5 +126,5 @@ export const starten = async () => {
     await h.oeffnen(); await h.live(); await p.waitForTimeout(1200); // Startbild ist weg, die Karte steht
     return h;
   };
-  return { handy, schliessen };
+  return { handy, schliessen, hochgeladen };
 };
