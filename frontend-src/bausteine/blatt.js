@@ -11,7 +11,9 @@ const FUE_BLATT_CSS = `
   @media (max-width:720px){
     .det .dgriff,.det .dzu{display:none}
   }
-  .w > .det{position:fixed;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;top:calc(var(--header-height, 56px) + 12px);right:12px;bottom:12px;background:var(--m-sfc);border-left:none;border-radius:28px;box-shadow:var(--m-schatten);padding:20px 22px 24px}
+  /* Flach wie das Menü links, die Spalte liegt neben der Liste und nicht darüber (Milan 27.12.2026) */
+  .w > .det{position:fixed;width:var(--detb, 340px);max-width:calc(100vw - 120px);z-index:6;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;top:calc(var(--header-height, 56px) + 12px);right:12px;bottom:12px;background:var(--m-sfc);border-left:none;border-radius:28px;scrollbar-width:none;padding:20px 22px 24px}
+  .w > .det::-webkit-scrollbar{display:none}
   .w.mitdet > .haupt{padding-right:calc(var(--detb, 340px) + 28px)}
   .w.ueber.mitdet > .haupt{visibility:hidden;padding-right:16px}
   .w.ueber > .det{width:auto;max-width:none;left:calc(var(--detl, 220px) + 4px)}

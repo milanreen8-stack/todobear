@@ -4,7 +4,7 @@ const FUE_FORT_CSS = `
   .fort .fz{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 12px}
   .fort .fz span{font-size:12px;color:var(--m-p)}
   .fort{background:var(--m-pc);color:var(--m-onpc);border-radius:28px;padding:18px 20px 16px;margin:16px 0 18px;display:flex;flex-direction:column;gap:12px;position:relative}
-  .fort .flut{position:absolute;inset:0;border-radius:inherit;background:var(--m-p);opacity:0;pointer-events:none}
+  .fort .flut{position:absolute;inset:0;border-radius:inherit;background:var(--m-balf);opacity:0;pointer-events:none}
   .fort .fz,.fort .wl{position:relative}
   .fort b{font-size:22px;line-height:28px;font-weight:700;font-variation-settings:'wdth' 112;display:block;min-width:0;position:relative}
   .fort .fz .alt{position:absolute;pointer-events:none}
@@ -14,13 +14,17 @@ const FUE_FORT_CSS = `
   .fort.fin .ziel-ic{display:inline-flex}
   .fort .wl{height:20px}
   .fort .wl svg{display:block;width:100%;height:20px;overflow:visible}
-  .fort .wl svg .ak,.fort .wl svg .pp{stroke:var(--m-p);stroke-width:5;transition:stroke .4s ease-in-out}
+  .fort .wl svg .ak,.fort .wl svg .pp{stroke:var(--m-bal);stroke-width:5;transition:stroke .4s ease-in-out}
   .fort .wl svg .tr{stroke:rgba(var(--m-rgbp),.28);stroke-width:5}
   .fort .funken{position:absolute;inset:0;pointer-events:none}
   .fort .funken i{position:absolute;display:block}
   .fort b,.fort .fz .rest,.fort .fz .rest span,.fort .ziel-ic{transition:color .4s ease-in-out}
   .fort.voll b,.fort.voll .fz .rest,.fort.voll .fz .rest span,.fort.voll .ziel-ic{color:var(--m-onp)}
   .fort.voll .wl svg .ak,.fort.voll .wl svg .pp{stroke:var(--m-onp)}
+  /* Hell: Welle und Flut sind hellblau, der Rest der Linie weiß, die Schrift auf der Flut dunkel */
+  :host([hell]) .fort .wl svg .tr{stroke:rgba(255,255,255,.75)}
+  :host([hell]) .fort.voll :is(b,.rest,.rest span,.ziel-ic){color:var(--m-onpc)}
+  :host([hell]) .fort.voll .wl svg :is(.ak,.pp){stroke:var(--m-p)}
   .fort.voll b,.fort.voll .fz .rest,.fort.voll .fz .rest span,.fort.voll .ziel-ic,.fort.voll .wl svg .ak,.fort.voll .wl svg .pp{transition-delay:.3s}
   @media (min-width:721px){
     .fort{border-radius:20px;padding:12px 16px 12px;margin:12px 0 12px;gap:8px}
@@ -86,7 +90,7 @@ const fueFortErscheinen = (fo, anteil) => {
 };
 // Fortschritt in „Mein Tag“ (Federsprung): das Element bleibt über alle Neuzeichnungen bestehen, ein eigener Motor
 // (requestAnimationFrame) führt den angezeigten Anteil mit einer weichen Feder zum Ziel. Sie schwingt über, dabei
-// sprühen Funken an der Spitze und die Karte federt; bei 100 % flutet die Primärfarbe die Karte. Beim Öffnen läuft
+// sprühen Funken an der Spitze und die Karte federt; bei 100 % flutet --m-balf die Karte. Beim Öffnen läuft
 // der Balken einmal hoch, die Welle fließt nur kurz nach einer Änderung. Balken-Bären halten den Motor an (fo.halt),
 // bewegen den Balken selbst und lassen die Zahl erst am Ende umspringen. Reduzierte Bewegung: alles ohne Animation.
 const fueFortschritt = () => {
@@ -139,7 +143,7 @@ const fueFortschritt = () => {
       setTimeout(weg, 1500);
     }
   };
-  // 100 %: die Primärfarbe flutet von der Spitze aus die Karte, Konfetti, Partyhupe neben „alles geschafft“
+  // 100 %: --m-balf flutet von der Spitze aus die Karte, Konfetti, Partyhupe neben „alles geschafft“
   const finale = (an, leise) => {
     const still = fueRuhig() || leise;
     fo.fin = an; fo.el.classList.toggle('fin', an); fo.el.classList.toggle('voll', an);

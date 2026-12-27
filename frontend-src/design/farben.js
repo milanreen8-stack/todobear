@@ -66,11 +66,13 @@ const fuePalette = (seed, dunkel) => {
     ? { sf: N(6), sfl: N(10), sfc: N(12), sfh: N(17), sfhh: N(22), on: N(90), onv: V(80), ol: V(60), olv: V(30), p: P(80), onp: P(20), pc: P(30), onpc: P(90), sc: S(30), onsc: S(90) }
     : { sf: N(98), sfl: N(96), sfc: N(94), sfh: N(92), sfhh: N(90), on: N(10), onv: V(30), ol: V(50), olv: V(80), p: P(40), onp: P(100), pc: P(90), onpc: P(30), sc: S(90), onsc: S(30) };
   const o = {}; Object.entries(v).forEach(([k, x]) => { o['--m-' + k] = x; });
+  // Balken in „Mein Tag“: Welle und Flut, im hellen Modus hellblau statt Primärfarbe
+  o['--m-bal'] = dunkel ? v.p : fueHct.ton(h, 48, 70); o['--m-balf'] = dunkel ? v.p : fueHct.ton(h, 48, 80);
   const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)).join(',');
   o['--m-rgbp'] = rgb(v.p); o['--m-rgbon'] = rgb(v.on);
   return o;
 };
-const FUE_PAL_ROLLEN = ['--m-sf', '--m-sfl', '--m-sfc', '--m-sfh', '--m-sfhh', '--m-on', '--m-onv', '--m-ol', '--m-olv', '--m-p', '--m-onp', '--m-pc', '--m-onpc', '--m-sc', '--m-onsc', '--m-rgbp', '--m-rgbon'];
+const FUE_PAL_ROLLEN = ['--m-sf', '--m-sfl', '--m-sfc', '--m-sfh', '--m-sfhh', '--m-on', '--m-onv', '--m-ol', '--m-olv', '--m-p', '--m-onp', '--m-pc', '--m-onpc', '--m-sc', '--m-onsc', '--m-bal', '--m-balf', '--m-rgbp', '--m-rgbon'];
 /** beliebige CSS-Farbe → #rrggbb, sonst '' */
 const fueFarbeLesen = (v) => {
   v = String(v || '').trim(); if (!v) return '';

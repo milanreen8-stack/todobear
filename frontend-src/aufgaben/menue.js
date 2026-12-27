@@ -1,6 +1,9 @@
 // Inhalt des Menüs links: Profil, Listen, Ordner, geteilte Listen, App-Hinweise. Dazu die Chips der Karte im Dashboard.
 // Fach, Schiene und Schleier: bausteine/menue.js. Teil von FueListen (aufgaben/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_AG_MENUE_CSS = `
+  /* Rollt, aber ohne sichtbare Leiste (Milan 27.12.2026) */
+  .nav{scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
   .nav{--mn-grund:var(--m-sfl);--mn-karte:var(--m-sfhh);display:flex;flex-direction:column;background:var(--mn-grund);border-right:none;border-radius:28px;padding:16px 12px;align-self:start;gap:2px}
   /* Hell sind die Karten heller als das Menü, dunkel auch: jeweils der größte Abstand, den die Töne hergeben */
   :host([hell]) .nav{--mn-grund:var(--m-sfh);--mn-karte:var(--m-sf)}
@@ -68,7 +71,7 @@ const FUE_AG_MENUE_CSS = `
     .nav{display:none}
   }
   @media (min-width:721px){
-    :host([seite]) ha-card:not(.app) .nav{position:sticky;top:var(--wrand);max-height:calc(100vh - 2 * var(--wrand));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    :host([seite]) ha-card:not(.app) .nav{position:sticky;top:var(--wrand);max-height:calc(100vh - 2 * var(--wrand));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
   }
   .navo{display:contents}
   /* Neben dem Menü steht die Suche dort, im Kopf der Liste bleibt sie nur am Handy */
@@ -154,7 +157,7 @@ const FUE_AG_MENUE_CSS = `
     .nav .ver{padding-left:14px}
   }
   @media (min-width:721px){
-    ha-card.app .nav{position:sticky;top:20px;height:calc(100vh - 40px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+    ha-card.app .nav{position:sticky;top:20px;height:calc(100vh - 40px);box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
   }
   .me .netz{margin-left:auto;max-width:190px}
   .me .knopf.stk{margin-left:auto;flex:none;width:40px;height:40px;min-width:40px;padding:0;border:0;border-radius:12px;background:var(--mn-karte);color:var(--m-on);cursor:pointer;--mdc-icon-size:22px}

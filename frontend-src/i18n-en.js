@@ -383,6 +383,7 @@ const FUE_EN = {
   'Benachrichtigungen öffnen auf Android die installierte TodoBear-App (clickAction, Speicher 1.11)': 'On Android, notifications open the installed TodoBear app (clickAction, storage 1.11)',
   'Menü in Karten, Suche neben dem Namen, Statistik am Profilbild, Standardliste je Person (sonst „Ohne Liste“), Eingabefeld am PC bleibt stehen, Notizen kopieren mit Nummern, Kästchen und Links': 'Menu in cards, search next to the name, statistics behind the profile picture, a default list per person (otherwise "No list"), the input field stays put on the computer, copying notes keeps numbers, checkboxes and links',
   'Listen mit langem Namen zucken am Handy nicht mehr, zweiter Tipp auf die Lupe schließt die Suche': 'Lists with a long name no longer jump on the phone, a second tap on the magnifier closes the search',
+  'Dateien aus anderen Apps an Aufgaben teilen (Android), Benachrichtigungen mit dem Inhalt in der zweiten Zeile, Rechte von Home Assistant gelten auch für die Aktionen, Trennen eines Haushalts wird nachgereicht (Speicher 1.12), hellblauer Balken in „Mein Tag“': 'Share files from other apps to tasks (Android), notifications with the content on the second line, Home Assistant permissions also apply to the actions, disconnecting a household is sent later if offline (storage 1.12), light blue bar in “My Day”',
   'Liste anlegen oder hierher ziehen': 'Create a list or drag one here',
   'Einkauf': 'Shopping',
   'Einkaufsliste mit Läden, Abteilungen und Personen': 'Shopping list with stores, departments and people',

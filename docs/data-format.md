@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.12** (after TodoBear 0.31.7).
+Current versions: **⚙ format 2**, **storage 1.12** (since TodoBear 0.31.8).
 
 ## Lists
 
@@ -220,4 +220,4 @@ Under the empty name is the person's default list, where new tasks from My Day a
 | 0.30.0 | Tasks: `p`, `pv`, `pr`. Storage 1.10: `assigned`. Between households: the fields `for` and `prio` |
 | 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task. Item "⚙ Listen" of a person: shared lists in groups (`{"s", "g"}`). Between households: `for` in the message `offer` (first names of the people it is for), kept with the offer; ability `pick` |
 | 0.31.5 | Storage 1.11: `apps` |
-| after 0.31.7 | Storage 1.12: `ended` |
+| 0.31.8 | Storage 1.12: `ended` |
