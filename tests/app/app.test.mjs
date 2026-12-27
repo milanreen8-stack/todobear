@@ -262,7 +262,9 @@ mit('Neue Aufgabe: was im Satz erkannt wurde, steht unter dem Feld und geht mit 
   const knoepfe = `[...__k()._addBox.querySelectorAll('.opt > *')].filter((c) => c.offsetWidth).map((c) => c.textContent)`;
   const angekommen = (n) => `JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].find((i) => i.summary === '${n}')`;
   await h.tipp(`${R}.querySelector('.fab')`); await h.p.waitForTimeout(700); await h.p.keyboard.type('Müll rausbringen jeden Montag 18 Uhr'); await h.p.waitForTimeout(200);
-  const da = await h.wert(knoepfe); assert.ok(da.some((t) => t.includes('Mo., ')) && da.some((t) => t.includes('18:00')) && da.some((t) => t.includes('Wöchentlich')), da.join(' | '));
+  // Am Sonntag steht dort „Morgen“, am Montag vor 18 Uhr „Heute“
+  const tag = { 0: /Fällig Morgen$/, 1: /Fällig (Heute$|Mo\., )/ }[new Date().getDay()] || /Fällig Mo\., /;
+  const da = await h.wert(knoepfe); assert.ok(da.some((t) => tag.test(t)) && da.some((t) => t.includes('18:00')) && da.some((t) => t.includes('Wöchentlich')), da.join(' | '));
   await h.tipp("[...__k()._addBox.querySelectorAll('.opt > *')].find((c) => c.offsetWidth && c.textContent.includes('18:00'))"); await h.p.waitForTimeout(200);
   assert.ok(!(await h.wert(knoepfe)).some((t) => t.includes('18:00'))); await h.p.keyboard.press('Enter'); await h.bis(angekommen('Müll rausbringen 18 Uhr'));
   const m = JSON.parse((await h.wert(angekommen('Müll rausbringen 18 Uhr'))).description.slice(2)); assert.deepEqual([m.r, m.rr], ['', { u: 'w', n: 1, w: [1] }]); assert.equal(new Date(`${m.d}T12:00`).getDay(), 1);
