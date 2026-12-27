@@ -1,6 +1,15 @@
 // Läden: Umschalten, Editor und die Statistik der Einkäufe
 // Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_EK_LAEDEN = {
+  /** Wohin ein Artikel in diesem Laden kann: seine Abteilungen in Laufreihenfolge, vor „Sonstiges“ dazu die, in denen dort
+   *  schon etwas steht, und in einem Lebensmittelladen alle üblichen. Selbst angelegte Läden hatten bis 0.31.8 nur sieben */
+  _abteilungen(laden) {
+    const eigene = fueKA(this._hass.states[this._config.konfig]).laeden[laden] || []; const sonst = fueSonst(this._hass);
+    const da = this._items.map((i) => i.status === 'needs_action' && this._meta(i)).filter((m) => m && m.a && this._laden(m.l) === laden).map((m) => m.a);
+    const ueblich = eigene.includes(fueT('Kühlregal')) ? FUE_LEBENSMITTEL.map(fueT) : [];
+    const dazu = [...new Set([...ueblich, ...da])].filter((a) => a !== sonst && !eigene.includes(a));
+    const i = eigene.indexOf(sonst); return i < 0 ? [...eigene, ...dazu, ...(ueblich.length || da.includes(sonst) ? [sonst] : [])] : [...eigene.slice(0, i), ...dazu, ...eigene.slice(i)];
+  },
   /** Ladenleiste: Vorn steht groß, was man gerade sieht („Alle“ oder der gewählte Laden, ein Tipp darauf zeigt wieder alle).
    *  Daneben zum Wischen die übrigen Läden in ihrer Reihenfolge, die ohne offene Artikel am Ende. zahl(name): offene Artikel */
   _ladenReihe(namen, zahl) {
@@ -189,7 +198,7 @@ const FUE_EK_LAEDEN = {
     const nb = document.createElement('button'); nb.appendChild(fueSym('mdi:plus')); nb.setAttribute('aria-label', 'Hinzufügen');
     const anlegen = () => {
       const v = nin.value.trim(); if (!v || v === 'Alle' || L.some((l) => l.n === v)) return;
-      L.push({ n: v, w: [v.toLowerCase()], a: ['Obst & Gemüse', 'Kühlregal', 'Trockenware', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'].map(fueT) });
+      L.push({ n: v, w: [v.toLowerCase()], a: FUE_LEBENSMITTEL.map(fueT) });
       this._lOffen = v; speichern();
     };
     nb.addEventListener('click', anlegen); nin.addEventListener('keydown', (e) => { if (e.key === 'Enter') anlegen(); });

@@ -1,4 +1,4 @@
-// Artikel am Griff in eine andere Abteilung ziehen: Abteilungen in der Liste sind das Ziel, alle übrigen des Ladens stehen
+// Artikel am Griff in eine andere Abteilung ziehen: Abteilungen in der Liste sind das Ziel, alle übrigen (_abteilungen) stehen
 // solange unten als Leiste. Zählt wie eine Änderung im aufgeklappten Artikel (TodoBear lernt sie), danach „Rückgängig“.
 // Langer Druck und Wischen auf der Zeile bleiben davon unberührt.
 // Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
@@ -44,8 +44,7 @@ const FUE_EK_ZIEHEN = {
     if (!wr.isConnected) return;
     fueRueck.weg();
     const r = wr.getBoundingClientRect(); const lr = this._el.liste.getBoundingClientRect();
-    const laeden = fueKA(this._hass.states[this._config.konfig]).laeden;
-    const alle = laeden[m.l] || []; const da = new Set();
+    const alle = this._abteilungen(m.l); const da = new Set();
     const gruppen = [...this._el.liste.querySelectorAll(':scope > .grp')].map((g) => {
       let ende = g; for (let n = g.nextElementSibling; n && !n.matches('.grp, .wkopf, .leer'); n = n.nextElementSibling) ende = n;
       da.add(g.dataset.a); return { a: g.dataset.a, g, ende };

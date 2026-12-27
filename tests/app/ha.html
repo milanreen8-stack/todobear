@@ -35,8 +35,9 @@ const bauen = () => {
     states, entities: s.entities, user: s.user, connected: true, language: s.sprache || 'de', locale: { language: s.sprache || 'de' }, config: { state: 'RUNNING' },
     themes: { darkMode: true }, selectedTheme: null, panels: {}, auth: { expired: false, data: { access_token: 'x' } },
     connection: {
-      connected: true, reconnect() {}, addEventListener(t, f) { (hoerer[t] ||= new Set()).add(f); }, removeEventListener(t, f) { (hoerer[t] ||= new Set()).delete(f); },
-      subscribeMessage(cb, m) { if (m.type !== 'todo/item/subscribe') return Promise.resolve(() => {}); const a = { e: m.entity_id, cb }; abos.add(a); setTimeout(() => cb({ items: items(a.e) }), 20); return Promise.resolve(() => abos.delete(a)); },
+      // abos und melden: für Tests, die ein Abo abreißen lassen
+      connected: true, reconnect() {}, abos, melden(t) { [...(hoerer[t] || [])].forEach((f) => f()); }, addEventListener(t, f) { (hoerer[t] ||= new Set()).add(f); }, removeEventListener(t, f) { (hoerer[t] ||= new Set()).delete(f); },
+      subscribeMessage(cb, m) { if (m.type !== 'todo/item/subscribe') return Promise.resolve(() => {}); const nein = +localStorage.getItem('test-abo-nein') || 0; if (nein) { localStorage.setItem('test-abo-nein', nein - 1); return Promise.reject(Object.assign(new Error('nicht da'), { code: 'invalid_entity_id' })); } const a = { e: m.entity_id, cb }; abos.add(a); setTimeout(() => cb({ items: items(a.e) }), 20); return Promise.resolve(() => abos.delete(a)); },
     },
     async callWS(m) {
       if (m.type === 'call_service') { // Dienste mit Antwort: Teilen mit einem anderen Haushalt
@@ -88,6 +89,12 @@ const bauen = () => {
       if (dienst === 'remove_item') n.listen[d.entity_id] = l.filter((x) => ![].concat(d.item).some((k) => k === x.uid || k === x.summary));
       sichern(n); bauen();
       abos.forEach((a) => { if (a.e === d.entity_id) a.cb({ items: items(a.e) }); });
+      // Wie shopping.py: gleicher Artikel im selben Laden steht schon offen da, dort steigt nur die Menge
+      if (dienst === 'add_item' && d.entity_id === 'todo.ek' && localStorage.getItem('test-doppelt')) setTimeout(() => {
+        const s = stand(); const e = s.listen['todo.ek']; const roh = e.at(-1); const z = e.find((x) => x !== roh && x.status === 'needs_action' && roh.summary.startsWith(`${x.summary} bei `)); if (!z) return;
+        z.description = '⚙ ' + JSON.stringify({ ...JSON.parse(z.description.slice(1)), q: '2×' }); s.listen['todo.ek'] = e.filter((x) => x !== roh); sichern(s); bauen();
+        abos.forEach((a) => { if (a.e === d.entity_id) a.cb({ items: items(a.e) }); });
+      }, +localStorage.getItem('test-doppelt'));
     },
   };
   const ha = document.querySelector('home-assistant'); ha.hass = hass; if (ha.karte) ha.karte.hass = hass;

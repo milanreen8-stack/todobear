@@ -75,6 +75,7 @@ class FueListen extends HTMLElement {
       if (g && this.isConnected) this._gAbo();
       this._zeichnen();
     }
+    [this._unsub, this._gUnsub].forEach((a) => a && a.wacht(hass));
     // Einkaufsliste umbenannt: Navigation und Leiste oben zeigen den neuen Namen
     const ekn = this._ekName();
     if (ekn !== this._ekn) { const erst = this._ekn === undefined; this._ekn = ekn; if (!erst) this._bald(); }
@@ -134,13 +135,11 @@ class FueListen extends HTMLElement {
   }
   _abo() {
     this._offAn(); const ent = this._ent;
-    this._unsub = this._hass.connection.subscribeMessage((m) => { fueOffline.speichern(ent, (m && m.items) || []); this._items = fueOffline.sicht(ent); this._nachObenPruefen(); this._bald(); this._nuPruefen(); },
-      { type: 'todo/item/subscribe', entity_id: ent });
+    this._unsub = fueListenAbo(this._hass, ent, (m) => { fueOffline.speichern(ent, (m && m.items) || []); this._items = fueOffline.sicht(ent); this._nachObenPruefen(); this._bald(); this._nuPruefen(); });
   }
   _gAbo() {
     this._offAn(); const ent = this._gEnt;
-    this._gUnsub = this._hass.connection.subscribeMessage((m) => { fueOffline.speichern(ent, (m && m.items) || []); this._gItems = fueOffline.sicht(ent); this._nachObenPruefen(); this._bald(); this._nuPruefen(); },
-      { type: 'todo/item/subscribe', entity_id: ent });
+    this._gUnsub = fueListenAbo(this._hass, ent, (m) => { fueOffline.speichern(ent, (m && m.items) || []); this._gItems = fueOffline.sicht(ent); this._nachObenPruefen(); this._bald(); this._nuPruefen(); });
   }
   _nachObenPruefen() {
     const z = this._nachOben; if (!z || !fueOffline.verbunden()) return;
@@ -479,7 +478,7 @@ class FueListen extends HTMLElement {
     // Blatt, das gerade herunterfährt (z. B. nach dem Löschen der Aufgabe), bleibt bis zum Ende stehen
     if (this._keep && this._blatt.faehrt(this._keep) && this._keep.parentNode === this._el.haupt && !out.includes(this._keep)) out.push(this._keep);
     this._ersetzen(this._el.haupt, out);
-    fueFlugPruefen(this.shadowRoot, this._el.haupt, this._flug, () => { this._flug = null; });
+    const f = this._flug; fueFlugPruefen(this.shadowRoot, this._el.haupt, f, () => { if (this._flug === f) this._flug = null; });
     if (this._vorWinken) { const vb = this._el.haupt.querySelector('.vor'); if (vb) { this._vorWinken = false; requestAnimationFrame(() => fueBaerWinken(this.shadowRoot, vb)); } }
     this._el.haupt.classList.toggle('voll', handy);
     this._blatt.sperren(handy && !!this._blatt.offen());

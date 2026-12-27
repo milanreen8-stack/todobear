@@ -4,3 +4,5 @@ const fueMehr = (q) => {
   const m = s.match(/^(\d+)\s*[×x]$/i);
   return m ? `${Number(m[1]) + 1}×` : `${s} + 1×`;
 };
+// Übliche Abteilungen eines Lebensmittelladens in Laufreihenfolge (FOOD in custom_components/todo_app/lexicon.py)
+const FUE_LEBENSMITTEL = ['Obst & Gemüse', 'Brot & Backwaren', 'Kühlregal', 'Fleisch & Wurst', 'Trockenware', 'Süßes & Snacks', 'Tiefkühl', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'];

@@ -30,6 +30,7 @@ bausteine/titelleiste.js
 bausteine/ziehen.js
 kern/fenster.js
 daten/abgleich.js
+daten/abo.js
 daten/dateien.js
 daten/offline.js
 kern/speicher.js

@@ -55,7 +55,11 @@ const FUE_EK_ZEILEN = {
     const wr = document.createElement('div'); wr.className = 'wr'; wr.dataset.uid = it.uid;
     this._heimMarke(it, wr);
     if (laeuft) { (this._abW = this._abW || new Map()).set(it.uid, wr); const z = this._abZ && this._abZ.get(it.uid); if (z) e.classList.add('raus'); if (z === 'zu') wr.style.display = 'none'; }
-    if (this._flug && this._flug.phase !== 'fertig' && !this._flug.vorher.has(it.uid) && it.status === 'needs_action') { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
+    const flug = this._flug;
+    if (flug && flug.phase !== 'fertig' && it.status === 'needs_action') {
+      if (flug.zwilling === it.uid) wr.dataset.flug = '1';
+      else if (!flug.vorher.has(it.uid) && (!flug.spaet || this._flugPasst(flug, it))) { wr.classList.add('wartet'); wr.dataset.flug = '1'; }
+    }
     const bg = document.createElement('div'); bg.className = 'wbg';
     const wl = document.createElement('span'); wl.className = 'wl'; wl.append(fueSym(it.status === 'completed' ? 'mdi:undo' : 'mdi:cart-check'), document.createTextNode(it.status === 'completed' ? 'zurück' : 'Im Wagen'));
     const wd = document.createElement('button'); wd.className = 'wd'; wd.textContent = 'Löschen';
@@ -136,7 +140,7 @@ const FUE_EK_ZEILEN = {
     const g2 = document.createElement('div'); g2.className = 'g2';
     g2.append(
       feld('Laden', auswahl(Object.keys(laeden), m.l, (v) => setz('l', v))),
-      feld('Abteilung', auswahl(laeden[m.l] || reihe, m.a, (v) => setz('a', v))),
+      feld('Abteilung', auswahl(laeden[m.l] ? this._abteilungen(m.l) : reihe, m.a, (v) => setz('a', v))),
     );
     const fuer = document.createElement('div'); fuer.className = 'fuer';
     const ft = document.createElement('span'); ft.className = 'ft'; ft.textContent = 'Für'; fuer.appendChild(ft);

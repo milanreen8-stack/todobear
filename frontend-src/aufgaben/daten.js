@@ -207,10 +207,8 @@ const FUE_AG_DATEN = {
     if (p.wer) { m.p = p.wer; m.pv = m.cp; }
     this._nachOben = { ent, n: p.n, c: m.c, t: Date.now() };
     this._frisch = { n: p.n, c: m.c, t: Date.now() };
-    if (!fueRuhig()) {
-      const f = fueFlugStart(inp, p.n, fueZaehl('fue-baer-hinzu') ? 1 + Math.floor(Math.random() * 21) : 0); f.n = p.n; f.c = m.c; this._flug = f;
-      setTimeout(() => { if (this._flug === f && f.phase === 'warten') { this._flug = null; fueFlugVerpuffen(this.shadowRoot, f); } }, 2500);
-    }
+    const f = fueFlugStart(inp, p.n, !fueRuhig() && fueZaehl('fue-baer-hinzu') ? 1 + Math.floor(Math.random() * 21) : 0); f.n = p.n; f.c = m.c; this._flug = f;
+    fueFlugFrist(this, f);
     this._svc('todo', 'add_item', { entity_id: ent, item: p.n, description: '⚙ ' + JSON.stringify(this._fuerEnt(m, ent)) }, { oben: true });
     inp.value = ''; this._addWeg();
   },

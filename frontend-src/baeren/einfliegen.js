@@ -399,37 +399,51 @@ const fueEinfliegen = (wurzel, f, z, landen) => {
   } finally { clearTimeout(notbremse); fertig(); S.ende(); }
   })()]);
 };
+/** Rollt zum neuen Eintrag (.wr[data-flug]), lässt ihn dorthin fliegen und hebt ihn hervor. f.still: ohne Flug */
 const fueFlugPruefen = (wurzel, box, f, fertig) => {
-  if (!f || f.phase !== 'warten') return;
-  const wr = box.querySelector('.wr[data-flug]'); if (!wr) return;
-  f.phase = 'fliegt';
-  const h = wr.offsetHeight;
+  const zeile = () => box.querySelector('.wr[data-flug]');
+  if (!f || f.phase !== 'warten' || !zeile()) return;
+  f.phase = 'fliegt'; const ruhig = fueRuhig();
   // Am Handy steht das Feld unten und begrenzt den Platz; über der Liste (PC) zählt der ganze Schirm, sonst rollt jeder Eintrag
   const m = fueTastatur.messen(); const unten = Math.min(m.sicht, f.r.top > m.sicht / 2 ? f.r.top : m.sicht) - 12;
   // Unter der Titelzeile und am PC auch unter dem Eingabefeld, das dort stehen bleibt
   const feld = wurzel.querySelector('.fe'); const fs = feld && getComputedStyle(feld); const klebt = !!fs && fs.position === 'sticky';
   const oben = klebt ? parseFloat(fs.top) + feld.offsetHeight + 20 : 72;
-  const r0 = wr.getBoundingClientRect();
-  const los = () => { const w2 = (wr.isConnected ? wr : box.querySelector('.wr[data-flug]')) || wr; const r = w2.getBoundingClientRect(); fliegen({ left: r.left, top: r.top, width: r.width, height: h }); };
-  if (r0.top + h > unten || r0.top < oben) {
+  /** true: Die Zeile war nicht zu sehen, die Liste rollt jetzt hin */
+  const hinrollen = (wr) => {
+    const r = wr.getBoundingClientRect(); const h = wr.offsetHeight; if (r.top + h <= unten && r.top >= oben) return false;
     wr.style.scrollMarginBottom = `${Math.max(16, window.innerHeight - unten + 16) + h}px`; wr.style.scrollMarginTop = `${oben}px`;
-    try { wr.scrollIntoView({ block: 'nearest', behavior: fueRuhig() ? 'auto' : 'smooth' }); } catch (e) { /* egal */ }
-    setTimeout(() => { wr.style.scrollMarginBottom = ''; wr.style.scrollMarginTop = ''; los(); }, fueRuhig() ? 30 : 420);
-  } else setTimeout(los, 0);
-  const fliegen = (z) => fueEinfliegen(wurzel, f, z, () => {
+    try { wr.scrollIntoView({ block: 'nearest', behavior: ruhig ? 'auto' : 'smooth' }); } catch (e) { /* egal */ }
+    setTimeout(() => { wr.style.scrollMarginBottom = ''; wr.style.scrollMarginTop = ''; }, ruhig ? 30 : 420);
+    return true;
+  };
+  const landen = () => {
     f.phase = 'fertig';
-    box.querySelectorAll('.wr.wartet').forEach((w) => {
+    box.querySelectorAll('.wr[data-flug]').forEach((w) => {
+      if (f.zwilling) hinrollen(w); // erst unterwegs mit einem anderen Eintrag zusammengelegt, der woanders steht
       w.classList.remove('wartet'); delete w.dataset.flug;
       const t = w.lastElementChild;
-      if (t) t.animate([{ boxShadow: 'inset 0 0 0 2px var(--primary-color)', backgroundColor: 'rgba(var(--rgb-primary-color),.28)' }, { boxShadow: 'inset 0 0 0 2px transparent' }], { duration: 800, easing: 'ease-out' });
+      if (t) t.animate([{ boxShadow: 'inset 0 0 0 2px var(--primary-color)', backgroundColor: 'rgba(var(--rgb-primary-color),.28)' }, { boxShadow: 'inset 0 0 0 2px transparent' }], { duration: f.still || ruhig ? 1600 : 800, easing: 'ease-out' });
     });
     fueHaptik('light'); fertig();
-  });
+  };
+  // Die Liste kann inzwischen neu gebaut sein: die Zeile immer frisch holen
+  const los = () => {
+    const wr = zeile(); if (!wr || f.still || ruhig) { landen(); return; }
+    const r = wr.getBoundingClientRect(); fueEinfliegen(wurzel, f, { left: r.left, top: r.top, width: r.width, height: wr.offsetHeight }, landen);
+  };
+  setTimeout(los, hinrollen(zeile()) ? (ruhig ? 30 : 420) : 0);
+};
+/** Kommt der Eintrag nicht gleich zurück: „Hinzugefügt“ zeigen. Erscheint er kurz danach doch, wird er noch gezeigt */
+const fueFlugFrist = (karte, f) => {
+  setTimeout(() => { if (karte._flug === f && f.phase === 'warten') { f.still = f.spaet = true; fueFlugVerpuffen(karte.shadowRoot, f); } }, 2500);
+  setTimeout(() => { if (karte._flug === f && f.phase === 'warten') karte._flug = null; }, 9000);
 };
 const fueFlugVerpuffen = (wurzel, f) => {
   const b = fueBuehne(wurzel); const s = f.r;
   const k = document.createElement('div');
   k.style.cssText = `position:absolute;left:${s.left - b._o.x}px;top:${s.top - b._o.y}px;width:${s.width}px;height:${s.height}px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:var(--primary-color);color:var(--text-primary-color,#fff);font-size:14px;font-weight:500`;
   k.textContent = 'Hinzugefügt'; b.appendChild(k);
-  fueAn(k, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-10px)', opacity: 1, offset: 0.5 }, { transform: 'translateY(-40px)', opacity: 0 }], 900, 'ease-out').then(() => b.remove());
+  const auf = (y) => (fueRuhig() ? 'none' : `translateY(${y}px)`);
+  fueAn(k, [{ transform: auf(0), opacity: 1 }, { transform: auf(-10), opacity: 1, offset: 0.5 }, { transform: auf(-40), opacity: 0 }], 900, 'ease-out').then(() => b.remove());
 };

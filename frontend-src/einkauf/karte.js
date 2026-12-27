@@ -60,6 +60,7 @@ class FueEinkauf extends HTMLElement {
       }
     }
     if (erst && this.isConnected) this._abo();
+    [this._unsub, this._hUnsub].forEach((a) => a && a.wacht(echt));
     fueOffline.abbild(echt);
     // Historie für Vorschläge, Statistik und das Einordnen ohne Netz höchstens alle 12 Stunden neu merken
     if (!this._hUnsub && !this._hPlan && this._config.historie && fueOffline.verbunden() && fueOffline.alt(this._config.historie, 12 * 3600000)) {
@@ -145,13 +146,11 @@ class FueEinkauf extends HTMLElement {
     fueOffline.anmelden(this._echt); if (!this._config.haus) fueOffline.konfig({ einkauf: this._config.entity, historie: this._config.historie || '' });
     if (!this._offH) { this._offH = () => { this._items = fueOffline.sicht(this._config.entity); this._bald(); }; window.addEventListener('fue-offline', this._offH); }
     if (!(this._items && this._items.length)) { const c = fueOffline.sicht(this._config.entity); if (c.length) { this._items = c; this._zeichnen(); } }
-    this._unsub = this._hass.connection.subscribeMessage((m) => { fueOffline.speichern(this._config.entity, (m && m.items) || []); this._items = fueOffline.sicht(this._config.entity); this._bald(); },
-      { type: 'todo/item/subscribe', entity_id: this._config.entity });
+    this._unsub = fueListenAbo(this._echt, this._config.entity, (m) => { fueOffline.speichern(this._config.entity, (m && m.items) || []); this._items = fueOffline.sicht(this._config.entity); this._bald(); });
   }
   _hAbo() {
     if (this._hUnsub || !this._hass.states[this._config.historie]) return;
-    this._hUnsub = this._hass.connection.subscribeMessage((m) => { this._hItems = (m && m.items) || []; fueOffline.speichern(this._config.historie, this._hItems); this._statZeichnen(); if (this._vkOffen) this._vorschlaege(); },
-      { type: 'todo/item/subscribe', entity_id: this._config.historie });
+    this._hUnsub = fueListenAbo(this._echt, this._config.historie, (m) => { this._hItems = (m && m.items) || []; fueOffline.speichern(this._config.historie, this._hItems); this._statZeichnen(); if (this._vkOffen) this._vorschlaege(); });
   }
   _meta(it) {
     const d = it.description || '';
@@ -202,13 +201,29 @@ class FueEinkauf extends HTMLElement {
     const esc = (v) => v.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
     const genannt = this._lListe().some((l) => [l.n, ...(l.w || [])].some((w) => w && new RegExp(`(^|\\s)${esc(w)}s?(\\s|$)`, 'i').test(t)));
     const text = !genannt && this._tab && this._tab !== 'Alle' ? `${t} ${fueDe() ? 'bei' : 'at'} ${this._tab}` : t;
-    if (!fueRuhig()) {
-      const f = fueFlugStart(this._el.inp, t, fueZaehl('fue-baer-einkauf') ? 1 + Math.floor(Math.random() * 21) : 0); f.vorher = new Set(this._items.map((i) => i.uid)); this._flug = f;
-      setTimeout(() => { if (this._flug === f && f.phase === 'warten') { this._flug = null; fueFlugVerpuffen(this.shadowRoot, f); } }, 2500);
-    }
+    const f = fueFlugStart(this._el.inp, t, !fueRuhig() && fueZaehl('fue-baer-einkauf') ? 1 + Math.floor(Math.random() * 21) : 0);
+    f.vorher = new Map(this._items.map((i) => [i.uid, i.description])); this._flug = this._eben = f;
+    fueFlugFrist(this, f);
     this._svc('todo', 'add_item', { entity_id: this._config.entity, item: text });
     this._el.inp.value = ''; this._mgWeg();
     this._vorschlaege();
+  }
+  /** Steht derselbe Artikel schon offen da, erhöht die Integration dort nur die Menge und nimmt den neuen Eintrag wieder
+   *  weg (shopping.py, _add_to_twin). Dann ist dieser Artikel das Ziel, auch wenn der neue schon gelandet war */
+  _flugZwilling() {
+    const f = this._eben; if (!f) return;
+    if (Date.now() - f.t > 10000) { this._eben = null; return; }
+    if (this._items.some((i) => !f.vorher.has(i.uid))) return;
+    const z = this._items.find((i) => i.status === 'needs_action' && f.vorher.has(i.uid) && f.vorher.get(i.uid) !== i.description && this._flugPasst(f, i));
+    if (!z) return;
+    this._eben = null; f.zwilling = z.uid;
+    if (f.phase === 'fertig' || !this._flug) this._flug = { ...f, phase: 'warten', still: true };
+  }
+  /** Gehört der Eintrag zum getippten Text? */
+  _flugPasst(f, it) { const m = this._meta(it); const a = String((m && m.n) || it.summary).toLowerCase(); const b = f.text.toLowerCase(); return a.includes(b) || b.includes(a); }
+  _flugMelden(f) {
+    const z = f.zwilling && this._items.find((i) => i.uid === f.zwilling); const m = z && this._meta(z);
+    if (m) fueOffline.hinweis(m.q ? `${m.n} steht schon drauf, jetzt ${m.q}` : `${m.n} steht schon drauf`);
   }
   // Neuzeichnen aus Abo, Speichern und Netz im nächsten Bild bündeln: kommen Antwort und Abo-Update kurz nacheinander,
   // wird die Liste einmal statt zwei- bis dreimal neu gebaut (jeder Neubau kostet auf dem Handy spürbar Zeit)
@@ -220,7 +235,7 @@ class FueEinkauf extends HTMLElement {
     if (this._aw && (this._gross || this._lEdit)) this._awWeg();
     this._awDa = [];
     const gleitVor = fueGleitMessen(this._el.liste, ':scope > *', (el) => el.dataset.uid || (el.dataset.ed ? 'ed:' + el.dataset.ed : el.classList.contains('grp') ? 'grp:' + el.textContent : el.classList.contains('wkopf') ? 'wkopf' : el.classList.contains('leer') ? 'leer' : null));
-    this._ezVorBau(gleitVor);
+    this._ezVorBau(gleitVor); this._flugZwilling();
     if (this._vkOffen) this._vorschlaege();
     fueZiehen(this, () => this._aktualisieren());
     const ent = this._hass.states[this._config.entity];
@@ -278,7 +293,7 @@ class FueEinkauf extends HTMLElement {
     const fertigAlle = sicht.filter((x) => x.it.status === 'completed').sort(fueZuletztFertig);
     const versteckt = fertigAlle.filter((x) => grenze && fueFertigZeit(x) <= grenze);
     const fertig = this._zeigAus ? fertigAlle : fertigAlle.filter((x) => !versteckt.includes(x));
-    const reihe = this._tab === 'Alle' ? [...new Set(Object.values(laeden).flat())] : (laeden[this._tab] || []);
+    const reihe = this._tab === 'Alle' ? [...new Set(Object.values(laeden).flat())] : this._abteilungen(this._tab);
     const gruppen = [...reihe, ...new Set(offen.map((x) => x.m.a).filter((a) => !reihe.includes(a)))];
     const out = [];
     gruppen.forEach((g) => {
@@ -318,7 +333,8 @@ class FueEinkauf extends HTMLElement {
     const ansicht = [this._tab, [...this._pf].sort().join(','), this._gross ? 'g' : ''].join('|');
     const gleiten = this._gleitAnsicht === ansicht; this._gleitAnsicht = ansicht;
     this._el.liste.replaceChildren(...out); this._ezNachBau();
-    fueFlugPruefen(this.shadowRoot, this._el.liste, this._flug, () => { this._flug = null; });
+    const f = this._flug;
+    fueFlugPruefen(this.shadowRoot, this._el.liste, f, () => { if (this._flug === f) this._flug = null; this._flugMelden(f); });
     this._el.wagen.style.display = 'none';
     this._statZeichnen(); this._awMalen();
     this.dispatchEvent(new CustomEvent('fue-ek'));

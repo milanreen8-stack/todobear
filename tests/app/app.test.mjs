@@ -347,6 +347,66 @@ mit('Ladenleiste: vorn steht die Auswahl, der getippte Laden gleitet dorthin, no
   assert.deepEqual(await h.wert('__hap'), ['light', 'light'], 'je Wechsel eine leichte Vibration');
 });
 
+// Neu Eingetragenes ist immer zu sehen (Meldung vom 27.12.2026: „Sachen verschwinden beim Hinzufügen“)
+const VIELE = Array.from({ length: 14 }, (_, i) => artikel(`v${i}`, `Artikel ${i}`, 'Kühlregal'));
+const eintragen = async (h, text) => { await h.wert(`(() => { const k = __k()._ek; k._el.inp.value = ${JSON.stringify(text)}; k._hinzu(); })()`); };
+const zuSehen = (t) => `(() => { const z = ${zeile('__ek()', '.wr', t)}; if (!z || +getComputedStyle(z).opacity < 1) return false; const o = __ort(z); return o.y > 60 && o.unten < 870; })()`;
+const verbindung = '__k()._echt?.connection || __k()._hass.connection';
+
+mit('Eintragen: Reißt das Abo der Liste ab, holt die Karte es selbst neu, in Einkauf und Aufgaben', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3");
+  await h.wert(`(${verbindung}).abos.clear()`); await eintragen(h, 'Kapern');
+  await h.bis(zuSehen('Kapern'), 'Artikel erscheint trotz abgerissenem Abo', 9000);
+  await h.wert(`(${verbindung}).abos.clear()`); await h.wert("__k()._zeige('Aufgaben')");
+  await h.wert("__k()._svc('todo', 'add_item', { entity_id: 'todo.anna', item: 'Zaun streichen' })");
+  await h.bis(zeile(R, '.haupt .t', 'Zaun streichen'), 'Aufgabe erscheint trotz abgerissenem Abo', 9000);
+  await h.wert("__k()._zeige('Einkauf')"); await h.bis('__k()._ek.isConnected');
+  // Home Assistant war weg: neu abonnieren, auch wenn es die Listen zuerst noch nicht kennt. Danach genau ein Abo je Liste
+  await h.wert(`(() => { const v = ${verbindung}; v.melden('disconnected'); v.abos.clear(); localStorage.setItem('test-abo-nein', '4'); v.melden('ready'); })()`);
+  await h.bis(`['todo.ek', 'todo.anna', 'todo.geteilt'].every((e) => [...(${verbindung}).abos].filter((a) => a.e === e).length === 1)`, 'je Liste wieder ein Abo', 9000);
+});
+
+for (const [art, ruhig] of [['mit Einflug', false], ['mit „Bewegung reduzieren“', true]]) {
+  mit(`Eintragen: Die Liste rollt zum neuen Artikel, auch wenn er schon draufsteht (${art})`, async (h) => {
+    if (ruhig) await h.p.emulateMedia({ reducedMotion: 'reduce' });
+    await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 17");
+    assert.equal(await h.wert(zuSehen('Oliven')), false, 'liegt vorher unter dem Rand');
+    await eintragen(h, 'Kapern'); await h.bis(zuSehen('Kapern'), 'neuer Artikel ist zu sehen');
+    // Steht schon drauf: zu diesem Artikel, mit Hinweis, ob das Zusammenlegen vor, während oder nach dem Flug kommt
+    for (const [n, ms] of [['Mandeln', 20], ['Oliven', 300], ['Vermut', 1500]]) {
+      await h.bis('!__k()._ek._flug'); await h.p.waitForTimeout(300); await h.wert(`localStorage.setItem('test-doppelt', '${ms}')`);
+      await h.wert("(() => { for (let e = __k(); e; e = e.parentNode || e.host) if (e.scrollTop) e.scrollTop = 0; })()"); await h.bis(`!(${zuSehen('Mandeln')})`);
+      await eintragen(h, n); await h.bis(zuSehen(`${n} · 2×`), `${n} (${ms} ms) ist zu sehen`);
+      await h.bis(`(${R}.querySelector('.meld') || {}).textContent === '${n} steht schon drauf, jetzt 2×'`, `Hinweis zu ${n}`);
+    }
+    await h.bis('!__k()._ek._flug', 'fertig'); assert.equal(await h.wert("__ek().querySelectorAll('.wartet, [data-flug]').length"), 0);
+    assert.equal(await h.wert('__k()._ek._items.length'), 18, 'keine zweiten Einträge');
+  }, { daten: () => { const d = testdaten(); return { listen: { ...d.listen, 'todo.ek': [...VIELE, ...['Mandeln', 'Oliven', 'Vermut'].map((n) => artikel(n, n, 'Sonstiges'))] } }; } });
+}
+
+mit('Laden mit wenigen Abteilungen: Fleisch & Wurst steht trotzdem in der Auswahl und beim Ziehen, neue Läden haben alle', async (h) => {
+  await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
+  const abt = () => h.wert("__k()._ek._abteilungen('Markt')"); const alle = ['Obst & Gemüse', 'Brot & Backwaren', 'Kühlregal', 'Fleisch & Wurst', 'Trockenware', 'Süßes & Snacks', 'Tiefkühl', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'];
+  const l = await abt(); assert.deepEqual([...l].sort(), [...alle].sort()); assert.equal(l.at(-1), 'Sonstiges');
+  await h.tipp(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr')`); await h.bis("__ek().querySelectorAll('.ed .wahlk')[1]"); await h.p.waitForTimeout(600);
+  await h.tipp("__ek().querySelectorAll('.ed .wahlk')[1]"); await h.bis("__ek().querySelector('.wahl')"); await h.p.waitForTimeout(450);
+  await h.tipp("[...__ek().querySelectorAll('.wahl .wo')].find((x) => x.textContent.trim() === 'Fleisch & Wurst')");
+  await h.bis("[...__ek().querySelectorAll('.grp')].some((g) => g.dataset.a === 'Fleisch & Wurst')", 'Milch steht unter Fleisch & Wurst'); await h.p.waitForTimeout(500);
+  await h.tipp(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr')`); await h.bis("!__ek().querySelector('.ed')"); await h.p.waitForTimeout(500);
+  // Eine Abteilung, die in der Liste steht, aber nicht beim Laden eingetragen ist, nimmt auch Gezogenes an
+  const c = await h.p.context().newCDPSession(h.p); const t = (type, touchPoints) => c.send('Input.dispatchTouchEvent', { type, touchPoints }); const ort = async (w) => { const o = await h.wert(`__ort(${w})`); return { x: o.x + o.w / 2, y: o.y + o.h / 2 }; };
+  const p = await ort(`${zeile('__ek()', '.liste > .wr', 'Joghurt')}.querySelector('.ezg')`); await t('touchStart', [p]); await t('touchMove', [{ x: p.x, y: p.y + 12 }]); await h.p.waitForTimeout(350);
+  assert.ok((await h.wert("[...__ek().querySelectorAll('.ezl span')].map((s) => s.dataset.a)")).includes('Tiefkühl'));
+  const q = await ort("[...__ek().querySelectorAll('.grp')].find((g) => g.dataset.a === 'Fleisch & Wurst')"); for (let i = 1; i <= 6; i++) { await t('touchMove', [{ x: p.x + ((q.x - p.x) * i) / 6, y: p.y + ((q.y - p.y) * i) / 6 }]); await h.p.waitForTimeout(30); }
+  await h.p.waitForTimeout(100); await t('touchEnd', []);
+  await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e3').description.slice(2)).a === 'Fleisch & Wurst'", 'Joghurt gezogen');
+  // Ein Baumarkt bleibt ein Baumarkt
+  assert.deepEqual(await h.wert("(() => { const e = __k()._ek; const k = e._hass.states['sensor.t'].attributes; k.shops.Baumarkt = ['Werkzeug', 'Sonstiges']; const r = e._abteilungen('Baumarkt'); delete k.shops.Baumarkt; return r; })()"), ['Werkzeug', 'Sonstiges']);
+  await h.wert('__k()._ek._laedenUmschalten()'); await h.wert("(() => { const f = [...__ek().querySelectorAll('.led input')].find((i) => i.placeholder.startsWith('Neuer Laden')); f.value = 'Insel'; f.nextSibling.click(); })()");
+  for (let i = 0; i < 40 && !(await h.rufe()).some((r) => r[0] === 'todo_app.set_stores'); i++) await h.p.waitForTimeout(50);
+  assert.deepEqual((await h.rufe()).findLast((r) => r[0] === 'todo_app.set_stores')[1].stores.at(-1).a, alle);
+});
+
 mit('Menge: Knopf unter dem Einkaufsfeld, Zahl und Einheit, getippte Mengen werden erkannt', async (h) => {
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(400);
   const lesen = (t) => h.wert(`(() => { const g = __k()._ek._mgLesen(${JSON.stringify(t)}); return g && [g.z, g.e, g.rest]; })()`);
