@@ -369,6 +369,7 @@ const FUE_EN = {
   'Eigener Kalender mit Uhrzeit für „Wann“, nochmal antippen nimmt weg, „In 1 Stunde“, ruhigeres Ziehen im Menü, eine Farbe für Ausgewähltes': 'A calendar with time of its own for "When", tapping again removes, "In 1 hour", calmer dragging in the menu, one color for what is selected',
   'Benachrichtigungen öffnen auf Android die installierte TodoBear-App (clickAction, Speicher 1.11)': 'On Android, notifications open the installed TodoBear app (clickAction, storage 1.11)',
   'Menü in Karten, Suche neben dem Namen, Statistik am Profilbild, Standardliste je Person (sonst „Ohne Liste“), Eingabefeld am PC bleibt stehen, Notizen kopieren mit Nummern, Kästchen und Links': 'Menu in cards, search next to the name, statistics behind the profile picture, a default list per person (otherwise "No list"), the input field stays put on the computer, copying notes keeps numbers, checkboxes and links',
+  'Listen mit langem Namen zucken am Handy nicht mehr, zweiter Tipp auf die Lupe schließt die Suche': 'Lists with a long name no longer jump on the phone, a second tap on the magnifier closes the search',
   'Liste anlegen oder hierher ziehen': 'Create a list or drag one here',
   'Einkauf': 'Shopping',
   'Einkaufsliste mit Läden, Abteilungen und Personen': 'Shopping list with stores, departments and people',
