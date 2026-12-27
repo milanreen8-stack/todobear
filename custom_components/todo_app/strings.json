@@ -36,7 +36,7 @@
         "data_description": {
           "persons": "Each chosen person gets their own task list. Someone removed later keeps their list.",
           "person_label": "Takes the place of the choice above: everyone with this label uses the app, also people added later.",
-          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty.",
+          "push_prefix": "Put in front of every push notification, e.g. the name of the home. Can be left empty; with several servers, the Home Assistant app shows the name anyway.",
           "shopping_push": "When someone checks off the first item in shopping mode or more than three items within 5 minutes, the others get a push and can add what is missing right in it.",
           "bears_push": "On the 1st of each month at 6 pm everyone gets the busy bear, shopping bear and speedy bear of the past month, with a picture."
         },

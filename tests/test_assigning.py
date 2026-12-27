@@ -33,14 +33,14 @@ async def test_push(hass: HomeAssistant, setup) -> None:  # noqa: F811
     await app.async_check_assigned()
     await change(hass, app, "Tickets", p="person.anna", pv="person.ben")
     await app.async_check_assigned()
-    assert [(p.data["title"], p.data["message"]) for p in pushes] == [("FÜ: Ben hat dir eine Aufgabe gegeben", "Tickets · Urlaub")]
+    assert [(p.data["title"], p.data["message"]) for p in pushes] == [("FÜ: Aufgabe von Ben", "Tickets\nUrlaub")]
     tag = pushes[0].data["data"]["tag"]
     assert pushes[0].data["data"]["actions"][0]["title"] == "Erledigt"
     # Someone else's now, back again, done: the notification goes each time
     await change(hass, app, "Tickets", p="person.ben", pv="person.anna")
     assert (pushes[-1].data["message"], pushes[-1].data["data"]["tag"]) == ("clear_notification", tag) and len(pushes) == 2
     await change(hass, app, "Tickets", p="person.anna", pv="h.Opa")
-    assert pushes[-1].data["title"] == "FÜ: Opa hat dir eine Aufgabe gegeben"
+    assert pushes[-1].data["title"] == "FÜ: Aufgabe von Opa"
     await change(hass, app, "Tickets", status="completed")
     assert pushes[-1].data["message"] == "clear_notification" and len(pushes) == 4
     # Taken by Anna herself, and the next one of a series
@@ -57,7 +57,7 @@ async def test_reminder_and_series(hass: HomeAssistant, setup) -> None:  # noqa:
     await add(hass, SHARED, "Ben", "⚙ " + json.dumps({**due, "rp": "person.anna", "p": "person.ben"}))
     await add(hass, SHARED, "Anna", "⚙ " + json.dumps({**due, "rp": "person.ben", "p": "person.anna"}))
     await app.async_check_reminders()
-    assert [p.data["title"] for p in pushes] == ["FÜ: ⏰ Anna"]
+    assert [(p.data["title"], p.data["data"]["subject"]) for p in pushes] == [("FÜ: ⏰ Erinnerung", "Anna")]
     await add(hass, SHARED, "Müll", "⚙ " + json.dumps({**LIST, "d": "2027-01-04", "rr": {"u": "w", "n": 1, "w": [1]}, "p": "person.ben", "pv": "person.anna"}))
     await change(hass, app, "Müll", status="completed", s="Erledigt")
     app._look_for_done([SHARED])
@@ -79,7 +79,7 @@ async def test_between_households(shared) -> None:  # noqa: F811
     assert await people("Hecke") == [("h.Anna", "person.anna"), ("person.anna", "h.Anna")]
     b.pushes.clear()
     await b.app.async_check_assigned()
-    assert b.titles() == ["FÜ: Anna hat dir eine Aufgabe gegeben"]
+    assert b.titles() == ["FÜ: Aufgabe von Anna"]
     # Over there it goes on to someone here, then to nobody
     await b.update("Hecke", meta={"p": "h.Ben", "pv": "person.anna"})
     await settle(shared)

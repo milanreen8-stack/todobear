@@ -16,7 +16,7 @@ def test_titles_ties_and_too_few_for_speed() -> None:
     assert won["busy"] == (["anna", "ben"], 4) and won["shop"] == (["anna", "ben"], 3)
     assert won["speed"] is None  # nobody has 5 tasks done in November
     title, text = bears.message(won, {"anna": "Anna", "ben": "Ben"}, "2026-11", "de")
-    assert title == "Die Bären des Novembers"
+    assert title == "Bären im November"
     assert text == "🏆 Fleißbär: Anna und Ben, je 4 Aufgaben\n🛒 Einkaufsbär: Anna und Ben, je 3 Einkäufe\n⚡ Speed-Bär: noch frei"
 
 

@@ -90,7 +90,7 @@ async def test_owner_sorts_in_what_the_guest_types(shop) -> None:
         await todo(b, MIRROR, "add_item", item="Milch")
         await todo(b, MIRROR, "add_item", item="Dübel bau")
         there = await together(shop)
-        await soon(lambda: any("eingetragen" in t for t in a.titles()))
+        await soon(lambda: any("Neu von" in t for t in a.titles()))
     assert set(there) == {"Milch", "Schrauben", "Zitronen", "Dübel"}
     assert there["Milch"][1]["q"] == "3×"  # it was there: more of it
     z = there["Zitronen"][1]
@@ -99,9 +99,9 @@ async def test_owner_sorts_in_what_the_guest_types(shop) -> None:
     back = (await names(b, MIRROR))["Zitronen"][1]
     assert (back["a"], back["p"], back["cp"]) == ("Baumarktgarten", "h.Ben", "person.anna")
     # One push to everyone there, however much it was; the guest hears nothing
-    told = [p.data for p in a.pushes if "eingetragen" in p.data["title"]]
-    assert told and len({t["title"] for t in told}) == 1 and "Anna hat" in told[0]["title"] and "Zitronen 3×" in told[0]["message"]
-    assert not any("eingetragen" in t for t in b.titles())
+    told = [p.data for p in a.pushes if "Neu von" in p.data["title"]]
+    assert told and len({t["title"] for t in told}) == 1 and "Neu von Anna" in told[0]["title"] and "Zitronen 3×" in told[0]["message"]
+    assert not any("Neu von" in t for t in b.titles())
 
 
 async def test_changes_both_ways(shop) -> None:
@@ -160,7 +160,7 @@ async def test_ending_by_the_owner(shop) -> None:
     a, b = shop.a, shop.b
     await a.call("leave_household_list", shopping=theirs(a)["shop"]["id"])
     await soon(lambda: not b.hass.states.get(MIRROR))
-    await soon(lambda: any("teilt die Einkaufsliste nicht mehr" in t for t in b.titles()))
+    await soon(lambda: any(p.data["message"].startswith("Einkaufsliste von ") for p in b.pushes))
     assert set(await names(a, OWN)) == {"Milch", "Schrauben"} and set(await names(b, OWN)) == {"Geheim"}
     assert "shop" not in theirs(a) and "shop_theirs" not in theirs(b)
 

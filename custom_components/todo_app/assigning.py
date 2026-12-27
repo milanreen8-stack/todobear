@@ -96,8 +96,9 @@ class Assigning(Tasks):
             by = self._giver(m.get("pv"))
             await self.async_push(
                 m["p"], lx["assigned"].format(name=by) if by else lx["assigned_none"],
-                f"{item['summary']} · {list_shown(str(m.get('l') or ''), self.language) or lx['tasks']}", f"todo_app_for_{item['uid']}",
+                item["summary"], f"todo_app_for_{item['uid']}",
                 [{"action": f"{ACTION_DONE}|{eid}|{item['uid']}", "title": lx["done"]}], "active",
+                detail=list_shown(str(m.get("l") or ""), self.language) or lx["tasks"],
             )
 
     def _giver(self, person: Any) -> str:

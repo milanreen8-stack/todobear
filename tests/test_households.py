@@ -230,7 +230,7 @@ async def test_invite_accept(shared) -> None:
     # Reminders stay at home, and so do the other lists
     assert "r" not in m and "2027-01-01" in str(await a.tasks()) and "Steuer" not in str(await items(b.hass, SHARED))
     assert [e["p"] for e in names(await items(b.hass, SHARED))] == [["person.anna", "person.ben"]]
-    assert "FÜ: Anna hat „Garten“ angenommen" in a.titles()
+    assert "FÜ: Anna macht mit" in a.titles()
     attr = a.hass.states.get("sensor.todobear_einkauf").attributes
     assert attr["households"][0]["name"] == "Haus am See" and attr["households"][0]["state"] == "on" and attr["invites"] == []
     # Nothing secret in the state, and the service saw nothing readable
@@ -415,7 +415,7 @@ async def test_rename_and_lost_mark(shared) -> None:
 async def test_leaving_keeps_both_copies(shared) -> None:
     a, b = shared.a, shared.b
     await b.call("leave_household_list", list="Garten")
-    await soon(lambda: "FÜ: Anna teilt „Garten“ nicht mehr" in a.titles())
+    await soon(lambda: "FÜ: Nicht mehr geteilt" in a.titles())
     for h in (a, b):
         assert set(await h.tasks()) == {"Hecke", "Rasen"} and all("h" not in e for e in names(await items(h.hass, SHARED)))
     await a.remove("Rasen")
@@ -444,7 +444,7 @@ async def test_second_list_from_the_other_side(shared) -> None:
     await add(b.hass, ANNA, "⚙ Listen", json.dumps(["Fest"]))
     hid = shared.offer["household"]
     await b.call("offer_list", household=hid, list="Fest")
-    await soon(lambda: "FÜ: Anna teilt „Fest“ mit euch" in a.titles())
+    await soon(lambda: "FÜ: Liste von Anna" in a.titles())
     offer = a.hass.states.get("sensor.todobear_einkauf").attributes["households"][0]["offers"][0]
     assert a.pushes[-1].data["data"]["url"].endswith(f"?einladung={offer['id']}")
     await a.call("answer_offer", household=hid, offer=offer["id"], accept=True)
@@ -464,7 +464,7 @@ async def test_declined(two) -> None:
     got = await b.call("open_invitation", link=link)
     await b.call("answer_offer", household=got["household"], offer=got["offers"][0]["id"], accept=False)
     await soon(lambda: not a.app.data["households"] and not b.app.data["households"] and not two.service.boxes)
-    assert "FÜ: Anna hat „Garten“ abgelehnt" in a.titles()
+    assert "FÜ: Anna lehnt ab" in a.titles()
     assert not a.app.data["households"] and not b.app.data["households"] and not two.service.boxes
 
 
@@ -738,13 +738,13 @@ async def test_offer_for_some_people(shared) -> None:
     assert state["pick"] == 1 and {"Anna", "Ben"} <= set(state["people"])
     told = []
 
-    async def push(pid, title, *_args, **_kwargs):
-        told.append((pid, title))
+    async def push(pid, title, message, *_args, **_kwargs):
+        told.append((pid, title, message))
 
     with patch.object(b.app, "async_push", push):
         await a.call("offer_list", household=hid, list="Feiern / Fest", people=["Ben", "Nobody"])
         await soon(lambda: told)
-    assert told == [("person.ben", "Anna teilt „Fest“ mit euch")]
+    assert told == [("person.ben", "Liste von Anna", "„Fest“, zum Annehmen tippen")]
     offer = b.app.households_attribute()[0]["offers"][0]
     assert offer["for"] == ["person.ben"]
     with pytest.raises(ServiceValidationError):

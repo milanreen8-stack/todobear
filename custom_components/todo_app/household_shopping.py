@@ -524,7 +524,8 @@ class HouseholdShopping(Shopping, Households):
         h, items, people = self._arrived.pop(lid)
         lx = lex(self.language)
         who = f" {lx['and']} ".join(people) or h["name"]
-        title = lx["shop_added_one"].format(name=who) if len(items) == 1 else lx["shop_added"].format(name=who, n=len(items))
+        title = lx["shop_added"].format(name=who)
         shown = ", ".join(items[:8]) + (" …" if len(items) > 8 else "")
         for pid in self.persons():
-            await self.async_push(pid, f"🛒 {title}", f"{shown}. {lx['shop_added_text']}", f"todo_app_shop_{lid}_{int(time.time())}", [], "active", url=f"/{PANEL_URL}?einkauf=")
+            await self.async_push(pid, f"🛒 {title}", shown, f"todo_app_shop_{lid}_{int(time.time())}", [], "active",
+                                  url=f"/{PANEL_URL}?einkauf=", detail=lx["shop_added_text"])

@@ -244,8 +244,8 @@ async def test_reminder_push_and_done_button(hass: HomeAssistant, setup) -> None
     pushes = setup["pushes"]
     assert len(pushes) == 1
     data = pushes[0].data
-    assert data["title"] == "FÜ: ⏰ Wäsche"
-    assert data["message"] == "Haushalt · 1 Schritt offen · Keller"
+    assert data["title"] == "FÜ: ⏰ Erinnerung" and data["data"]["subject"] == "Wäsche"
+    assert data["message"] == "Wäsche\nHaushalt · 1 Schritt offen · Keller"
     action = data["data"]["actions"][0]
     assert action["title"] == "Erledigt" and action["action"].startswith("TODO_APP_DONE|todo.aufgaben_anna|")
     assert meta((await items(hass, "todo.aufgaben_anna"))[0])["rn"] == 1
@@ -499,6 +499,13 @@ async def test_push_shows_the_bear(hass: HomeAssistant, setup, hass_client_no_au
     assert data["notification_icon"] == "mdi:teddy-bear" and data["color"] == "#2f5fa8"
     res = await (await hass_client_no_auth()).get(data["icon_url"])
     assert res.status == 200 and res.content_type == "image/png"
+    # Android 17 has him on the left already; Samsung may show the Home Assistant logo there, iPhones know no left
+    reg = dr.async_get(hass)
+    phone = er.async_get(hass).async_get("device_tracker.annas_handy").device_id
+    for maker, version, picture in (("Google", "37", False), ("Google", "36", True), ("samsung", "37", True), ("Apple", "38", True)):
+        reg.async_update_device(phone, manufacturer=maker, sw_version=version)
+        await setup["entry"].runtime_data.async_push("person.anna", "Titel", "Text", "tag", [])
+        assert ("icon_url" in setup["pushes"][-1].data["data"]) is picture, (maker, version)
 
 
 async def test_push_opens_the_installed_app(hass: HomeAssistant, setup, hass_ws_client, hass_access_token, freezer) -> None:
@@ -545,7 +552,7 @@ async def test_reminder_later_and_tomorrow(hass: HomeAssistant, setup) -> None:
     later = dt_util.parse_datetime(m["r"]).replace(tzinfo=dt_util.get_default_time_zone())
     assert 55 * 60 < (later - dt_util.now()).total_seconds() <= 3600 and m["rn"] == 0
     await app.async_check_reminders()
-    assert [p.data["message"] for p in setup["pushes"]] == ["Haushalt", "clear_notification"]
+    assert [p.data["message"] for p in setup["pushes"]] == ["Wäsche\nHaushalt", "clear_notification"]
     assert hass.states.get("sensor.todobear_erinnerungen_fallig").state == "0"
 
 
@@ -571,8 +578,8 @@ async def test_shopping_trip(hass: HomeAssistant, setup) -> None:
         await hass.async_block_till_done()
     assert len(pushes) == 1
     data = pushes[0].data
-    assert data["title"] == "FÜ: 🛒 Ben kauft gerade ein"
-    assert data["message"] == "Rewe/Edeka · nichts mehr offen. Fehlt noch was?"
+    assert data["title"] == "FÜ: 🛒 Ben kauft ein"
+    assert data["message"] == "Fehlt noch was? Nichts mehr offen\nRewe/Edeka"
     action = data["data"]["actions"][0]
     assert (action["action"], action["behavior"], action["title"]) == ("TODO_APP_ADD", "textInput", "Hinzufügen")
     assert data["data"]["push"]["interruption-level"] == "active"
@@ -752,7 +759,7 @@ async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_clie
     await hass.async_block_till_done()
     assert len(pushes) == 1  # only Anna has a phone
     data = pushes[0].data
-    assert data["title"] == "FÜ: Die Bären des Dezembers"
+    assert data["title"] == "FÜ: Bären im Dezember"
     assert data["message"] == "🏆 Fleißbär: Anna, 6 Aufgaben\n🛒 Einkaufsbär: Ben, 3 Einkäufe\n⚡ Speed-Bär: Anna, typisch 6 Std."
     assert data["data"]["url"] == data["data"]["clickAction"] == "/todo-app?statistik=haushalt&monat=2026-12"
     assert re.fullmatch(r"/todo_app/bears\.png\?b=f[0-2]e[0-2]t[0-2]", data["data"]["image"])

@@ -205,13 +205,13 @@ async def test_push_when_a_list_is_shared(hass: HomeAssistant, anna) -> None:
     old = {"Urlaub": ["anna", "ben"]}
     await add(hass, SHARED, "Zaun", '⚙ {"l":"Haus & Hof"}')
     assert await after({**old, "Haus & Hof": ["ben", "anna"]}) == [
-        ("FÜ: Ben teilt „Haus & Hof“ mit dir", "1 offene Aufgabe", "/todo-app?liste=Haus%20%26%20Hof")]
+        ("FÜ: Liste von Ben", "„Haus & Hof“ · 1 offene Aufgabe", "/todo-app?liste=Haus%20%26%20Hof")]
     # Renamed, reordered, or changed by Anna herself: nothing new for her
     assert await after({"Hof": ["ben", "anna"], **old}) == []
     assert await after({"Hof": ["anna", "ben"], **old, "Garten": ["anna", "ben"]}) == []
     # Taken out: silent; added again: push
     assert await after({"Hof": ["ben"], **old}) == []
-    assert await after({"Hof": ["ben", "anna"], **old}) == [("FÜ: Ben teilt „Hof“ mit dir", "Noch keine offenen Aufgaben", "/todo-app?liste=Hof")]
+    assert await after({"Hof": ["ben", "anna"], **old}) == [("FÜ: Liste von Ben", "„Hof“ · Noch keine offenen Aufgaben", "/todo-app?liste=Hof")]
     # The names are missing for a moment: not everything is new afterwards
     await hass.services.async_call("todo", "remove_item", {"entity_id": SHARED, "item": "⚙ Listen"}, blocking=True)
     await app.async_check_shares()
@@ -232,7 +232,7 @@ async def test_push_after_sharing_an_existing_list(hass: HomeAssistant, anna) ->
 
     with patch.object(app, "async_push", push):
         await app.async_check_shares()
-    assert sent == [("person.ben", "Anna teilt „Garten“ mit dir", "2 offene Aufgaben")]
+    assert sent == [("person.ben", "Liste von Anna", "„Garten“ · 2 offene Aufgaben")]
 
 
 async def test_there_and_back(hass: HomeAssistant, anna) -> None:

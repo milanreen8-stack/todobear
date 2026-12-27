@@ -146,14 +146,13 @@ class Shopping(Push):
             store = max(set(stores), key=stores.count)
         n = sum(1 for m in open_items if not store or m.get("l") == store)
         count = lx["trip_none"] if n == 0 else lx["trip_one"] if n == 1 else lx["trip_items"].format(n=n)
-        message = f"{' · '.join(x for x in (store, count) if x)}. {lx['trip_ask']}"
-        message = message[:1].upper() + message[1:]
+        message = f"{lx['trip_ask']} {count}"
         action = {"action": ACTION_ADD, "title": lx["add"], "behavior": "textInput",
                   "textInputButtonTitle": lx["add"], "textInputPlaceholder": lx["add_hint"]}
         for other in self.persons():
             if other != pid:
                 await self.async_push(other, "🛒 " + lx["trip"].format(name=self.first_name(pid)), message,
-                                      "todo_app_trip", [action], level="active")
+                                      "todo_app_trip", [action], level="active", detail=store)
         return True
 
     async def async_set_field(self, uid: str, key: str, value: Any, eid: str | None = None) -> None:

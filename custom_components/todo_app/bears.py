@@ -22,9 +22,9 @@ ICON = {"busy": "🏆", "shop": "🛒", "speed": "⚡"}
 
 TEXT: dict[str, dict[str, Any]] = {
     "de": {
-        "title": "Die Bären des {month}",
-        "months": ["Januars", "Februars", "März", "Aprils", "Mais", "Junis", "Julis", "Augusts", "Septembers", "Oktobers",
-                   "Novembers", "Dezembers"],
+        "title": "Bären im {month}",
+        "months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+                   "November", "Dezember"],
         "busy": "Fleißbär",
         "shop": "Einkaufsbär",
         "speed": "Speed-Bär",

@@ -670,8 +670,8 @@ class Households(Moving):
         who, shown = _short(by) or h["name"], list_shown(name, self.language)
         for pid in people:
             await self.async_push(
-                pid, lx[key].format(name=who, home=h["name"], list=shown), lx[f"{key}_text"].format(name=who, home=h["name"], list=shown),
-                f"todo_app_household_{lid}", [], "active", url=url or f"/{PANEL_URL}?liste={quote(name, safe='')}",
+                pid, *(lx[k].format(name=who, home=h["name"], list=shown) for k in (key, f"{key}_line")), f"todo_app_household_{lid}", [], "active",
+                url=url or f"/{PANEL_URL}?liste={quote(name, safe='')}", detail=lx[f"{key}_text"].format(name=who, home=h["name"], list=shown),
             )
 
     # The connection

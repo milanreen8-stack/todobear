@@ -210,7 +210,7 @@ Links), **Apps installieren**. Das Gerät „TodoBear“ dort hat einen Knopf, d
 |---|---|
 | Personen | Wer die App nutzt; jede Person bekommt eine eigene Aufgabenliste. Wer herausgenommen wird, behält seine Liste. |
 | Oder: Personen mit diesem Label | Ersetzt die Auswahl darüber: Personen, die das Label später bekommen, kommen automatisch dazu. |
-| Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. |
+| Kennung für Push | Steht vor jeder Meldung, z. B. der Name des Zuhauses. Bei mehreren Servern zeigt die Home-Assistant-App den Namen ohnehin an, dann bleibt das Feld besser leer. |
 | Push, wenn jemand einkaufen geht | Ab Werk an. Im Einkaufsmodus der App den ersten Artikel abhaken oder sonst mehr als drei in 5 Minuten sagt es den anderen (je Person höchstens einmal in 2 Stunden). Sie können direkt in der Benachrichtigung eintippen, was fehlt. |
 | Push „Bären des Monats“ | Ab Werk an. Am 1. jedes Monats um 18 Uhr bekommen alle den Fleißbären, Einkaufsbären und Speed-Bären des Vormonats, mit Bild der Bären. Antippen öffnet die Haushalt-Statistik dieses Monats. Braucht mindestens zwei Personen. |
 | Listen für Einkauf | Alexa- oder Google-Listen, die alle 2 Minuten auf die Einkaufsliste wandern. |

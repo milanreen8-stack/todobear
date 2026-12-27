@@ -180,9 +180,10 @@ class Moving(Tasks):
             for pid in people[1:]:
                 if pid in before or pid not in self.persons():
                     continue
+                tasks = lx["share_none"] if not count else lx["share_one"] if count == 1 else lx["share_items"].format(n=count)
                 await self.async_push(
-                    pid, lx["share"].format(name=self.first_name(people[0]), list=list_shown(name, self.language)),
-                    lx["share_none"] if not count else lx["share_one"] if count == 1 else lx["share_items"].format(n=count),
+                    pid, lx["share"].format(name=self.first_name(people[0])),
+                    f"{lx['quoted'].format(x=list_shown(name, self.language))} · {tasks}",
                     f"todo_app_share_{slugify(name)}", [], "active", url=f"/{PANEL_URL}?liste={quote(name, safe='')}",
                 )
 

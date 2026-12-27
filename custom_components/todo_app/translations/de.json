@@ -36,7 +36,7 @@
         "data_description": {
           "persons": "Jede gewählte Person bekommt eine eigene Aufgabenliste. Wer später herausgenommen wird, behält seine Liste.",
           "person_label": "Ersetzt die Auswahl darüber: Alle Personen mit diesem Label nutzen die App, auch später hinzukommende.",
-          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses. Leer lassen geht auch.",
+          "push_prefix": "Steht vor jeder Push-Meldung, z. B. der Name des Zuhauses. Leer lassen geht auch, bei mehreren Servern zeigt die Home-Assistant-App den Namen ohnehin an.",
           "shopping_push": "Hakt jemand im Einkaufsmodus den ersten Artikel ab oder sonst mehr als drei in 5 Minuten, bekommen die anderen eine Push und können darin direkt ergänzen, was fehlt.",
           "bears_push": "Am 1. jedes Monats um 18 Uhr bekommen alle den Fleißbären, Einkaufsbären und Speed-Bären des Vormonats, mit Bild."
         },

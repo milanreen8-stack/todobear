@@ -224,7 +224,7 @@ class Tasks(History):
             {"action": f"{ACTION_TOMORROW}|{ref}", "title": lx["tomorrow"]},
         ]
         for pid in self._reminder_targets(owner, m):
-            await self.async_push(pid, f"⏰ {i.get('summary', '')}", " · ".join(parts), f"todo_app_{i['uid']}", actions)
+            await self.async_push(pid, f"⏰ {lx['reminder']}", str(i.get("summary") or ""), f"todo_app_{i['uid']}", actions, detail=" · ".join(parts))
 
     async def _snooze(self, eid: str, uid: str, tomorrow: bool, who: str = "") -> None:
         """Remind again in an hour, or tomorrow at the reminder's time."""
