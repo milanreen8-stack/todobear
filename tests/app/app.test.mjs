@@ -1480,6 +1480,21 @@ mit('Neue Aufgabe: Das leere Feld bleibt offen, wenn der Kalender die Tastatur v
   await h.tastatur(true); await h.p.waitForTimeout(1500); await h.tastatur(false); await h.bis('!__k()._feld.offen', 'ohne Kalender geht es weiter zu');
 });
 
+mit('Neue Aufgabe in „Mein Tag“: Auswahl der Liste lässt sich mit offener Tastatur rollen, Wischen wählt nichts', async (h) => {
+  const menue = `${R}.querySelector('.add .omen')`; const chip = `${R}.querySelector('.add .och')`; const eintrag = (n) => `[...${menue}.children].find((x) => x.textContent === '${n}')`;
+  const offen = () => h.wert(`getComputedStyle(${menue}).display !== 'none'`); const fokus = () => h.wert('__k()._addInp.getRootNode().activeElement === __k()._addInp');
+  await h.tipp(`${R}.querySelector('.fab')`); await h.p.waitForTimeout(60); await h.tastatur(true); await h.p.waitForTimeout(900); await h.p.keyboard.type('Fenster putzen');
+  await h.tipp(chip); await h.p.waitForTimeout(200); assert.equal(await offen(), true);
+  const o = await h.wert(`__ort(${menue})`); assert.ok(o.y >= 0 && o.unten <= await h.wert('__ort(__k()._addBox).y'), `ganz auf dem Schirm (${o.y})`);
+  await h.ziehen(eintrag('Liste 5'), -200); await h.p.waitForTimeout(600);
+  assert.ok(await h.wert(`${menue}.scrollTop`) > 100, 'rollt mit dem Finger'); assert.equal(await offen(), true); assert.equal(await h.wert('__k()._addZiel()'), 'Aufgaben', 'Wischen wählt nichts');
+  assert.equal(await fokus(), true, 'die Tastatur bleibt offen');
+  await h.ziehen(menue, -500); await h.p.waitForTimeout(800); assert.ok(await h.wert(`${menue}.scrollTop + ${menue}.clientHeight >= ${menue}.scrollHeight - 1`), 'bis zum Ende');
+  await h.ziehen(menue, 500); await h.p.waitForTimeout(800); assert.equal(await h.wert(`${menue}.scrollTop`), 0, 'und zurück'); assert.equal(await offen(), true);
+  await h.ziehen(menue, -500); await h.p.waitForTimeout(800); await h.tipp(eintrag('Liste 14')); await h.bis("__k()._addZiel() === 'Liste 14'"); assert.equal(await offen(), false); assert.equal(await fokus(), true);
+  await h.p.keyboard.press('Enter'); await h.bis("JSON.parse(localStorage.getItem('test-ha')).listen['todo.anna'].some((i) => i.summary === 'Fenster putzen' && i.description.includes('Liste 14'))");
+}, { daten: () => { const d = testdaten().listen; d['todo.anna'].unshift({ uid: 'm', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Aufgaben', ...Array.from({ length: 14 }, (_, i) => `Liste ${i + 1}`)]) }); return { listen: d }; } });
+
 mit('Laden und Abteilung im Einkauf: Blatt von unten statt Systemdialog', async (h) => {
   const E = '__ek()'; const wahl = `${E}.querySelector('.wahl')`; const feld = (i) => `${E}.querySelectorAll('.ed .wahlk')[${i}]`; const art = async () => (await h.liste('todo.ek')).find((i) => i.uid === 'e2');
   await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.stores.push({ n: 'Drogerie', w: [], a: ['Bad / Pflege', 'Kühlregal'] }); a.shops.Drogerie = ['Bad / Pflege', 'Kühlregal']; localStorage.setItem('test-ha', JSON.stringify(s)); });

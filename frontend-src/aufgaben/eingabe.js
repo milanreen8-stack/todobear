@@ -10,8 +10,9 @@ const FUE_AG_EINGABE_CSS = `
     .add .omen{margin:0}
     .add > button{--mdc-icon-size:26px}
   }
+  .add .omen{box-sizing:border-box;overscroll-behavior:contain}
   .add .omen::-webkit-scrollbar{display:none}
-  .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+  .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap;user-select:none;-webkit-tap-highlight-color:transparent}
   .add .oit > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .add .oit ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
   .add .oit.an{color:var(--primary-color)}
@@ -29,10 +30,17 @@ const FUE_AG_EINGABE = {
     ab.addEventListener('mousedown', (e) => e.preventDefault());
     ab.addEventListener('click', () => { this._hinzu(inp); inp.focus(); });
     const opt = document.createElement('div'); opt.className = 'opt';
+    const menue = document.createElement('div'); menue.className = 'omen'; let gerollt = 0;
+    menue.addEventListener('scroll', () => { gerollt = performance.now(); }, { passive: true });
+    // Tippen, ohne dass das Feld den Fokus verliert (sonst ginge die Tastatur zu). Den Anfang der Berührung nicht aufhalten,
+    // sonst lässt sich die Auswahl nicht rollen; wer wischt oder das Rollen anhält, wählt nichts
     const tippen = (el, fn) => {
+      let ab = null;
       el.addEventListener('mousedown', (e) => e.preventDefault());
-      el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-      el.addEventListener('touchend', (e) => { e.preventDefault(); e.stopPropagation(); fn(e); }, { passive: false });
+      el.addEventListener('touchstart', (e) => { const t = e.touches[0]; ab = e.touches.length === 1 && performance.now() - gerollt > 100 ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+      el.addEventListener('touchmove', (e) => { const t = e.touches[0]; if (ab && Math.hypot(t.clientX - ab.x, t.clientY - ab.y) > 10) ab = null; }, { passive: true });
+      el.addEventListener('touchcancel', () => { ab = null; });
+      el.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); e.stopPropagation(); if (ab) { ab = null; fn(e); } }, { passive: false });
       el.addEventListener('click', (e) => { e.stopPropagation(); fn(e); });
     };
     const chip = (icon) => {
@@ -41,7 +49,6 @@ const FUE_AG_EINGABE = {
       const t = document.createElement('span');
       c.append(i, t); return { c, t };
     };
-    const menue = document.createElement('div'); menue.className = 'omen';
     const zu = () => { menue.replaceChildren(); menue.style.display = 'none'; };
     zu();
     const zeigen = (unter, eintraege) => {
@@ -54,7 +61,9 @@ const FUE_AG_EINGABE = {
         tippen(z, () => { zu(); e.fn(); });
         return z;
       }));
-      menue.style.display = 'block'; menue.style.left = '0'; // links messen, sonst ist es am Rand schmaler
+      // Am unteren Rand geht die Auswahl nach oben auf: nie höher als der Platz über dem Feld, den die Tastatur lässt
+      menue.style.maxHeight = add.classList.contains('fe-unten') ? `min(50vh, calc(${Math.round(add.getBoundingClientRect().top)}px - 18px - env(safe-area-inset-top, 0px)))` : '';
+      menue.scrollTop = 0; menue.style.display = 'block'; menue.style.left = '0'; // links messen, sonst ist es am Rand schmaler
       menue.style.left = `${Math.max(0, Math.min(unter.offsetLeft, add.clientWidth - menue.offsetWidth - 4))}px`;
     };
     document.addEventListener('click', (e) => { if (!e.composedPath().includes(add)) zu(); });
