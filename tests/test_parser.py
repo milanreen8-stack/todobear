@@ -41,7 +41,7 @@ def test_tasks_match_jinja(case):
 def test_learned_department_wins():
     assert department("Hafermilch", "de", {"hafermilch": "Getränke"}) == "Getränke"
     assert department("Hafermilch", "de") == "Milchprodukte"
-    for name, dept in (("Allioli", "Frische Theke"), ("Räucherlachs", "Frische Theke"), ("Pizzateig", "Frische Theke"), ("Kartoffelsalat", "Frische Theke"),
+    for name, dept in (("Allioli", "Frischetheke"), ("Räucherlachs", "Frischetheke"), ("Pizzateig", "Frischetheke"), ("Kartoffelsalat", "Frischetheke"),
                        ("Fischstäbchen", "Tiefkühl"), ("Thunfisch", "Trockenware"), ("Olivenöl", "Trockenware"), ("Salami", "Fleisch & Wurst")):
         assert department(name, "de") == dept, name
     assert [department(n, "en") for n in ("Hummus", "Salmon", "Eggs")] == ["Deli Counter", "Meat & Fish", "Dairy & Eggs"]

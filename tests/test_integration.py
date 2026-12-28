@@ -820,7 +820,7 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     app = entry.runtime_data
 
     assert hass_storage[DOMAIN]["minor_version"] == STORAGE_MINOR
-    assert app.data["learned"] == {"hafermilch": "Milchprodukte", "hummus natur": "Frische Theke", "kaviar": "Feinkost"} and app.data["format"] == ITEM_FORMAT
+    assert app.data["learned"] == {"hafermilch": "Milchprodukte", "hummus natur": "Frischetheke", "kaviar": "Feinkost"} and app.data["format"] == ITEM_FORMAT
     assert app.data["app_color"] == "" and app.app_color == ""
     assert app.data["bears_sent"] == "" and app.data["shares"] == {}
     assert app.data["colors"] == {"person.anna": "pink", "person.ben": "green"}
@@ -831,9 +831,9 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     assert next(i for i in await items(hass, "todo.einkauf") if i["summary"] == "Butter")["description"] == butter % "Milchprodukte"
     # The department for the whole fridge is split: what the dictionary knows to be from the counter goes there
     got = {m["n"]: m["a"] for i in await items(hass, "todo.einkauf") if (m := meta(i)).get("n")}
-    assert got == {"Butter": "Milchprodukte", "Allioli": "Frische Theke", "Lachs": "Fleisch & Wurst", "Rätsel": "Milchprodukte"}
-    assert [s["a"] for s in app.data["stores"]] == [["Milchprodukte", "Fleisch & Wurst", "Frische Theke", "Sonstiges"],
-                                                    ["Obst & Gemüse", "Milchprodukte", "Frische Theke", "Sonstiges"], ["Werkzeug"]]
+    assert got == {"Butter": "Milchprodukte", "Allioli": "Frischetheke", "Lachs": "Fleisch & Wurst", "Rätsel": "Milchprodukte"}
+    assert [s["a"] for s in app.data["stores"]] == [["Milchprodukte", "Fleisch & Wurst", "Frischetheke", "Sonstiges"],
+                                                    ["Obst & Gemüse", "Milchprodukte", "Frischetheke", "Sonstiges"], ["Werkzeug"]]
     assert app.data["shared"] == {"tofu": "deli", "skyr": "chilled", "kombucha": "drinks"}
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["data_format"] == ITEM_FORMAT

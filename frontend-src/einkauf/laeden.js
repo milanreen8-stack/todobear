@@ -7,7 +7,7 @@ const FUE_EK_LAEDEN = {
     const eigene = fueKA(this._hass.states[this._config.konfig]).laeden[laden] || []; const sonst = fueSonst(this._hass);
     const da = this._items.map((i) => i.status === 'needs_action' && this._meta(i)).filter((m) => m && m.a && this._laden(m.l) === laden).map((m) => m.a);
     // „Kühlregal“ gab es bis 0.31: in Läden eines Haushalts mit älterer Version, und hier, bis HA nach dem Update neu gestartet ist
-    const alt = eigene.includes(fueT('Kühlregal')); const neu = ['Milchprodukte', 'Frische Theke'];
+    const alt = eigene.includes(fueT('Kühlregal')); const neu = ['Milchprodukte', 'Frischetheke'];
     const ueblich = alt || eigene.includes(fueT('Milchprodukte')) ? FUE_LEBENSMITTEL.filter((a) => !alt || !neu.includes(a)).map(fueT) : [];
     const dazu = [...new Set([...ueblich, ...da])].filter((a) => a !== sonst && !eigene.includes(a));
     const i = eigene.indexOf(sonst); return i < 0 ? [...eigene, ...dazu, ...(ueblich.length || da.includes(sonst) ? [sonst] : [])] : [...eigene.slice(0, i), ...dazu, ...eigene.slice(i)];

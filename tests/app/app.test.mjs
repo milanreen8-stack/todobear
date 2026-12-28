@@ -386,7 +386,7 @@ for (const [art, ruhig] of [['mit Einflug', false], ['mit „Bewegung reduzieren
 
 mit('Laden mit wenigen Abteilungen: Fleisch & Wurst steht trotzdem in der Auswahl und beim Ziehen, neue Läden haben alle', async (h) => {
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
-  const abt = () => h.wert("__k()._ek._abteilungen('Markt')"); const alle = ['Obst & Gemüse', 'Brot & Backwaren', 'Milchprodukte', 'Fleisch & Wurst', 'Frische Theke', 'Trockenware', 'Süßes & Snacks', 'Tiefkühl', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'];
+  const abt = () => h.wert("__k()._ek._abteilungen('Markt')"); const alle = ['Obst & Gemüse', 'Brot & Backwaren', 'Milchprodukte', 'Fleisch & Wurst', 'Frischetheke', 'Trockenware', 'Süßes & Snacks', 'Tiefkühl', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'];
   const l = await abt(); assert.deepEqual([...l].sort(), [...alle].sort()); assert.equal(l.at(-1), 'Sonstiges');
   await h.tipp(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr')`); await h.bis("__ek().querySelectorAll('.ed .wahlk')[1]"); await h.p.waitForTimeout(600);
   await h.tipp("__ek().querySelectorAll('.ed .wahlk')[1]"); await h.bis("__ek().querySelector('.wahl')"); await h.p.waitForTimeout(450);
@@ -400,7 +400,7 @@ mit('Laden mit wenigen Abteilungen: Fleisch & Wurst steht trotzdem in der Auswah
   const q = await ort("[...__ek().querySelectorAll('.grp')].find((g) => g.dataset.a === 'Fleisch & Wurst')"); for (let i = 1; i <= 6; i++) { await t('touchMove', [{ x: p.x + ((q.x - p.x) * i) / 6, y: p.y + ((q.y - p.y) * i) / 6 }]); await h.p.waitForTimeout(30); }
   await h.p.waitForTimeout(100); await t('touchEnd', []);
   await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e3').description.slice(2)).a === 'Fleisch & Wurst'", 'Joghurt gezogen');
-  // Haushalt mit einer Version vor 0.32: sein „Kühlregal“ bleibt, die neuen Namen kommen nicht dazu
+  // Haushalt mit einer Version vor 0.31.9.1: sein „Kühlregal“ bleibt, die neuen Namen kommen nicht dazu
   assert.deepEqual(await h.wert("(() => { const e = __k()._ek; const k = e._hass.states['sensor.t'].attributes; k.shops.Alt = ['Kühlregal', 'Sonstiges']; const r = e._abteilungen('Alt'); delete k.shops.Alt; return r.filter((a) => /Kühl|Milch|Theke|Wurst/.test(a)); })()"), ['Kühlregal', 'Fleisch & Wurst']);
   // Ein Baumarkt bleibt ein Baumarkt
   assert.deepEqual(await h.wert("(() => { const e = __k()._ek; const k = e._hass.states['sensor.t'].attributes; k.shops.Baumarkt = ['Werkzeug', 'Sonstiges']; const r = e._abteilungen('Baumarkt'); delete k.shops.Baumarkt; return r; })()"), ['Werkzeug', 'Sonstiges']);

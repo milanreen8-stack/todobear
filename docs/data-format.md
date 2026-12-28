@@ -221,4 +221,4 @@ Under the empty name is the person's default list, where new tasks from My Day a
 | 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task. Item "⚙ Listen" of a person: shared lists in groups (`{"s", "g"}`). Between households: `for` in the message `offer` (first names of the people it is for), kept with the offer; ability `pick` |
 | 0.31.5 | Storage 1.11: `apps` |
 | 0.31.8 | Storage 1.12: `ended` |
-| 0.32.0 | ⚙ format 3, storage 1.13: the department "Dairy & Chilled" ("Kühlregal") is split into "Dairy & Eggs" ("Milchprodukte") and "Deli Counter" ("Frische Theke"), in shopping items, history, `stores`, `learned` and `shared`. Shared learning: new department ID `deli` |
+| 0.31.9.1 | ⚙ format 3, storage 1.13: the department "Dairy & Chilled" ("Kühlregal") is split into "Dairy & Eggs" ("Milchprodukte") and "Deli Counter" ("Frischetheke"), in shopping items, history, `stores`, `learned` and `shared`. Shared learning: new department ID `deli` |

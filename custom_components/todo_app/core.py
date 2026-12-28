@@ -54,7 +54,7 @@ def _drop_st(m: dict[str, Any]) -> dict[str, Any]:
 
 
 def _split_chilled(m: dict[str, Any]) -> dict[str, Any]:
-    """Format 3: the department for the whole fridge is now "Milchprodukte" and "Frische Theke"."""
+    """Format 3: the department for the whole fridge is now "Milchprodukte" and "Frischetheke"."""
     if isinstance(m.get("a"), str):
         m["a"] = department_now(m["a"], str(m.get("n") or ""))
     return m

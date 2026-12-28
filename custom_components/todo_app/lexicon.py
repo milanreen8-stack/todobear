@@ -15,7 +15,7 @@ DEPARTMENTS: dict[str, dict[str, str]] = {
     "bakery": {"de": "Brot & Backwaren", "en": "Bakery"},
     "chilled": {"de": "Milchprodukte", "en": "Dairy & Eggs"},
     "meat": {"de": "Fleisch & Wurst", "en": "Meat & Fish"},
-    "deli": {"de": "Frische Theke", "en": "Deli Counter"},
+    "deli": {"de": "Frischetheke", "en": "Deli Counter"},
     "pantry": {"de": "Trockenware", "en": "Pantry"},
     "snacks": {"de": "Süßes & Snacks", "en": "Sweets & Snacks"},
     "frozen": {"de": "Tiefkühl", "en": "Frozen"},
