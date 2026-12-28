@@ -18,6 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import CLOUD_URL
 from .lexicon import DEPARTMENTS, lang_of
+from .parser import split_chilled
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,6 +52,12 @@ def shareable(word: Any, department: str, language: str | None) -> tuple[str, st
     """(word, department ID) if this correction may be shared, else None."""
     w, d = normalize(word), dept_id(department, language)
     return (w, d) if d and valid_word(w) else None
+
+
+def split_shared(words: dict[str, str], language: str | None) -> dict[str, str]:
+    """Until 0.31 "chilled" stood for the whole fridge, and most votes are from then: what the dictionary knows to be
+    from the deli counter goes there."""
+    return {w: split_chilled(w, language or "en") if d == "chilled" else d for w, d in words.items()}
 
 
 def region(hass: HomeAssistant) -> tuple[str, str]:
@@ -96,4 +103,4 @@ async def async_exchange(
             words[w] = d
             if len(words) >= MAX_WORDS:
                 break
-    return handed, words
+    return handed, split_shared(words, lang)

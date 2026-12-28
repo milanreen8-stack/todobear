@@ -108,11 +108,11 @@ async def test_changes_both_ways(shop) -> None:
     a, b = shop.a, shop.b
     item, m = (await names(b, MIRROR))["Milch"]
     await b.call("update_shopping_item", item=item["uid"], field="quantity", value="5×", list=MIRROR)
-    await b.call("update_shopping_item", item=item["uid"], field="department", value="Kühlregal", list=MIRROR)
+    await b.call("update_shopping_item", item=item["uid"], field="department", value="Milchprodukte", list=MIRROR)
     item, m = (await names(a, OWN))["Schrauben"]
     await todo(a, OWN, "remove_item", item=item["uid"])
     there = await together(shop)
-    assert set(there) == {"Milch"} and (there["Milch"][1]["q"], there["Milch"][1]["a"]) == ("5×", "Kühlregal")
+    assert set(there) == {"Milch"} and (there["Milch"][1]["q"], there["Milch"][1]["a"]) == ("5×", "Milchprodukte")
     # Learning is for the household the list belongs to, by its own people
     assert "milch" not in b.app.data["learned"] and "milch" not in a.app.data["learned"]
     item, m = (await names(b, MIRROR))["Milch"]

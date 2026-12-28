@@ -37,7 +37,7 @@ export const aufgabe = (uid, summary, m = {}) => ({ uid, summary, status: 'needs
 export const artikel = (uid, n, a) => ({ uid, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a }) });
 export const testdaten = () => {
   const st = (id, state, attributes) => [id, { entity_id: id, state, attributes, last_changed: '', last_updated: '' }];
-  const abteilungen = ['Obst & Gemüse', 'Kühlregal', 'Sonstiges'];
+  const abteilungen = ['Obst & Gemüse', 'Milchprodukte', 'Sonstiges'];
   return {
     user: { id: 'u1', name: 'Anna', is_admin: true },
     entities: { 'sensor.t': { entity_id: 'sensor.t', platform: 'todo_app', translation_key: 'shopping' } },
@@ -49,7 +49,7 @@ export const testdaten = () => {
     ]),
     listen: {
       'todo.anna': [aufgabe('a1', 'Reifen wechseln', { day: heute(), sub: [['Termin machen', 1], ['Hinfahren', 0]], no: 'Bescheid liegt bei.' }), aufgabe('a2', 'Heizung entlüften', { day: heute() }), aufgabe('a3', 'Geschenk bestellen', { day: heute() }), { ...aufgabe('a4', 'Steuer abgeben', { day: heute(), dn: new Date().toISOString() }), status: 'completed' }, ...Array.from({ length: 20 }, (_, i) => aufgabe(`b${i}`, `Eintrag ${i}`))],
-      'todo.ek': [artikel('e1', 'Äpfel', 'Obst & Gemüse'), artikel('e2', 'Milch', 'Kühlregal'), artikel('e3', 'Joghurt', 'Kühlregal')],
+      'todo.ek': [artikel('e1', 'Äpfel', 'Obst & Gemüse'), artikel('e2', 'Milch', 'Milchprodukte'), artikel('e3', 'Joghurt', 'Milchprodukte')],
       'todo.hist': [], 'todo.geteilt': [],
     },
   };

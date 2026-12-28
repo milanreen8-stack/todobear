@@ -105,14 +105,14 @@ A completed item with the summary `⚙ Listen` holds the list names; its descrip
 
 ## Storage of the integration
 
-`.storage/todo_app`, Home Assistant's usual storage file, version **1.12**:
+`.storage/todo_app`, Home Assistant's usual storage file, version **1.13**:
 
 | Key | Meaning |
 |---|---|
 | `stores` | Own stores: `[{"n": name, "w": [words that mean it], "a": [departments in walking order]}]`; empty = the defaults for the country |
 | `default` | Default store |
 | `emoji` | Emoji of the shopping list |
-| `learned` | Departments learned from corrections: `{"oat milk": "Dairy & Chilled"}` |
+| `learned` | Departments learned from corrections: `{"oat milk": "Dairy & Eggs"}` |
 | `lists` | Entity ids: `shopping`, `history`, `shared`, `persons` (`{"person.anna": "todo.tasks_anna"}`) |
 | `cart_hidden_until` | When the cart was last cleared (timestamp) |
 | `install_id`, `outbox`, `shared`, `shared_at`, `seeded` | Shared learning: own id, corrections waiting to be sent, corrections from everyone, last exchange, first send done |
@@ -221,3 +221,4 @@ Under the empty name is the person's default list, where new tasks from My Day a
 | 0.31.0 | New file: log of the tasks. Between households: `w` in a message (who changed which field), kept as `by` with the task. Item "⚙ Listen" of a person: shared lists in groups (`{"s", "g"}`). Between households: `for` in the message `offer` (first names of the people it is for), kept with the offer; ability `pick` |
 | 0.31.5 | Storage 1.11: `apps` |
 | 0.31.8 | Storage 1.12: `ended` |
+| 0.32.0 | ⚙ format 3, storage 1.13: the department "Dairy & Chilled" ("Kühlregal") is split into "Dairy & Eggs" ("Milchprodukte") and "Deli Counter" ("Frische Theke"), in shopping items, history, `stores`, `learned` and `shared`. Shared learning: new department ID `deli` |

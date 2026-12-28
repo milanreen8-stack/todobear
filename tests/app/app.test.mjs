@@ -220,7 +220,7 @@ mit('Löschen mit Rückfrage: „Sicher?“ verschiebt nichts, erst das zweite T
     await h.bis("!__ek().querySelector('.eweg.sicher')", 'klappt nach 3 s wieder zu'); await h.p.waitForTimeout(300);
   }
   await h.tipp("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(400); await h.tipp("__ek().querySelector('.eweg')");
-  const nichtDa = "!__ek().querySelector('.liste').textContent.includes('Milch')"; const zurueck = `${R}.querySelector('.rueck button')`;
+  const nichtDa = "![...__ek().querySelectorAll('.it')].some((z) => z.textContent.includes('Milch'))"; const zurueck = `${R}.querySelector('.rueck button')`;
   await h.bis(nichtDa, 'sofort nicht mehr zu sehen'); await h.bis(zurueck); await h.p.waitForTimeout(500); await h.tipp(zurueck);
   await h.bis(`!(${nichtDa})`, '„Rückgängig“ holt ihn zurück'); assert.deepEqual((await h.rufe()).filter((r) => JSON.stringify(r).includes('remove_item')), [], 'Home Assistant erfährt nichts davon');
   await h.wert(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr').click()`); await h.bis("__ek().querySelector('.eweg')"); await h.p.waitForTimeout(600);
@@ -348,7 +348,7 @@ mit('Ladenleiste: vorn steht die Auswahl, der getippte Laden gleitet dorthin, no
 });
 
 // Neu Eingetragenes ist immer zu sehen (Meldung vom 27.12.2026: „Sachen verschwinden beim Hinzufügen“)
-const VIELE = Array.from({ length: 14 }, (_, i) => artikel(`v${i}`, `Artikel ${i}`, 'Kühlregal'));
+const VIELE = Array.from({ length: 14 }, (_, i) => artikel(`v${i}`, `Artikel ${i}`, 'Milchprodukte'));
 const eintragen = async (h, text) => { await h.wert(`(() => { const k = __k()._ek; k._el.inp.value = ${JSON.stringify(text)}; k._hinzu(); })()`); };
 const zuSehen = (t) => `(() => { const z = ${zeile('__ek()', '.wr', t)}; if (!z || +getComputedStyle(z).opacity < 1) return false; const o = __ort(z); return o.y > 60 && o.unten < 870; })()`;
 const verbindung = '__k()._echt?.connection || __k()._hass.connection';
@@ -386,7 +386,7 @@ for (const [art, ruhig] of [['mit Einflug', false], ['mit „Bewegung reduzieren
 
 mit('Laden mit wenigen Abteilungen: Fleisch & Wurst steht trotzdem in der Auswahl und beim Ziehen, neue Läden haben alle', async (h) => {
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 3"); await h.p.waitForTimeout(500);
-  const abt = () => h.wert("__k()._ek._abteilungen('Markt')"); const alle = ['Obst & Gemüse', 'Brot & Backwaren', 'Kühlregal', 'Fleisch & Wurst', 'Trockenware', 'Süßes & Snacks', 'Tiefkühl', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'];
+  const abt = () => h.wert("__k()._ek._abteilungen('Markt')"); const alle = ['Obst & Gemüse', 'Brot & Backwaren', 'Milchprodukte', 'Fleisch & Wurst', 'Frische Theke', 'Trockenware', 'Süßes & Snacks', 'Tiefkühl', 'Getränke', 'Drogerie', 'Haushalt', 'Sonstiges'];
   const l = await abt(); assert.deepEqual([...l].sort(), [...alle].sort()); assert.equal(l.at(-1), 'Sonstiges');
   await h.tipp(`${zeile('__ek()', '.it', 'Milch')}.querySelector('.mehr')`); await h.bis("__ek().querySelectorAll('.ed .wahlk')[1]"); await h.p.waitForTimeout(600);
   await h.tipp("__ek().querySelectorAll('.ed .wahlk')[1]"); await h.bis("__ek().querySelector('.wahl')"); await h.p.waitForTimeout(450);
@@ -400,6 +400,8 @@ mit('Laden mit wenigen Abteilungen: Fleisch & Wurst steht trotzdem in der Auswah
   const q = await ort("[...__ek().querySelectorAll('.grp')].find((g) => g.dataset.a === 'Fleisch & Wurst')"); for (let i = 1; i <= 6; i++) { await t('touchMove', [{ x: p.x + ((q.x - p.x) * i) / 6, y: p.y + ((q.y - p.y) * i) / 6 }]); await h.p.waitForTimeout(30); }
   await h.p.waitForTimeout(100); await t('touchEnd', []);
   await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e3').description.slice(2)).a === 'Fleisch & Wurst'", 'Joghurt gezogen');
+  // Haushalt mit einer Version vor 0.32: sein „Kühlregal“ bleibt, die neuen Namen kommen nicht dazu
+  assert.deepEqual(await h.wert("(() => { const e = __k()._ek; const k = e._hass.states['sensor.t'].attributes; k.shops.Alt = ['Kühlregal', 'Sonstiges']; const r = e._abteilungen('Alt'); delete k.shops.Alt; return r.filter((a) => /Kühl|Milch|Theke|Wurst/.test(a)); })()"), ['Kühlregal', 'Fleisch & Wurst']);
   // Ein Baumarkt bleibt ein Baumarkt
   assert.deepEqual(await h.wert("(() => { const e = __k()._ek; const k = e._hass.states['sensor.t'].attributes; k.shops.Baumarkt = ['Werkzeug', 'Sonstiges']; const r = e._abteilungen('Baumarkt'); delete k.shops.Baumarkt; return r; })()"), ['Werkzeug', 'Sonstiges']);
   // Neuer Laden: Das Blatt fragt nach der Art, erst danach gibt es ihn. Zuziehen legt nichts an
@@ -446,7 +448,7 @@ mit('Ziehen im Einkauf: in eine Abteilung der Liste, in eine leere, Rückgängig
   await h.bis("JSON.parse(JSON.parse(localStorage.getItem('test-ha')).listen['todo.ek'].find((i) => i.uid === 'e2').description.slice(2)).a === 'Obst & Gemüse'", 'Milch liegt bei Obst'); await h.p.waitForTimeout(700);
   assert.deepEqual(await h.wert("['.ezb', '.ezq', '.ezl', '.ezz'].map((s) => __ek().querySelectorAll(s).length)"), [0, 0, 0, 0], 'nichts bleibt liegen');
   assert.equal(await h.wert("!!__ek().querySelector('.ed')"), false, 'Ziehen klappt nichts auf');
-  await h.tipp(`${R}.querySelector('.rueck button')`); await h.p.waitForTimeout(700); assert.equal(await abt('e2'), 'Kühlregal');
+  await h.tipp(`${R}.querySelector('.rueck button')`); await h.p.waitForTimeout(700); assert.equal(await abt('e2'), 'Milchprodukte');
   await ziehen(griff('Joghurt'), "[...__ek().querySelectorAll('.ezl span')].find((s) => s.dataset.a === 'Sonstiges')"); await h.p.waitForTimeout(900);
   assert.equal(await abt('e3'), 'Sonstiges'); assert.ok(await h.wert("[...__ek().querySelectorAll('.grp')].some((g) => g.dataset.a === 'Sonstiges')"));
   const rufe = (await h.rufe()).length; await ziehen(griff('Milch'), "__ek().querySelector('.grp')", false); await h.p.waitForTimeout(600);
@@ -1563,7 +1565,7 @@ mit('Neue Aufgabe in „Mein Tag“: Auswahl der Liste lässt sich mit offener T
 
 mit('Laden und Abteilung im Einkauf: Blatt von unten statt Systemdialog', async (h) => {
   const E = '__ek()'; const wahl = `${E}.querySelector('.wahl')`; const feld = (i) => `${E}.querySelectorAll('.ed .wahlk')[${i}]`; const art = async () => (await h.liste('todo.ek')).find((i) => i.uid === 'e2');
-  await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.stores.push({ n: 'Drogerie', w: [], a: ['Bad / Pflege', 'Kühlregal'] }); a.shops.Drogerie = ['Bad / Pflege', 'Kühlregal']; localStorage.setItem('test-ha', JSON.stringify(s)); });
+  await h.p.evaluate(() => { const s = JSON.parse(localStorage.getItem('test-ha')); const a = s.states['sensor.t'].attributes; a.stores.push({ n: 'Drogerie', w: [], a: ['Bad / Pflege', 'Milchprodukte'] }); a.shops.Drogerie = ['Bad / Pflege', 'Milchprodukte']; localStorage.setItem('test-ha', JSON.stringify(s)); });
   await h.oeffnen(); await h.live(); await h.p.waitForTimeout(1200); await h.tipp(knopf('Einkauf')); await h.bis(`${E} && ${E}.querySelectorAll('.it').length === 3`); await h.p.waitForTimeout(700);
   await h.tipp(`${zeile(E, '.it', 'Milch')}.querySelector('.mehr')`); await h.bis(feld(1)); await h.p.waitForTimeout(600);
   const [l, a] = [await h.wert(`__ort(${feld(0)})`), await h.wert(`__ort(${E}.querySelector('.ed .nin'))`)]; assert.equal(Math.round(l.unten - l.y), Math.round(a.unten - a.y), 'so hoch wie die anderen Felder');
@@ -1660,7 +1662,7 @@ mit('Neue geteilte Liste: Ist der Name vergeben, sagt die Seite es und legt nich
 
 mit('Einkauf: Artikel für jemanden, der nicht mehr dabei ist, steht in der Liste', async (h) => {
   await h.tipp(knopf('Einkauf')); await h.bis("__ek().querySelectorAll('.it').length === 2");
-}, { daten: listenDazu({ 'todo.ek': [['e1', 'Milch', ''], ['e2', 'Bier', 'person.weg']].map(([u2, n, p]) => ({ uid: u2, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a: 'Kühlregal', p }) })) }) });
+}, { daten: listenDazu({ 'todo.ek': [['e1', 'Milch', ''], ['e2', 'Bier', 'person.weg']].map(([u2, n, p]) => ({ uid: u2, summary: n, status: 'needs_action', description: '⚙ ' + JSON.stringify({ n, l: 'Markt', a: 'Milchprodukte', p }) })) }) });
 
 mit('Englisch: Die erste Liste heißt überall „Tasks“, auch in der Einladung; in den Daten bleibt ihr Name', async (h) => {
   const LE = `${R}.querySelector('.le')`; const HH = `${R}.querySelector('.hh')`; const taste = (wo, t) => `[...${wo}.querySelectorAll('.nlb, .teiz')].find((b) => (b.querySelector('.tt span') || b).textContent === '${t}')`;

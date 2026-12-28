@@ -7,7 +7,7 @@ import json
 import re
 from typing import Any
 
-from .lexicon import default_stores, lex
+from .lexicon import DEPARTMENTS, OLD_CHILLED, default_stores, lang_of, lex
 
 META = "⚙"
 MARKER = "⚙ Listen"
@@ -65,6 +65,30 @@ def department(name: str, language: str, learned: dict[str, str] | None = None) 
             if w in padded and len(w) > size:
                 found, size = dept, len(w)
     return found
+
+
+def split_chilled(name: str, language: str) -> str:
+    """Department ID of something that was sorted into the former department for the whole fridge."""
+    return "deli" if department(name, language) == DEPARTMENTS["deli"][lang_of(language)] else "chilled"
+
+
+def department_now(dept: str, name: str) -> str:
+    """The department an item called name is in now, if dept is the former one for the whole fridge; else dept."""
+    lang = OLD_CHILLED.get(dept)
+    return DEPARTMENTS[split_chilled(name, lang)][lang] if lang else dept
+
+
+def departments_now(depts: list[str]) -> list[str]:
+    """Departments of a store: the former one for the whole fridge becomes two, each at most once."""
+    lang = next((OLD_CHILLED[d] for d in depts if d in OLD_CHILLED), None)
+    if not lang:
+        return depts
+    dairy, meat, deli = (DEPARTMENTS[i][lang] for i in ("chilled", "meat", "deli"))
+    new = list(dict.fromkeys(dairy if d in OLD_CHILLED else d for d in depts))
+    if deli not in new:
+        # Next to the meat, wherever that is in this store
+        new.insert(new.index(meat if meat in new else dairy) + 1, deli)
+    return new
 
 
 def _capital(t: str) -> str:

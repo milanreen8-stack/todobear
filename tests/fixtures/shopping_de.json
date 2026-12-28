@@ -10,8 +10,9 @@
    "a": [
     "Obst & Gemüse",
     "Brot & Backwaren",
-    "Kühlregal",
+    "Milchprodukte",
     "Fleisch & Wurst",
+    "Frische Theke",
     "Trockenware",
     "Süßes & Snacks",
     "Tiefkühl",
@@ -29,8 +30,9 @@
    ],
    "a": [
     "Obst & Gemüse",
-    "Kühlregal",
+    "Milchprodukte",
     "Fleisch & Wurst",
+    "Frische Theke",
     "Trockenware",
     "Süßes & Snacks",
     "Getränke",
@@ -84,8 +86,9 @@
    "a": [
     "Obst & Gemüse",
     "Brot & Backwaren",
-    "Kühlregal",
+    "Milchprodukte",
     "Fleisch & Wurst",
+    "Frische Theke",
     "Trockenware",
     "Süßes & Snacks",
     "Tiefkühl",
@@ -126,7 +129,7 @@
     "q": "",
     "l": "Rewe/Edeka",
     "p": "",
-    "a": "Kühlregal",
+    "a": "Milchprodukte",
     "u": 0
    }
   },
@@ -203,7 +206,7 @@
     "q": "250 g",
     "l": "Rewe/Edeka",
     "p": "",
-    "a": "Kühlregal",
+    "a": "Milchprodukte",
     "u": 0
    }
   },
@@ -225,7 +228,7 @@
     "q": "",
     "l": "Rewe/Edeka",
     "p": "",
-    "a": "Kühlregal",
+    "a": "Milchprodukte",
     "u": 0
    }
   },
@@ -302,7 +305,7 @@
     "q": "1,5 l",
     "l": "Rewe/Edeka",
     "p": "",
-    "a": "Kühlregal",
+    "a": "Milchprodukte",
     "u": 0
    }
   },

@@ -29,7 +29,7 @@ async def calls(hass: HomeAssistant) -> list[tuple[str, dict]]:
 async def ready(hass: HomeAssistant, tmp_path):
     await prepare(hass, tmp_path)
     app = (await install(hass)).runtime_data
-    await add(hass, SHOP, "Milch", '⚙ {"n":"Milch","q":"","a":"Kühlregal"}')
+    await add(hass, SHOP, "Milch", '⚙ {"n":"Milch","q":"","a":"Milchprodukte"}')
     return app
 
 

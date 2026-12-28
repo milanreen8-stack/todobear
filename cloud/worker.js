@@ -8,7 +8,7 @@
 // A word is published as soon as one installation sent it; with several votes the department with the most wins.
 
 export const DEPARTMENTS = [
-  'produce', 'bakery', 'chilled', 'meat', 'pantry', 'snacks', 'frozen', 'drinks', 'care', 'household', 'other',
+  'produce', 'bakery', 'chilled', 'meat', 'deli', 'pantry', 'snacks', 'frozen', 'drinks', 'care', 'household', 'other',
   'tools', 'small_parts', 'electrical', 'paint', 'plumbing', 'wood', 'garden', 'furniture', 'storage', 'kitchen',
   'textiles', 'lighting', 'decor', 'swedish', 'bulk',
 ];

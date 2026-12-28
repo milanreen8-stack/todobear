@@ -13,8 +13,9 @@ from typing import Any
 DEPARTMENTS: dict[str, dict[str, str]] = {
     "produce": {"de": "Obst & Gemüse", "en": "Fruit & Vegetables"},
     "bakery": {"de": "Brot & Backwaren", "en": "Bakery"},
-    "chilled": {"de": "Kühlregal", "en": "Dairy & Chilled"},
+    "chilled": {"de": "Milchprodukte", "en": "Dairy & Eggs"},
     "meat": {"de": "Fleisch & Wurst", "en": "Meat & Fish"},
+    "deli": {"de": "Frische Theke", "en": "Deli Counter"},
     "pantry": {"de": "Trockenware", "en": "Pantry"},
     "snacks": {"de": "Süßes & Snacks", "en": "Sweets & Snacks"},
     "frozen": {"de": "Tiefkühl", "en": "Frozen"},
@@ -39,14 +40,18 @@ DEPARTMENTS: dict[str, dict[str, str]] = {
     "bulk": {"de": "Gastro & Großpackungen", "en": "Bulk"},
 }
 
+# Names departments had before (until 0.31), with their language: "chilled" was one for everything in the fridge
+OLD_CHILLED = {"Kühlregal": "de", "Dairy & Chilled": "en"}
+
 # Keywords per language and department (lower case, matched inside the item name; the longest match wins)
 WORDS: dict[str, dict[str, list[str]]] = {
     "de": {
         "produce": ["obst", "gemüse", "apfel", "äpfel", "banane", "birne", "orange", "zitrone", "limette", "trauben", "beeren", "erdbeer", "heidelbeer", "himbeer", "mango", "ananas", "avocado", "kiwi", "melone", "tomate", "gurke", "paprika", "zwiebel", "knoblauch", "kartoffel", "karotte", "möhre", "salat", "rucola", "spinat", "brokkoli", "blumenkohl", "zucchini", "aubergine", "pilz", "champignon", "lauch", "porree", "ingwer", "kräuter", "petersilie", "basilikum", "schnittlauch", "koriander", "sellerie", "kohl", "radieschen", "süßkartoffel", "mais", "frühlingszwiebel", "obst", "gemüse", "butternut", "eisberg", "paradeiser", "marille", "rüebli", "karfiol", "fisolen", "kukuruz", "zwetschke", "zwetschge", "pflaume", "pfirsich", "ribisel", "schwammerl", "peterli", "kürbis"],
         "bakery": ["brot", "brötchen", "semmel", "toast", "baguette", "croissant", "brezel", "laugen", "kuchen", "wrap", "tortilla", "knäcke", "gipfeli", "weggli", "palatschinken"],
-        "chilled": ["milch", "joghurt", "quark", "butter", "käse", "mozzarella", "feta", "parmesan", "gouda", "sahne", "schmand", "creme fraiche", "frischkäse", "eier", " ei ", "skyr", "tofu", "hummus", "pudding", "margarine", "kefir", "buttermilch", "mascarpone", "ricotta", "topfen", " rahm ", "sauerrahm", "schlagrahm", "schlagobers"],
-        "meat": ["hähnchen", "huhn", "hühnchen", "pute", "rind", "hack", "schwein", "steak", "schnitzel", "wurst", "salami", "schinken", "speck", "bacon", "würstchen", "lachs", "fisch", "thunfisch", "garnelen", "aufschnitt", "chorizo", "fleisch", "faschiertes", "hendl", "poulet", "cervelat", "cervelas"],
-        "pantry": ["nudeln", "pasta", "spaghetti", "reis", "mehl", "zucker", "salz", "pfeffer", "gewürz", "öl", "essig", "kaffee", "tee", "müsli", "haferflocken", "cornflakes", "konserve", "dose", "tomatenmark", "passierte", "linsen", "bohnen", "kichererbsen", "brühe", "senf", "ketchup", "mayo", "pesto", "soße", "sauce", "honig", "marmelade", "nutella", "erdnussbutter", "backpulver", "hefe", "couscous", "bulgur", "quinoa", "nüsse", "mandeln", "kokosmilch", "kondensmilch", "powidl"],
+        "chilled": ["milch", "joghurt", "quark", "butter", "käse", "mozzarella", "feta", "parmesan", "gouda", "sahne", "schmand", "creme fraiche", "frischkäse", "eier", " ei ", "skyr", "pudding", "margarine", "kefir", "buttermilch", "mascarpone", "ricotta", "topfen", " rahm ", "sauerrahm", "schlagrahm", "schlagobers"],
+        "deli": ["hummus", "tofu", "allioli", "aioli", "tzatziki", "guacamole", "antipasti", "feinkost", "fleischsalat", "nudelsalat", "kartoffelsalat", "krautsalat", "flammkuchenteig", "blätterteig", "pizzateig", "frische nudeln", "gnocchi", "fisch", "lachs", "garnelen", "forelle", "matjes"],
+        "meat": ["hähnchen", "huhn", "hühnchen", "pute", "rind", "hack", "schwein", "steak", "schnitzel", "wurst", "salami", "schinken", "speck", "bacon", "würstchen", "aufschnitt", "chorizo", "fleisch", "faschiertes", "hendl", "poulet", "cervelat", "cervelas"],
+        "pantry": ["nudeln", "pasta", "spaghetti", "reis", "mehl", "zucker", "salz", "pfeffer", "gewürz", "öl", "essig", "kaffee", "tee", "müsli", "haferflocken", "cornflakes", "konserve", "dose", "tomatenmark", "passierte", "linsen", "bohnen", "kichererbsen", "brühe", "senf", "ketchup", "mayo", "pesto", "soße", "sauce", "honig", "marmelade", "nutella", "erdnussbutter", "backpulver", "hefe", "couscous", "bulgur", "quinoa", "nüsse", "mandeln", "kokosmilch", "kondensmilch", "powidl", "thunfisch", "fischsauce", "fischsoße"],
         "snacks": ["schokolade", "chips", "kekse", "gummibär", "süßigkeiten", "bonbon", "riegel", "popcorn", "cracker", "salzstangen", "eis am stiel", "reiswaffel"],
         "frozen": ["tiefkühl", "tk ", "pizza", "pommes", "eis", "erbsen", "spinat tk", "fischstäbchen", "gefroren"],
         "drinks": ["getränk", "wasser", "sprudel", "saft", "cola", "limo", "bier", "wein", "sekt", "prosecco", "schorle", "eistee", "mate", "energy", "tonic", "gin", "whisky", "rum", "vodka", "orangensaft", "apfelsaft", "traubensaft", "tomatensaft", "kirschsaft", "birnensaft", "möhrensaft", "karottensaft", "ananassaft", "mangosaft", "almdudler", "rivella"],
@@ -71,7 +76,8 @@ WORDS: dict[str, dict[str, list[str]]] = {
     "en": {
         "produce": ["fruit", "vegetable", "apple", "banana", "pear", "orange", "lemon", "lime", "grape", "berries", "strawberr", "blueberr", "raspberr", "mango", "pineapple", "avocado", "kiwi", "melon", "tomato", "cucumber", "pepper", "onion", "garlic", "potato", "carrot", "lettuce", "salad", "rocket", "arugula", "spinach", "broccoli", "cauliflower", "zucchini", "courgette", "eggplant", "aubergine", "mushroom", "leek", "ginger", "herbs", "parsley", "basil", "chives", "coriander", "cilantro", "celery", "cabbage", "radish", "sweet potato", "corn", "spring onion", "fruit", "vegetable", "veggies", "butternut", "squash", "peach", "plum", "cherries"],
         "bakery": ["bread", "rolls", "bun", "toast", "baguette", "croissant", "pretzel", "bagel", "cake", "muffin", "wrap", "tortilla"],
-        "chilled": ["milk", "yogurt", "yoghurt", "butter", "cheese", "mozzarella", "feta", "parmesan", "cheddar", "cream", "sour cream", "cream cheese", "eggs", " egg ", "tofu", "hummus", "pudding", "margarine", "kefir", "buttermilk", "mascarpone", "ricotta", "eggnog", "half and half"],
+        "chilled": ["milk", "yogurt", "yoghurt", "butter", "cheese", "mozzarella", "feta", "parmesan", "cheddar", "cream", "sour cream", "cream cheese", "eggs", " egg ", "pudding", "margarine", "kefir", "buttermilk", "mascarpone", "ricotta", "eggnog", "half and half"],
+        "deli": ["hummus", "tofu", "aioli", "tzatziki", "guacamole", "antipasti", "coleslaw", "potato salad", "pasta salad", "puff pastry", "pizza dough", "fresh pasta", "gnocchi"],
         "meat": ["chicken", "turkey", "beef", "mince", "ground beef", "pork", "steak", "sausage", "salami", "ham", "bacon", "salmon", "fish", "tuna", "shrimp", "prawns", "cold cuts", "chorizo", "pepperoni"],
         "pantry": ["noodles", "pasta", "spaghetti", "rice", "flour", "sugar", "salt", "black pepper", "spice", "oil", "vinegar", "coffee", "tea", "cereal", "oats", "porridge", "cornflakes", "canned", "tin", "tomato paste", "lentils", "beans", "chickpeas", "stock", "broth", "mustard", "ketchup", "mayo", "pesto", "sauce", "honey", "jam", "nutella", "peanut butter", "baking powder", "yeast", "couscous", "quinoa", "nuts", "almonds", "coconut milk", "chicken stock", "beef stock", "vegetable stock", "chicken broth", "beef broth", "vegetable broth", "baking soda", "peppermint"],
         "snacks": ["chocolate", "chips", "crisps", "cookies", "biscuits", "gummy", "candy", "sweets", "bar", "popcorn", "crackers", "pretzels", "rice", "cake"],
@@ -97,8 +103,8 @@ WORDS: dict[str, dict[str, list[str]]] = {
 }
 
 # Department order per kind of store (as walked through the store)
-FOOD = ["produce", "bakery", "chilled", "meat", "pantry", "snacks", "frozen", "drinks", "care", "household", "other"]
-DISCOUNT = ["produce", "chilled", "meat", "pantry", "snacks", "drinks", "frozen", "bakery", "care", "household", "other"]
+FOOD = ["produce", "bakery", "chilled", "meat", "deli", "pantry", "snacks", "frozen", "drinks", "care", "household", "other"]
+DISCOUNT = ["produce", "chilled", "meat", "deli", "pantry", "snacks", "drinks", "frozen", "bakery", "care", "household", "other"]
 DRUG = ["care", "household", "pantry", "snacks", "other"]
 HARDWARE = ["tools", "small_parts", "electrical", "paint", "plumbing", "wood", "garden", "other"]
 HOME = ["furniture", "storage", "kitchen", "textiles", "lighting", "decor", "swedish", "other"]

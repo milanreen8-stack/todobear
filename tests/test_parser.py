@@ -40,7 +40,11 @@ def test_tasks_match_jinja(case):
 
 def test_learned_department_wins():
     assert department("Hafermilch", "de", {"hafermilch": "Getränke"}) == "Getränke"
-    assert department("Hafermilch", "de") == "Kühlregal"
+    assert department("Hafermilch", "de") == "Milchprodukte"
+    for name, dept in (("Allioli", "Frische Theke"), ("Räucherlachs", "Frische Theke"), ("Pizzateig", "Frische Theke"), ("Kartoffelsalat", "Frische Theke"),
+                       ("Fischstäbchen", "Tiefkühl"), ("Thunfisch", "Trockenware"), ("Olivenöl", "Trockenware"), ("Salami", "Fleisch & Wurst")):
+        assert department(name, "de") == dept, name
+    assert [department(n, "en") for n in ("Hummus", "Salmon", "Eggs")] == ["Deli Counter", "Meat & Fish", "Dairy & Eggs"]
 
 
 def test_english_shopping():
@@ -132,7 +136,7 @@ def test_mallorca_store_words():
     """Spanish chains in German: "bei Mercadona" picks the store, the department stays German."""
     stores = default_stores("de", "ES")
     got = parse_item("Milch bei Mercadona", "de", stores, default_store(stores, None))
-    assert (got["n"], got["l"], got["a"]) == ("Milch", "Mercadona", "Kühlregal")
+    assert (got["n"], got["l"], got["a"]) == ("Milch", "Mercadona", "Milchprodukte")
     got = parse_item("Schrauben", "de", stores, default_store(stores, None))
     assert got["l"] == "Bricolaje"
 
@@ -195,7 +199,7 @@ def test_item_always_has_a_name(text, language, name, quantity) -> None:
     ("1 1/2 kg Mehl", "de", "Mehl", "1,5 kg", "Trockenware"), ("Bier 2 Kästen", "de", "Bier", "2 Kästen", "Getränke"),
     ("Orangensaft", "de", "Orangensaft", "", "Getränke"), ("Paradeiser", "de", "Paradeiser", "", "Obst & Gemüse"),
     ("Windeln", "de", "Windeln", "", "Drogerie"), ("Hundefutter", "de", "Hundefutter", "", "Haushalt"), ("2 Kopfhörer", "de", "Kopfhörer", "2×", "Sonstiges"),
-    ("a gallon of milk", "en", "Milk", "1 gallon", "Dairy & Chilled"), ("2 dozen eggs", "en", "Eggs", "2 dozen", "Dairy & Chilled"),
+    ("a gallon of milk", "en", "Milk", "1 gallon", "Dairy & Eggs"), ("2 dozen eggs", "en", "Eggs", "2 dozen", "Dairy & Eggs"),
     ("an avocado", "en", "Avocado", "1×", "Fruit & Vegetables"), ("6-pack coke", "en", "Coke", "6 pack", "Drinks"),
     ("orange juice", "en", "Orange juice", "", "Drinks"), ("½ lb ham", "en", "Ham", "0.5 lb", "Meat & Fish"),
 ])

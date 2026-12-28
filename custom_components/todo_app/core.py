@@ -22,8 +22,11 @@ from .const import (
 )
 from .parser import (
     clean,
+    department_now,
+    departments_now,
     write_meta,
 )
+from .shared import split_shared
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,8 +53,15 @@ def _drop_st(m: dict[str, Any]) -> dict[str, Any]:
     return m
 
 
+def _split_chilled(m: dict[str, Any]) -> dict[str, Any]:
+    """Format 3: the department for the whole fridge is now "Milchprodukte" and "Frische Theke"."""
+    if isinstance(m.get("a"), str):
+        m["a"] = department_now(m["a"], str(m.get("n") or ""))
+    return m
+
+
 # Steps that bring a ⚙ block from format n - 1 to n. A step leaves blocks it does not concern unchanged.
-ITEM_STEPS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {2: _drop_st}
+ITEM_STEPS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {2: _drop_st, 3: _split_chilled}
 
 
 class AppStore(Store[dict[str, Any]]):
@@ -94,6 +104,11 @@ class AppStore(Store[dict[str, Any]]):
         if old_minor < 12:
             # 1.12: mailboxes the service does not know to be over yet (households.py)
             data.setdefault("ended", {})
+        if old_minor < 13:
+            # 1.13: the department for the whole fridge is now two (stores, own and shared corrections)
+            data["stores"] = [{**s, "a": departments_now(s.get("a") or [])} for s in data.get("stores") or []]
+            data["learned"] = {w: department_now(d, w) for w, d in (data.get("learned") or {}).items()}
+            data["shared"] = split_shared(data.get("shared") or {}, self.hass.config.language)
         return data
 
 

@@ -107,7 +107,7 @@ async def test_takes_over_existing_lists(hass: HomeAssistant, tmp_path) -> None:
     await prepare(hass, tmp_path)
     for name in ("Einkauf", "Aufgaben Anna"):
         await local_list(hass, name)
-    await add(hass, "todo.einkauf", "Butter", '⚙ {"n":"Butter","q":"","l":"Rewe/Edeka","p":"","a":"Kühlregal","u":0}')
+    await add(hass, "todo.einkauf", "Butter", '⚙ {"n":"Butter","q":"","l":"Rewe/Edeka","p":"","a":"Milchprodukte","u":0}')
     await add(hass, "todo.aufgaben_anna", "Steuer")
     # Leftovers of the former YAML packages are not read any more
     hass.states.async_set("sensor.einkauf_laeden", "1", {"liste": [{"n": "Markt", "w": ["markt"], "a": ["Sonstiges"]}], "standard": "Markt"})
@@ -149,7 +149,7 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     assert all(abs(dt_util.utcnow() - dt_util.parse_datetime(c)) < timedelta(minutes=5) for c in added.values())
     assert got["Äpfel · 2 kg · Aldi/Netto"] == {"n": "Äpfel", "q": "2 kg", "l": "Aldi/Netto", "p": "", "a": "Obst & Gemüse", "u": 1, "s": "app"}
     milk = got["Hafermilch · Rewe/Edeka"]
-    assert (milk["p"], milk["a"], milk["s"]) == ("person.anna", "Kühlregal", "alexa")
+    assert (milk["p"], milk["a"], milk["s"]) == ("person.anna", "Milchprodukte", "alexa")
     assert hass.states.get("sensor.todobear_einkauf").state == "2"
 
     uid = next(i["uid"] for i in await items(hass, "todo.einkauf") if i["summary"].startswith("Hafermilch"))
@@ -193,11 +193,11 @@ async def test_rename_shopping_item(hass: HomeAssistant, setup) -> None:
 
 
 async def test_stores_and_cart(hass: HomeAssistant, setup) -> None:
-    await hass.services.async_call(DOMAIN, "set_stores", {"stores": [{"n": "Markt", "w": ["markt"], "a": ["Kühlregal", "Sonstiges"]}], "default": "Markt", "emoji": "🐻"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "set_stores", {"stores": [{"n": "Markt", "w": ["markt"], "a": ["Milchprodukte", "Sonstiges"]}], "default": "Markt", "emoji": "🐻"}, blocking=True)
     await hass.services.async_call(DOMAIN, "hide_cart", {}, blocking=True)
     await hass.async_block_till_done()
     a = hass.states.get("sensor.todobear_einkauf").attributes
-    assert a["shops"] == {"Markt": ["Kühlregal", "Sonstiges"]} and a["default"] == "Markt" and a["emoji"] == "🐻"
+    assert a["shops"] == {"Markt": ["Milchprodukte", "Sonstiges"]} and a["default"] == "Markt" and a["emoji"] == "🐻"
     assert a["cart_hidden_until"] > 0
     await hass.services.async_call(DOMAIN, "set_stores", {"stores": []}, blocking=True)
     assert hass.states.get("sensor.todobear_einkauf").attributes["default"] == "Rewe/Edeka"
@@ -394,7 +394,7 @@ async def test_shared_learning(hass: HomeAssistant, setup, aioclient_mock) -> No
         await add(hass, "todo.einkauf", text)
     await hass.async_block_till_done()
     uid = {i["summary"].split(" · ")[0]: i["uid"] for i in await items(hass, "todo.einkauf")}
-    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid["Hafermilch"], "field": "department", "value": "Kühlregal"}, blocking=True)
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid["Hafermilch"], "field": "department", "value": "Milchprodukte"}, blocking=True)
     await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid["Kaviar"], "field": "department", "value": "Feinkost"}, blocking=True)
     assert app.data["outbox"] == {"hafermilch": "chilled"}
 
@@ -414,7 +414,7 @@ async def test_shared_learning(hass: HomeAssistant, setup, aioclient_mock) -> No
     await hass.async_block_till_done()
     got = {i["summary"]: meta(i)["a"] for i in await items(hass, "todo.einkauf", ["needs_action"])}
     assert got["Kombucha · Rewe/Edeka"] == "Getränke"
-    assert got["Hafermilch · Rewe/Edeka"] == "Kühlregal"
+    assert got["Hafermilch · Rewe/Edeka"] == "Milchprodukte"
 
 
 async def test_shared_learning_offline(hass: HomeAssistant, setup, aioclient_mock) -> None:
@@ -494,7 +494,7 @@ async def test_assist_adds_to_shopping(hass: HomeAssistant, setup) -> None:
     await intent.async_handle(hass, "test", "HassListAddItem", {"item": {"value": "2 Liter Milch"}, "name": {"value": "Einkauf"}})
     await hass.async_block_till_done()
     got = {i["summary"]: meta(i) for i in await items(hass, "todo.einkauf")}
-    assert got["Milch · 2 Liter · Rewe/Edeka"]["a"] == "Kühlregal"
+    assert got["Milch · 2 Liter · Rewe/Edeka"]["a"] == "Milchprodukte"
 
 
 async def test_push_shows_the_bear(hass: HomeAssistant, setup, hass_client_no_auth) -> None:
@@ -801,14 +801,18 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
 
     await prepare(hass, tmp_path)
     hass_storage[DOMAIN] = {"version": 1, "minor_version": 1, "key": DOMAIN,
-                            "data": {"stores": [], "default": "", "learned": {"hafermilch": "Kühlregal"}, "lists": {"persons": {}}, "install_id": "a1b2c3d4"}}
+                            "data": {"stores": [{"n": "Markt", "w": [], "a": ["Kühlregal", "Fleisch & Wurst", "Sonstiges"]}, {"n": "Import", "w": [], "a": ["Obst & Gemüse", "Kühlregal", "Sonstiges"]}, {"n": "Bau", "w": [], "a": ["Werkzeug"]}],
+                                     "default": "", "learned": {"hafermilch": "Kühlregal", "hummus natur": "Kühlregal", "kaviar": "Feinkost"},
+                                     "shared": {"tofu": "chilled", "skyr": "chilled", "kombucha": "drinks"}, "lists": {"persons": {}}, "install_id": "a1b2c3d4"}}
     for name in ("Einkauf", "Aufgaben Anna"):
         await local_list(hass, name)
     old = {"l": "", "tg": ["Büro"], "day": "", "d": "2026-12-24", "r": "", "rn": 0, "s": "In Arbeit", "sub": [["A", 1]], "st": 0, "no": "**x**", "zz": 7}
     await add(hass, "todo.aufgaben_anna", "Steuer", "⚙ " + json.dumps(old))
     await add(hass, "todo.aufgaben_anna", "Brief", "⚙ " + json.dumps({"l": "", "s": "Offen"}))
-    butter = '⚙ {"n":"Butter","q":"","l":"Rewe/Edeka","p":"","a":"Kühlregal","u":0,"s":"app"}'
-    await add(hass, "todo.einkauf", "Butter", butter)
+    butter = '⚙ {"n":"Butter","q":"","l":"Markt","p":"","a":"%s","u":0,"s":"app"}'
+    await add(hass, "todo.einkauf", "Butter", butter % "Kühlregal")
+    for name, dept in (("Allioli", "Kühlregal"), ("Lachs", "Fleisch & Wurst"), ("Rätsel", "Kühlregal")):
+        await add(hass, "todo.einkauf", name, "⚙ " + json.dumps({"n": name, "a": dept, "l": "Markt"}))
     entry = MockConfigEntry(domain=DOMAIN, options={"person_label": "bewohner"})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -816,7 +820,7 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     app = entry.runtime_data
 
     assert hass_storage[DOMAIN]["minor_version"] == STORAGE_MINOR
-    assert app.data["learned"] == {"hafermilch": "Kühlregal"} and app.data["format"] == ITEM_FORMAT
+    assert app.data["learned"] == {"hafermilch": "Milchprodukte", "hummus natur": "Frische Theke", "kaviar": "Feinkost"} and app.data["format"] == ITEM_FORMAT
     assert app.data["app_color"] == "" and app.app_color == ""
     assert app.data["bears_sent"] == "" and app.data["shares"] == {}
     assert app.data["colors"] == {"person.anna": "pink", "person.ben": "green"}
@@ -824,7 +828,13 @@ async def test_data_format_migration(hass: HomeAssistant, tmp_path, hass_storage
     expected = {k: v for k, v in old.items() if k != "st"}
     # (dn: the due date is put on the item itself as usual)
     assert {k: v for k, v in tasks["Steuer"].items() if k != "dn"} == expected and tasks["Brief"] == {"l": "", "s": "Offen"}
-    assert next(i for i in await items(hass, "todo.einkauf") if i["summary"] == "Butter")["description"] == butter
+    assert next(i for i in await items(hass, "todo.einkauf") if i["summary"] == "Butter")["description"] == butter % "Milchprodukte"
+    # The department for the whole fridge is split: what the dictionary knows to be from the counter goes there
+    got = {m["n"]: m["a"] for i in await items(hass, "todo.einkauf") if (m := meta(i)).get("n")}
+    assert got == {"Butter": "Milchprodukte", "Allioli": "Frische Theke", "Lachs": "Fleisch & Wurst", "Rätsel": "Milchprodukte"}
+    assert [s["a"] for s in app.data["stores"]] == [["Milchprodukte", "Fleisch & Wurst", "Frische Theke", "Sonstiges"],
+                                                    ["Obst & Gemüse", "Milchprodukte", "Frische Theke", "Sonstiges"], ["Werkzeug"]]
+    assert app.data["shared"] == {"tofu": "deli", "skyr": "chilled", "kombucha": "drinks"}
     diag = await async_get_config_entry_diagnostics(hass, entry)
     assert diag["data_format"] == ITEM_FORMAT
 
