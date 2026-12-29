@@ -3,7 +3,7 @@
 TodoBear keeps everything in Home Assistant: the lists are ordinary Local To-do lists, the integration has its own
 storage file. This page describes both, and the rules for changing them, so that an update never breaks existing data.
 
-Current versions: **⚙ format 2**, **storage 1.12** (since TodoBear 0.31.8).
+Current versions: **⚙ format 3**, **storage 1.13** (since TodoBear 0.31.9.1).
 
 ## Lists
 
@@ -222,3 +222,4 @@ Under the empty name is the person's default list, where new tasks from My Day a
 | 0.31.5 | Storage 1.11: `apps` |
 | 0.31.8 | Storage 1.12: `ended` |
 | 0.31.9.1 | ⚙ format 3, storage 1.13: the department "Dairy & Chilled" ("Kühlregal") is split into "Dairy & Eggs" ("Milchprodukte") and "Deli Counter" ("Frischetheke"), in shopping items, history, `stores`, `learned` and `shared`. Shared learning: new department ID `deli` |
+| 0.31.9.3 | Shopping items: `cp` (added by) in every shopping list, so far only in shared ones |
