@@ -181,6 +181,44 @@ async def test_shopping_classified_learned_archived(hass: HomeAssistant, setup) 
     assert all(i["uid"] != uid for i in await items(hass, "todo.einkauf"))
 
 
+async def test_who_added_a_shopping_item(hass: HomeAssistant, setup) -> None:
+    app = setup["entry"].runtime_data
+    anna = next(u for u in await hass.auth.async_get_users() if u.name == "Anna")
+    told = Context(user_id=anna.id)
+
+    async def typed(text: str, context: Context | None = None) -> None:
+        await hass.services.async_call("todo", "add_item", {"entity_id": "todo.einkauf", "item": text}, blocking=True, context=context)
+        await hass.async_block_till_done()
+
+    async def got(name: str) -> dict[str, Any]:
+        return next(m for i in await items(hass, "todo.einkauf") if (m := meta(i))["n"] == name)
+
+    await typed("2 Zitronen", told)
+    assert (await got("Zitronen"))["cp"] == "person.anna"
+    # Nobody known: an automation, a voice assistant (even if someone types the same)
+    await typed("Butter")
+    await add(hass, "todo.einkauf", "Hafermilch", "source:alexa")
+    await hass.async_block_till_done()
+    assert "cp" not in await got("Butter") and "cp" not in await got("Hafermilch")
+    # Added again by someone else: the first one stays; changes keep it too
+    await typed("Butter", told)
+    assert "cp" not in await got("Butter") and (await got("Butter"))["q"] == "2×"
+    await typed("Zitronen")
+    uid = next(i["uid"] for i in await items(hass, "todo.einkauf") if meta(i)["n"] == "Zitronen")
+    await hass.services.async_call(DOMAIN, "update_shopping_item", {"item": uid, "field": "quantity", "value": "5×"}, blocking=True)
+    assert ((await got("Zitronen"))["cp"], (await got("Zitronen"))["q"]) == ("person.anna", "5×")
+    # Typed without a connection: the time on the phone
+    at = dt_util.utcnow() - timedelta(hours=3)
+    app.async_changed_at(anna.id, "todo.einkauf", "Quark", at)
+    await typed("Quark", told)
+    assert abs(dt_util.parse_datetime((await got("Quark"))["c"]) - at) < timedelta(seconds=1)
+    # The reply to "is out shopping"
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "TODO_APP_ADD", "reply_text": "Salz"}, context=told)
+    await hass.async_block_till_done()
+    assert (await got("Salz"))["cp"] == "person.anna"
+    assert not app._typed
+
+
 async def test_rename_shopping_item(hass: HomeAssistant, setup) -> None:
     """The name can be changed in the card; quantity and store stay."""
     await add(hass, "todo.einkauf", "Milch 2×")

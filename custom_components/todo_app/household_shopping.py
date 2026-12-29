@@ -17,6 +17,7 @@ import secrets
 import time
 from typing import Any
 
+from homeassistant.components.todo import DOMAIN as TODO_DOMAIN
 from homeassistant.core import Event, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later
@@ -55,8 +56,8 @@ class HouseholdShopping(Shopping, Households):
 
     def __init__(self, *args: Any) -> None:
         super().__init__(*args)
-        # Who typed what into a mirror: (list, text) → person, until it is sorted in
-        self._typed: dict[tuple[str, str], str] = {}
+        # Who typed what into a shopping list, and when: (list, text) → [(person, time)], until it is sorted in
+        self._typed: dict[tuple[str, str], list[tuple[str, str]]] = {}
         # What came in from other households and nobody was told yet: list → (household, items, by), and its timer
         self._arrived: dict[str, tuple[dict[str, Any], list[str], list[str]]] = {}
         self._arrived_timer: dict[str, Callable[[], None]] = {}
@@ -264,15 +265,32 @@ class HouseholdShopping(Shopping, Households):
         return super()._synced() | set(self.mirrors()) | ({self.list_id("shopping")} if self._shop_lists("own") else set())
 
     @callback
-    def _on_todo_call(self, event: Event) -> None:
-        super()._on_todo_call(event)
-        data = event.data["service_data"]
-        eid = data.get("entity_id")
-        if event.data["service"] != "add_item" or not (person := self.person_of_user(event.context.user_id)):
+    def _typed_filter(self, data: Any) -> bool:
+        return data["domain"] == TODO_DOMAIN and data["service"] == "add_item"
+
+    @callback
+    def _on_typed(self, event: Event) -> None:
+        """Runs before the item is in the list, so before it is sorted in."""
+        data, user = event.data["service_data"], event.context.user_id
+        # Added in the reply to a notification: this part writes it, on behalf of that person (tasks.py)
+        person = self.person_of_user(user) or self._writes.get(event.context.id)
+        if not str(person or "").startswith("person.") or read_meta(data.get("description")) is not None:
             return
+        eid, item = data.get("entity_id"), data.get("item")
         for e in eid if isinstance(eid, list) else [eid]:
-            if e in self.mirrors():
-                self._typed[(e, str(data.get("item")).strip())] = person
+            if e == self.list_id("shopping") or e in self.mirrors():
+                if len(self._typed) > 200:
+                    self._typed.clear()
+                self._typed.setdefault((e, str(item).strip()), []).append((person, self._time_made(user, e, item)))
+
+    def _added_by(self, eid: str, text: str) -> dict[str, str]:
+        key = (eid, text.strip())
+        if not (typed := self._typed.get(key)):
+            return super()._added_by(eid, text)
+        person, at = typed.pop(0)
+        if not typed:
+            del self._typed[key]
+        return {"c": dt_util.as_local(dt_util.parse_datetime(at)).isoformat(), "cp": person}
 
     @callback
     def set_stores(self, *args: Any) -> None:
@@ -306,11 +324,9 @@ class HouseholdShopping(Shopping, Households):
                 people = {n.lower(): f"h.{n}" for n in h["people"]}
                 for i in new:
                     d = parse_item(i["summary"], self.language, conf["stores"], conf["default"], people, self.known_words())
-                    d.update(s="app", c=dt_util.now().isoformat(), raw=i["summary"])
+                    d.update(s="app", raw=i["summary"], **self._added_by(eid, i["summary"]))
                     if note := (i.get("description") or "").strip():
                         d["no"] = note
-                    if person := self._typed.pop((eid, i["summary"].strip()), None):
-                        d["cp"] = person
                     try:
                         if twin := next(((uid, m) for uid, m in there if same_item(m, d)), None):
                             await self._add_to_twin(eid, *twin, d)
@@ -320,8 +336,6 @@ class HouseholdShopping(Shopping, Households):
                         there.append((i["uid"], d))
                     except Exception:  # noqa: BLE001 - removed meanwhile
                         _LOGGER.debug("Could not classify %s", i.get("summary"), exc_info=True)
-            if len(self._typed) > 200:
-                self._typed.clear()
 
     async def _sync_list(self, h: dict[str, Any], lid: str, items: list[Item] | None) -> None:
         x = h["lists"][lid]

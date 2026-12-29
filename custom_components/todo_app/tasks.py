@@ -246,15 +246,15 @@ class Tasks(History):
     @callback
     def _on_push_action(self, event: Event) -> None:
         parts = str(event.data.get("action", "")).split("|")
+        # The Companion app sends the event as the phone's user: that person tapped it
+        who = self.person_of_user(event.context.user_id)
         if parts[0] == ACTION_ADD:
             text, shop = str(event.data.get("reply_text") or "").strip(), self.list_id("shopping")
             if text and shop:
-                self.hass.async_create_task(self._todo("add_item", shop, item=text), eager_start=True)
+                self.hass.async_create_task(self._todo("add_item", shop, who=who or DONE_BY_HA, item=text), eager_start=True)
             return
         if len(parts) != 3 or parts[1] not in self.task_lists():
             return
-        # The Companion app sends the event as the phone's user: that person tapped it
-        who = self.person_of_user(event.context.user_id)
         if parts[0] == ACTION_DONE:
             self.hass.async_create_task(self._complete_uid(parts[1], parts[2], who), eager_start=True)
         elif parts[0] in (ACTION_LATER, ACTION_TOMORROW):

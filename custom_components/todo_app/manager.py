@@ -15,7 +15,7 @@ from typing import Any
 
 from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.const import EVENT_CALL_SERVICE, EVENT_STATE_CHANGED
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
@@ -64,6 +64,7 @@ class ToDoApp(HouseholdShopping, Recurring, Assigning, Onboarding, Statistics, S
             async_track_time_change(self.hass, self._share_tick, hour=4, minute=int(self.data["install_id"][:4], 16) % 60, second=0),
             async_track_time_interval(self.hass, self._inbox_tick, INBOX_INTERVAL),
             self.hass.bus.async_listen(EVENT_STATE_CHANGED, self._on_state, event_filter=self._state_filter),
+            self.hass.bus.async_listen(EVENT_CALL_SERVICE, self._on_typed, event_filter=self._typed_filter),
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_push_action),
             self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, self._on_registry),
         ]

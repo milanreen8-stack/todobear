@@ -77,11 +77,11 @@ person here.
 | `l` | Store |
 | `p` | For whom (`person.…`), or `""` |
 | `u` | Urgent: 1 or 0 |
-| `c` | Added (ISO time); since 0.22.0, items from before do not have it. Adding the same item again keeps the first time |
+| `c` | Added (ISO time); since 0.22.0, items from before do not have it; without a connection the time on the phone. Adding the same item again keeps the first time |
 | `s` | Source: `app`, `alexa`, `google` |
 | `no` | Note (plain text) the item had before TodoBear sorted it in; missing if there is none |
 | `x`, `xt` | Checked off by and at, as for tasks |
-| `cp` | Added by. Only in a shopping list shared with another household: `h.Name` for someone of the other one, `person.…` in the copy there |
+| `cp` | Added by: `person.…`, or `h.Name` for someone of another household the list is shared with. Missing for voice assistants, automations and items from before; adding the same item again keeps the first one |
 | `g` | Only there: the id of the item that is the same in both households |
 | `raw` | Only there, for a moment: what was typed in the other household, until the household the list belongs to has sorted it in |
 | `xs` | 1: checked off together with others (multi-select); does not count for the push "… is out shopping" |
