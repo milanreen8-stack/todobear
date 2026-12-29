@@ -70,6 +70,10 @@ const fueOffline = (() => {
   // im normalen Betrieb: beim Start der App, nach dem Zurückholen, beim Umzug in eine andere Liste.
   let offlineGezeigt = false; let markeUhr = null;
   const haengt = (op) => offlineGezeigt || Date.now() - op.t >= 5000;
+  // Was sich an anderen Einträgen nur mitändert (still: Plätze nach dem Ziehen in „Mein Tag“, Name der Liste an ihren
+  // Aufgaben), wird genauso gepuffert, trägt aber keine Marke. Gezählt werden Einträge, nicht einzelne Änderungen.
+  const markiert = (op) => !op.still && haengt(op);
+  const anzahl = (q) => (q.length ? Math.max(1, new Set(q.filter((op) => !op.still).flatMap((op) => op.nach || op.tmp || op.d.uid || op.d.item || op.s)).size) : 0);
   const markeSpaeter = (q) => {
     clearTimeout(markeUhr); const offen = q.filter((op) => !haengt(op)).map((op) => op.t);
     if (offen.length) markeUhr = setTimeout(melden, Math.max(0, 5000 - (Date.now() - Math.min(...offen))) + 50);
@@ -90,7 +94,7 @@ const fueOffline = (() => {
     if (!aktiv) return;
     // In der Hülle, nachdem die Live-Seite übernommen hat: nur sie prüft und meldet die Verbindung
     if (huelle() && window.__fueAbgeloest) { clearTimeout(zeigUhr); clearTimeout(zeigen._t); if (pille) pille.style.display = 'none'; return; }
-    const q = queue(); const n = q.length; const on = !!netz();
+    const q = queue(); const n = anzahl(q); const on = !!netz();
     huelleMelden(verbunden() && !n && !leert);
     // Im Hintergrund nichts prüfen und nichts zeigen: HA schließt dort die Verbindung selbst (nach 5 min, auf Android
     // auch, wenn das System die Seite einfriert). Gezählt wird erst ab dem Zurückholen, sonst stünde der Hinweis dann
@@ -117,7 +121,7 @@ const fueOffline = (() => {
     const text = hinten ? '' : hinweis || (!on ? (offlineLange ? (n ? `${was} · ${n} wartet` : was) : '') : (q.some(haengt) ? `Sync · ${n}` : ''));
     clearTimeout(zeigUhr);
     if (!on && !hinten && !offlineLange) zeigUhr = setTimeout(zeigen, warte - (Date.now() - offenSeit) + 100);
-    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '', knapp: !on ? `Offline${n ? ` · ${n}` : ''}` : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
+    if (window.__fueNetzZiel) { if (pille) pille.style.display = 'none'; window.__fueNetzZiel(text ? { text: fueT(text), on: on && !hinweis, lang: !on && grund ? fueT(grund.lang) : '', zahl: hinweis ? null : n, knapp: !on ? `Offline${n ? ` · ${n}` : ''}` : '' } : null); if (!on && text) { clearTimeout(zeigen._t); zeigen._t = setTimeout(zeigen, 16000); } return; }
     if (!text) { if (pille) pille.style.display = 'none'; return; }
     if (!pille) {
       pille = document.createElement('div');
@@ -183,7 +187,7 @@ const fueOffline = (() => {
       const dom = op.dom || 'todo';
       if (op.ws) {
         const i = finde(op.d.uid); if (i < 0) continue;
-        const [it] = l.splice(i, 1); it.wartet = 1; if (haengt(op)) it.haengt = 1;
+        const [it] = l.splice(i, 1); it.wartet = 1; if (markiert(op)) it.haengt = 1;
         l.splice(op.d.previous_uid ? finde(op.d.previous_uid) + 1 : 0, 0, it);
         continue;
       }
@@ -197,7 +201,7 @@ const fueOffline = (() => {
       }
       if (dom === 'todo' && op.s === 'remove_item') { [].concat(op.d.item).forEach((k) => { const i = finde(k); if (i >= 0) l.splice(i, 1); }); continue; }
       const i = finde(op.d.item); if (i < 0) continue;
-      const it = l[i]; it.wartet = 1; if (haengt(op)) it.haengt = 1;
+      const it = l[i]; it.wartet = 1; if (markiert(op)) it.haengt = 1;
       if (dom === 'todo_app') {
         const m = metaLesen(it.description); const k = FELD[op.d.field];
         if (op.s === 'update_shopping_item' && m && k) { m[k] = k === 'u' ? (parseInt(op.d.value, 10) || 0) : String(op.d.value == null ? '' : op.d.value); it.description = '⚙ ' + JSON.stringify(m); }
@@ -228,6 +232,7 @@ const fueOffline = (() => {
     if (x.ws) op.ws = 1;
     if (x.e) op.e = x.e;
     if (x.oben) op.oben = 1;
+    if (x.still) op.still = 1; // nur mitgeändert: ohne Marke (markiert)
     if (dom === 'todo' && !x.ws && s === 'add_item') op.tmp = x.tmp || `off-${op.id}`;
     if (x.v) op.v = x.v; // schon einmal gesendet, vielleicht angekommen (siehe leeren)
     if (x.aus) op.aus = x.aus; // umgezogen: aus welcher Liste (e) und welcher Eintrag (u)
@@ -418,7 +423,7 @@ const fueOffline = (() => {
         return h.callService(d, s, data);
       }
       const merken = () => (einreihen(s, data, extra) ? undefined : Promise.reject(new Error('voll')));
-      const extra = { dom: d, oben: x.oben, e: d === 'todo_app' ? data.list || lies(CK, {}).einkauf : undefined };
+      const extra = { dom: d, oben: x.oben, still: x.still, e: d === 'todo_app' ? data.list || lies(CK, {}).einkauf : undefined };
       if (verbunden() && !startet(h) && !queue().length) {
         // Steht die Verbindung, aber HA startet noch: warten lassen wie ohne Verbindung
         const v = d === 'todo' && s === 'add_item' ? davor(data.entity_id) : undefined;

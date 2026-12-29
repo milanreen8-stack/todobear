@@ -163,6 +163,11 @@ const FUE_M3_LISTEN = `
   .netz[hidden]{display:none}
   .appbar .netz{margin-left:4px;max-width:calc(100vw - 190px)}
   .appbar .netz span{overflow:hidden;text-overflow:ellipsis}
+  .appbar .netz{flex:none}
+  .appbar .netz i{display:none;font-style:normal}
+  .appbar.titelda .netz.kurz{padding:0 9px}
+  .appbar.titelda .netz.kurz span{display:none}
+  .appbar.titelda .netz.kurz i{display:inline}
   .appbar{display:none;align-items:center;gap:6px;padding:12px 12px 0 8px}
   .appbar .menuk{border:none;background:none;color:var(--primary-text-color);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;--mdc-icon-size:24px;width:48px;height:48px}
   .appbar .abk .knopf{background:transparent}
