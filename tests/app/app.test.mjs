@@ -1617,7 +1617,9 @@ mit('Farbe im Manifest: jedes Handy fragt mit der Fläche, die es gerade zeigt, 
   await h.bis(`${link} === ${soll}`); const dunkel = await h.wert(link);
   await flaeche(true); await h.bis(`${link} !== '${dunkel}' && ${link} === ${soll}`); const hell = await h.wert(link);
   assert.ok(parseInt(hell.slice(-6, -4), 16) > 200, `helle Fläche (${hell})`);
-  await h.p.reload({ waitUntil: 'commit' }); await h.p.waitForFunction(() => document.querySelector('link[rel=manifest]') && document.body); assert.equal(await h.wert(link), hell, 'schon beim ersten Anstrich');
+  // Festhalten, sobald die Seite steht: Etwas später meldet die Live-Karte wieder die dunkle Fläche, das ist richtig so
+  await h.p.addInitScript(() => { if (window.top !== window) return; const o = new MutationObserver(() => { if (!document.body) return; o.disconnect(); window.__ersteFarbe = document.querySelector('link[rel=manifest]').getAttribute('href'); }); o.observe(document, { childList: true, subtree: true }); });
+  await h.p.reload({ waitUntil: 'commit' }); await h.p.waitForFunction(() => window.__ersteFarbe); assert.equal(await h.wert('window.__ersteFarbe'), hell, 'schon beim ersten Anstrich');
 });
 
 mit('Tastatur: lange Notiz zeigt die Schreibmarke und bleibt beim Weiterrollen stehen, „Wartet auf“ liegt unter dem Griff', async (h) => {

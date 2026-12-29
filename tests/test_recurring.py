@@ -162,13 +162,15 @@ async def test_continues_after_a_stop(hass: HomeAssistant, setup) -> None:  # no
 
 async def test_snoozed_and_early(hass: HomeAssistant, setup) -> None:  # noqa: F811
     app = setup["entry"].runtime_data
-    await add(hass, ANNA, "Müll", "⚙ " + json.dumps({"l": "", "d": day(0), "r": f"{day(0)}T08:15:00", "rr": weekly()}))
+    # Snoozed by an hour: must not land on the usual time, whenever this runs
+    usual = "20:15" if dt_util.now().hour == 7 else "08:15"
+    await add(hass, ANNA, "Müll", "⚙ " + json.dumps({"l": "", "d": day(0), "r": f"{day(0)}T{usual}:00", "rr": weekly()}))
     item = (await items(hass, ANNA))[0]
     await app._snooze(ANNA, item["uid"], False)
     item = (await items(hass, ANNA))[0]
-    assert meta(item)["rz"] == [0, "08:15"] and meta(item)["r"][11:16] != "08:15"
+    assert meta(item)["rz"] == [0, usual] and meta(item)["r"][11:16] != usual
     await done(hass, app, item)
-    assert meta((await both(hass))[0][0])["r"] == f"{day(7)}T08:15:00", "at the usual time again"
+    assert meta((await both(hass))[0][0])["r"] == f"{day(7)}T{usual}:00", "at the usual time again"
     # Daily with a reminder two days before: that has passed for the next one, but comes back later
     await add(hass, ANNA, "Früh", "⚙ " + json.dumps({"l": "", "d": day(0), "r": f"{day(-2)}T08:15:00", "rr": {"u": "d", "n": 1}}))
     await done(hass, app, next(i for i in await items(hass, ANNA) if i["summary"] == "Früh"))
