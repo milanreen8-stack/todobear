@@ -6,6 +6,18 @@ const FUE_EK_ZEILEN = {
     if (!m.cp || (!this._config.haus && !m.cp.startsWith('h.'))) return '';
     const st = this._hass.states[m.cp]; const n = (st && st.attributes.friendly_name) || m.cp.split('.')[1] || ''; return n && `${fueDe() ? 'von' : 'from'} ${n.split(' ')[0]}`;
   },
+  /** Letzte Zeile beim Bearbeiten: wer den Artikel wann eingetragen hat. Ältere Artikel haben nur die Zeit oder nichts davon. */
+  _herkunft(m) {
+    const st = this._hass.states[m.cp]; const wer = m.cp ? ((st && st.attributes.friendly_name) || m.cp.slice(m.cp.indexOf('.') + 1)).split(' ')[0] : '';
+    const wie = wer ? ` von ${wer}` : m.s === 'alexa' ? ' per Alexa' : m.s === 'google' ? ' per Gemini' : '';
+    const t = m.c ? new Date(m.c) : null; let z = '';
+    if (t && !Number.isNaN(t.getTime())) {
+      const g = new Date(); g.setDate(g.getDate() - 1); const tag = t.toDateString();
+      const name = tag === new Date().toDateString() ? 'Heute' : tag === g.toDateString() ? 'Gestern' : t.toLocaleDateString(fueLoc(), { weekday: 'short', day: 'numeric', month: 'short' });
+      z = `${fueT(name)}, ${t.toLocaleTimeString(fueLoc(), { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    return wie || z ? `Hinzugefügt${wie}${z ? ` · ${z}` : ''}` : '';
+  },
   _zeile(x, laeden, reihe) {
     const { it, m } = x;
     const e = document.createElement('div');
@@ -165,6 +177,7 @@ const FUE_EK_ZEILEN = {
       ed.append(feld('Notiz', no));
     }
     ed.append(fuer);
+    const her = this._herkunft(m); if (her) ed.append(fueText('div', 'her', her));
     return [wr, ed];
   },
   // Mehrfachauswahl (FUE_AUSWAHL)

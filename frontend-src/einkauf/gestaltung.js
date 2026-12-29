@@ -136,7 +136,7 @@ const FUE_M3_EINKAUF = `
   .tab.mitx u{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:16px;background:color-mix(in srgb,currentColor 18%,transparent);text-decoration:none;--mdc-icon-size:18px}
   .fil{display:flex;align-items:center;gap:8px;padding:0 6px 10px;font-size:var(--m-lm);color:var(--m-onv)}
   .fil .av{cursor:pointer;width:32px;height:32px;font-size:var(--m-ll);opacity:1}
-  .fil .av:not(.an),.pa:not(.an):not(.alle){background:none !important;color:var(--m-onv);box-shadow:inset 0 0 0 2px var(--m-ol)}
+  .fil .av:not(.an),.pa:not(.an):not(.alle){background:none !important;color:var(--m-onv) !important;box-shadow:inset 0 0 0 2px var(--m-ol)}
   .grp{display:flex;align-items:center;font-size:var(--m-tl);line-height:28px;font-weight:700;font-variation-settings:'wdth' 110;color:var(--m-on);margin:20px 4px 10px;gap:10px}
   .grp:after{content:"";flex:1;height:1px;background:var(--divider-color);display:none}
   .wr:not(.wr + .wr){border-top-left-radius:24px;border-top-right-radius:24px}
@@ -156,6 +156,7 @@ const FUE_M3_EINKAUF = `
   .ed input:focus{border-bottom:2px solid var(--primary-color);outline:2px solid var(--m-p)}
   .fd > span,.ft{font-size:var(--m-lm);font-weight:600;color:var(--m-onv)}
   .fuer{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .her{font-size:var(--m-bs);line-height:16px;color:var(--m-onv);margin-top:12px}
   .pa{cursor:pointer;box-sizing:border-box;transition:opacity .15s;width:32px;height:32px;font-size:var(--m-lm);opacity:1;border:none}
   .pa.an:not(.alle){box-shadow:0 0 0 2px var(--m-sfc),0 0 0 4px var(--m-on)}
   .pa.alle{width:auto;font:inherit;height:32px;padding:0 12px;border-radius:16px;background:var(--m-sfh);color:var(--m-on);font-size:var(--m-lm)}

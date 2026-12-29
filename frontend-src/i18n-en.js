@@ -1039,6 +1039,7 @@ const FUE_EN_RX = [
   [/^Eine Liste „(.+)“ gibt es schon\.$/, 'A list "$1" already exists.'],
   [/^Erst „(.+)“ erledigen$/, (t, a) => `First complete "${a.split('“, „').join('", "')}"`],
   [/^Erstellt (.+)$/, 'Created $1'],
+  [/^Hinzugefügt(?: (von|per) ([^·]+?))?(?: · (.+))?$/, (t, wie, wer, z) => `Added${wie ? ` ${wie === 'von' ? 'by' : 'via'} ${wer}` : ''}${z ? ` · ${z}` : ''}`],
   [/^Alle (\d+) anzeigen$/, 'Show all $1'],
   [/^hat (\d+) Schritte hinzugefügt$/, 'added $1 steps'],
   [/^hat (\d+) Schritte gelöscht$/, 'deleted $1 steps'],
