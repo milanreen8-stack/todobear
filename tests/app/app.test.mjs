@@ -1803,3 +1803,24 @@ mit('Geteilte Dateien: neue Aufgabe, Aufgabe aus einer Liste, Abbrechen', async 
   await teilen(h, 'b.pdf'); await h.bis(blatt); assert.equal(await h.wert(abgelegt), true); await h.wert(`${R}.querySelector('.wahl-s').click()`);
   await h.bis(`!${blatt} && location.search === ''`); await h.p.waitForFunction(() => caches.has('todo-app-geteilt').then((x) => !x)); assert.equal(neu().length, 3);
 }, { sw: true });
+
+const vieleHeute = () => ({ listen: { ...testdaten().listen, 'todo.anna': Array.from({ length: 12 }, (_, i) => { const d = new Date(); const h = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return aufgabe(`z${i}`, `Zeile ${i} Ende`, { day: h, mo: { d: h, p: i } }); }) } });
+mit('Ohne Netz ziehen und umbenennen: „wartet“ nur an der gezogenen Aufgabe, beim Rollen bleibt der Titel lesbar, alles kommt an', async (h) => {
+  const griff = (n) => `${zeile(R, '.haupt .sort', `Zeile ${n} Ende`)}.querySelector('.griff')`; const pille = `${R}.querySelector('.appbar .netz')`;
+  const marken = `[...${R}.querySelectorAll('.haupt .sort')].filter((z) => z.querySelector('.sync')).map((z) => z.dataset.key).join()`;
+  const schlange = "JSON.parse(localStorage.getItem('fue-off-queue') || '[]')"; const plaetze = async () => (await h.liste('todo.anna')).filter((i) => i.uid.startsWith('z')).sort((a, b) => JSON.parse(a.description.slice(1)).mo.p - JSON.parse(b.description.slice(1)).mo.p).map((i) => i.uid);
+  await h.p.context().setOffline(true); await h.bis(`${pille}.innerText === 'Kein Netz'`);
+  await h.ziehen(griff(5), await h.wert(`__ort(${griff(1)}).y - __ort(${griff(5)}).y - 6`), { halt: 200 });
+  await h.bis(`${schlange}.length === 5`, 'alle Plätze sind gemerkt'); await h.bis(`${marken} === 'z5'`, 'nur die gezogene trägt die Marke');
+  assert.equal(await h.wert(`${pille}.innerText`), 'Kein Netz · 1 wartet');
+  // Gerollt steht der kleine Titel daneben und passt ganz hinein, wieder oben steht der volle Hinweis
+  const titel = `${R}.querySelector('.appbar .abt')`; const rollen = (y) => h.wert(`(() => { for (let n = __k(); n; n = n.parentNode || n.host) if (n.scrollHeight > n.clientHeight + 5) n.scrollTop = ${y}; })()`);
+  await rollen(250); await h.bis(`${pille}.innerText.trim() === '1' && ${titel}.innerText === 'Mein Tag' && ${titel}.scrollWidth <= ${titel}.clientWidth`, 'Titel ganz zu lesen');
+  assert.equal(await h.wert(`${pille}.getAttribute('aria-label')`), 'Kein Netz · 1 wartet');
+  await rollen(0); await h.bis(`${pille}.innerText === 'Kein Netz · 1 wartet'`);
+  // Liste umbenennen: Jede Aufgabe wird geändert, Marken kommen keine dazu
+  await h.wert("__k()._listenAendern(['Haus'], { Aufgaben: 'Haus' })"); await h.bis(`${schlange}.length > 12`); await h.bis(`${marken} === 'z5'`);
+  await h.p.context().setOffline(false); await h.bis(`${schlange}.length === 0`, 'alles übertragen', 20000);
+  assert.deepEqual((await plaetze()).slice(0, 7), ['z0', 'z5', 'z1', 'z2', 'z3', 'z4', 'z6']);
+  assert.ok((await h.liste('todo.anna')).filter((i) => i.uid.startsWith('z')).every((i) => JSON.parse(i.description.slice(1)).l === 'Haus'));
+}, { daten: vieleHeute });

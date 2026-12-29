@@ -483,7 +483,7 @@ class FueListen extends HTMLElement {
     this._el.haupt.classList.toggle('voll', handy);
     this._blatt.sperren(handy && !!this._blatt.offen());
     if (sicht !== 'Mein Tag') this._ziehbar(this._el.haupt, 'y', true, (keys, uid) => this._aufgabeVerschieben(keys, uid));
-    else this._ziehbar(this._el.haupt, 'y', true, (keys) => this._meinTagReihe(keys));
+    else this._ziehbar(this._el.haupt, 'y', true, (keys, uid) => this._meinTagReihe(keys, uid));
     const x = alle.find((y) => y.it.uid === this._sel);
     if (x && this.clientWidth > 720) {
       this._el.w.classList.add('mitdet');
@@ -512,6 +512,9 @@ class FueListen extends HTMLElement {
       n.hidden = !z; if (!z) return;
       n.classList.toggle('off', !z.on); n.title = z.lang || '';
       n.innerHTML = `<ha-icon icon="${z.on ? 'mdi:sync' : 'mdi:cloud-off-outline'}"></ha-icon><span></span>`; n.lastChild.textContent = (n.closest('.me') && z.knapp) || z.text;
+      // Am Handy, sobald daneben der kleine Titel steht: nur Symbol und Zahl
+      const kurz = z.zahl != null && !!n.closest('.appbar'); n.classList.toggle('kurz', kurz);
+      if (kurz) { n.setAttribute('aria-label', z.text); if (z.zahl) { const i = document.createElement('i'); i.textContent = z.zahl; n.append(i); } } else n.removeAttribute('aria-label');
       n.onclick = z.lang ? () => fueOffline.hinweis(z.lang, 5000) : null; n.style.cursor = z.lang ? 'pointer' : '';
     });
     const me = (neu && neu.querySelector('.met')) || this.shadowRoot.querySelector('.me .met'); if (me) me.hidden = !!z;

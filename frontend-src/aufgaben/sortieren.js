@@ -116,7 +116,7 @@ const FUE_AG_SORT = {
   /** Aufgaben ohne Liste fest in die Standardliste schreiben: bevor sie wechselt (sonst wandern alle mit) und bevor die
    *  Integration eine Liste teilt (sie kennt die Wahl nicht und nähme Aufgaben ohne Liste zur obersten) */
   _stdEinordnen() {
-    return Promise.all(this._aufgaben().filter((x) => x.e === this._ent && x.m.l !== x.k).map((x) => this._speichern(x.it, { ...x.m, l: x.k })));
+    return Promise.all(this._aufgaben().filter((x) => x.e === this._ent && x.m.l !== x.k).map((x) => this._speichern(x.it, { ...x.m, l: x.k }, {}, { still: 1 })));
   },
   _stdSetzen(l) { this._stdEinordnen(); this._addListe = null; this._ordSpeichern({ ...this._ordAlle(), '': l }); },
   _ordKnopf() {

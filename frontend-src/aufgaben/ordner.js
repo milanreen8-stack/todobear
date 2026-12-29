@@ -117,7 +117,7 @@ const FUE_AG_ORDNER = {
     const um = this._aufgaben().filter((x) => !x.k.startsWith('g:') && map[x.k]); // vor dem Umbenennen, Aufgaben ohne Liste hängen an der Standardliste
     this._ordUmbenennen(map);
     this._listenSpeichern([...new Set(liste)], weg);
-    um.forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }));
+    um.forEach((x) => this._speichern(x.it, { ...x.m, l: map[x.k] }, {}, { still: 1 }));
     if (map[this._sicht]) this._sichtHalten(map[this._sicht]);
     this._zeichnen();
   },
@@ -488,7 +488,7 @@ const FUE_AG_ORDNER = {
         // Wer die Personen ändert, steht vorn (die Integration nennt ihn im Push an neue Personen)
         const p = wechsel() ? [this._person(), ...gew] : gL.p;
         this._gListenSpeichern(gAlle.map((l) => (l.n === gL.n ? { ...l, n: neu, p, ...(box._hhWeg ? { h: undefined } : {}) } : l)));
-        if (neu !== alt) teil.forEach((y) => this._speichern(y.it, { ...y.m, l: neu }));
+        if (neu !== alt) teil.forEach((y) => this._speichern(y.it, { ...y.m, l: neu }, {}, { still: 1 }));
         if (gruppe && gruppe !== gruppeAlt) this._gruppeAufklappen(gruppe);
         this._gEinordnen(gL.n, neu, gruppe); this._ordUmbenennen({ [sicht]: 'g:' + neu });
         this._gNeuBis = Date.now() + 4000; this._sicht = 'g:' + neu; this._zeichnen();

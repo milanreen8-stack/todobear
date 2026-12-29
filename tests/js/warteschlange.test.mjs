@@ -282,3 +282,29 @@ test('Lange gewartete Änderung an einer Aufgabe sagt HA vorher ihren Zeitpunkt,
   await offlineDann(a, ['add_item', { item: 'Brot', entity_id: AK }]); await a.off.leeren();
   assert.equal(zeiten.length, 2); assert.deepEqual(a.namen(AK), ['Hotel', 'Koffer', 'Brot']);
 });
+
+test('Nur Mitgeändertes (still) wird gepuffert und übertragen, trägt aber keine Marke; gezählt werden Einträge', async () => {
+  const a = aufbau(); const l = ['x1', 'x2', 'x3'].map((uid) => ({ uid, summary: uid, description: '' }));
+  a.ha.listen[EK] = l.map((i) => ({ ...i })); a.off.speichern(EK, l); const echt = Date.now; let jetzt = echt(); Date.now = () => jetzt;
+  try {
+    a.conn.connected = false; a.off.anmelden(a.hass); jetzt += 5100; a.off.hinweis('x', 0); // „Offline“ steht
+    const aendern = (item, d, x) => a.off.svc(a.hass, 'todo', 'update_item', { entity_id: EK, item, description: d }, x);
+    const marken = () => a.off.sicht(EK).filter((i) => i.haengt).map((i) => i.uid); const zuletzt = () => a.hinweise.at(-1);
+    await aendern('x1', 'a'); await aendern('x2', 'b', { still: 1 }); await aendern('x3', 'c', { still: 1 });
+    assert.deepEqual(marken(), ['x1']); assert.match(zuletzt(), / 1 wartet$/); assert.equal(a.schlange().length, 3);
+    await aendern('x1', 'd'); assert.match(zuletzt(), / 1 wartet$/, 'zweite Änderung am selben Eintrag');
+    await aendern('x2', 'e'); assert.deepEqual(marken(), ['x1', 'x2']); assert.match(zuletzt(), / 2 wartet$/, 'selbst geändert: mit Marke');
+    assert.ok(a.off.sicht(EK).every((i) => i.wartet), 'die Upload-Sperre gilt weiter für alle');
+  } finally { Date.now = echt; }
+  a.conn.connected = true; await a.off.leeren();
+  assert.deepEqual([a.ha.listen[EK].map((i) => i.description), a.schlange().length], [['d', 'e', 'c'], 0]);
+});
+
+test('Nur Mitgeändertes in der Schlange (Liste umbenannt): keine Marke, oben steht trotzdem, dass etwas wartet', async () => {
+  const a = aufbau(); a.off.speichern(EK, [{ uid: 'x1', summary: 'x1' }, { uid: 'x2', summary: 'x2' }]); const echt = Date.now; let jetzt = echt(); Date.now = () => jetzt;
+  try {
+    a.conn.connected = false; a.off.anmelden(a.hass); jetzt += 5100; a.off.hinweis('x', 0); // „Offline“ steht
+    for (const item of ['x1', 'x2']) await a.off.svc(a.hass, 'todo', 'update_item', { entity_id: EK, item, description: 'n' }, { still: 1 });
+    assert.ok(a.off.sicht(EK).every((i) => !i.haengt)); assert.match(a.hinweise.at(-1), / 1 wartet$/);
+  } finally { Date.now = echt; }
+});

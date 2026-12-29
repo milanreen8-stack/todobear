@@ -96,12 +96,13 @@ const FUE_AG_ZEILEN = {
     }
     if (!this._suchFokus) { this._suchFokus = true; setTimeout(() => { inp.focus(); this._suchFokus = false; }, 30); }
   },
-  _meinTagReihe(keys) {
+  /** gezogen: die Aufgabe, die bewegt wurde. Alle anderen rücken nur mit und zeigen ohne Netz kein „wartet“ */
+  _meinTagReihe(keys, gezogen) {
     const h = this._heute(); const alle = this._aufgaben();
     keys.forEach((uid, i) => {
       const x = alle.find((y) => y.it.uid === uid); if (!x) return;
       if (x.m.mo && x.m.mo.d === h && x.m.mo.p === i) return;
-      this._speichern(x.it, { ...x.m, mo: { d: h, p: i } });
+      this._speichern(x.it, { ...x.m, mo: { d: h, p: i } }, {}, { still: uid !== gezogen });
     });
   },
   // Zeile einer Aufgabe in der Liste (für Zuklappen vor dem Speichern)

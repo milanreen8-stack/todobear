@@ -157,10 +157,10 @@ const FUE_AG_DATEN = {
   _gesperrt(x) { if (x.it.status !== 'needs_action') return false; const s = this._sperre(x); return s.offen.length + s.unbekannt > 0; },
   _warten(x) { const r = this._ref(x); return this._aufgaben().filter((y) => y.it.status === 'needs_action' && (y.m.nach || []).includes(r)); },
   _svc(d, s, data, x) { return fueOffline.svc(this._hass, d, s, data, x); },
-  _speichern(it, m, extra = {}) {
+  _speichern(it, m, extra = {}, x = {}) {
     const ent = this._entVon(it.uid);
     this._laeuft++;
-    return this._svc('todo', 'update_item', { entity_id: ent, item: it.uid, description: '⚙ ' + JSON.stringify(this._fuerEnt(m, ent)), ...extra })
+    return this._svc('todo', 'update_item', { entity_id: ent, item: it.uid, description: '⚙ ' + JSON.stringify(this._fuerEnt(m, ent)), ...extra }, x)
       .finally(() => { this._laeuft = Math.max(0, this._laeuft - 1); if (!this._laeuft) this._bald(); });
   },
   _umziehen(x, m, ziel) {

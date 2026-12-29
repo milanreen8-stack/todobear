@@ -80,15 +80,14 @@ const fueTitelleiste = (karte, leiste, klein) => {
     if (zeile) an(zeile, [{ opacity: 1 }, { opacity: 0 }], t, '8px', '36px');
   };
   const binden = () => {
-    loesen();
+    loesen(); leiste.classList.remove('titelda');
     if (!hoehe) breit();
     if (!titel || !hoehe) { karte.classList.remove('gerollt'); return; }
-    if (!weich) {
-      const meldung = (es) => karte.classList.toggle('gerollt', !es[es.length - 1].isIntersecting);
-      const rand = `-${hoehe}px 0px 0px 0px`;
-      try { io = new IntersectionObserver(meldung, { root: document, rootMargin: rand }); } catch (e) { io = new IntersectionObserver(meldung, { rootMargin: rand }); }
-      io.observe(titel); return;
-    }
+    // titelda: Der kleine Titel steht in der Leiste, der Hinweis „Kein Netz“ daneben macht ihm Platz (karte.js, _netzMalen)
+    const meldung = (es) => { const weg = !es[es.length - 1].isIntersecting; leiste.classList.toggle('titelda', weg); if (!weich) karte.classList.toggle('gerollt', weg); };
+    const rand = `-${hoehe}px 0px 0px 0px`;
+    try { io = new IntersectionObserver(meldung, { root: document, rootMargin: rand }); } catch (e) { io = new IntersectionObserver(meldung, { rootMargin: rand }); }
+    io.observe(titel); if (!weich) return;
     // exit 0 %: Oberkante erreicht die Leiste, exit 100 %: ganz dahinter
     const lage = (el) => new ViewTimeline({ subject: el, inset: [CSS.px(hoehe), 'auto'] });
     const aus = [{ opacity: 1 }, { opacity: 0 }];
