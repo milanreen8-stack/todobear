@@ -270,29 +270,30 @@ class TaskFiles:
             (self.folder / f"{fid}.txt").write_text(unicodedata.normalize("NFC", text.decode("utf-8", "replace")), encoding="utf-8")
 
     async def search(self, user: Any, query: str) -> dict[str, str]:
-        """File id and the words around the first hit, for the PDFs at the tasks this user may see."""
-        query = " ".join(unicodedata.normalize("NFC", query).split())
-        if not query:
+        """File id and the words around a hit, for the PDFs at the tasks this user may see that have at least one word of
+        the query. The card decides: the other words may be in the title or the notes."""
+        words = unicodedata.normalize("NFC", query).lower().split()
+        if not words:
             return {}
         fids = [
             fid for eid in self.app.task_lists() if self.may(user, eid)
             for i in await self.app.list_items(eid) for fid in pdf_ids(read_meta(i.get("description")))
         ]
-        return await self.hass.async_add_executor_job(self._search, list(dict.fromkeys(fids)), query)
+        return await self.hass.async_add_executor_job(self._search, list(dict.fromkeys(fids)), words)
 
-    def _search(self, fids: list[str], query: str) -> dict[str, str]:
-        wanted = re.compile(re.escape(query), re.IGNORECASE)
-        hits: dict[str, str] = {}
+    def _search(self, fids: list[str], words: list[str]) -> dict[str, str]:
+        # The longest word says most, so the excerpt begins there
+        wanted = [_wanted(w) for w in sorted(dict.fromkeys(words), key=len, reverse=True)]
+        found: list[tuple[int, str, str]] = []
         for fid in fids:
             try:
                 text = (self.folder / f"{fid}.txt").read_text(encoding="utf-8")
             except OSError:
                 continue
-            if hit := wanted.search(text):
-                hits[fid] = text[max(0, hit.start() - 40) : hit.end() + 120]
-                if len(hits) >= MAX_HITS:
-                    break
-        return hits
+            if hits := [hit for w in wanted if (hit := w.search(text))]:
+                found.append((len(hits), fid, _excerpt(text, hits)))
+        found.sort(key=lambda f: -f[0])
+        return {fid: text for _, fid, text in found[:MAX_HITS]}
 
     # ---------------------------------------------------------------- clean-up
 
@@ -337,6 +338,39 @@ def file_ids(meta: dict[str, Any] | None) -> list[str]:
     """Ids of the files in a ⚙ block."""
     files = (meta or {}).get("f")
     return [f["i"] for f in files if isinstance(f, dict) and FILE_ID.match(str(f.get("i")))] if isinstance(files, list) else []
+
+
+FORMS = {"a": "aàáâäãå", "c": "cç", "e": "eèéêë", "i": "iìíîï", "n": "nñ", "o": "oòóôöõ", "u": "uùúûü", "y": "yýÿ"}
+
+
+def _wanted(word: str) -> re.Pattern[str]:
+    """Pattern for one word: "muell", "mull" and "müll" find each other. The same rules as in the cards
+    (frontend-src/aufgaben/suche.js, fueSuchMuster)."""
+
+    def one(c: str) -> str:
+        forms = FORMS.get(unicodedata.normalize("NFD", c)[0])
+        return f"[{forms}]" if forms else re.escape(c)
+
+    out = []
+    for part in re.findall(r"ss|ß|ae|oe|ue|.", word, re.DOTALL):
+        if part in ("ss", "ß"):
+            out.append("(?:ss|ß)")
+        elif len(part) == 2:
+            out.append(f"(?:{one(part[0])}{one('e')}|{ {'ae': 'ä', 'oe': 'ö', 'ue': 'ü'}[part]})")
+        elif part in "äöü":
+            out.append(f"(?:{ {'ä': 'a', 'ö': 'o', 'ü': 'u'}[part]}e|{one(part)})")
+        else:
+            out.append(one(part))
+    return re.compile("".join(out), re.IGNORECASE)
+
+
+def _excerpt(text: str, hits: list[re.Match[str]]) -> str:
+    """The words around the first hit, and a short piece around each other one that is not in there."""
+    pieces: list[tuple[int, int]] = []
+    for hit in hits:
+        if not any(a <= hit.start() and hit.end() <= b for a, b in pieces):
+            pieces.append((max(0, hit.start() - (20 if pieces else 40)), hit.end() + (30 if pieces else 120)))
+    return " … ".join(text[a:b].strip() for a, b in pieces)
 
 
 def pdf_ids(meta: dict[str, Any] | None) -> list[str]:

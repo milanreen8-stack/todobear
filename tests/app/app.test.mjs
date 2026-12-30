@@ -146,6 +146,10 @@ mit('Suche: Treffer nach Listen, Text in PDFs kommt von Home Assistant dazu, ohn
   assert.equal(await h.wert(`${fund}.querySelector('mark').textContent`), 'Zählernummer'); assert.deepEqual(await gefragt(), ['zählernummer'], 'eine Frage, nicht je Zeichen');
   await tippe('re'); await h.bis(`${R}.querySelectorAll('.haupt .t').length === 2`); await h.p.waitForTimeout(500); assert.equal((await gefragt()).length, 1, 'erst ab drei Zeichen');
   assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.skh')].map((k) => k.textContent)`), ['Aufgaben1', 'Haus1']);
+  // Wörter in beliebiger Reihenfolge, auch eins im Titel und eins im PDF. Mit Tippfehler im eigenen Abschnitt
+  await tippe('124 strom'); await h.bis(`${fund} && ${fund}.querySelector('mark').textContent === '124'`); assert.deepEqual(await titel(), ['Stromrechnung']);
+  await tippe('rechnugn'); await h.bis(`${R}.querySelector('.skh') && ${R}.querySelector('.skh').textContent === 'Ähnliche Treffer1'`); assert.deepEqual(await titel(), ['Stromrechnung']);
+  assert.equal(await h.wert(`${R}.querySelector('.haupt .tz mark').textContent`), 'Stromrechnung');
   await tippe('gibtsnicht'); await h.bis(`${R}.querySelector('.sleer b').textContent === 'Sucht in PDFs …'`); await h.bis(`${R}.querySelector('.sleer b').textContent === 'Nichts gefunden'`);
   await h.p.context().setOffline(true); await h.bis(`${R}.querySelector('.sk .netz').getClientRects().length > 0`, 'Hinweis „Kein Netz“ steht im Suchfeld', 20000);
   await tippe('zähler'); await h.bis(`${R}.querySelector('.sleer span').textContent.includes('nur mit Verbindung')`); await h.p.context().setOffline(false);

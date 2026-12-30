@@ -37,11 +37,11 @@ const FUE_AG_ZEILEN = {
   /** Text in angehängten PDFs kennt nur Home Assistant. Die Treffer kommen kurz nach den eigenen dazu; gefragt wird ab
    *  drei Zeichen und nur, wenn an einer Aufgabe ein PDF hängt. stand: '', 'sucht', 'offline' */
   _suchPdfHolen() {
-    const q = fueSuchText(this._suche).replace(/\s+/g, ' ').trim().toLowerCase(); const da = this._suchPdf;
+    const q = fueSuchFrage(this._suche); const da = this._suchPdf;
     if (da && da.q === q && (da.stand !== 'offline' || !fueOffline.netz())) return;
-    clearTimeout(this._suchUhr); 
-    // Beim Weitertippen bleiben die Treffer stehen, die noch passen, sonst flackert die Liste
-    const neu = this._suchPdf = { q, hits: Object.fromEntries(Object.entries((q && da && da.hits) || {}).filter(([, t]) => fueFundstelle(t, q))), stand: '' };
+    clearTimeout(this._suchUhr);
+    // Beim Weitertippen bleiben die Treffer stehen, bis die neuen da sind, sonst flackert die Liste (ob sie noch passen, prüft _suchen)
+    const neu = this._suchPdf = { q, hits: (q && da && da.hits) || {}, stand: '' };
     if (this._suchPdfOhne || q.length < 3 || !this._aufgaben().some((x) => (x.m.f || []).some((f) => f.t === 'application/pdf'))) return;
     const h = fueOffline.netz(); if (!h) { neu.stand = 'offline'; return; }
     neu.stand = 'sucht';
@@ -79,51 +79,48 @@ const FUE_AG_ZEILEN = {
     };
     const zeigen = this._suchZeigen = () => {
       alle = this._aufgaben();
-      const q = fueSuchText(this._suche).replace(/\s+/g, ' ').trim().toLowerCase(); erg.replaceChildren();
+      const q = fueSuchFrage(this._suche); erg.replaceChildren();
       if (!q) { erg.appendChild(bild('mdi:magnify', 'Wonach suchst du?', 'Titel, Notizen, Schritte, Dateinamen und der Text in PDFs, in allen Listen')); return; }
-      const pdf = (this._suchPdf && this._suchPdf.q === q && this._suchPdf.hits) || {};
-      // Fundstellen außerhalb des Titels: je Art die erste, mit Anzahl der weiteren
-      const stellen = (x) => [
-        ['mdi:note-text-outline', 'Notiz', [[fueNotizKlar(x.m.no)]]],
-        ['mdi:checkbox-marked-circle-outline', 'Schritt', (x.m.sub || []).map((s2) => [s2[0]])],
-        ['mdi:paperclip', 'Datei', (x.m.f || []).map((f) => [f.n, fueDateiSymbol(f.t)])],
-        ['mdi:file-pdf-box', 'PDF', (x.m.f || []).map((f) => [pdf[f.i], '', f.n])],
-      ].map(([icon, art, texte]) => {
-        const fund = texte.map(([t, ic, n]) => [t && fueFundstelle(t, q), ic, n]).filter(([f]) => f);
-        return fund.length ? { icon: fund[0][1] || icon, art: fund[0][2] || art, weg: art, teile: fund[0][0], mehr: fund.length - 1 } : null;
-      }).filter(Boolean);
-      const imTitel = (x) => !!fueFundstelle(x.it.summary, q);
-      const tr = alle.filter((x) => imTitel(x) || stellen(x).length);
-      // Steckt der Treffer nicht im Titel, steht darunter, wo er ist
+      const pdf = (this._suchPdf && this._suchPdf.q === q && this._suchPdf.hits) || {}; const worte = fueSuchWorte(q);
+      const tr = new Map(); // Aufgabe → Treffer
+      alle.forEach((x) => {
+        const f = x.m.f || [];
+        const e = fueSuchPruefen(worte, [
+          { titel: true, texte: [{ t: x.it.summary }] },
+          { icon: 'mdi:note-text-outline', art: 'Notiz', texte: x.m.no ? [{ t: fueNotizKlar(x.m.no) }] : [] },
+          { icon: 'mdi:checkbox-marked-circle-outline', art: 'Schritt', texte: (x.m.sub || []).map((s2) => ({ t: s2[0] })) },
+          { icon: 'mdi:paperclip', art: 'Datei', texte: f.map((d) => ({ t: d.n, icon: fueDateiSymbol(d.t) })) },
+          { icon: 'mdi:paperclip', art: 'PDF', texte: f.filter((d) => pdf[d.i]).map((d) => ({ t: pdf[d.i], icon: 'mdi:file-pdf-box', name: d.n, genau: true })) },
+        ]);
+        if (e) tr.set(x, e);
+      });
+      const mitMarke = (el, teile) => el.replaceChildren(...teile.map(([t, an]) => (an ? fueText('mark', '', t) : document.createTextNode(t))));
+      // Was nicht im Titel steckt, steht darunter, mit dem Ort: je Art eine Stelle und die Anzahl der weiteren
       const wo = (x, wr) => {
-        const tt = wr.querySelector('.tt'); if (!tt || imTitel(x)) return;
-        stellen(x).forEach((f) => {
-          const z = document.createElement('div'); z.className = 'fund'; const t = document.createElement('span'); t.className = 'ft';
-          const m = document.createElement('mark'); m.textContent = f.teile[1]; t.append(f.teile[0], m, f.teile[2]);
-          const ic = fueSym(f.icon); ic.title = f.art; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', f.art);
+        const tt = wr.querySelector('.tt'); if (!tt) return;
+        tr.get(x).funde.forEach((f) => {
+          const z = document.createElement('div'); z.className = 'fund'; const t = document.createElement('span'); t.className = 'ft'; mitMarke(t, f.teile);
+          const ic = fueSym(f.text.icon || f.feld.icon); ic.title = f.text.name || f.feld.art; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', ic.title);
           z.append(ic, t); if (f.mehr) { const n = document.createElement('span'); n.textContent = `+${f.mehr}`; z.appendChild(n); }
           tt.appendChild(z);
           // Das Symbol steht schon vor der Fundstelle
-          const weg = { Notiz: 'mdi:note-text-outline', Schritt: 'mdi:checkbox-marked-circle-outline', Datei: 'mdi:paperclip', PDF: 'mdi:paperclip' }[f.weg];
-          tt.querySelectorAll('.mt > span').forEach((s2) => { const i2 = s2.querySelector('ha-icon'); if (i2 && i2.getAttribute('icon') === weg) s2.remove(); });
+          tt.querySelectorAll('.mt > span').forEach((s2) => { const i2 = s2.querySelector('ha-icon'); if (i2 && i2.getAttribute('icon') === f.feld.icon) s2.remove(); });
           const mt = tt.querySelector('.mt'); if (mt && !mt.childElementCount) mt.remove();
         });
       };
-      const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action').sort(fueZuletztFertig);
-      const mark = (wr) => {
-        const tt = wr.querySelector('.tt > .tz'); const tn = tt && tt.firstChild; if (!tn || tn.nodeType !== 3) return;
-        const t = tn.textContent; const i = t.toLowerCase().indexOf(q); if (i < 0) return;
-        const m = document.createElement('mark'); m.textContent = t.slice(i, i + q.length);
-        tt.replaceChild(document.createTextNode(t.slice(i + q.length)), tn); tt.insertBefore(m, tt.firstChild); tt.insertBefore(document.createTextNode(t.slice(0, i)), m);
-      };
+      const genau = [...tr.keys()].filter((x) => tr.get(x).genau); const da = (x) => x.it.status === 'needs_action';
+      const offen = genau.filter(da); const fertig = genau.filter((x) => !da(x)).sort(fueZuletztFertig);
+      const aehnlich = [...tr.keys()].filter((x) => !tr.get(x).genau).sort((a, b2) => da(b2) - da(a)).slice(0, 20);
+      const mark = (x, wr) => { const tz = wr.querySelector('.tt > .tz'); const t = tr.get(x).titel; if (tz && t) mitMarke(tz, t); };
       const hin = (x, el) => el.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('.cb')) return; this._suchAn = false; this._keep = null; this._sicht = x.k; this._sel = x.it.uid; this._zeichnen(); });
       const kopf = (t, n, sym) => { const z = document.createElement('div'); z.className = 'skh'; if (sym) z.appendChild(sym); z.append(fueText('b', '', t), fueText('span', '', String(n))); erg.appendChild(z); };
-      const reihe = (x, mitListe) => this._zeile(x, mitListe, false).forEach((el) => { mark(el); wo(x, el); hin(x, el); el.querySelectorAll('.sonne,.griff').forEach((k) => k.remove()); erg.appendChild(el); });
+      const reihe = (x, mitListe) => this._zeile(x, mitListe, false).forEach((el) => { mark(x, el); wo(x, el); hin(x, el); el.querySelectorAll('.sonne,.griff').forEach((k) => k.remove()); erg.appendChild(el); });
       { const je = new Map(); offen.forEach((x) => je.set(x.k, [...(je.get(x.k) || []), x]));
         je.forEach((xs, k) => { kopf(this._zeilenName(k).split(' / ').map(fueOhneEmoji).join(' / '), xs.length, fueListenSym(this._kurz(this._zeilenName(k)), k.startsWith('g:') ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 18)); xs.forEach((x) => reihe(x, false)); });
       }
       if (fertig.length) { kopf('Erledigt', fertig.length); fertig.forEach((x) => reihe(x, true)); }
-      if (!tr.length) {
+      if (aehnlich.length) { kopf('Ähnliche Treffer', aehnlich.length); aehnlich.forEach((x) => reihe(x, true)); }
+      if (!tr.size) {
         const st = this._suchPdf && this._suchPdf.q === q ? this._suchPdf.stand : '';
         if (st === 'sucht') erg.appendChild(bild('mdi:file-pdf-box', 'Sucht in PDFs …', 'In Titeln, Notizen, Schritten und Dateinamen steht es nicht'));
         else erg.appendChild(bild('mdi:magnify-close', 'Nichts gefunden', st === 'offline' ? 'Der Inhalt von PDFs lässt sich nur mit Verbindung zu Home Assistant durchsuchen' : `Kein Treffer für „${this._suche.trim()}“`));

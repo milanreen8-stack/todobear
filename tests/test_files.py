@@ -200,9 +200,12 @@ async def test_search_in_pdfs(hass: HomeAssistant, anna, hass_ws_client) -> None
     user = next(u for u in users if files.may(u, ANNA))
     hits = await files.search(user, "  BETRAG ")
     assert set(hits) == {mine, shared} and "Müller Betrag 124,50 Euro für Handwerker" in hits[mine]
-    assert set(await files.search(user, "mu\u0308ller betrag")) == {mine}
+    assert set(await files.search(user, "mu\u0308ller")) == {mine}
     with patch.object(anna.app, "person_of_user", return_value="person.ben"):
         assert set(await files.search(user, "betrag")) == {shared}
+    # Order and spelling of umlauts do not matter, one word is enough here (the other may be in the title)
+    assert "Rechnung Müller" in (await files.search(user, "handwerker mueller"))[mine]
+    assert set(await files.search(user, "muller steuer")) == {mine}
     assert await files.search(user, ".*") == {} and await files.search(user, " ") == {} and await files.search(None, "betrag") == {}
     # What is there already is read at the next start, what is gone takes its text along
     (anna.folder / f"{mine}.txt").unlink()

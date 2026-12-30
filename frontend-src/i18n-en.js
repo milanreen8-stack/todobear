@@ -829,6 +829,7 @@ const FUE_EN = {
   'Titel, Notizen, Schritte, Dateinamen und der Text in PDFs, in allen Listen': 'Titles, notes, steps, file names and the text in PDFs, in all lists',
   'Wonach suchst du?': 'What are you looking for?',
   'Eingabe löschen': 'Clear input',
+  'Ähnliche Treffer': 'Similar results',
   'Sucht in PDFs …': 'Searching PDFs …',
   'In Titeln, Notizen, Schritten und Dateinamen steht es nicht': 'It is not in titles, notes, steps or file names',
   'Der Inhalt von PDFs lässt sich nur mit Verbindung zu Home Assistant durchsuchen': 'The text in PDFs can only be searched with a connection to Home Assistant',

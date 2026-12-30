@@ -69,7 +69,7 @@ They get a push, and "For me" shows only what is yours.
 Ticked off too early, or deleted or moved the wrong one? For a few seconds "Undo" brings it back, for tasks and for shopping. On
 a computer Ctrl+Z does the same, N starts a new task and / opens the search.
 
-The search goes through all lists: titles, notes, steps, file names and the text in attached PDFs. A scan that is only a picture has no text to find.
+The search goes through all lists: titles, notes, steps, file names and the text in attached PDFs. A scan that is only a picture has no text to find. The order of the words does not matter, “muell” also finds “Müll”, and small typos still lead to the right task (not inside PDFs).
 
 You sort your tasks into lists and groups, and you can share a list with some or all of the others, also later
 when it is already full, and stop sharing it again. New tasks from My Day go to your default list, which you pick in "Edit list". If you delete it, "No list" at the bottom collects what has no list. Within a list you drag the tasks into your own order or have them sorted: by due date, by priority, by open

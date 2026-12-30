@@ -70,7 +70,7 @@ Aufgabe jemandem geben. Wer sie bekommt, erfährt es per Push, und mit „Für m
 Zu früh abgehakt, das Falsche gelöscht oder verschoben? Ein paar Sekunden lang holt „Rückgängig“ alles zurück, bei Aufgaben und
 im Einkauf. Am Computer geht das auch mit Strg+Z, N beginnt eine neue Aufgabe und / öffnet die Suche.
 
-Die Suche geht durch alle Listen: Titel, Notizen, Schritte, Dateinamen und den Text in angehängten PDFs. In einem Scan, der nur ein Bild ist, gibt es keinen Text zu finden.
+Die Suche geht durch alle Listen: Titel, Notizen, Schritte, Dateinamen und den Text in angehängten PDFs. In einem Scan, der nur ein Bild ist, gibt es keinen Text zu finden. Die Reihenfolge der Wörter ist egal, „muell“ findet auch „Müll“, und kleine Tippfehler führen trotzdem zur richtigen Aufgabe (nur nicht in PDFs).
 
 Deine Aufgaben sortierst du in Listen und Gruppen, und eine Liste kannst du mit einigen oder allen teilen, auch später,
 wenn sie schon voll ist, und das Teilen wieder beenden. Neue Aufgaben aus „Mein Tag“ landen in deiner Standardliste, welche das ist, legst du in „Liste bearbeiten“ fest. Löschst du sie, sammelt „Ohne Liste“ ganz unten, was keine Liste hat. In einer Liste ziehst du die Aufgaben in deine Reihenfolge oder lässt sie sortieren: nach
