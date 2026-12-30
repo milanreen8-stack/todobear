@@ -11,30 +11,52 @@
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
  *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.31.2', seit: '2026-12-26', bild: 'menue',
-  gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
-    ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten. Beide Bereiche heben sich jetzt deutlicher vom Hintergrund ab.'],
-    ['Geteilte Listen in deine Gruppen', 'Zieh eine geteilte Liste einfach in eine deiner Gruppen. Das gilt nur für dich, bei den anderen ändert sich nichts.'],
-    ['Immer zur Hand', '„Neue Liste“ und „Neue Gruppe“ bleiben unten stehen, auch wenn du viele Listen hast.'],
+  v: '0.32.0', seit: '2026-12-31', bild: 'suche',
+  gross: ['Finde alles wieder', 'Die Suche sieht neu aus und findet viel mehr als bisher.', [
+    ['Auch in PDFs', 'Hängt an einer Aufgabe ein PDF, sucht TodoBear auch darin. Nur Scans, die bloß ein Bild sind, kann es nicht lesen.'],
+    ['Fast richtig reicht', 'Die Reihenfolge der Wörter ist egal, „muell“ findet auch „Müll“, und bei einem Tippfehler zeigt dir TodoBear ähnliche Treffer.'],
+    ['Nach Listen geordnet', 'Du siehst gleich, in welcher Liste ein Treffer steht. Die Lupe ist immer oben, am PC neben deinem Namen.'],
   ]],
   themen: [
-    [['protokoll', 'e'], 'Wer hat was geändert?', [
-      ['Das Protokoll', 'Tippe ganz unten in einer Aufgabe auf „Erstellt“. Dann siehst du, wer wann was geändert hat.'],
-      ['Ab jetzt', 'Es beginnt mit diesem Update. Bei älteren Aufgaben steht nur, wann sie erstellt und erledigt wurden.'],
+    [['datei', 'e'], 'Dateien aus anderen Apps', [
+      ['', 'Tippe in einer anderen App auf „Teilen“ und wähl TodoBear, zum Beispiel für einen Scan aus Google Files. Dann suchst du nur noch die Aufgabe aus. Das geht auf Android.'],
     ]],
-    [['ordner', 'f'], 'Gruppen', [
-      ['Direkt in die Gruppe', 'In jeder offenen Gruppe steht „Neue Liste“. Tippst du darauf, landet die Liste gleich in dieser Gruppe. Ist die Gruppe noch leer, tippe auf das Feld darin.'],
-      ['Gruppen füllen', 'Bei „Neue Gruppe“ suchst du dir bestehende Listen jetzt in einem eigenen Blatt aus. Ist eine Liste schon in einer anderen Gruppe, steht vorher da, dass sie umzieht.'],
+    [['einkauf', 0], 'Einkaufen', [
+      ['Wer wollte das?', 'Klapp einen Artikel auf, und ganz unten steht, wer ihn wann hinzugefügt hat.'],
+      ['Neue Abteilungen', 'Statt „Kühlregal“ gibt es jetzt „Milchprodukte“, „Fleisch & Wurst“ und „Frischetheke“.'],
+      ['Steht schon drauf?', 'Dann bringt dich TodoBear zum Artikel und nennt dir die neue Menge.'],
     ]],
-    [['haushalt', 't'], 'Listen anlegen und teilen', [
-      ['Übersichtlicher', 'Bei einer neuen Liste stellst du Gruppe und Teilen jetzt in zwei klaren Zeilen ein.'],
-      ['Erst der Haushalt, dann die Personen', 'Beim Teilen wählst du zuerst den Haushalt deiner Freunde und dann, wen du dort einladen möchtest.'],
-      ['Beide brauchen Version 0.31', 'Hat der andere Haushalt noch eine ältere Version, bekommen dort alle die Einladung.'],
+    [['glocke', 'f'], 'Benachrichtigungen', [
+      ['Auf einen Blick', 'Der Titel sagt kurz, worum es geht, darunter steht die Aufgabe. Auf Android ist auch ein Bär dabei.'],
+      ['Ein Tipp öffnet TodoBear', 'Hast du die App auf Android installiert, landest du gleich in der richtigen Liste.'],
     ]],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
+  {
+    v: '0.31.2', seit: '2026-12-25', bild: 'menue',
+    gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
+      ['Zwei Bereiche', 'Oben stehen deine eigenen Listen, darunter die geteilten. Beide Bereiche heben sich jetzt deutlicher vom Hintergrund ab.'],
+      ['Geteilte Listen in deine Gruppen', 'Zieh eine geteilte Liste einfach in eine deiner Gruppen. Das gilt nur für dich, bei den anderen ändert sich nichts.'],
+      ['Immer zur Hand', '„Neue Liste“ und „Neue Gruppe“ bleiben unten stehen, auch wenn du viele Listen hast.'],
+    ]],
+    themen: [
+      [['protokoll', 'e'], 'Wer hat was geändert?', [
+        ['Das Protokoll', 'Tippe ganz unten in einer Aufgabe auf „Erstellt“. Dann siehst du, wer wann was geändert hat.'],
+        ['Ab jetzt', 'Es beginnt mit diesem Update. Bei älteren Aufgaben steht nur, wann sie erstellt und erledigt wurden.'],
+      ]],
+      [['ordner', 'f'], 'Gruppen', [
+        ['Direkt in die Gruppe', 'In jeder offenen Gruppe steht „Neue Liste“. Tippst du darauf, landet die Liste gleich in dieser Gruppe. Ist die Gruppe noch leer, tippe auf das Feld darin.'],
+        ['Gruppen füllen', 'Bei „Neue Gruppe“ suchst du dir bestehende Listen jetzt in einem eigenen Blatt aus. Ist eine Liste schon in einer anderen Gruppe, steht vorher da, dass sie umzieht.'],
+      ]],
+      [['haushalt', 't'], 'Listen anlegen und teilen', [
+        ['Übersichtlicher', 'Bei einer neuen Liste stellst du Gruppe und Teilen jetzt in zwei klaren Zeilen ein.'],
+        ['Erst der Haushalt, dann die Personen', 'Beim Teilen wählst du zuerst den Haushalt deiner Freunde und dann, wen du dort einladen möchtest.'],
+        ['Beide brauchen Version 0.31', 'Hat der andere Haushalt noch eine ältere Version, bekommen dort alle die Einladung.'],
+      ]],
+    ],
+  },
   {
     v: '0.30.0', seit: '2026-12-25',
     gross: ['Prioritäten und ganze Sätze', 'Du siehst sofort, was wichtig ist. Und das Datum schreibst du einfach dazu.', [
@@ -138,8 +160,8 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
-  .nub:is(.alexa,.satz,.menue){width:220px;height:84px}
-  .nub:is(.alexa,.satz,.menue) > div{position:static;width:100%;height:100%;margin:0}
+  .nub:is(.alexa,.satz,.menue,.suche){width:220px;height:84px}
+  .nub:is(.alexa,.satz,.menue,.suche) > div{position:static;width:100%;height:100%;margin:0}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
