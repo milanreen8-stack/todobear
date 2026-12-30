@@ -1378,8 +1378,8 @@ class Households(Moving):
             elif name == "for":
                 m.pop("p", None)
                 m.pop("pv", None)
-                if value and (who := self._side_in(h, value[0], value[1])):
-                    m["p"] = who
+                if value and (person := self._side_in(h, value[0], value[1])):
+                    m["p"] = person
                     m.update({k: v for k, v in (("pv", self._side_in(h, value[2], value[3])),) if v})
             elif name == "files":
                 m["fh"] = max(0, value - len(m.get("f") or []))

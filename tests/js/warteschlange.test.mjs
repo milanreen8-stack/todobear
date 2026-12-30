@@ -41,7 +41,7 @@ const aufbau = ({ max = Infinity, daten = {}, locks } = {}) => {
   const schlange = () => JSON.parse(daten['fue-off-queue'] || '[]');
   // Wartet ein neuer Versuch (Uhr mit leeren)?
   const geplant = () => uhren.some((u) => u && u.f === off.leeren);
-  return { daten, hoerer, off, ha, conn, hass, ls, schlange, hinweise, rufe, geplant, namen: (e = EK) => ha.listen[e].map((i) => i.summary) };
+  return { uhren, daten, hoerer, off, ha, conn, hass, ls, schlange, hinweise, rufe, geplant, namen: (e = EK) => ha.listen[e].map((i) => i.summary) };
 };
 const offlineDann = async (a, ...ops) => { a.conn.connected = false; for (const [s, d] of ops) await a.off.svc(a.hass, 'todo', s, { entity_id: EK, ...d }); a.conn.connected = true; };
 
@@ -307,4 +307,28 @@ test('Nur Mitgeändertes in der Schlange (Liste umbenannt): keine Marke, oben st
     for (const item of ['x1', 'x2']) await a.off.svc(a.hass, 'todo', 'update_item', { entity_id: EK, item, description: 'n' }, { still: 1 });
     assert.ok(a.off.sicht(EK).every((i) => !i.haengt)); assert.match(a.hinweise.at(-1), / 1 wartet$/);
   } finally { Date.now = echt; }
+});
+
+// Zeit vorstellen, ohne zu warten
+const spaeter = async (ms, f) => { const echte = Date.now; const t = echte() + ms; Date.now = () => t; try { await f(); } finally { Date.now = echte; } };
+const abgelaufen = async (a, bis) => { for (const u of a.uhren.filter((x) => x && x.ms <= bis && x.f !== a.off.leeren)) await u.f(); };
+
+test('Offline angelegt und gelöscht, die Verbindung kommt vor Ablauf der Frist: bleibt gelöscht', async () => {
+  const a = aufbau(); await offlineDann(a, ['add_item', { item: 'Milch' }]);
+  a.conn.connected = false; a.off.loeschen(a.hass, EK, [a.off.sicht(EK)[0].uid]); a.conn.connected = true;
+  await a.off.leeren(); a.off.speichern(EK, a.ha.listen[EK]);
+  assert.equal(a.off.sicht(EK).length, 0); assert.deepEqual(a.namen(), ['Milch']); // Rückgängig geht noch
+  await spaeter(5000, () => abgelaufen(a, 4500));
+  assert.deepEqual(a.namen(), []);
+});
+
+test('App beim Löschen geschlossen, bevor es ankam: nach dem Öffnen neuer Versuch', async () => {
+  const daten = {}; const a = aufbau({ daten }); a.ha.listen[EK].push({ uid: 'x1', summary: 'Ei', status: 'needs_action' });
+  a.off.anmelden(a.hass); a.off.speichern(EK, a.ha.listen[EK]); a.off.loeschen(a.hass, EK, ['x1']);
+  daten['fue-off-weg'] = JSON.stringify(JSON.parse(daten['fue-off-weg']).map((x) => ({ ...x, l: Date.now() }))); // unterwegs, kam nie an
+  const b = aufbau({ daten }); b.ha.listen = a.ha.listen;
+  await spaeter(5000, async () => { b.off.anmelden(b.hass); await abgelaufen(b, 1000); });
+  assert.deepEqual(b.namen(), ['Ei']);
+  await spaeter(21000, () => abgelaufen(b, 15000));
+  assert.deepEqual(b.namen(), []);
 });

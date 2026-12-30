@@ -32,6 +32,9 @@ test('Deutsch: Datum und Uhrzeit kommen aus dem Titel heraus', () => alle(true, 
   ['Steuer 15. Januar', 'Steuer', '27-01-15', ''],
   ['Steuer 3.1.', 'Steuer', '28-01-03', ''],
   ['Arzt am Freitag, 15. Januar 14 Uhr', 'Arzt', '27-01-15', '14:00'],
+  ['morgen Abend um 8 Uhr Kino', 'Kino', '27-01-07', '20:00'],
+  ['Freitagabend um 20 Uhr Kino', 'Kino', '27-01-08', '20:00'],
+  ['morgen um 12 Uhr Mittag essen', 'Mittag essen', '27-01-07', '12:00'],
   ['Kino Fr 20:15', 'Kino', '27-01-08', '20:15'],
 ]));
 
@@ -44,6 +47,9 @@ test('Deutsch: Wiederholung', () => alle(true, [
   ['werktags Brotdose', 'Brotdose', '27-01-06', '', w(1, 1, 2, 3, 4, 5)],
   ['Pflanzen gießen alle 3 Tage', 'Pflanzen gießen', '27-01-06', '', { u: 'd', n: 3 }],
   ['Tabletten jeden Abend', 'Tabletten', '27-01-06', '19:00', { u: 'd', n: 1 }],
+  ['jeden Morgen Tabletten', 'Tabletten', '27-01-07', '08:00', { u: 'd', n: 1 }], // heute ist 8 Uhr vorbei
+  ['jeden Morgen um 7 Uhr Tabletten', 'Tabletten', '27-01-07', '07:00', { u: 'd', n: 1 }],
+  ['jeden Abend um 20 Uhr Tabletten', 'Tabletten', '27-01-06', '20:00', { u: 'd', n: 1 }],
   ['Miete am 1. jeden Monats', 'Miete', '27-02-01', '', { u: 'm', n: 1, t: 1 }],
   ['Geburtstag Anna jährlich 3.5.', 'Geburtstag Anna', '27-05-03', '', { u: 'y', n: 1, t: 3 }],
 ]));
@@ -56,6 +62,7 @@ test('Was zum Titel gehört, bleibt stehen', () => {
 
 test('Englisch', () => alle(false, [
   ['pick up parcel tomorrow at 2pm', 'pick up parcel', '27-01-07', '14:00'],
+  ['cinema tomorrow evening at 8', 'cinema', '27-01-07', '20:00'],
   ['call mom in 3 days', 'call mom', '27-01-09', ''],
   ['taxes Jan 15', 'taxes', '27-01-15', ''],
   ['bill 1/15', 'bill', '27-01-15', ''],

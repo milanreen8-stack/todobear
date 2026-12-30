@@ -1,4 +1,4 @@
-const CACHE = 'todo-app-v43';
+const CACHE = 'todo-app-v44';
 // Dateien, die jemand aus einer anderen App an TodoBear teilt (share_target im Manifest, views.py). Sie warten hier, bis
 // die Karten gefragt haben, an welche Aufgabe sie sollen (frontend-src/aufgaben/ablegen.js).
 const GETEILT = 'todo-app-geteilt';

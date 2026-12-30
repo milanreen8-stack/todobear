@@ -166,8 +166,8 @@ const fueOffline = (() => {
     clearTimeout(wegUhr); wegUhr = null; if (!hass) return; const jetzt = Date.now(); const l = lies(LK, []);
     const dran = l.filter((x) => (alle || jetzt - x.t >= WEG_FRIST) && !(x.l && jetzt - x.l < 15000));
     schreib(LK, l.map((x) => (dran.includes(x) ? { ...x, l: jetzt } : x)));
-    const rest = l.filter((x) => !dran.includes(x) && !x.l);
-    if (rest.length) wegUhr = setTimeout(wegEndgueltig, Math.max(50, Math.min(...rest.map((x) => x.t)) + WEG_FRIST - jetzt));
+    const rest = l.filter((x) => !dran.includes(x)); // auch, was vor dem Schließen der App noch lief: Vielleicht kam es nie an
+    if (rest.length) wegUhr = setTimeout(wegEndgueltig, Math.max(50, Math.min(...rest.map((x) => (x.l ? x.l + 15000 : x.t + WEG_FRIST))) - jetzt));
     await Promise.all(dran.map(async (x) => {
       const weg = (u) => api.svc(hass, 'todo', 'remove_item', { entity_id: x.e, item: u });
       // Ist einer davon schon weg, lehnt HA alles ab: dann einzeln
@@ -313,7 +313,11 @@ const fueOffline = (() => {
                 }
                 // Im Einkauf nicht zu finden heißt: angekommen, aber gleich zusammengelegt. Was darauf wartet (nach), darf los
                 const uid = it ? it.uid : [cfg.einkauf, ...(cfg.haeuser || [])].includes(ent) ? op.tmp : '';
-                if (uid && op.tmp) schreib(UK, { ...lies(UK, {}), [op.tmp]: uid });
+                if (uid && op.tmp) {
+                  schreib(UK, { ...lies(UK, {}), [op.tmp]: uid });
+                  // Schon gelöscht, die Frist für „Rückgängig“ läuft noch: gilt jetzt für den Eintrag in Home Assistant
+                  if (lies(LK, []).some((x) => x.u.includes(op.tmp))) schreib(LK, lies(LK, []).map((x) => ({ ...x, u: x.u.map((u) => (u === op.tmp ? uid : u)) })));
+                }
                 if (it && op.oben) await hass.callWS({ type: 'todo/item/move', entity_id: ent, uid: it.uid }).catch(() => {});
               } else {
                 if (Array.isArray(d.item)) { d.item = d.item.map(echt).filter(gibt); if (!d.item.length) weg = 'fehlt'; } else if (d.item !== undefined) { d.item = echt(d.item); if (!gibt(d.item)) weg = 'fehlt'; }

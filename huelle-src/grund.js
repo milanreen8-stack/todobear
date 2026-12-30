@@ -1,5 +1,5 @@
 // Adressen und Fassung der Hülle
-const STAND = 'v43';
+const STAND = 'v44';
 // Seite der Integration in Home Assistant, im Kiosk-Modus (ohne Seitenleiste)
 const ZIEL = '/todo-app?kiosk';
 // Aus einer Benachrichtigung geöffnet (push.py): Liste, Einkauf, Statistik oder Einladung geht an die Live-Seite mit.

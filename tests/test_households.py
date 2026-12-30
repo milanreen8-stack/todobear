@@ -761,3 +761,24 @@ async def test_offer_for_some_people(shared) -> None:
     await soon(lambda: lid in a.app.data["households"][hid]["lists"] and a.app.data["households"][hid]["lists"][lid]["state"] == "on")
     marker = next(i for i in await items(a.hass, ANNA) if i["summary"] == "⚙ Listen")
     assert {"s": "Fest", "g": "Feiern"} in json.loads(marker["description"])
+
+
+async def test_log_names_the_author_not_the_assignee(shared):
+    """Giving a task to somebody in the other household: the log there names who did it, not who got it."""
+    a, b = shared.a, shared.b
+    for home in (a, b):
+        await home.app.async_read_log()
+    item = (await a.tasks())["Hecke"]
+    changed = {**meta(item), "p": "h.Ben", "pv": "person.anna", "d": "2027-04-01"}
+    await a.hass.services.async_call("todo", "update_item", {"entity_id": SHARED, "item": item["uid"], "description": "⚙ " + json.dumps(changed)}, blocking=True, context=Context(user_id=a.user))
+    await add(a.hass, SHARED, "Neu", "⚙ " + json.dumps({"l": "Garten", "p": "h.Ben", "pv": "person.anna", "cp": "person.anna"}))
+    await settle(shared)
+    await b.app.async_read_log()
+    tasks = await b.tasks()
+
+    def log(title: str) -> list[tuple[str, str]]:
+        return [(e["a"], e["w"]) for e in b.app._log[tasks[title]["uid"]]["e"]]
+
+    assert meta(tasks["Hecke"])["p"] == meta(tasks["Neu"])["p"] == "person.ben"
+    assert log("Hecke")[-2:] == [("due", "h.Anna"), ("for", "h.Anna")]
+    assert log("Neu") == [("new", "h.Anna")]
