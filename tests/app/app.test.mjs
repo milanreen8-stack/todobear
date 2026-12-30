@@ -366,6 +366,39 @@ mit('Ladenleiste: vorn steht die Auswahl, der getippte Laden gleitet dorthin, no
   assert.deepEqual(await h.wert('__hap'), ['light', 'light'], 'je Wechsel eine leichte Vibration');
 });
 
+const SCHMAL = 'Renovierung Ferienwohnung'; const LADEN = 'Edeka Center am Bahnhof';
+const schmaleDaten = () => {
+  const d = testdaten(); const ab = ['Obst & Gemüse', 'Milchprodukte', 'Sonstiges'];
+  Object.assign(d.states['sensor.t'].attributes, { stores: [{ n: LADEN, w: ['edeka'], a: ab }], shops: { [LADEN]: ab }, default: LADEN });
+  const e = (uid, n, m = {}) => ({ ...artikel(uid, n, 'Milchprodukte'), description: '⚙ ' + JSON.stringify({ n, l: LADEN, a: 'Milchprodukte', ...m }) });
+  d.listen['todo.ek'] = [e('e1', 'Laktosefreie Weidemilch aus dem Allgäu mit 3,5 % Fett', { q: '6 Flaschen', no: 'Grüner Deckel' }), e('e2', 'Joghurt', { q: '2' })];
+  d.listen['todo.anna'].push(aufgabe('s1', 'Farbe kaufen', { l: SCHMAL }), aufgabe('p1', 'Wichtiges', { pr: 1 }), aufgabe('p0', 'Übliches'));
+  return d;
+};
+mit('Einkauf am Handy: Artikel mit Notiz lässt sich öffnen, die Menge bleibt bei langem Namen zu sehen, die Felder bleiben in der Karte', async (h) => {
+  await h.p.setViewportSize({ width: 360, height: 800 }); await h.wert("__k()._zeige('Einkauf')"); const milch = zeile('__ek()', '.liste > .wr', 'Laktose'); await h.bis(milch); await h.p.waitForTimeout(400);
+  assert.match(await h.wert(`${milch}.querySelector('.sub').textContent`), /^6 Flaschen · Grüner Deckel/); assert.match(await h.wert(`${zeile('__ek()', '.liste > .wr', 'Joghurt')}.querySelector('.tz').textContent`), /Joghurt · 2/);
+  await h.tipp(`${milch}.querySelector('.nm')`); await h.bis("__ek().querySelector('.ed textarea.notiz')?.value === 'Grüner Deckel'"); await h.p.waitForTimeout(400);
+  assert.ok(await h.wert(`(() => { const e = __ek().querySelector('.ed'); const r = e.getBoundingClientRect().right; return [...e.querySelectorAll('input, textarea, .wahlk')].every((x) => x.getBoundingClientRect().right <= r); })()`), 'nichts ragt aus der Karte');
+}, { daten: schmaleDaten });
+
+mit('Leiste unten: der Einkaufswagen bleibt auch auf schmalen Handys und bei langem Listennamen ganz zu sehen', async (h) => {
+  for (const width of [320, 344, 360, 375, 390, 412]) {
+    await h.p.setViewportSize({ width, height: 780 });
+    for (const s of ['Mein Tag', SCHMAL, 'Einkauf']) {
+      await h.wert(`__k()._zeige('${s}')`); const luft = `${R}.querySelector('.lp').getBoundingClientRect().right - ${knopf('Einkauf')}.getBoundingClientRect().right`;
+      await h.bis(`${luft} >= 4`, `${width} px, ${s}: Einkauf liegt ganz in der Leiste`);
+    }
+  }
+}, { daten: schmaleDaten });
+
+mit('Mehrfachauswahl: Das Kästchen sieht mit und ohne Priorität gleich aus, wenn es ausgewählt ist', async (h) => {
+  await h.wert("__k()._zeige('Aufgaben')"); await h.p.waitForTimeout(400); await h.wert('__k()._awStart()'); await h.p.waitForTimeout(400);
+  const farbe = (n) => `getComputedStyle(${zeile(R, '.haupt .wr.aw', n)}.querySelector('.cb')).backgroundColor`;
+  for (const n of ['Wichtiges', 'Übliches']) await h.wert(`${zeile(R, '.haupt .wr.aw', n)}.firstElementChild.click()`);
+  await h.bis(`${farbe('Wichtiges')} === ${farbe('Übliches')} && ${zeile(R, '.haupt .wr.aw', 'Wichtiges')}.querySelector('.an .cb')`);
+}, { daten: schmaleDaten });
+
 // Neu Eingetragenes ist immer zu sehen (Meldung vom 27.12.2026: „Sachen verschwinden beim Hinzufügen“)
 const VIELE = Array.from({ length: 14 }, (_, i) => artikel(`v${i}`, `Artikel ${i}`, 'Milchprodukte'));
 const eintragen = async (h, text) => { await h.wert(`(() => { const k = __k()._ek; k._el.inp.value = ${JSON.stringify(text)}; k._hinzu(); })()`); };

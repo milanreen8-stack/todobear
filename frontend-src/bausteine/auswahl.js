@@ -9,7 +9,7 @@ const FUE_AW_CSS = `
   .wr.aw > .war .tz{text-decoration:line-through}
   .wr.aw > .war :is(.tt,.nm){color:var(--m-onv)}
   .wr.aw > .an{background:var(--m-sc)}
-  .wr.aw > .an > .cb{background:var(--m-p);border-color:var(--m-p)}
+  .wr.aw > div.an > .cb{background:var(--m-p);border-color:var(--m-p)}
   .wr.aw > .an :is(.tt,.nm){color:var(--m-onsc)}
   @media (min-width:721px){
     .wr.aw > div > .cb{border-radius:7px;--mdc-icon-size:16px}

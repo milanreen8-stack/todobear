@@ -36,7 +36,7 @@ const FUE_EK_GRUND_CSS = `
   .nrow{display:grid;grid-template-columns:1fr 84px;gap:8px}
   select.versteckt{display:none}
   .ed input{box-sizing:border-box;width:100%;min-width:0;color:var(--primary-text-color);font:inherit;outline:none}
-  .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
   .fd{display:block}
   .fd > span,.ft{display:block;margin:8px 0 5px}
   .fuer .ft{margin:0 4px 0 0}

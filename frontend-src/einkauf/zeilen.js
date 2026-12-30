@@ -29,8 +29,9 @@ const FUE_EK_ZEILEN = {
     fueTaste(cb, 'checkbox', it.status === 'completed' || laeuft); cb.setAttribute('aria-label', m.n);
     const nm = document.createElement('div'); nm.className = 'nm'; const tz = fueText('div', 'tz', m.n); nm.appendChild(tz);
     if (m.u) { const f = fueSym('mdi:flag'); f.className = 'drf'; f.setAttribute('aria-label', 'dringend'); f.setAttribute('role', 'img'); tz.prepend(f); }
-    if (m.q) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; tz.appendChild(q); }
-    const sub = [it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', this._vonWem(m), m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
+    const mengeUnten = m.q && `${m.n}${m.q}`.length > 32; // sonst fiele die Menge am Handy der Kürzung auf zwei Zeilen zum Opfer
+    if (m.q && !mengeUnten) { const q = document.createElement('span'); q.textContent = ` · ${m.q}`; tz.appendChild(q); }
+    const sub = [mengeUnten ? m.q : '', it.status === 'completed' ? fueWer(this._hass, m) : '', this._tab === 'Alle' ? m.l : '', this._vonWem(m), m.s === 'alexa' ? 'per Alexa' : m.s === 'google' ? 'per Gemini' : '', m.no ? String(m.no).split('\n')[0] : '', m.roh ? 'wird eingeordnet …' : ''].filter(Boolean).join(' · ');
     if (sub || it.haengt) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; if (it.haengt) s.appendChild(fueWartet()); nm.appendChild(s); }
     if (this._aw && !laeuft) return [this._awReihe(it.uid, e.className, m.n, nm, ...(m.p ? [this._av(m.p)] : []))];
     e.append(cb, nm);
@@ -134,7 +135,7 @@ const FUE_EK_ZEILEN = {
     const ed = document.createElement('div'); ed.className = 'ed'; ed.dataset.ed = it.uid;
     const setz = (feld, wert) => this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: FUE_FELD[feld], value: String(wert) });
     wr.classList.add('auf');
-    const feld = (titel, inhalt) => { const d = document.createElement('div'); d.className = 'fd'; const b = document.createElement('span'); b.textContent = titel; d.append(b, inhalt); fueWahl(inhalt, this.shadowRoot, true); return d; };
+    const feld = (titel, inhalt) => { const d = document.createElement('div'); d.className = 'fd'; const b = document.createElement('span'); b.textContent = titel; d.append(b, inhalt); if (inhalt.tagName === 'SELECT') fueWahl(inhalt, this.shadowRoot, true); return d; };
     const auswahl = (werte, akt, fn, text) => {
       const sel = document.createElement('select');
       const liste = akt && !werte.includes(akt) ? [akt, ...werte] : werte;

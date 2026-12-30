@@ -19,6 +19,13 @@ const FUE_LEISTE_CSS = `
     .fab:active{border-radius:32px}
     .fab.lt-aus{display:none}
   }
+  @media (max-width:379px){
+    .leiste.lt-da{gap:10px}
+    .lp{padding:0 6px;gap:0}
+    .lb{min-width:44px;padding:0 10px}
+    .lb.an{padding:0 12px 0 10px}
+    .lb span{max-width:calc(100vw - 258px)}
+  }
 `;
 const FUE_LEISTE_HTML = '<nav class="leiste" aria-label="Bereiche"><div class="lp"></div><button class="fab" aria-label="Neue Aufgabe"><ha-icon icon="mdi:plus"></ha-icon></button></nav>';
 /** el: Element aus FUE_LEISTE_HTML; ziele: Kennungen der Knöpfe; waehlen(ziel) und neu() beim Tippen */
