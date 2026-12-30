@@ -1,15 +1,27 @@
 const FUE_AG_GRUND_CSS = `
   :host{display:block;--sx-c1:color-mix(in srgb,var(--m-p) 65%,var(--m-pc));--sx-c2:#dc7a35;--sx-c1w:rgba(var(--m-rgbp),.28);--sx-gold:#574500;--sx-ongold:#ffe08b;--sx-goldk:#f0c341}
   .av{width:26px;height:26px;border-radius:50%;color:#fff;font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;flex:none}
-  .sk{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
-  .sk input{flex:1;min-width:0;box-sizing:border-box;color:var(--primary-text-color);font:inherit;font-size:16px}
-  .sk button{background:none;border:none;color:var(--secondary-text-color);cursor:pointer;display:flex;padding:6px;--mdc-icon-size:22px}
-  .fund{display:inline-flex;width:100%;box-sizing:border-box;align-items:center;gap:5px;margin-top:4px;font-size:13px;line-height:18px;color:var(--primary-text-color);--mdc-icon-size:15px}
-  .fund ha-icon{flex:none;color:var(--secondary-text-color)}
+  .sk{display:flex;align-items:center;box-sizing:border-box;height:56px;margin:0 0 12px;padding:0 4px;border-radius:28px;background:var(--m-sfh);transition:background-color .2s}
+  .sk:focus-within{background:var(--m-sfhh)}
+  .sk input{flex:1;min-width:0;height:100%;box-sizing:border-box;padding:0 4px;background:none;border:none;outline:none;color:var(--m-on);caret-color:var(--m-p);font:inherit;font-size:16px}
+  .sk input::placeholder{color:var(--m-onv);opacity:1}
+  .sk button{flex:none;width:48px;height:48px;border:none;border-radius:24px;background:none;color:var(--m-onv);cursor:pointer;display:flex;align-items:center;justify-content:center;--mdc-icon-size:24px}
+  .sk .skl{flex:none;width:44px;color:var(--m-onv);--mdc-icon-size:22px}
+  .sk .skz,.sk .netz{display:none}
+  .sk .netz{flex:none;padding:0 7px}
+  .sk .netz span{display:none}
+  .fund{display:flex;box-sizing:border-box;align-items:center;gap:5px;margin-top:3px;font-size:14px;line-height:20px;color:var(--m-onv);--mdc-icon-size:16px}
+  .fund ha-icon{flex:none}
   .fund .ft{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .fund .ft + span{flex:none;color:var(--secondary-text-color)}
-  .tt mark{background:rgba(var(--rgb-primary-color),.35);color:inherit;border-radius:3px;padding:0 1px}
-  .sz{font-size:12px;color:var(--secondary-text-color);margin:12px 4px 4px}
+  .fund .ft + span{flex:none}
+  .tt mark{background:none;color:var(--m-p);font-weight:700}
+  .t.ok .tt mark{color:inherit}
+  .skh{display:flex;align-items:center;gap:8px;margin:20px 4px 8px;font-size:14px;line-height:20px;color:var(--m-onv)}
+  .sk + div > .skh:first-child{margin-top:4px}
+  .skh b{font-weight:600}
+  .sleer{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:56px 24px;font-size:14px;line-height:20px;color:var(--m-onv);text-wrap:balance}
+  .sleer b{font-size:22px;line-height:28px;font-weight:600;color:var(--m-on)}
+  .sleer .skeks{display:flex;align-items:center;justify-content:center;width:88px;height:88px;margin-bottom:16px;background:var(--m-pc);color:var(--m-onpc);-webkit-mask:${FUE_M3_KEKS} center/100% 100% no-repeat;mask:${FUE_M3_KEKS} center/100% 100% no-repeat}
   .appban>ha-icon{color:var(--primary-color);margin-top:2px}
   .appban .abt{display:flex;flex-direction:column;gap:2px;font-size:14px}
   .appban .abt b{font-size:16px}
@@ -157,7 +169,6 @@ const FUE_M3_LISTEN = `
   @media (max-width:720px){
     ha-card.nv:not(:has(.haupt > .det))~.meld{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
   }
-  .sk input{background:var(--m-sfh);border:none;border-radius:28px;height:56px;padding:0 20px}
   .netz{display:inline-flex;align-items:center;gap:6px;height:32px;box-sizing:border-box;padding:0 12px 0 10px;border-radius:16px;background:var(--m-sc);color:var(--m-onsc);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;--mdc-icon-size:18px}
   .netz.off{background:var(--m-tcc);color:var(--m-ontcc)}
   .netz[hidden]{display:none}
@@ -184,6 +195,15 @@ const FUE_M3_LISTEN = `
     ha-card.app .kopf{display:flex}
     ha-card.app{display:block;padding-top:var(--abh, 60px)}
     ha-card.app .appbar{position:fixed;top:0;left:0;right:0;z-index:5;box-sizing:border-box;background:var(--m-sf);transition:background-color .2s}
+  }
+  @media (max-width:720px){
+    .sk .skz{display:flex}
+    .sk .skl{display:none}
+    /* In der App steht das Suchfeld in der Leiste oben, an Stelle von Menü und Titel */
+    ha-card.app.sucht .appbar > *{visibility:hidden !important}
+    ha-card.app .sk{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:12px;right:12px;margin:0;z-index:5}
+    ha-card.app .sk .netz:not([hidden]){display:inline-flex}
+    ha-card.app .sk + div{padding-top:12px}
   }
   .appbar .abk .knopf.an{background:var(--m-sc);color:var(--m-onsc)}
   .mt > span:not(.sync){display:inline-flex;align-items:center;gap:3px;--mdc-icon-size:14px}

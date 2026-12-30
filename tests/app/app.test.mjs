@@ -109,18 +109,23 @@ mit('Ansicht wählen schließt, was darüber liegt: Suche, neue Liste, Ordner, L
 });
 
 mit('Suchknopf schließt die Suche wieder: am Handy an derselben Stelle, in der Leiste zurück in Einkauf, Statistik und zur offenen Aufgabe', async (h) => {
-  const L = `${R}.querySelector('.abk .suk')`; const S = `${R}.querySelector('.me .stk')`;
-  const mitte = () => h.wert(`(() => { const r = ${L}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2].map(Math.round); })()`);
+  const L = `${R}.querySelector('.abk .suk')`; const S = `${R}.querySelector('.me .stk')`; const X = `${R}.querySelector('.sk .skx')`;
+  const mitte = (el) => h.wert(`(() => { const r = ${el}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2].map(Math.round); })()`);
   const offen = async (an, was) => { await h.bis(`!!__k()._suchAn === ${an} && !!${R}.querySelector('.haupt > .sk') === ${an}`, was); await h.p.waitForTimeout(400); };
   for (const s of ['Mein Tag', 'Aufgaben']) {
-    await h.wert(`__k()._zeige('${s}')`); await h.p.waitForTimeout(400); const [x, y] = await mitte();
-    await h.p.mouse.click(x, y); await offen(true, s); assert.deepEqual(await mitte(), [x, y], 'die Lupe bleibt, wo sie war'); assert.equal(await h.wert(`${L}.getAttribute('aria-label')`), 'Suche schließen');
-    await h.p.keyboard.type('Heiz'); await h.p.mouse.click(x, y); await offen(false, `${s}: zweiter Tipp schließt`); assert.equal(await h.wert('__k()._sicht'), s);
+    await h.wert(`__k()._zeige('${s}')`); await h.p.waitForTimeout(400); const [x, y] = await mitte(L);
+    await h.p.mouse.click(x, y); await offen(true, s); const [kx, ky] = await mitte(X); assert.ok(Math.hypot(kx - x, ky - y) < 8, `das Kreuz steht, wo die Lupe war (${[x, y, kx, ky]})`);
+    await h.p.mouse.click(x, y); await offen(false, `${s}: zweiter Tipp schließt`); assert.equal(await h.wert('__k()._sicht'), s);
+    // Mit Text leert der erste Tipp das Feld, der nächste schließt; der Pfeil schließt immer
+    await h.p.mouse.click(x, y); await offen(true, s); await h.p.keyboard.type('Heiz'); await h.bis(`${R}.querySelector('.haupt .t mark')`); assert.equal(await h.wert(`${X}.getAttribute('aria-label')`), 'Eingabe löschen');
+    await h.p.mouse.click(x, y); await offen(true, 'geleert, noch offen'); assert.deepEqual(await h.wert(`[${R}.querySelector('.sk input').value, ${R}.querySelectorAll('.haupt .t').length]`), ['', 0]);
+    await h.p.mouse.click(x, y); await offen(false, `${s}: dann zu`);
+    await h.tipp(L); await offen(true, s); await h.p.keyboard.type('Heiz'); await h.tipp(`${R}.querySelector('.sk .skz')`); await offen(false, `${s}: Pfeil`); assert.equal(await h.wert('__k()._sicht'), s);
   }
   // Eine lange Liste steht danach wieder dort, wo man war
   const roll = (y) => h.wert(`(() => { let n = __k(); while (!(n.dataset && 'fueRoll' in n.dataset)) n = n.parentNode || n.host; ${y === undefined ? '' : `n.scrollTop = ${y};`} return n.scrollTop; })()`);
   await h.p.setViewportSize({ width: 400, height: 320 }); await h.wert("__k()._zeige('Aufgaben')"); await h.p.waitForTimeout(500); const y0 = await roll(60); assert.ok(y0 > 20, `die Liste rollt (${y0})`);
-  await h.tipp(L); await offen(true, 'gerollt'); await h.tipp(L); await offen(false, 'gerollt, wieder zu'); assert.equal(await roll(), y0);
+  await h.tipp(L); await offen(true, 'gerollt'); await h.tipp(X); await offen(false, 'gerollt, wieder zu'); assert.equal(await roll(), y0);
   await h.p.setViewportSize({ width: 1240, height: 500 }); await h.p.waitForTimeout(500);
   for (const s of ['Einkauf', 'Statistik', 'Aufgaben']) for (const zu of [() => h.tipp(S), () => h.p.keyboard.press('Escape'), () => h.wert('history.back()')]) {
     await h.wert(`__k()._zeige('${s}')`); await h.p.waitForTimeout(400); const v = await h.wert('__k()._verlauf.length');
@@ -131,6 +136,20 @@ mit('Suchknopf schließt die Suche wieder: am Handy an derselben Stelle, in der 
   await h.tipp(S); await offen(true, 'Suche über offener Aufgabe'); assert.equal(await h.wert('__k()._sel'), null);
   await h.tipp(S); await offen(false, 'wieder zu'); await h.bis(`__k()._sel === 'a2' && ${R}.querySelector('.det')`, 'die Aufgabe ist wieder offen');
 });
+
+mit('Suche: Treffer nach Listen, Text in PDFs kommt von Home Assistant dazu, ohne Netz steht es da', async (h) => {
+  await h.wert(`localStorage.setItem('test-pdf', JSON.stringify({ ${'p'.repeat(32)}: 'Stadtwerke Fürth Betrag 124,50 Euro, Zählernummer 4711' }))`);
+  const fund = `${R}.querySelector('.haupt .fund')`; const titel = () => h.wert(`[...${R}.querySelectorAll('.haupt .tz')].map((t) => t.textContent)`); const gefragt = async () => (await h.rufe()).filter(([x]) => x === 'todo_app/search_files').map(([, q]) => q);
+  const tippe = async (t) => { await h.wert(`(() => { const i = ${R}.querySelector('.sk input'); i.value = ''; i.focus(); })()`); await h.p.keyboard.type(t); };
+  await h.tipp(`${R}.querySelector('.abk .suk')`); await h.bis(`${R}.querySelector('.sleer')`);
+  await tippe('zählernummer'); await h.bis(`${fund} && ${fund}.textContent.includes('Zählernummer 4711')`); assert.deepEqual(await titel(), ['Stromrechnung']);
+  assert.equal(await h.wert(`${fund}.querySelector('mark').textContent`), 'Zählernummer'); assert.deepEqual(await gefragt(), ['zählernummer'], 'eine Frage, nicht je Zeichen');
+  await tippe('re'); await h.bis(`${R}.querySelectorAll('.haupt .t').length === 2`); await h.p.waitForTimeout(500); assert.equal((await gefragt()).length, 1, 'erst ab drei Zeichen');
+  assert.deepEqual(await h.wert(`[...${R}.querySelectorAll('.skh')].map((k) => k.textContent)`), ['Aufgaben1', 'Haus1']);
+  await tippe('gibtsnicht'); await h.bis(`${R}.querySelector('.sleer b').textContent === 'Sucht in PDFs …'`); await h.bis(`${R}.querySelector('.sleer b').textContent === 'Nichts gefunden'`);
+  await h.p.context().setOffline(true); await h.bis(`${R}.querySelector('.sk .netz').getClientRects().length > 0`, 'Hinweis „Kein Netz“ steht im Suchfeld', 20000);
+  await tippe('zähler'); await h.bis(`${R}.querySelector('.sleer span').textContent.includes('nur mit Verbindung')`); await h.p.context().setOffline(false);
+}, { daten: () => { const d = testdaten(); return { listen: { ...d.listen, 'todo.anna': [{ uid: 'mk', summary: '⚙ Listen', status: 'completed', description: JSON.stringify(['Aufgaben', 'Haus']) }, { ...testdaten().listen['todo.anna'].find((i) => i.uid === 'a1') }, aufgabe('s', 'Stromrechnung', { l: 'Haus', f: [{ i: 'p'.repeat(32), n: 'Scan.pdf', s: 9, t: 'application/pdf' }] })] } }; } });
 
 mit('Abhaken: in Mein Tag und im Einkauf, Balken und Listen in Home Assistant ziehen mit', async (h) => {
   await h.tipp(`${zeile(R, '.haupt .t', 'Heizung')}.querySelector('.cb')`);

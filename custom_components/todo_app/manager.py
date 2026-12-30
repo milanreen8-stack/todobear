@@ -90,6 +90,7 @@ class ToDoApp(HouseholdShopping, Recurring, Assigning, Onboarding, Statistics, S
         self.async_start_households()
         self.async_start_recurring()
         self.async_start_assigning()
+        self.files.index_soon()
         if not self.data["seeded"]:
             # Corrections learned before shared learning existed go out with the first exchange
             for word, department in self.data["learned"].items():
@@ -136,6 +137,7 @@ class ToDoApp(HouseholdShopping, Recurring, Assigning, Onboarding, Statistics, S
     def _night(self, _now: datetime) -> None:
         self.hass.async_create_task(self.async_archive(), eager_start=True)
         self.hass.async_create_task(self.files.clean_up(), eager_start=True)
+        self.files.index_soon()
         self.hass.async_create_task(self.async_tidy_copies(), eager_start=True)
         self.hass.async_create_task(self.async_drop_marks(), eager_start=True)
         self.hass.async_create_task(self.async_tidy_log(), eager_start=True)

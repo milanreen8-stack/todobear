@@ -49,6 +49,10 @@ const bauen = () => {
       }
       if (m.type === 'todo/item/list') return { items: items(m.entity_id) };
       if (m.type === 'get_config') return { state: 'RUNNING' };
+      if (m.type === 'todo_app/search_files') { // Text der PDFs aus test-pdf: { Dateikennung: Text }
+        const da = Object.entries(lies('test-pdf') || {}).filter(([, t]) => t.toLowerCase().includes(m.query)); localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [m.type, m.query]]));
+        await new Promise((r) => setTimeout(r, 150)); return { hits: Object.fromEntries(da) };
+      }
       if (/^todo_app\//.test(m.type)) return einrichten(m);
       if (m.type === 'auth/sign_path') { localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [m.type, m.path]])); return { path: `${m.path}?authSig=x` }; }
       if (m.type === 'frontend/set_user_data') localStorage.setItem('test-nutzer', JSON.stringify({ ...lies('test-nutzer'), [m.key]: m.value }));

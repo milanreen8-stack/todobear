@@ -826,7 +826,12 @@ const FUE_EN = {
   'Die Liste kommt zu deinen eigenen Listen.': 'The list moves to your own lists.',
   'Text kopieren': 'Copy text',
   'Titel': 'Title',
-  'Titel, Notizen, Schritte und Dateinamen in allen Listen': 'Titles, notes, steps and file names in all lists',
+  'Titel, Notizen, Schritte, Dateinamen und der Text in PDFs, in allen Listen': 'Titles, notes, steps, file names and the text in PDFs, in all lists',
+  'Wonach suchst du?': 'What are you looking for?',
+  'Eingabe löschen': 'Clear input',
+  'Sucht in PDFs …': 'Searching PDFs …',
+  'In Titeln, Notizen, Schritten und Dateinamen steht es nicht': 'It is not in titles, notes, steps or file names',
+  'Der Inhalt von PDFs lässt sich nur mit Verbindung zu Home Assistant durchsuchen': 'The text in PDFs can only be searched with a connection to Home Assistant',
   'TodoBear als eigene App': 'TodoBear as its own app',
   'TodoBear: Einkauf': 'TodoBear: Shopping',
   'TodoBear: Listen': 'TodoBear: Lists',
@@ -977,6 +982,7 @@ const FUE_EN = {
 
 // [pattern, replacement]; a function replacement gets fueT for nested parts (t) after the match groups.
 const FUE_EN_RX = [
+  [/^Kein Treffer für „(.+)“$/, 'No match for "$1"'],
   [/^(Werktags|Wöchentlich|Monatlich|Jährlich|Alle \d+ (?:Wochen|Monate|Jahre)) \((.+)\)$/, (t, a, am) => `${t(a)} (${t(am)})`],
   [/^Alle (\d+) (Tage|Wochen|Monate|Jahre)$/, (t, n, e) => `Every ${n} ${t(e)}`],
   [/^Schon vorbei: (.+)$/, (t, d) => `Already past: ${t(d)}`],

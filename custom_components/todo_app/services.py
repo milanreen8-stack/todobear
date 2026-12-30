@@ -164,9 +164,15 @@ async def ws_changed_at(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[st
     return {}
 
 
+@_setup_command({vol.Required("type"): "todo_app/search_files", vol.Required("query"): vol.All(cv.string, vol.Length(max=200))}, admin=False)
+async def ws_search_files(app: ToDoApp, user: Any, msg: dict[str, Any]) -> dict[str, Any]:
+    """Text in attached PDFs, at the tasks this person may see (files.py)."""
+    return {"hits": await app.files.search(user, msg["query"])}
+
+
 @callback
 def async_register_websocket(hass: HomeAssistant) -> None:
-    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color, ws_app_opened, ws_alexa_code, ws_log, ws_changed_at):
+    for command in (ws_setup, ws_setup_save, ws_set_person, ws_join, ws_set_color, ws_app_opened, ws_alexa_code, ws_log, ws_changed_at, ws_search_files):
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_statistics)
     websocket_api.async_register_command(hass, ws_app_color)

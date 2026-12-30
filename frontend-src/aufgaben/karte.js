@@ -264,6 +264,7 @@ class FueListen extends HTMLElement {
     if (this._neuOffen) { fueTitelTipp(this._el.abt, 'Neue Liste', '', '', null); this._el.abt.classList.remove('lang'); }
     else this._abtZeichnen();
     this._menueZeichnen(eig, listen, gl);
+    this._el.card.classList.toggle('sucht', !!this._suchAn);
     if (this._sicht && this._sicht.startsWith('g:') && !gk.includes(this._sicht) && this._gEnt && this._gItems.length && !(this._gNeuBis > Date.now())) { this._sicht = 'Mein Tag'; this._sel = null; }
     if (!eig) this._el.w.style.gridTemplateColumns = 'minmax(0,1fr)';
     else this._el.w.style.gridTemplateColumns = '';
@@ -421,7 +422,8 @@ class FueListen extends HTMLElement {
     }
     if (this._aw) kopf = this._aw.kopf;
     out.push(kopf);
-    if (this._el.abk) this._el.abk.replaceChildren(...(!this._aw && this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [...kopf.children].filter((c) => c.tagName !== 'B') : []));
+    // Lupe ganz rechts: Dort steht danach das Kreuz des Suchfelds, der zweite Tipp schließt also wieder
+    if (this._el.abk) this._el.abk.replaceChildren(...(!this._aw && this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [...kopf.children].filter((c) => c.tagName !== 'B').sort((a, b2) => a.classList.contains('suk') - b2.classList.contains('suk')) : []));
     const ab = this._appBanner(); if (ab) out.push(ab);
     const dt = document.createElement('div'); dt.className = 'datum';
     if (sicht === 'Mein Tag') dt.textContent = new Date().toLocaleDateString(fueLoc(), { weekday: 'long', day: 'numeric', month: 'long' });

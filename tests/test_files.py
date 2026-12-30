@@ -7,6 +7,7 @@ from urllib.parse import quote
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.requirements import RequirementsNotFound
 from yarl import URL
 
 from custom_components.todo_app import files as mod
@@ -165,3 +166,67 @@ async def test_only_ids_become_a_path(hass: HomeAssistant, anna, fid) -> None:
             assert res.status == (400 if "%" in fid else 404)
             if "/" not in fid and "%" not in fid:
                 assert await res.json() == {"error": "no_file"}
+
+
+def pdf(*lines: str) -> bytes:
+    """A small PDF with one line of text each (WinAnsi, so umlauts work)."""
+    text = b" T* ".join(b"(" + z.encode("cp1252") + b") Tj" for z in lines)
+    stream = b"BT /F1 12 Tf 14 TL 50 700 Td " + text + b" ET"
+    parts = [
+        b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+        b"<</Length %d>>stream\n%s\nendstream" % (len(stream), stream),
+        b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+    ]
+    out, at = b"%PDF-1.4\n", []
+    for n, part in enumerate(parts, 1):
+        at.append(len(out))
+        out += b"%d 0 obj%s endobj\n" % (n, part)
+    start = len(out)
+    out += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % a for a in at)
+    return out + b"trailer<</Size 6/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % start
+
+
+async def test_search_in_pdfs(hass: HomeAssistant, anna, hass_ws_client) -> None:
+    """Text is read after the upload, found without regard to case and line breaks, and only at tasks one may see."""
+    files = anna.app.files
+    mine = (await (await anna.up(data=pdf("Rechnung Müller", "Betrag 124,50 Euro für Hand-", "werker"))).json())["i"]
+    shared = (await (await anna.up(data=pdf("Betrag offen"), eid=SHARED)).json())["i"]
+    broken = (await (await anna.up(data=b"%PDF-1.4 kaputt")).json())["i"]
+    await anna.up("Betrag.txt", b"Betrag")
+    await files.index()
+    assert (anna.folder / f"{broken}.txt").read_text() == ""
+    users = await hass.auth.async_get_users()
+    user = next(u for u in users if files.may(u, ANNA))
+    hits = await files.search(user, "  BETRAG ")
+    assert set(hits) == {mine, shared} and "Müller Betrag 124,50 Euro für Handwerker" in hits[mine]
+    assert set(await files.search(user, "mu\u0308ller betrag")) == {mine}
+    with patch.object(anna.app, "person_of_user", return_value="person.ben"):
+        assert set(await files.search(user, "betrag")) == {shared}
+    assert await files.search(user, ".*") == {} and await files.search(user, " ") == {} and await files.search(None, "betrag") == {}
+    # What is there already is read at the next start, what is gone takes its text along
+    (anna.folder / f"{mine}.txt").unlink()
+    await files.index()
+    assert set(await files.search(user, "handwerker")) == {mine}
+    assert (await anna.client.delete(f"{UP}/{mine}")).status == 200 and not (anna.folder / f"{mine}.txt").exists()
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "todo_app/search_files", "query": "betrag"})
+    assert (await client.receive_json())["success"]
+
+
+async def test_pdf_reader_missing(hass: HomeAssistant, anna) -> None:
+    """Without the reader (no internet) everything else works, and the PDF is read later."""
+    with patch.object(mod, "async_process_requirements", side_effect=RequirementsNotFound("todo_app", ["pypdf"])):
+        fid = (await (await anna.up(data=pdf("Betrag"))).json())["i"]
+        await anna.app.files.index()
+    assert (anna.folder / fid).exists() and not (anna.folder / f"{fid}.txt").exists()
+    await anna.app.files.index()
+    assert (anna.folder / f"{fid}.txt").read_text() == "Betrag"
+
+
+async def test_pdf_that_never_ends(hass: HomeAssistant, anna, monkeypatch) -> None:
+    """Reading stops after a while, and the file is not tried again."""
+    monkeypatch.setattr(mod, "PDF_SECONDS", 0)
+    fid = (await (await anna.up(data=pdf("Betrag"))).json())["i"]
+    await anna.app.files.index()
+    assert (anna.folder / f"{fid}.txt").read_text() == ""

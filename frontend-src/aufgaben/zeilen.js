@@ -31,35 +31,66 @@ const FUE_AG_ZEILEN = {
   },
   _lupe() {
     const su = document.createElement('button'); su.className = 'knopf suk'; this._suchText(su); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
-    su.addEventListener('click', () => { if (this._suchAn) this._sucheZu(); else this._sucheAuf(su); });
+    su.addEventListener('click', () => { if (this._suchAn) this._sucheZu(); else this._sucheAuf(); });
     return su;
+  },
+  /** Text in angehängten PDFs kennt nur Home Assistant. Die Treffer kommen kurz nach den eigenen dazu; gefragt wird ab
+   *  drei Zeichen und nur, wenn an einer Aufgabe ein PDF hängt. stand: '', 'sucht', 'offline' */
+  _suchPdfHolen() {
+    const q = fueSuchText(this._suche).replace(/\s+/g, ' ').trim().toLowerCase(); const da = this._suchPdf;
+    if (da && da.q === q && (da.stand !== 'offline' || !fueOffline.netz())) return;
+    clearTimeout(this._suchUhr); 
+    // Beim Weitertippen bleiben die Treffer stehen, die noch passen, sonst flackert die Liste
+    const neu = this._suchPdf = { q, hits: Object.fromEntries(Object.entries((q && da && da.hits) || {}).filter(([, t]) => fueFundstelle(t, q))), stand: '' };
+    if (this._suchPdfOhne || q.length < 3 || !this._aufgaben().some((x) => (x.m.f || []).some((f) => f.t === 'application/pdf'))) return;
+    const h = fueOffline.netz(); if (!h) { neu.stand = 'offline'; return; }
+    neu.stand = 'sucht';
+    this._suchUhr = setTimeout(() => {
+      h.callWS({ type: 'todo_app/search_files', query: q }).then((r) => { neu.hits = (r && r.hits) || {}; neu.stand = ''; }, (e) => {
+        // Integration noch vor dem Neustart: Sie kennt die Frage nicht
+        if (e && e.code === 'unknown_command') this._suchPdfOhne = true;
+        neu.stand = fueOffline.netz() ? '' : 'offline';
+      }).then(() => { if (this._suchPdf === neu && this._suchAn) this._suchZeigen(); });
+    }, 250);
   },
   _suchen(alle0) {
     let alle = alle0;
     if (!this._suchSk) {
       const sk0 = document.createElement('div'); sk0.className = 'sk';
       const inp0 = document.createElement('input'); inp0.type = 'search'; inp0.placeholder = 'In allen Listen suchen …';
-      const zu0 = document.createElement('button'); zu0.setAttribute('aria-label', 'Suche schließen'); zu0.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>';
-      zu0.addEventListener('click', () => this._sucheZu());
-      inp0.addEventListener('input', () => { this._suche = inp0.value; this._suchZeigen(); });
-      inp0.addEventListener('keydown', (e) => { if (e.key === 'Escape') zu0.click(); });
-      sk0.append(inp0, zu0); this._suchSk = sk0; this._suchInp = inp0; this._suchErg = document.createElement('div');
+      // Vorn am Handy der Pfeil zurück, am PC die Lupe. Das Kreuz leert erst das Feld, leer schließt es die Suche
+      const vorn = document.createElement('button'); vorn.className = 'skz'; vorn.setAttribute('aria-label', 'Suche schließen'); vorn.appendChild(fueSym('mdi:arrow-left')); vorn.addEventListener('click', () => this._sucheZu());
+      const lupe = fueSym('mdi:magnify'); lupe.classList.add('skl');
+      const zu0 = document.createElement('button'); zu0.className = 'skx'; zu0.appendChild(fueSym('mdi:close'));
+      const x0 = () => zu0.setAttribute('aria-label', inp0.value ? 'Eingabe löschen' : 'Suche schließen'); x0();
+      zu0.addEventListener('click', () => { if (!inp0.value) { this._sucheZu(); return; } inp0.value = ''; this._suche = ''; x0(); this._suchPdfHolen(); this._suchZeigen(); inp0.focus(); });
+      inp0.addEventListener('input', () => { this._suche = inp0.value; x0(); this._suchPdfHolen(); this._suchZeigen(); });
+      inp0.addEventListener('keydown', (e) => { if (e.key === 'Escape') this._sucheZu(); });
+      // In der App verdeckt das Feld den Hinweis in der Leiste oben, darum hier noch einmal (nur das Symbol)
+      const nz = document.createElement('span'); nz.className = 'netz'; nz.setAttribute('role', 'status'); nz.hidden = true;
+      sk0.append(vorn, lupe, inp0, nz, zu0); this._suchSk = sk0; this._suchInp = inp0; this._suchErg = document.createElement('div');
     }
     const sk = this._suchSk; const inp = this._suchInp; const erg = this._suchErg;
     if (document.activeElement !== this && inp.value !== (this._suche || '')) inp.value = this._suche || '';
     const out = [sk, erg];
+    const bild = (icon, titel, text) => {
+      const l = document.createElement('div'); l.className = 'sleer'; const k = document.createElement('div'); k.className = 'skeks'; k.appendChild(fueSym(icon, 36));
+      l.append(k, fueText('b', '', titel), fueText('span', '', text)); return l;
+    };
     const zeigen = this._suchZeigen = () => {
       alle = this._aufgaben();
       const q = fueSuchText(this._suche).replace(/\s+/g, ' ').trim().toLowerCase(); erg.replaceChildren();
-      if (!q) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Titel, Notizen, Schritte und Dateinamen in allen Listen'; erg.appendChild(l); return; }
+      if (!q) { erg.appendChild(bild('mdi:magnify', 'Wonach suchst du?', 'Titel, Notizen, Schritte, Dateinamen und der Text in PDFs, in allen Listen')); return; }
+      const pdf = (this._suchPdf && this._suchPdf.q === q && this._suchPdf.hits) || {};
       // Fundstellen außerhalb des Titels: je Art die erste, mit Anzahl der weiteren
       const stellen = (x) => [
         ['mdi:note-text-outline', 'Notiz', [[fueNotizKlar(x.m.no)]]],
         ['mdi:checkbox-marked-circle-outline', 'Schritt', (x.m.sub || []).map((s2) => [s2[0]])],
         ['mdi:paperclip', 'Datei', (x.m.f || []).map((f) => [f.n, fueDateiSymbol(f.t)])],
+        ['mdi:file-pdf-box', 'PDF', (x.m.f || []).map((f) => [pdf[f.i], '', f.n])],
       ].map(([icon, art, texte]) => {
-        const fund = texte.map(([t, ic]) => [fueFundstelle(t, q), ic]).filter(([f]) => f);
-        return fund.length ? { icon: fund[0][1] || icon, art, teile: fund[0][0], mehr: fund.length - 1 } : null;
+        const fund = texte.map(([t, ic, n]) => [t && fueFundstelle(t, q), ic, n]).filter(([f]) => f);
+        return fund.length ? { icon: fund[0][1] || icon, art: fund[0][2] || art, weg: art, teile: fund[0][0], mehr: fund.length - 1 } : null;
       }).filter(Boolean);
       const imTitel = (x) => !!fueFundstelle(x.it.summary, q);
       const tr = alle.filter((x) => imTitel(x) || stellen(x).length);
@@ -72,6 +103,10 @@ const FUE_AG_ZEILEN = {
           const ic = fueSym(f.icon); ic.title = f.art; ic.setAttribute('role', 'img'); ic.setAttribute('aria-label', f.art);
           z.append(ic, t); if (f.mehr) { const n = document.createElement('span'); n.textContent = `+${f.mehr}`; z.appendChild(n); }
           tt.appendChild(z);
+          // Das Symbol steht schon vor der Fundstelle
+          const weg = { Notiz: 'mdi:note-text-outline', Schritt: 'mdi:checkbox-marked-circle-outline', Datei: 'mdi:paperclip', PDF: 'mdi:paperclip' }[f.weg];
+          tt.querySelectorAll('.mt > span').forEach((s2) => { const i2 = s2.querySelector('ha-icon'); if (i2 && i2.getAttribute('icon') === weg) s2.remove(); });
+          const mt = tt.querySelector('.mt'); if (mt && !mt.childElementCount) mt.remove();
         });
       };
       const offen = tr.filter((x) => x.it.status === 'needs_action'); const fertig = tr.filter((x) => x.it.status !== 'needs_action').sort(fueZuletztFertig);
@@ -82,18 +117,22 @@ const FUE_AG_ZEILEN = {
         tt.replaceChild(document.createTextNode(t.slice(i + q.length)), tn); tt.insertBefore(m, tt.firstChild); tt.insertBefore(document.createTextNode(t.slice(0, i)), m);
       };
       const hin = (x, el) => el.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('.cb')) return; this._suchAn = false; this._keep = null; this._sicht = x.k; this._sel = x.it.uid; this._zeichnen(); });
-      offen.forEach((x) => this._zeile(x, true, false).forEach((el) => { mark(el); wo(x, el); hin(x, el); erg.appendChild(el); }));
-      if (fertig.length) { const z = document.createElement('div'); z.className = 'sz'; z.textContent = `Erledigt ${fertig.length}`; erg.appendChild(z); fertig.forEach((x) => this._zeile(x, true, false).forEach((el) => { mark(el); wo(x, el); hin(x, el); el.style.opacity = '.6'; erg.appendChild(el); })); }
-      if (!tr.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Nichts gefunden'; erg.appendChild(l); }
+      const kopf = (t, n, sym) => { const z = document.createElement('div'); z.className = 'skh'; if (sym) z.appendChild(sym); z.append(fueText('b', '', t), fueText('span', '', String(n))); erg.appendChild(z); };
+      const reihe = (x, mitListe) => this._zeile(x, mitListe, false).forEach((el) => { mark(el); wo(x, el); hin(x, el); el.querySelectorAll('.sonne,.griff').forEach((k) => k.remove()); erg.appendChild(el); });
+      { const je = new Map(); offen.forEach((x) => je.set(x.k, [...(je.get(x.k) || []), x]));
+        je.forEach((xs, k) => { kopf(this._zeilenName(k).split(' / ').map(fueOhneEmoji).join(' / '), xs.length, fueListenSym(this._kurz(this._zeilenName(k)), k.startsWith('g:') ? 'mdi:account-multiple-outline' : 'mdi:format-list-bulleted', 18)); xs.forEach((x) => reihe(x, false)); });
+      }
+      if (fertig.length) { kopf('Erledigt', fertig.length); fertig.forEach((x) => reihe(x, true)); }
+      if (!tr.length) {
+        const st = this._suchPdf && this._suchPdf.q === q ? this._suchPdf.stand : '';
+        if (st === 'sucht') erg.appendChild(bild('mdi:file-pdf-box', 'Sucht in PDFs …', 'In Titeln, Notizen, Schritten und Dateinamen steht es nicht'));
+        else erg.appendChild(bild('mdi:magnify-close', 'Nichts gefunden', st === 'offline' ? 'Der Inhalt von PDFs lässt sich nur mit Verbindung zu Home Assistant durchsuchen' : `Kein Treffer für „${this._suche.trim()}“`));
+      }
     };
-    zeigen();
+    zeigen(); this._suchPdfHolen();
     if (sk.parentNode === this._el.haupt) this._keep = sk;
     this._ersetzen(this._el.haupt, out); this._keep = null;
-    if (this._el.abk) {
-      const da = this._el.card.classList.contains('app') && this.clientWidth <= 720 ? [this._lupe()] : [];
-      if (da.length) { da[0].classList.add('an'); da[0].style.marginRight = `${(this._suchVon && this._suchVon.rechts) || 0}px`; }
-      this._el.abk.replaceChildren(...da);
-    }
+    this._netzMalen();
     if (!this._suchFokus) { this._suchFokus = true; setTimeout(() => { inp.focus(); this._suchFokus = false; }, 30); }
   },
   /** gezogen: die Aufgabe, die bewegt wurde. Alle anderen rücken nur mit und zeigen ohne Netz kein „wartet“ */

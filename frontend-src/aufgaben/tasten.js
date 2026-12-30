@@ -26,12 +26,9 @@ const FUE_AG_TASTEN = {
     const ek = this._ekSicht(); const f = ek ? this._ek._feld : this._feld;
     if (this.clientWidth <= 720) f.auf(this._leiste.el); else (ek ? this._ek._el.inp : this._addInp).focus();
   },
-  /** knopf: die Lupe in der App-Leiste. Ihr Abstand vom rechten Rand bleibt, damit ein zweiter Tipp sie wieder trifft */
-  _sucheAuf(knopf) {
+  _sucheAuf() {
     if (this._suchAn) { this._suchInp.focus(); return; }
-    const leiste = knopf && knopf.closest('.appbar .abk');
-    const rechts = leiste ? leiste.lastElementChild.getBoundingClientRect().right - knopf.getBoundingClientRect().right : 0;
-    const von = { sicht: this._sicht || 'Mein Tag', sel: this.clientWidth > 720 ? this._sel : null, rechts };
+    const von = { sicht: this._sicht || 'Mein Tag', sel: this.clientWidth > 720 ? this._sel : null };
     this._drueberZu(); this._sel = null; this._suchVon = von;
     this._sicht = this._ekSicht() || von.sicht === 'Statistik' ? 'Mein Tag' : von.sicht;
     this._suchAn = true; this._zeichnen();

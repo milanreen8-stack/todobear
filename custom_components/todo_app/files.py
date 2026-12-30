@@ -1,7 +1,7 @@
 """Files attached to tasks.
 
 A file lies as FOLDER/<id> in the configuration folder (so it is part of every backup), next to it <id>.json (name,
-type, size) and, for pictures, <id>.thumb. The task only holds a short list in its ⚙ block (f). Files are served to the
+type, size), for pictures <id>.thumb and for PDFs <id>.txt with their text for the search. The task only holds a short list in its ⚙ block (f). Files are served to the
 person who may see the task: the owner of the list, or everyone in scope for the shared list. The views are the only
 way to them, and only pictures, PDF, sound, video and plain text open in the browser; everything else is a download, so
 an attached web page never runs with the rights of Home Assistant.
@@ -14,17 +14,22 @@ from http import HTTPStatus
 import json
 import logging
 import mimetypes
+import os
 from pathlib import Path
 import re
 import shutil
+import sys
 from typing import TYPE_CHECKING, Any
+import unicodedata
 from urllib.parse import quote, unquote
 import uuid
 
 from aiohttp import web
 
 from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.requirements import async_process_requirements
 
 from .const import DOMAIN
 from .parser import read_meta
@@ -43,6 +48,11 @@ MAX_THUMB = 64 * 1024
 KEEP_FREE = 500 * MB
 CHUNK = 1024 * 1024
 FILE_ID = re.compile(r"^[0-9a-f]{32}$")
+PDF = "application/pdf"
+# Installed when the first PDF is there, not over manifest.json: without internet TodoBear would not start at all
+PDF_READER = "pypdf>=7.4,<8"
+PDF_SECONDS = 90
+MAX_HITS = 200
 INLINE = re.compile(r"^(image/(png|jpeg|gif|webp|avif|bmp)|application/pdf|text/plain|audio/[\w.+-]+|video/[\w.+-]+)$")
 
 
@@ -71,6 +81,7 @@ class TaskFiles:
         self.hass = app.hass
         self.folder = Path(app.hass.config.path(FOLDER))
         self._lock = asyncio.Lock()
+        self._indexing = asyncio.Lock()
 
     # ---------------------------------------------------------------- who may do what
 
@@ -118,7 +129,7 @@ class TaskFiles:
         tmp.replace(self.folder / fid)
 
     def _delete(self, fid: str) -> None:
-        for name in (fid, f"{fid}.json", f"{fid}.thumb", f"{fid}.part"):
+        for name in (fid, f"{fid}.json", f"{fid}.thumb", f"{fid}.txt", f"{fid}.part"):
             (self.folder / name).unlink(missing_ok=True)
 
     # ---------------------------------------------------------------- upload, thumbnail, removal
@@ -163,6 +174,8 @@ class TaskFiles:
                 meta["f"] = [*(meta.get("f") or []), entry]
                 await self.app.update_item(eid, uid, meta, self.app.person_of_user(user.id))
                 attached = True
+            if kind == PDF:
+                self.index_soon()
             return entry
         finally:
             if not attached:
@@ -195,6 +208,92 @@ class TaskFiles:
                     return
         await self.hass.async_add_executor_job(self._delete, fid)
 
+    # ---------------------------------------------------------------- text of PDFs, for the search
+
+    @callback
+    def index_soon(self) -> None:
+        self.app.entry.async_create_background_task(self.hass, self.index(), "todo_app read PDFs")
+
+    async def index(self) -> None:
+        """Read the text of every attached PDF that has none yet, one after the other."""
+        run = self.hass.async_add_executor_job
+        async with self._indexing:
+            fids = [
+                fid for eid in self.app.all_task_lists() if self.app.is_available(eid)
+                for i in await self.app.list_items(eid) for fid in pdf_ids(read_meta(i.get("description")))
+            ]
+            fids = await run(self._unread, list(dict.fromkeys(fids)))
+            if not fids:
+                return
+            try:
+                await async_process_requirements(self.hass, DOMAIN, [PDF_READER])
+            except HomeAssistantError as err:  # no internet: again in the night
+                _LOGGER.warning("Attached PDFs cannot be searched yet, %s could not be installed: %s", PDF_READER, err)
+                return
+            for fid in fids:
+                text = await self._read_pdf(fid)
+                if text is None:
+                    return
+                await run(self._keep_text, fid, text)
+
+    def _unread(self, fids: list[str]) -> list[str]:
+        return [f for f in fids if (self.folder / f).is_file() and not (self.folder / f"{f}.txt").exists()]
+
+    async def _read_pdf(self, fid: str) -> bytes | None:
+        """Text of a PDF, empty if it has none or is not readable. None: reading does not work here at the moment."""
+        path = os.pathsep.join(p for p in sys.path if p)
+        try:
+            # -P: the folder of the script has modules named like those of Python (statistics)
+            proc = await asyncio.create_subprocess_exec(
+                sys.executable, "-P", str(Path(__file__).with_name("pdf_text.py")), str(self.folder / fid),
+                stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
+                env={**os.environ, "PYTHONPATH": path},
+            )
+        except OSError as err:
+            _LOGGER.warning("Attached PDFs cannot be read: %s", err)
+            return None
+        try:
+            text, _ = await asyncio.wait_for(proc.communicate(), PDF_SECONDS)
+        except TimeoutError:
+            text = b""
+        finally:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
+        if proc.returncode == 3:
+            _LOGGER.warning("Attached PDFs cannot be read: pypdf is missing")
+            return None
+        return text if proc.returncode == 0 else b""
+
+    def _keep_text(self, fid: str, text: bytes) -> None:
+        if (self.folder / fid).is_file():  # removed in the meantime?
+            (self.folder / f"{fid}.txt").write_text(unicodedata.normalize("NFC", text.decode("utf-8", "replace")), encoding="utf-8")
+
+    async def search(self, user: Any, query: str) -> dict[str, str]:
+        """File id and the words around the first hit, for the PDFs at the tasks this user may see."""
+        query = " ".join(unicodedata.normalize("NFC", query).split())
+        if not query:
+            return {}
+        fids = [
+            fid for eid in self.app.task_lists() if self.may(user, eid)
+            for i in await self.app.list_items(eid) for fid in pdf_ids(read_meta(i.get("description")))
+        ]
+        return await self.hass.async_add_executor_job(self._search, list(dict.fromkeys(fids)), query)
+
+    def _search(self, fids: list[str], query: str) -> dict[str, str]:
+        wanted = re.compile(re.escape(query), re.IGNORECASE)
+        hits: dict[str, str] = {}
+        for fid in fids:
+            try:
+                text = (self.folder / f"{fid}.txt").read_text(encoding="utf-8")
+            except OSError:
+                continue
+            if hit := wanted.search(text):
+                hits[fid] = text[max(0, hit.start() - 40) : hit.end() + 120]
+                if len(hits) >= MAX_HITS:
+                    break
+        return hits
+
     # ---------------------------------------------------------------- clean-up
 
     async def clean_up(self) -> int:
@@ -218,6 +317,8 @@ class TaskFiles:
         gone = 0
         for path in list(self.folder.iterdir()):
             fid, _, ext = path.name.partition(".")
+            if ext == "txt" and FILE_ID.match(fid) and not (self.folder / fid).exists():
+                path.unlink(missing_ok=True)  # read while the file was being removed
             if not FILE_ID.match(fid) or ext not in ("", "part"):
                 continue
             mark = self.folder / f"{fid}.unused"
@@ -236,6 +337,11 @@ def file_ids(meta: dict[str, Any] | None) -> list[str]:
     """Ids of the files in a ⚙ block."""
     files = (meta or {}).get("f")
     return [f["i"] for f in files if isinstance(f, dict) and FILE_ID.match(str(f.get("i")))] if isinstance(files, list) else []
+
+
+def pdf_ids(meta: dict[str, Any] | None) -> list[str]:
+    files = (meta or {}).get("f")
+    return file_ids({"f": [f for f in files if isinstance(f, dict) and f.get("t") == PDF]}) if isinstance(files, list) else []
 
 
 def _files(hass: HomeAssistant) -> TaskFiles:

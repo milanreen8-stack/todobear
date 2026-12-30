@@ -82,7 +82,7 @@ const FUE_AG_LEISTE = {
     if (this._ekSicht() || !this._sel) this._blatt.sperren(false);
     const s = this._sicht || 'Mein Tag'; const ek = this._ekSicht(s); const an = ek ? 'Einkauf' : s === 'Mein Tag' ? s : 'listen'; const haus = ek && this._ekHaus(s);
     let name = 'Listen'; try { if (an === 'listen') name = fueListenTeile(this._name(s)).rest || 'Listen'; } catch (e) { /* egal */ }
-    this._leiste.zeigen(an, [['mdi:white-balance-sunny', 'Mein Tag', 'Mein Tag'], [s === 'Statistik' ? 'mdi:chart-box-outline' : 'mdi:format-list-bulleted', name, 'Listen'], ['mdi:cart-outline', haus ? haus.h.name : 'Einkauf', 'Einkauf']],
+    this._leiste.zeigen(this._suchAn ? '' : an, [['mdi:white-balance-sunny', 'Mein Tag', 'Mein Tag'], [s === 'Statistik' ? 'mdi:chart-box-outline' : 'mdi:format-list-bulleted', name, 'Listen'], ['mdi:cart-outline', haus ? haus.h.name : 'Einkauf', 'Einkauf']],
       s === 'Statistik' ? null : ek ? 'Neuer Artikel' : 'Neue Aufgabe', this._ohneBlende);
   },
   /** nach jedem Zeichnen: Rollbereich, und das offene Detailblatt am Handy verdrängt die Leiste */
