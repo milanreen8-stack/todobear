@@ -28,7 +28,7 @@ const FUE_KAL_CSS = `
 `;
 /** w: { titel, d: Tag, monat: Tag, dessen Monat ohne d zuerst da ist, zeit: Stunde und Minute (dann mit Uhrzeit und nur ab jetzt), datum: Funktion für die Anzeige, zu: beim Schließen }. fertig(Tag) oder fertig(TagTHH:MM:00) */
 const fueKalender = (root, anker, w, fertig) => {
-  const h = new Date(); const heute = fueWdhIso(h); const b = fueWahlBlatt(root, anker, 380, w.titel, w.zu);
+  const h = new Date(); const heute = fueWdhIso(h); const b = fueWahlBlatt(root, anker, 360, w.titel, w.zu);
   let tag = w.d || (w.zeit ? heute : ''); let [std, min] = (w.zeit || '00:00').split(':'); const erster = fueWdhDatum(tag || w.monat || heute); erster.setDate(1);
   const k = document.createElement('div'); k.className = 'wdh kal'; b.box.appendChild(k);
   const wert = () => `${tag}T${std}:${min}:00`;

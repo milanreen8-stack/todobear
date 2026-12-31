@@ -11,18 +11,8 @@ const FUE_WANN_CSS = `
   .wann .wrep{padding:8px 10px 0}
   .wann .wrep select{display:none}
   .wann .ohnep{padding:0 10px}
-  /* Handy: kompakt, damit es unter das Feld passt. Der Titel steht schon am Feld, eigenes Datum und eigene Zeit sind Symbole */
-  @media (max-width:720px){
-    .wann.feld > .wdt{display:none}
-    .wann.feld .wdl{padding-top:12px}
-    .wann.feld .wdt + .wdl{padding-top:6px}
-    .wann.feld .wdl{padding-left:4px}
-    .wann.feld .wrep{padding-left:4px;padding-right:4px}
-    .wann.feld .ch{padding:0 8px}
-    .wann.feld .chs{gap:6px 5px;padding-left:4px;padding-right:4px}
-    .wann.feld .ch.frei:not(.an){font-size:0;gap:0;padding:0 9px;--mdc-icon-size:20px}
-    .wann.feld .wdk{padding-top:12px}
-  }
+  /* kleine Handys: mehr Höhe, und „Fertig“ bleibt beim Rollen stehen */
+  .wahl.unten:has(> .wann){max-height:90vh}
   .wann .wdk{padding-top:18px;position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--m-sfc)}
 `;
 // <fueWannRechnen>
@@ -81,14 +71,14 @@ const fueWannAendern = (root, anker, t, d, datum, weiter) => {
 const fueWannWahl = (root, anker, m, k, fertig) => {
   const t = Object.fromEntries(FUE_WANN_FELDER.map((f) => [f, m[f]])); const vorher = { ...t };
   const h = new Date(); const heute = fueWdhIso(h); const jetzt = fueWannJetzt(h);
-  const b = fueWahlBlatt(root, anker, 380, 'Wann'); const w = document.createElement('div'); w.className = 'wdh wann feld'; b.box.appendChild(w);
+  const b = fueWahlBlatt(root, anker, 380, 'Wann'); const w = document.createElement('div'); w.className = 'wdh wann'; b.box.appendChild(w);
   const setR = (r) => { t.r = r; t.rn = 0; t.rp = r ? k.person : ''; if (r && !t.d) t.d = r.slice(0, 10); fueWdhErinnerung(t); malen(); };
   // Was an ist, nimmt ein zweiter Tipp wieder weg. Ohne Fälligkeit bleibt die Erinnerung stehen, man sieht sie ja darunter
   let zuletzt = t.d || '';
   const setD = (d) => { if (d) zuletzt = d; if (d === t.d) { fueWannTag(t, '', jetzt, t.r || ''); malen(); } else fueWannAendern(root, anker, t, d, k.datum, malen); };
   const uhr = (r) => k.datum(r).slice(k.datum(r.slice(0, 10)).length + 1);
   const knopf = fueWannKnopf;
-  const ch = (txt, an, fn, icon) => { const c = knopf('ch' + (an ? ' an' : ''), txt, () => { fueHaptik('light'); fn(); }, icon); c.setAttribute('aria-pressed', String(!!an)); if (icon) c.classList.add('frei'); return c; };
+  const ch = (txt, an, fn, icon) => { const c = knopf('ch' + (an ? ' an' : ''), txt, () => { fueHaptik('light'); fn(); }, icon); c.setAttribute('aria-pressed', String(!!an)); return c; };
   const chs = (...l) => { const c = document.createElement('div'); c.className = 'chs'; c.append(...l); return c; };
   const kopf = (i, txt) => { const l = document.createElement('div'); l.className = 'wdl'; l.append(fueSym(i), document.createTextNode(txt)); return l; };
   const andereZeit = (am) => {
