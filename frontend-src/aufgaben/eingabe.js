@@ -7,10 +7,9 @@ const FUE_AG_EINGABE_CSS = `
   }
   @media (min-width:721px){
     .add{margin-bottom:12px}
-    .add .omen{margin:0}
     .add > button{--mdc-icon-size:26px}
   }
-  .add .omen{box-sizing:border-box;overscroll-behavior:contain}
+  .add .omen{margin:0;box-sizing:border-box;overscroll-behavior:contain}
   .add .omen::-webkit-scrollbar{display:none}
   .add .oit{display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;cursor:pointer;white-space:nowrap;user-select:none;-webkit-tap-highlight-color:transparent}
   .add .oit > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -18,8 +17,8 @@ const FUE_AG_EINGABE_CSS = `
   .add .oit.an{color:var(--primary-color)}
   .add .oit.an ha-icon{color:var(--primary-color)}
   .add .oit:active{background:rgba(var(--rgb-primary-color),.12)}
+  .add .och.offen{border-color:var(--m-p);color:var(--m-on)}
   .add .otr{height:1px;background:var(--divider-color);margin:4px 0}
-  .add:not(.fe-unten) .omen{bottom:auto;top:calc(100% + 6px)}
 `;
 const FUE_AG_EINGABE = {
   _addBauen() {
@@ -49,9 +48,10 @@ const FUE_AG_EINGABE = {
       const t = document.createElement('span');
       c.append(i, t); return { c, t };
     };
-    const zu = () => { menue.replaceChildren(); menue.style.display = 'none'; };
+    const zu = () => { menue.replaceChildren(); menue.style.display = 'none'; add.querySelectorAll('.och.offen').forEach((c) => c.classList.remove('offen')); };
     zu();
     const zeigen = (unter, eintraege) => {
+      zu(); unter.classList.add('offen');
       menue.replaceChildren(...eintraege.map((e) => {
         if (e === '-') { const h = document.createElement('div'); h.className = 'otr'; return h; }
         const z = document.createElement('div'); z.className = 'oit' + (e.an ? ' an' : '');
@@ -61,8 +61,11 @@ const FUE_AG_EINGABE = {
         tippen(z, () => { zu(); e.fn(); });
         return z;
       }));
-      // Am unteren Rand geht die Auswahl nach oben auf: nie höher als der Platz über dem Feld, den die Tastatur lässt
-      menue.style.maxHeight = add.classList.contains('fe-unten') ? `min(50vh, calc(${Math.round(add.getBoundingClientRect().top)}px - 18px - env(safe-area-inset-top, 0px)))` : '';
+      // Direkt am Knopf: am unteren Rand darüber, sonst darunter. Nie höher als der Platz, den die Tastatur lässt
+      const unten = add.classList.contains('fe-unten'); const k = unter.getBoundingClientRect(); const a = add.getBoundingClientRect(); const st = menue.style;
+      const luecke = a.bottom - k.top + 4;
+      st.bottom = unten ? `${Math.round(luecke)}px` : 'auto'; st.top = unten ? 'auto' : `${Math.round(k.bottom - a.top + 4)}px`;
+      st.maxHeight = unten ? `min(50vh, calc(${Math.round(a.bottom - luecke)}px - 12px - env(safe-area-inset-top, 0px)))` : '';
       menue.scrollTop = 0; menue.style.display = 'block'; menue.style.left = '0'; // links messen, sonst ist es am Rand schmaler
       menue.style.left = `${Math.max(0, Math.min(unter.offsetLeft, add.clientWidth - menue.offsetWidth - 4))}px`;
     };

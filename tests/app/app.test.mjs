@@ -747,6 +747,19 @@ mit('Schmale Schiene am PC: oben nur die Suche, das Menü am Profilbild ausgekla
   await h.tipp(`${R}.querySelector('.einst .en')`); await h.bis(`__k()._sicht === 'Statistik' && !${R}.querySelector('.einst') && !${R}.querySelector('.w.breit')`);
 });
 
+for (const maus of [false, true]) mit(`Eintragen ${maus ? 'am PC' : 'am Handy'}: Liste und Fällig gehen direkt an ihrem Knopf auf, der offene ist umrandet`, async (h) => {
+  const menue = `${R}.querySelector('.add .omen')`; const chip = (n) => `${R}.querySelectorAll('.add .opt > .och')[${n}]`;
+  const druck = (el) => (maus ? h.wert(`${el}.click()`) : h.tipp(el));
+  if (!maus) { await h.wert('__k()._feld.auf()'); await h.tastatur(true); await h.bis(`${R}.querySelector('.add').getBoundingClientRect().bottom <= ${870 - TASTATUR} && getComputedStyle(${R}.querySelector('.add')).opacity === '1'`); }
+  for (const n of [0, 1]) {
+    await druck(chip(n)); await h.bis(`${chip(n)}.classList.contains('offen')`);
+    const [m, c] = [await h.wert(`__ort(${menue})`), await h.wert(`__ort(${chip(n)})`)]; const abstand = maus ? m.y - c.unten : c.y - m.unten;
+    assert.ok(Math.abs(abstand - 4) <= 1 && Math.abs(m.x - c.x) <= 2, JSON.stringify({ n, m, c })); assert.ok(m.y >= 0);
+    assert.equal(await h.wert(`${R}.querySelectorAll('.add .och.offen').length`), 1);
+  }
+  await druck(chip(1)); await h.bis(`${menue}.style.display === 'none' && !${R}.querySelector('.add .och.offen')`, 'noch ein Tipp schließt');
+}, { maus });
+
 mit('Fensterbreiten am PC: Liste bleibt neben der offenen Aufgabe, Auswahlfelder unter der Eingabe, Profil nur in der breiten Leiste', async (h) => {
   const da = (s) => h.wert(`(() => { const e = ${R}.querySelector('${s}'); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; })()`);
   const nav = () => h.wert(`Math.round(${R}.querySelector('.nav').getBoundingClientRect().width)`);
@@ -1609,7 +1622,7 @@ mit('Neue Aufgabe in „Mein Tag“: Auswahl der Liste lässt sich mit offener T
   const offen = () => h.wert(`getComputedStyle(${menue}).display !== 'none'`); const fokus = () => h.wert('__k()._addInp.getRootNode().activeElement === __k()._addInp');
   await h.tipp(`${R}.querySelector('.fab')`); await h.p.waitForTimeout(60); await h.tastatur(true); await h.p.waitForTimeout(900); await h.p.keyboard.type('Fenster putzen');
   await h.tipp(chip); await h.p.waitForTimeout(200); assert.equal(await offen(), true);
-  const o = await h.wert(`__ort(${menue})`); assert.ok(o.y >= 0 && o.unten <= await h.wert('__ort(__k()._addBox).y'), `ganz auf dem Schirm (${o.y})`);
+  const o = await h.wert(`__ort(${menue})`); assert.ok(o.y >= 0 && o.unten <= await h.wert(`__ort(${chip}).y`), `ganz auf dem Schirm (${o.y})`);
   await h.ziehen(eintrag('Liste 5'), -200); await h.p.waitForTimeout(600);
   assert.ok(await h.wert(`${menue}.scrollTop`) > 100, 'rollt mit dem Finger'); assert.equal(await offen(), true); assert.equal(await h.wert('__k()._addZiel()'), 'Aufgaben', 'Wischen wählt nichts');
   assert.equal(await fokus(), true, 'die Tastatur bleibt offen');
