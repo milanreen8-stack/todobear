@@ -41,6 +41,14 @@ const fueWahlOffen = [];
 const fueWahlAn = (box, zu) => { fueWahlOffen.push({ box, zu }); window.dispatchEvent(new Event('fue-wahl')); };
 const fueWahlDa = () => { for (let i = fueWahlOffen.length - 1; i >= 0; i--) if (!fueWahlOffen[i].box.isConnected) fueWahlOffen.splice(i, 1); return fueWahlOffen.length > 0; };
 const fueWahlZurueck = () => { if (!fueWahlDa()) return false; fueWahlOffen.pop().zu(); return true; };
+/** Auswahl am Feld k öffnen, w breit: darunter, sonst darüber, wo sie ganz hinpasst; passt sie nirgends, so nah wie möglich */
+const fueWahlLage = (box, k, w) => {
+  const r = k.getBoundingClientRect(); const hoch = window.innerHeight; const s = box.style; w = Math.min(w, window.innerWidth - 24);
+  s.width = w + 'px'; const links = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)); s.left = links + 'px';
+  const h = box.offsetHeight; const unter = r.bottom + 6; const ueber = r.top - 6 - h; const oben = unter + h > hoch - 12 && ueber >= 12;
+  const y = oben ? ueber : Math.max(12, Math.min(unter, hoch - h - 12)); s.top = y + 'px';
+  s.transformOrigin = `${Math.round(r.left + Math.min(r.width, w) / 2 - links)}px ${Math.round(Math.max(0, Math.min(h, r.top + r.height / 2 - y)))}px`;
+};
 const fueWahl = (sel, root, flach) => {
   if (sel._wahl) return sel._wahl;
   sel.classList.add('versteckt');
@@ -59,12 +67,10 @@ const fueWahl = (sel, root, flach) => {
   sel.addEventListener('change', sync);
   k.addEventListener('click', () => {
     sync();
-    const handy = window.innerWidth <= 720;
     const sch = document.createElement('div'); sch.className = 'wahl-s';
-    const box = document.createElement('div'); box.className = 'wahl' + (handy ? ' unten' : ''); box.setAttribute('role', 'listbox');
+    const box = document.createElement('div'); box.className = 'wahl'; box.setAttribute('role', 'listbox');
     const zu = () => { sch.remove(); box.remove(); };
     sch.addEventListener('click', zu);
-    if (handy) { const g = document.createElement('div'); g.className = 'wgriff'; box.appendChild(g); }
     let gruppe = null;
     [...sel.options].forEach((o) => {
       const teile = teil(o.textContent);
@@ -80,14 +86,9 @@ const fueWahl = (sel, root, flach) => {
       b.addEventListener('click', () => { zu(); const neu = sel._nochmal && o.value === sel.value ? '' : o.value; if (neu !== sel.value) { sel.value = neu; sel.dispatchEvent(new Event('change')); } sync(); });
       box.appendChild(b);
     });
-    root.append(sch, box); fueWahlAn(box, zu); if (handy) fueWegziehen(box, sch, zu);
-    if (!handy) {
-      const r = k.getBoundingClientRect(); const w = Math.max(r.width, 260);
-      box.style.width = w + 'px'; box.style.left = Math.min(r.left, window.innerWidth - w - 12) + 'px';
-      const platzUnten = window.innerHeight - r.bottom - 12;
-      if (platzUnten >= box.scrollHeight || platzUnten > r.top) { box.style.top = (r.bottom + 6) + 'px'; box.style.maxHeight = Math.max(160, platzUnten) + 'px'; }
-      else { box.style.bottom = (window.innerHeight - r.top + 6) + 'px'; box.style.maxHeight = (r.top - 18) + 'px'; }
-    }
+    root.append(sch, box); fueWahlAn(box, zu);
+    const r = k.getBoundingClientRect(); const unter = window.innerHeight - r.bottom - 18; box.style.maxHeight = Math.max(200, unter >= 280 ? unter : Math.max(unter, r.top - 18)) + 'px';
+    fueWahlLage(box, k, Math.max(r.width, 260));
     const an = box.querySelector('.wo.an'); if (an) an.scrollIntoView({ block: 'center' });
   });
   sel.after(k); sync(); sel._wahl = k; return k;
