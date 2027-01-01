@@ -9,31 +9,47 @@
  *  gross = [Titel, Text, Punkte], themen = [Bär, Titel, Punkte]: Was zusammengehört, steht in einem Kasten, damit man
  *  sieht, wo ein Thema aufhört. Punkt = [Titel oder '', Text], Bär = [Titel, Variante] aus
  *  FUE_TB.baeren oder [Name, Hintergrund t, f oder e] aus FUE_TB.blatt, passend zum Thema gezeichnet.
- *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text] steht darüber und danach nicht mehr. */
+ *  bild = Bild über gross ('haeuser' oder ein Name aus FUE_TB.blatt), gruss = [letzter Tag, Titel, Text, Bär aus FUE_TB.blatt] steht darüber und danach nicht mehr. */
 const FUE_NEU = {
-  v: '0.32.0', seit: '2026-12-31', bild: 'suche',
-  gross: ['Finde alles wieder', 'Die Suche sieht neu aus und findet viel mehr als bisher.', [
-    ['Auch in PDFs', 'Hängt an einer Aufgabe ein PDF, sucht TodoBear auch darin. Nur Scans, die bloß ein Bild sind, kann es nicht lesen.'],
-    ['Fast richtig reicht', 'Die Reihenfolge der Wörter ist egal, „muell“ findet auch „Müll“, und bei einem Tippfehler zeigt dir TodoBear ähnliche Treffer.'],
-    ['Nach Listen geordnet', 'Du siehst gleich, in welcher Liste ein Treffer steht. Die Lupe ist immer oben, am PC neben deinem Namen.'],
+  v: '0.33.0', seit: '2027-01-02', bild: 'karte',
+  gruss: ['2027-01-10', 'Frohes neues Jahr!', 'Dir und allen, mit denen du Listen teilst.', 'neujahr'],
+  gross: ['Die Bären sind neu', 'Alle Bären bewegen sich jetzt viel lebendiger, und 25 neue Auftritte sind dabei.', [
+    ['Sie packen richtig an', 'Die Bären greifen sich deine Aufgabe und tragen, ziehen oder schubsen sie aus der Liste.'],
+    ['15 neue beim Abhaken', 'Mal wird die Aufgabe zum Surfbrett, mal zur Schaukel, und einmal will die Gans sie nicht hergeben.'],
   ]],
   themen: [
-    [['datei', 'e'], 'Dateien aus anderen Apps', [
-      ['', 'Tippe in einer anderen App auf „Teilen“ und wähl TodoBear, zum Beispiel für einen Scan aus Google Files. Dann suchst du nur noch die Aufgabe aus. Das geht auf Android.'],
+    [['tempo', 1], 'Der Balken in „Mein Tag“', [
+      ['', 'Fünf neue Bären bringen ihn voran: Einer surft, einer pumpt ihn auf, und einer lässt sich von der Gans ziehen.'],
     ]],
-    [['einkauf', 0], 'Einkaufen', [
-      ['Wer wollte das?', 'Klapp einen Artikel auf, und ganz unten steht, wer ihn wann hinzugefügt hat.'],
-      ['Neue Abteilungen', 'Statt „Kühlregal“ gibt es jetzt „Milchprodukte“, „Fleisch & Wurst“ und „Frischetheke“.'],
-      ['Steht schon drauf?', 'Dann bringt dich TodoBear zum Artikel und nennt dir die neue Menge.'],
-    ]],
-    [['glocke', 'f'], 'Benachrichtigungen', [
-      ['Auf einen Blick', 'Der Titel sagt kurz, worum es geht, darunter steht die Aufgabe. Auf Android ist auch ein Bär dabei.'],
-      ['Ein Tipp öffnet TodoBear', 'Hast du die App auf Android installiert, landest du gleich in der richtigen Liste.'],
+    [['einkauf', 0], 'Einkauf fertig', [
+      ['', 'Hast du alles im Wagen, siehst du fünf neue Bären, zum Beispiel an der Kasse oder beim Jonglieren.'],
     ]],
   ],
 };
 /** Frühere Zusammenfassungen, neueste zuerst, aufgebaut wie FUE_NEU. Leer: „Entdecke die letzten Updates“ fehlt im Blatt. */
 const FUE_NEU_FRUEHER = [
+  {
+    v: '0.32.0', seit: '2026-12-30', bild: 'suche',
+    gross: ['Finde alles wieder', 'Die Suche sieht neu aus und findet viel mehr als bisher.', [
+      ['Auch in PDFs', 'Hängt an einer Aufgabe ein PDF, sucht TodoBear auch darin. Nur Scans, die bloß ein Bild sind, kann es nicht lesen.'],
+      ['Fast richtig reicht', 'Die Reihenfolge der Wörter ist egal, „muell“ findet auch „Müll“, und bei einem Tippfehler zeigt dir TodoBear ähnliche Treffer.'],
+      ['Nach Listen geordnet', 'Du siehst gleich, in welcher Liste ein Treffer steht. Die Lupe ist immer oben, am PC neben deinem Namen.'],
+    ]],
+    themen: [
+      [['datei', 'e'], 'Dateien aus anderen Apps', [
+        ['', 'Tippe in einer anderen App auf „Teilen“ und wähl TodoBear, zum Beispiel für einen Scan aus Google Files. Dann suchst du nur noch die Aufgabe aus. Das geht auf Android.'],
+      ]],
+      [['einkauf', 0], 'Einkaufen', [
+        ['Wer wollte das?', 'Klapp einen Artikel auf, und ganz unten steht, wer ihn wann hinzugefügt hat.'],
+        ['Neue Abteilungen', 'Statt „Kühlregal“ gibt es jetzt „Milchprodukte“, „Fleisch & Wurst“ und „Frischetheke“.'],
+        ['Steht schon drauf?', 'Dann bringt dich TodoBear zum Artikel und nennt dir die neue Menge.'],
+      ]],
+      [['glocke', 'f'], 'Benachrichtigungen', [
+        ['Auf einen Blick', 'Der Titel sagt kurz, worum es geht, darunter steht die Aufgabe. Auf Android ist auch ein Bär dabei.'],
+        ['Ein Tipp öffnet TodoBear', 'Hast du die App auf Android installiert, landest du gleich in der richtigen Liste.'],
+      ]],
+    ],
+  },
   {
     v: '0.31.2', seit: '2026-12-25', bild: 'menue',
     gross: ['Mehr Ordnung in deinen Listen', 'Im Menü siehst du jetzt auf einen Blick, was nur dir gehört und was du mit anderen teilst.', [
@@ -160,8 +176,8 @@ const FUE_NEU_CSS = `
   .nu h3.nux{margin:22px 8px 10px;font-size:16px;line-height:22px}
   .nuth{background:var(--m-sfh);margin-bottom:10px;padding-top:14px;break-inside:avoid}
   .nutk{display:flex;align-items:center;gap:12px}
-  .nub:is(.alexa,.satz,.menue,.suche){width:220px;height:84px}
-  .nub:is(.alexa,.satz,.menue,.suche) > div{position:static;width:100%;height:100%;margin:0}
+  .nub:is(.alexa,.satz,.menue,.suche,.karte){width:220px;height:84px}
+  .nub:is(.alexa,.satz,.menue,.suche,.karte) > div{position:static;width:100%;height:100%;margin:0}
   .nugr{display:flex;align-items:center;gap:14px;margin-bottom:10px;padding:12px 18px;border-radius:24px;background:var(--nu-e)}
   .nugr > div:first-child{flex:none;width:96px;height:64px}
   .nugr span{display:block;margin-top:2px;font-size:14px;line-height:20px}
@@ -331,8 +347,8 @@ const FUE_AG_NEUERUNGEN = {
   },
   /** Gruß über den Neuerungen, nur bis zu seinem letzten Tag: Wer das Blatt später öffnet, sieht ihn nicht mehr */
   _nuGruss() {
-    const [bis, titel, text] = FUE_NEU.gruss || []; if (!bis || new Date() > new Date(`${bis}T23:59:59`)) return [];
-    const g = document.createElement('div'); g.className = 'nugr'; const b = document.createElement('div'); b.innerHTML = FUE_TB.blatt.weihnacht.svg;
+    const [bis, titel, text, baer] = FUE_NEU.gruss || []; if (!bis || new Date() > new Date(`${bis}T23:59:59`)) return [];
+    const g = document.createElement('div'); g.className = 'nugr'; const b = document.createElement('div'); b.innerHTML = FUE_TB.blatt[baer].svg;
     const t = document.createElement('div'); t.append(fueText('h3', '', titel), fueText('span', '', text)); g.append(b, t); return [g];
   },
   /** Frühere Zusammenfassungen zum Aufklappen, je Version ein Abschnitt */
