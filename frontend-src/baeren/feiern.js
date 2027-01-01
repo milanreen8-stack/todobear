@@ -7,7 +7,7 @@ const fueFeiern = (wurzel, text, figuren) => {
   t.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);background:var(--card-background-color);color:var(--primary-text-color);border:1px solid var(--divider-color);box-shadow:0 10px 30px rgba(0,0,0,.45);border-radius:12px;padding:14px 22px;font-size:20px;font-weight:600;opacity:0;white-space:nowrap';
   box.appendChild(t); wurzel.appendChild(box);
   const S = fueSzene(wurzel, { box, baer: figuren === 'wagen' });
-  if (figuren === 'wagen' && !ruhig && !fueBaerAus()) fueBaerWagen(S, 4200);
+  if (figuren === 'wagen' && !ruhig && !fueBaerAus()) fueBaerWagen(S);
   else if (figuren && figuren.length && figuren !== 'wagen') {
     const f = document.createElement('div');
     f.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-125%);display:flex;align-items:flex-end;gap:6px;font-size:64px;line-height:1;opacity:0';

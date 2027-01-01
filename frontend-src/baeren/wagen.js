@@ -1,85 +1,27 @@
-const FUE_TUETE_SVG = (f) => `<svg viewBox="0 0 30 36" style="display:block;width:100%;height:100%"><path d="M3 10h24l-2 24H5z" fill="${f}"/><path d="M9 10 q6-10 12 0" stroke="#a0602e" stroke-width="2" fill="none"/><rect x="16" y="0" width="5" height="16" rx="2" fill="#ffdbc9" transform="rotate(18 18 8)"/></svg>`;
+// Einkaufs-Bären, wenn der letzte Artikel abgehakt ist („Alles erledigt!“). Boden ist y = 0, W die Fensterbreite, alles läuft in
+// höchstens 4,3 Sekunden ab (fueFeiern räumt danach auf). Technik wie bei den Karten-Szenen (puppe.js, aufbau.js).
+const FUE_TUETE_SVG = (f) => `<svg viewBox="0 0 30 40" style="display:block;width:100%;height:100%;overflow:visible"><rect x="17" y="2" width="5" height="18" rx="2.5" fill="#e0a15a" transform="rotate(16 19 14)"/><circle cx="11" cy="11" r="5" fill="#ff5449"/><path d="M3 13h24l-2 26H5z" fill="${f}"/><path d="M10 14Q10 1 15 1T20 14" stroke="#a0602e" stroke-width="2" fill="none"/></svg>`;
 const FUE_HONIG_SVG = '<svg viewBox="0 0 26 30" style="display:block;width:100%;height:100%"><rect x="3" y="6" width="20" height="22" rx="5" fill="#f0b429"/><rect x="5" y="2" width="16" height="6" rx="2" fill="#7b4218"/><rect x="6" y="14" width="14" height="7" rx="1.5" fill="#fff3d6"/></svg>';
-const fueBaerWagen = (S, dauer) => {
-  const box = S.b; const { fueAn, fuePause, fueHaptik } = S.fx;
-  const st = document.createElement('style'); st.textContent = FUE_BAER_CSS; box.appendChild(st);
-  const W = window.innerWidth; const Y = Math.round(window.innerHeight * 0.38 + 40); const tempo = fueSchritt(66);
-  const v = Math.floor(Math.random() * 6);
-  const wagen = (eltern, x, y) => fueEl(eltern, x, y, 80, 64, FUE_WAGEN_SVG);
-  (async () => {
-    if (v === 0) {
-      const g = fueEl(box, 0, Y, 150, 100, ''); const br = fueBaerEl(g, 0, 0, 96); br.classList.add('lauf'); fueEl(g, 66, 36, 76, 64, FUE_WAGEN_SVG);
-      const mitte = W / 2 - 75; const t = (dauer - 900) / 2;
-      await fueAn(g, [{ transform: 'translateX(-160px)' }, { transform: `translateX(${mitte}px)` }], t, 'linear');
-      br.classList.remove('lauf');
-      for (let j = 0; j < 2; j++) {
-        fueAn(br.querySelector('.al'), [{ transform: 'rotate(0)' }, { transform: 'rotate(80deg)' }, { transform: 'rotate(0)' }], 420);
-        fueAn(br.querySelector('.ar'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-80deg)' }, { transform: 'rotate(0)' }], 420);
-        if (j === 0) fueHaptik('light');
-        await fueAn(br, [{ transform: 'translateY(0)' }, { transform: 'translateY(-26px)' }, { transform: 'translateY(0)' }], 420, 'ease-in-out');
-      }
-      br.classList.add('lauf');
-      await fueAn(g, [{ transform: `translateX(${mitte}px)` }, { transform: `translateX(${W + 10}px)` }], t, 'linear');
-    } else if (v === 1) {
-      const g = fueEl(box, 0, Y, 160, 100, ''); const br = fueSeitBaer(g, 0, 14, 72); wagen(g, 66, 34);
-      br.classList.add('schiebt', 'geht', 'renn'); const a = W * 0.18;
-      await fueAn(g, [{ transform: 'translateX(-170px)' }, { transform: `translateX(${a}px)` }], (a + 170) / (tempo * 2.2), 'linear');
-      br.classList.remove('geht', 'renn', 'schiebt'); br.classList.add('hoch');
-      await fueAn(br, [{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(40px,-50px) rotate(20deg)', offset: 0.5 }, { transform: 'translate(80px,-18px) rotate(0)' }], 500, 'ease-out');
-      const fr = fueBaerEl(g, 86, -2, 64); fr.style.zIndex = '-1'; fr.classList.add('jubel'); fueHaptik('light');
-      fueAn(fr, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], 180, 'ease-out'); fueAn(br, [{ opacity: 1 }, { opacity: 0 }], 140).then(() => br.remove());
-      await fueAn(g, [{ transform: `translateX(${a}px) rotate(0)` }, { transform: `translateX(${a + 30}px) rotate(-3deg)`, offset: 0.2 }, { transform: `translateX(${W + 20}px) rotate(0)` }], dauer - 1700, 'cubic-bezier(.3,0,.8,.6)');
-    } else if (v === 2) {
-      const g = fueEl(box, 0, Y, 110, 90, ''); const br = fueSeitBaer(g, 18, 0, 84); br.classList.add('haengt', 'geht');
-      const t1 = fueEl(g, 42, 48, 28, 34, FUE_TUETE_SVG('#a8dcb0')); const t2 = fueEl(g, 68, 50, 26, 32, FUE_TUETE_SVG('#ffdbc9')); t1.style.zIndex = '-1';
-      [t1, t2].forEach((t, i) => t.animate([{ transform: 'translateY(0) rotate(-4deg)' }, { transform: 'translateY(3px) rotate(4deg)' }], { duration: 320, iterations: Infinity, direction: 'alternate', delay: i * 120 }));
-      const m = W / 2 - 55; const lauf = (dauer - 1300) / 2;
-      await fueAn(g, [{ transform: 'translateX(-120px)' }, { transform: `translateX(${m}px)` }], lauf, 'linear');
-      br.classList.remove('geht'); fueHaptik('light');
-      await fueAn(g, [{ transform: `translateX(${m}px) rotateY(0)` }, { transform: `translateX(${m}px) rotateY(180deg)` }, { transform: `translateX(${m}px) rotateY(360deg)` }], 850, 'ease-in-out');
-      await fueAn(g, [{ transform: `translateX(${m}px) translateY(0)` }, { transform: `translateX(${m}px) translateY(-18px)` }, { transform: `translateX(${m}px) translateY(0)` }], 400);
-      br.classList.add('geht');
-      await fueAn(g, [{ transform: `translateX(${m}px)` }, { transform: `translateX(${W + 20}px)` }], lauf, 'linear');
-    } else if (v === 3) {
-      const wa = wagen(box, W / 2 + 10, Y + 30);
-      await fueAn(wa, [{ transform: `translateX(${W / 2 + 100}px)` }, { transform: 'translateX(0)' }], 700, 'ease-out');
-      const br = fueBaerEl(box, W / 2 - 70, Y, 96); br.style.clipPath = 'inset(0 0 -40px 0)';
-      await fueAn(br, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)');
-      const h = fueEl(box, W / 2 + 44, Y + 34, 24, 28, FUE_HONIG_SVG);
-      await fueAn(h, [{ transform: 'translate(0,0) scale(.6)' }, { transform: 'translate(-40px,-30px) scale(1)', offset: 0.6 }, { transform: 'translate(-76px,-2px) scale(1)' }], 600, 'ease-out');
-      await fueAn(br.querySelector('.kopf'), [{ transform: 'rotate(0)' }, { transform: 'rotate(10deg) translateY(4px)' }, { transform: 'rotate(0)' }, { transform: 'rotate(10deg) translateY(4px)' }, { transform: 'rotate(0)' }], 900);
-      br.classList.add('bauch'); fueHaptik('light');
-      for (let k = 0; k < 4; k++) {
-        const herz = fueEl(box, W / 2 - 30 + k * 6, Y, 14, 14, '<svg viewBox="0 0 24 24" style="display:block;width:100%;height:100%"><path d="M12 21s-7-4.4-9.3-9C1.2 8.6 3.4 5 7 5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.6 0 5.8 3.6 4.3 7-2.3 4.6-9.3 9-9.3 9z" fill="#ff897d"/></svg>');
-        fueAn(herz, [{ transform: 'translate(0,0) scale(.5)', opacity: 0 }, { transform: `translate(${-10 + k * 8}px,-50px) scale(1)`, opacity: 1, offset: 0.5 }, { transform: `translate(${-14 + k * 10}px,-80px) scale(.8)`, opacity: 0 }], 1100).then(() => herz.remove());
-        await fuePause(220);
-      }
-      br.classList.remove('bauch');
-      await Promise.all([fueAn(br, [{ opacity: 1 }, { opacity: 0 }], 300), fueAn(h, [{ opacity: 1 }, { opacity: 0 }], 300), fueAn(wa, [{ transform: 'translateX(0)' }, { transform: `translateX(${W / 2 + 100}px)` }], 600, 'ease-in')]);
-    } else if (v === 4) {
-      const br = fueBaerEl(box, W / 2 - 30, Y, 92);
-      await fueAn(br, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)');
-      const bon = fueEl(box, W / 2 + 14, Y + 60, 22, 0, '<div style="width:100%;height:100%;background:#fff;border:0.5px solid #dfe2eb;box-sizing:border-box;background-image:repeating-linear-gradient(#fff 0 6px,#c4c6d0 6px 7px)"></div>');
-      bon.style.transformOrigin = '50% 100%';
-      await fueAn(bon, [{ height: '0px', top: `${Y + 60}px` }, { height: '70px', top: `${Y - 10}px` }], 900, 'linear');
-      br.classList.add('jubel'); fueHaptik('light');
-      for (let k = 0; k < 3; k++) { await fueAn(bon, [{ transform: 'rotate(-25deg)' }, { transform: 'rotate(25deg)' }], 300, 'ease-in-out'); await fueAn(bon, [{ transform: 'rotate(25deg)' }, { transform: 'rotate(-25deg)' }], 300, 'ease-in-out'); }
-      await fueAn(bon, [{ transform: 'rotate(-25deg)', opacity: 1 }, { transform: 'translate(60px,-120px) rotate(200deg)', opacity: 0 }], 700, 'ease-out');
-      br.classList.remove('jubel'); await fueAn(br, [{ opacity: 1 }, { opacity: 0 }], 300);
-    } else {
-      const z = W - 160;
-      const mk = (y, zi) => { const g = fueEl(box, 0, y, 150, 80, ''); g.style.zIndex = zi; const br = fueSeitBaer(g, 0, 4, 68); wagen(g, 58, 18); br.classList.add('schiebt', 'geht', 'renn'); return { g, br }; };
-      const A = mk(Y - 20, 2); const B = mk(Y + 16, 3);
-      fueAn(A.g, [{ transform: 'translateX(-150px)' }, { transform: `translateX(${z * 0.55}px)`, offset: 0.5 }, { transform: `translateX(${z}px)` }], 1800, 'linear');
-      await fueAn(B.g, [{ transform: 'translateX(-150px)' }, { transform: `translateX(${z * 0.6}px)`, offset: 0.5 }, { transform: `translateX(${z - 40}px)` }], 1800, 'linear');
-      [A, B].forEach((o) => o.br.classList.remove('geht', 'renn', 'schiebt'));
-      const fl = fueEl(box, W - 34, Y - 50, 24, 60, '<svg viewBox="0 0 24 60" style="display:block;width:100%;height:100%"><line x1="3" y1="2" x2="3" y2="58" stroke="#5d5f67" stroke-width="2"/><rect x="3" y="2" width="18" height="12" fill="#1a1c20"/><rect x="3" y="2" width="6" height="6" fill="#fff"/><rect x="15" y="2" width="6" height="6" fill="#fff"/><rect x="9" y="8" width="6" height="6" fill="#fff"/></svg>');
-      A.br.classList.add('hoch'); fueHaptik('light');
-      await fueAn(A.br, [{ transform: 'translateY(0)' }, { transform: 'translateY(-20px)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-20px)' }, { transform: 'translateY(0)' }], 900);
-      await fueAn(B.br.querySelector('.rumpf'), [{ transform: 'rotate(0)' }, { transform: 'rotate(20deg)' }, { transform: 'rotate(0)' }], 500);
-      A.br.classList.remove('hoch');
-      [A, B].forEach((o) => { o.br.classList.add('schiebt', 'geht'); fueAn(o.g, [{ transform: `translateX(${z - (o === B ? 40 : 0)}px)` }, { transform: `translateX(${W + 20}px)` }], 900, 'linear'); });
-      await fuePause(950); fl.remove();
-    }
-  })();
+const FUE_ZIELFAHNE = '<svg viewBox="0 0 34 80" style="display:block;width:100%;height:100%;overflow:visible"><path d="M4 2V80" stroke="#74777f" stroke-width="3" stroke-linecap="round"/><g class="fa"><rect x="5" y="3" width="27" height="18" fill="#fff" stroke="#c4c6d0" stroke-width=".6"/><path d="M5 3h9v6H5zM23 3h9v6h-9zM14 9h9v6h-9zM5 15h9v6H5zM23 15h9v6h-9z" fill="#1a1c20"/></g></svg>';
+const FUE_WAGEN_SZENEN = [
+  // Schieben, vor Freude loslassen und hüpfen, dem Wagen hinterher
+  ({ puppe, wagen, W, g, li, re, w, impuls, kurve, arme, staub }) => { const b = puppe('seite'); const k = wagen(); const m = W / 2 - 40; const bx = kurve([0, li - 70], [1150, m], [2150, m + 6], [2720, m + W * 0.26], [4200, re + 60]); const kx = kurve([0, li - 70 + g * 0.24], [1100, m - 8 + g * 0.24], [2050, m + W * 0.24], [2720, m + W * 0.26 + g * 0.24], [4200, re + 60 + g * 0.24]); return { d: 4200, bei: [[1240, () => impuls('light')], [1560, () => { impuls('light'); staub(m, 0, 4); }], [1890, () => staub(m, 0, 4)], [2700, () => impuls('light')]], bild: (t) => { const x = kx(t); k.setze(x, 0, 0); b.y = -fueWurf(t, 1230, 1560, 26) - fueWurf(t, 1560, 1890, 32); b.x = bx(t); const los = w(t, 1100, 1220) * (1 - w(t, 2560, 2720)); if (t > 1150 && t < 2000) arme(b, 1, los, Math.sin(t / 50) * 4); else { const p = k.griff(); b.ha = p; b.hb = [p[0] + 2, p[1] + 2]; b.wa = b.wb = 1 - (t < 2000 ? 0 : los); } if (t > 1150 && t < 2060) { b.wa = b.wb = los; } b.neig = 6 * (1 - los); b.schatten = 1 + b.y / 40; b.mund = los; b.boden = t > 1200 && t < 1900 ? b.x : 0; } }; },
+  // Anlauf, aufspringen, mit ausgebreiteten Armen davonrollen
+  ({ puppe, wagen, W, g, li, re, w, impuls, kurve, arme, feder }) => { const b = puppe('seite'); const k = wagen(); const a = W * 0.22; const kx = kurve([0, li - 60], [1100, a], [1500, a + W * 0.12], [2600, W * 0.6], [4100, re + 90]); const f = feder(160, 0.25); const T = [1080, 1480]; return { d: 4100, bei: [[T[0], () => impuls('light')], [T[1], () => { impuls('medium'); f.stoss(90); }]], bild: (t, dt) => { const x = kx(t); const q = f.zu(0, dt); k.setze(x, 0, -3.5 * w(t, T[1], T[1] + 200) * (1 - w(t, 2200, 2700)) - q * 0.12); const p = k.griff(); const u = Math.max(0, Math.min(1, (t - T[0]) / (T[1] - T[0]))); const sitz = [x + g * 0.08, -g * 0.44]; const start = x - g * 0.24; b.x = start + (sitz[0] - start) * u; b.y = sitz[1] * u - fueWurf(u, 0, 1, 34) + (u >= 1 ? q * 0.2 : 0); b.hub = u >= 1 ? -Math.max(-3, Math.min(9, q)) * 0.7 : -5 * w(t, T[0] - 130, T[0]) * (1 - u); b.schatten = u ? 0 : 1; b.boden = u ? b.x : 0; if (u) { b.fa = [b.x - 5, b.y]; b.fb = [b.x + 7, b.y]; } b.ha = p; b.hb = [p[0] + 2, p[1] + 2]; b.wa = b.wb = 1 - w(u, 0, 0.2); b.neig = 7 * (1 - u); if (u > 0.2) { const s = Math.sin(t / 170) * 5; b.wa = b.wb = w(u, 0.2, 0.7); b.ha = b.ort(-g * 0.36, -g * 0.52 + s); b.hb = b.ort(g * 0.4, -g * 0.56 - s); b.neig = 5 * w(t, 1600, 2000) + Math.sin(t / 300) * 3; } b.mund = w(u, 0.3, 0.8); b.kopf = -7 * w(t, 1700, 2000); } }; },
+  // Volle Tüten: sie schwingen mit, und in der Mitte gibt es eine Pirouette
+  ({ puppe, ding, W, g, li, re, w, impuls, kurve, feder }) => { const m = W / 2; const T = [ding(27, 36, FUE_TUETE_SVG('#a8dcb0'), 13.5, 2, 'hinten'), ding(27, 36, FUE_TUETE_SVG('#ffc9b0'), 13.5, 2)]; const b = puppe('seite'); const F = [feder(55, 0.18), feder(62, 0.18)]; const bx = kurve([0, li - 20], [1450, m], [2650, m], [4100, re + 40]); let v0 = 0; return { d: 4100, bei: [[1520, () => impuls('light')], [2380, () => impuls('light')]], bild: (t, dt) => { b.x = bx(t); b.y = -fueWurf(t, 2330, 2620, 20); const v = dt ? (b.x - v0) / dt : 0; v0 = b.x; const u = Math.max(0, Math.min(1, (t - 1500) / 800)); const e = w(u, 0, 1); const c = Math.cos(e * 4 * Math.PI); b.wende(c); b.r = c < 0 ? -1 : 1; const dr = Math.sin(e * Math.PI); b.hub = -5 * w(t, 2260, 2340) * (1 - w(t, 2340, 2400)); const wd = 0.3 * g; [-1, 1].forEach((s, i) => { const f = F[i]; const h = [b.x + s * wd * (0.62 + 0.38 * dr) * c + 3, b.y - g * (0.4 + 0.06 * dr)]; f.zu(-v * 50 + s * 46 * dr * Math.sign(c || 1), dt); f.stoss((Math.random() - 0.5) * 6 * Math.abs(v)); T[i].setze(h[0], h[1], f.x + Math.sin(t / 140 + i) * 3 * Math.min(1, Math.abs(v) * 8), 1); if (i) b.hb = h; else b.ha = h; }); b.laenge = 1.2; b.mund = w(t, 1500, 1700) * (1 - w(t, 2900, 3100)); b.neig = 3; b.schatten = 1 + b.y / 30; b.boden = 0; } }; },
+  // Honigpause: Glas aus dem Wagen angeln, naschen, Herzchen
+  ({ puppe, wagen, ding, W, g, w, impuls, kurve, herz, re }) => { const b = puppe('vorn'); const k = wagen(); const m = W / 2 - 42; const ho = ding(25, 29, FUE_HONIG_SVG, 12.5, 14); const kx = kurve([0, re + 60], [800, m + g * 0.98], [3500, m + g * 0.98], [4200, re + 90]); const by = kurve([250, 40], [620, 0]); return { d: 4200, bei: [[1060, () => impuls('light')], [2100, () => herz(m - 22, -g)], [2380, () => { herz(m + 20, -g * 1.05); impuls('light'); }], [2660, () => herz(m, -g * 1.12)]], bild: (t) => { k.setze(kx(t), 0, 0); const da = w(t, 250, 520); b.x = m; b.boden = m; b.y = by(t); b.deck = da * (1 - w(t, 3950, 4180)); const im = [kx(t) - 8, -g * 0.62]; const br = [m, b.y - g * 0.34]; const u = w(t, 1100, 1550); const na = Math.max(0, Math.sin((t - 1600) / 150)) * w(t, 1600, 1700) * (1 - w(t, 2500, 2650)); const p = [im[0] + (br[0] - im[0]) * u, im[1] + (br[1] - im[1]) * u - Math.sin(u * Math.PI) * 26 - na * g * 0.1]; ho.setze(p[0], p[1], -10 * Math.sin(u * Math.PI) - 13 * na, t < 1040 ? 0 : b.deck); const gr = w(t, 820, 1060); b.hb = [p[0] + (u < 1 ? -4 : 12), p[1]]; b.wb = gr; b.ha = [p[0] - 13, p[1] + 2]; b.wa = w(u, 0.6, 1); b.laenge = 2; b.neig = 9 * gr * (1 - u); b.blick = 0.9 * gr * (1 - u); b.kopf = 7 * gr * (1 - u) + 7 * na + Math.sin(t / 200) * 4 * w(t, 2650, 2800); b.mund = Math.max(na, w(t, 1450, 1600) * 0.5, w(t, 2600, 2700)); } }; },
+  // Der Kassenbon wird immer länger, dann schwenkt ihn der Bär wie ein Banner
+  ({ puppe, W, g, w, impuls, kurve, E, H }) => { const b = puppe('vorn'); const x = W / 2 - 26; const d = fueEl(E.vorn, 0, 0, W, H, '<svg style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><g fill="none" stroke-linejoin="round"><path stroke="#b9bcc6" stroke-width="19.5"/><path stroke="#fff" stroke-width="18"/><path stroke="#9aa0ad" stroke-width="10" stroke-dasharray="2 5"/></g></svg>'); const P = [...d.querySelectorAll('path')]; const len = kurve([720, 0], [1000, 26], [1100, 26], [1350, 62], [1450, 62], [1900, 128]); const y = kurve([0, g], [420, 0]); return { d: 4200, bei: [[740, () => impuls('light')], [1110, () => impuls('light')], [1460, () => impuls('light')], [2100, () => impuls('medium')]], bild: (t) => { const s = w(t, 1980, 2300) * (1 - w(t, 3500, 3750)); const sw = Math.sin((t - 2100) / 230); b.x = x + sw * 4 * s; b.boden = b.x; b.y = y(t); b.deck = w(t, 40, 300) * (1 - w(t, 3950, 4180)); const zug = Math.max(0, Math.sin((t - 700) / 125)) * w(t, 700, 760) * (1 - w(t, 1850, 1950)); const hand = [b.x + g * (0.3 + 0.18 * sw * s), b.y - g * (0.36 + 0.14 * zug + 0.52 * s)]; const L = len(t); const n = 14; let q = `M${hand[0].toFixed(1)} ${hand[1].toFixed(1)}`; for (let i = 1; i <= n; i++) { const u = i / n; const lx = L * u; const haeng = 1 - s; const wx = hand[0] + lx * (0.16 * haeng + 0.93 * s) + Math.sin(u * 5 + t / 260) * 3 * haeng * u; const wy = Math.min(-9, hand[1] + lx * haeng) + s * (Math.sin(u * 5.5 - t / 95) * 9 * u + 10 * u); const boden = hand[1] + lx * haeng; q += `L${(wx + Math.max(0, boden + 9) * 0.75 * haeng).toFixed(1)} ${wy.toFixed(1)}`; } P.forEach((p) => p.setAttribute('d', q)); d.style.opacity = L > 1 ? b.deck.toFixed(2) : 0; b.hb = hand; b.wb = w(t, 480, 680); b.ha = b.ort(-g * 0.3, -g * (0.2 + 0.6 * s) + sw * 4 * s); b.wa = s; b.laenge = 1.6; b.neig = sw * 5 * s; b.kopf = sw * 5 * s + 8 * w(t, 700, 900) * (1 - s); b.blick = 0.8 * w(t, 700, 900) * (1 - w(t, 1950, 2100)); b.mund = w(t, 1900, 2050); } }; },
+  // Wettrennen: um eine Schnauzenlänge gewonnen, der Zweite klatscht
+  ({ puppe, wagen, ding, W, g, li, re, w, impuls, kurve, arme, konfetti, staub }) => { const zi = W - 78; const fl = ding(34, 80, FUE_ZIELFAHNE, 4, 80, 'hinten'); const fa = fl.e.querySelector('.fa'); fa.style.transformOrigin = '5px 12px'; const L = [0, 1].map((i) => ({ k: wagen(i ? 'vorn' : 'mitte'), b: puppe('seite', g * 0.9) })); L[0].b.ebene('mitte', 'mitte'); const Y = [-9, 8]; const X = [kurve([0, li - 80], [900, W * 0.28], [1500, W * 0.44], [2150, zi - 66], [2350, zi - 62], [3350, zi - 62], [4250, re + 70]), kurve([0, li - 60], [900, W * 0.34], [1500, W * 0.5], [2050, zi - 108], [2380, zi - 104], [3400, zi - 104], [4250, re + 20])]; return { d: 4250, bei: [[900, () => impuls('light')], [2120, () => { impuls('medium'); konfetti(zi, -70, 16, -120, 60); staub(zi - 60, 0, 6); }]], bild: (t) => { fl.setze(zi + 8, -4, 0, w(t, 500, 800) * (1 - w(t, 3700, 3950))); fa.style.transform = `skewY(${(Math.sin(t / 110) * 7).toFixed(1)}deg)`; L.forEach(({ k, b }, i) => { const x = X[i](t); k.setze(x + g * 0.22, Y[i], 0, 0.9); const p = k.griff(); b.x = x; b.y = Y[i]; const frei = w(t, 2380, 2520) * (1 - w(t, 3200, 3340)); b.neig = 9 * (1 - frei); b.ha = p; b.hb = [p[0] + 2, p[1] + 2]; b.wa = b.wb = 1; if (frei) { if (i) { const c = Math.max(0, Math.sin(t / 60)); b.ha = b.ort(g * 0.24, -g * 0.36 - 5 * c); b.hb = b.ort(g * 0.24, -g * 0.36 + 5 * c); b.kopf = 6 * Math.sin(t / 120) * frei; } else { arme(b, 1, 1, Math.sin(t / 55) * 4); b.y -= fueWurf(t, 2450, 2780, 24) + fueWurf(t, 2780, 3110, 24); } b.ha = fueMisch(p, b.ha, frei); b.hb = fueMisch(p, b.hb, frei); } b.schatten = b.y < Y[i] - 1 ? 0.4 : 1; b.mund = i ? w(t, 2500, 2650) * (1 - w(t, 3200, 3300)) : w(t, 2150, 2250) * (1 - w(t, 3200, 3300)); }); } }; },
+];
+const fueBaerWagen = (S) => {
+  const g = 90; const A = fueAufbau(S, { X0: 0, Y0: Math.round(window.innerHeight * 0.38 + 136), W: window.innerWidth, H: 1, g }, false); A.name = 'wagen';
+  /** Einkaufswagen; Ankerpunkt = Boden unter dem Griff, griff() = Punkt für die Pfoten */
+  const wagen = (ebene) => { const d = A.o.ding(84, 72, FUE_WAGEN_SVG, 2.4, 68.5, ebene); let p = [0, 0]; return { setze: (x, y, rot = 0, gr = 1) => { d.setze(x, y, rot, 1, gr, gr); const r = rot * Math.PI / 180; const h = -61 * gr; p = [x + 5 - Math.sin(r) * h, y + Math.cos(r) * h + 2]; }, griff: () => p }; };
+  const sz = FUE_WAGEN_SZENEN[Math.floor(Math.random() * FUE_WAGEN_SZENEN.length)]({ ...A.o, wagen, E: A.E });
+  // Das Ende steuert fueFeiern (Schild und Konfetti laufen auf derselben Bühne), deshalb hier nur die Uhr
+  const bei = [...sz.bei]; A.takt((t, dt) => { while (bei.length && bei[0][0] <= t) bei.shift()[1](); sz.bild(Math.min(t, sz.d), dt); return t < sz.d + 60; }, () => {});
 };

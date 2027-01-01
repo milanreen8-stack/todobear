@@ -1,90 +1,31 @@
-const FUE_TASSE = '<g class="tasse"><path d="M62 50H76V60Q76 65 69 65Q62 65 62 60Z" fill="#f1f0f4" stroke="#c4c6d0" stroke-width=".8"/><rect x="63" y="50" width="12" height="2.5" fill="#7b4218"/><path d="M62 53Q56 53 56.5 57.5Q57 61 62 60" stroke="#f1f0f4" stroke-width="2.2" fill="none"/></g>';
 const FUE_KOPFHOERER = '<g class="kh"><path d="M17 32Q17 8 40 8Q63 8 63 32" stroke="#44474e" stroke-width="4" fill="none"/><rect x="12" y="27" width="9" height="14" rx="4" fill="#7a4fc4"/><rect x="59" y="27" width="9" height="14" rx="4" fill="#7a4fc4"/></g>';
-const FUE_FERNGLAS = '<g class="fg"><rect x="60" y="12" width="20" height="13" rx="3" fill="#44474e"/><rect x="78" y="10.5" width="8" height="16" rx="2.5" fill="#2e3036"/><ellipse cx="86" cy="18.5" rx="1.6" ry="5.5" fill="#a6c8ff"/><rect x="63" y="14" width="10" height="2" rx="1" fill="#5d5f67"/></g>';
-const FUE_LUPE = '<g class="lp"><rect x="80" y="43" width="16" height="4" rx="2" fill="#a0602e"/><circle cx="108" cy="45" r="12" fill="rgba(144,202,249,.16)" stroke="#c4c6d0" stroke-width="3"/><path d="M101 39Q104 35 109 35" stroke="rgba(255,255,255,.6)" stroke-width="2" fill="none"/></g>';
-const FUE_KUEKEN_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" style="display:block;overflow:visible"><g class="bn"><line x1="10" y1="17" x2="10" y2="23" stroke="#f08a4b" stroke-width="1.6"/><line x1="14" y1="17" x2="14" y2="23" stroke="#f08a4b" stroke-width="1.6"/></g><ellipse cx="11" cy="14" rx="8" ry="6" fill="#ffe08a"/><circle cx="17" cy="8" r="4.5" fill="#ffe08a"/><circle cx="18.5" cy="7" r="1" fill="#1a1c20"/><path d="M21 8l3 1-3 1z" fill="#f08a4b"/></svg>';
-const fueBaerSvg = (mit) => {
-  let s = FUE_BAER_SVG.replace('<ellipse cx="40" cy="37" rx="3" ry="2.2" fill="#331200"/>', '<ellipse cx="40" cy="37" rx="3" ry="2.2" fill="#331200"/><ellipse class="gm" cx="40" cy="43.5" rx="3.2" ry="3" fill="#5c2a08"/>');
-  if (mit === 'tasse') s = s.replace('<g class="ar"><ellipse cx="58"', `<g class="ar">${FUE_TASSE}<ellipse cx="58"`);
-  if (mit === 'kopfhoerer') s = s.replace('<circle cx="48" cy="30" r="2.2" fill="#331200"/></g></g></svg>', `<circle cx="48" cy="30" r="2.2" fill="#331200"/>${FUE_KOPFHOERER}</g></g></svg>`);
-  return s;
-};
-const fueBaerMit = (l, x, y, g, mit) => { const e = fueBaerEl(l, x, y, g); e.innerHTML = fueBaerSvg(mit); return e; };
-const fueSeitMit = (l, x, y, g, teil) => { const e = fueSeitBaer(l, x, y, g); e.innerHTML = FUE_BAER_SEITE_SVG.replace('<g class="na">', `${teil}<g class="na">`); return e; };
-const fueGansEl = (l, x, y, G, links) => { const e = fueEl(l, x, y, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"')); e.classList.add('fgans'); if (links) e.classList.add('links'); return e; };
-const FUE_EXTRA_CSS = '.fbaer .al,.fbaer .ar,.fbaer .kopf{transition:transform .25s}.fbaer .gm{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0);transition:transform .35s}.fbaer.gaehn .gm{transform:scale(1)}.fbaer.gaehn .kopf{transform:rotate(-8deg) translateY(-2px)}.fbaer.streck .al{transform:rotate(150deg)}.fbaer.streck .ar{transform:rotate(-150deg)}.fbaer.schreib .ar{animation:fsc4 .14s ease-in-out infinite alternate}@keyframes fsc4{from{transform:rotate(-10deg) translateX(-3px)}to{transform:rotate(-20deg) translateX(3px)}}.fbaer.fnick .kopf{animation:fnk4 .35s ease-in-out 2 alternate}@keyframes fnk4{from{transform:rotate(0)}to{transform:rotate(10deg) translateY(2px)}}.fbaer.legt .ar{transform:rotate(-60deg)}.fsb.fglas .na{transform:rotate(-50deg)}.fsb.fglas .fa{transform:rotate(-46deg)}.fsb .na,.fsb .fa{transition:transform .25s}.fsb .fg{transition:opacity .2s}.fsb:not(.fglas) .fg{opacity:0}.fgans.guck .hals{transform:rotate(18deg)}.fkueken{position:absolute;pointer-events:none}.fkueken .bn{transform-origin:12px 20px}.fkueken.lauf .bn{animation:fgw .18s ease-in-out infinite alternate}.fdampf{position:absolute;width:6px;height:14px;border-radius:3px;border-left:2px solid rgba(255,255,255,.6);pointer-events:none}.fnote{position:absolute;color:#d5b8ff;font-size:16px;line-height:16px;pointer-events:none}';
-const fueStil = (b) => { const s = document.createElement('style'); s.textContent = FUE_HINZU_CSS + FUE_EXTRA_CSS; b.appendChild(s); };
+const FUE_KUEKEN_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" style="display:block;overflow:visible"><g class="bn"><line x1="10" y1="17" x2="10" y2="23" stroke="#f08a4b" stroke-width="1.6"/><line x1="14" y1="17" x2="14" y2="23" stroke="#f08a4b" stroke-width="1.6"/></g><ellipse cx="11" cy="14" rx="8" ry="6" fill="#ffd95e"/><circle cx="17" cy="8" r="4.5" fill="#ffd95e"/><circle cx="18.5" cy="7" r="1" fill="#1a1c20"/><path d="M21 8l3 1-3 1z" fill="#f08a4b"/></svg>';
+const FUE_TASSE = '<svg viewBox="0 0 30 24" style="display:block;width:100%;height:100%;overflow:visible"><path d="M22 7Q29 6 28 12Q27 17 20 16" stroke="#e8e9f0" stroke-width="3" fill="none"/><path d="M3 2H23V14Q23 23 13 23Q3 23 3 14Z" fill="#f1f0f4" stroke="#c4c6d0"/><ellipse cx="13" cy="3" rx="10" ry="2.4" fill="#7b4218"/><path d="M13 18L9.5 14.4A2 2 0 1 1 13 12A2 2 0 1 1 16.5 14.4Z" fill="#ff897d"/></svg>';
+const FUE_FERNGLAS = '<svg viewBox="0 0 34 20" style="display:block;width:100%;height:100%;overflow:visible"><rect x="0" y="4" width="18" height="12" rx="3" fill="#44474e"/><rect x="16" y="1" width="14" height="18" rx="3.5" fill="#2e3036"/><ellipse cx="30" cy="10" rx="2" ry="7" fill="#a6c8ff"/><rect x="3" y="6" width="11" height="2" rx="1" fill="#74777f"/></svg>';
+const FUE_SONNE = '<svg viewBox="0 0 80 80" style="display:block;width:100%;height:100%;overflow:visible"><g class="st" stroke="#f5c542" stroke-width="6" stroke-linecap="round"><path d="M40 4V12M40 68V76M4 40H12M68 40H76M14.5 14.5L20 20M60 60L65.5 65.5M65.5 14.5L60 20M20 60L14.5 65.5"/></g><circle cx="40" cy="40" r="21" fill="#ffd54f"/><circle cx="33" cy="37" r="2.2" fill="#7b4218"/><circle cx="47" cy="37" r="2.2" fill="#7b4218"/><path d="M32 44Q40 52 48 44" stroke="#7b4218" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
+// Winke-Bären in „Mein Tag“ über den Vorschlägen: die Figuren tauchen an der Unterkante des Kastens auf. (0, 0) = linke obere Ecke
+const FUE_WINK_SZENEN = [
+  // Taucht auf, reckt sich und winkt mit der ganzen Pfote
+  ({ puppe, W, H, w, impuls, winkt, kurve }) => { const g = 74; const b = puppe('vorn', g); const x = W - g * 0.52 - 12; const y = kurve([0, H + g], [430, H + g * 0.2], [560, H + g * 0.27], [1900, H + g * 0.27], [2040, H + g * 0.2], [2400, H + g]); return { d: 2400, bei: [[620, () => impuls('light')]], bild: (t) => { const an = w(t, 420, 600) * (1 - w(t, 1780, 1950)); b.x = x + Math.sin(t / 210) * 2 * an; b.boden = b.x; b.y = y(t); winkt(b, t, an); b.neig = Math.sin(t / 210) * 3 * an; b.kopf = (6 + Math.sin(t / 210) * 4) * an; b.ha = [x - g * 0.25, H - 2]; b.wa = w(t, 380, 480) * (1 - w(t, 2000, 2100)); b.laenge = 1.3; } }; },
+  // Schleicht mit dem Fernglas unten entlang, entdeckt die erste Aufgabe
+  ({ puppe, ding, W, H, w, impuls, markier, zeilen, kurve, winkt }) => { const g = 86; const b = puppe('seite', g); const fg = ding(32, 19, FUE_FERNGLAS, 3, 10); const xs = Math.max(90, Math.min(W - g * 0.6, W * 0.6)); const xm = Math.max(60, xs * 0.55); const x = kurve([0, 34], [380, 34], [1350, xs], [1650, xs], [2350, xm], [3350, xm]); const y = kurve([0, H + g], [430, H + g * 0.36], [3150, H + g * 0.36], [3550, H + g]); return { d: 3550, bei: [[2560, () => { markier(zeilen[0], true); impuls('light'); }], [3250, () => markier(zeilen[0], false)]], bild: (t) => { b.x = x(t); b.y = y(t) - fueWurf(t, 2560, 2760, 9); const c = 1 - 2 * w(t, 1500, 1680) + 2 * w(t, 2330, 2510); b.r = c < 0 ? -1 : 1; b.wende(c); const ab = w(t, 2620, 2780); const m = [b.x + g * 0.2 * c, b.y - g * (0.72 - 0.34 * ab)]; fg.setze(m[0], m[1], (-7 + 5 * Math.sin(t / 260)) * b.r, 1, c, 1); b.ha = [m[0] + 6 * b.r, m[1] + 6]; b.hb = [m[0] + 12 * b.r, m[1] + 7]; b.laenge = 1.4; b.neig = 5; b.kopf = -5 + 4 * Math.sin(t / 260); if (t > 2700) winkt(b, t, w(t, 2720, 2840) * (1 - w(t, 3080, 3180))); b.mund = w(t, 2540, 2620) * (1 - w(t, 3100, 3200)); } }; },
+  // Zeigestock: tippt jede Aufgabe an, erst dann leuchtet sie auf
+  ({ puppe, schnur, ding, W, H, w, impuls, markier, zeilen, orte, kurve, feder }) => {
+    const g = 80; const b = puppe('vorn', g); const x = W - g * 0.55 - 8; const st = schnur('#a0602e', 4, 'vorn'); const sp = ding(9, 9, '<div style="width:100%;height:100%;border-radius:50%;background:#f1f0f4;border:1px solid #c4c6d0;box-sizing:border-box"></div>', 4.5, 4.5); const Z = orte.length ? orte : [[W * 0.5, H * 0.4]]; const TS = 660; const T0 = 640; const ruh = [x - g * 0.1, H - g * 1.02]; const kx = [[0, ruh[0]], [T0 - 160, ruh[0]]]; const ky = [[0, ruh[1]], [T0 - 160, ruh[1]]]; Z.forEach((p, i) => { const a = T0 + i * TS; kx.push([a + 200, p[0]], [a + 460, p[0]]); ky.push([a + 130, p[1] - 15], [a + 210, p[1]], [a + 330, p[1] - 9], [a + 420, p[1]], [a + 470, p[1] - 3]); }); const E = T0 + Z.length * TS; kx.push([E + 300, ruh[0]]); ky.push([E + 300, ruh[1]]); const px = kurve(...kx); const py = kurve(...ky); const y = kurve([0, H + g], [430, H + g * 0.33], [E + 750, H + g * 0.33], [E + 1150, H + g]); const f = feder(300, 0.3);
+    return { d: E + 1150, bei: Z.flatMap((_, i) => [[T0 + i * TS + 210, () => { markier(zeilen[i], true); impuls('light'); f.stoss(20); }], [T0 + i * TS + 600, () => markier(zeilen[i], false)]]), bild: (t, dt) => { b.x = x; b.boden = x; b.y = y(t); const dy = b.y - H - g * 0.33; const p = [px(t), py(t) + dy]; const h = [x - g * 0.24, b.y - g * 0.42]; const L = Math.hypot(p[0] - h[0], p[1] - h[1]) || 1; const gr = [h[0] + (p[0] - h[0]) / L * 6, h[1] + (p[1] - h[1]) / L * 6]; b.ha = gr; b.laenge = 1.4; st.setze([h[0] - (p[0] - h[0]) / L * 10, h[1] - (p[1] - h[1]) / L * 10], p, 0, 1); sp.setze(p[0], p[1], 0, 1); b.blick = -0.8 * w(t, 420, 560) * (1 - w(t, E, E + 150)); const nk = w(t, E + 150, E + 220) * (1 - w(t, E + 640, E + 720)); b.kopf = Math.sin((t - E) / 75) * 8 * nk + f.zu(0, dt); b.mund = nk; } };
+  },
+  // Kaffeepause: ein Schluck, Herzchen
+  ({ puppe, ding, W, H, w, impuls, herz, kurve, puff }) => { const g = 82; const b = puppe('vorn', g); const x = W - g * 0.55 - 14; const ta = ding(27, 22, FUE_TASSE, 12, 12); const y = kurve([0, H + g], [430, H + g * 0.26], [3000, H + g * 0.26], [3400, H + g]); const he = kurve([600, 0], [900, 1], [1500, 1], [1750, 0.25]); const da = []; for (let z = 500; z < 2900; z += 270) if (z < 820 || z > 1600) da.push([z, () => puff(x - g * 0.05 + Math.random() * 8, H - g * 0.24, 7, 'rgba(200,205,215,.8)')]); return { d: 3400, bei: [...da, [1080, () => impuls('light')], [1800, () => herz(x - 18, H - g * 0.62)], [2030, () => { herz(x + 16, H - g * 0.66); impuls('light'); }], [2260, () => herz(x, H - g * 0.7)]], bild: (t) => { b.x = x; b.boden = x; b.y = y(t); const h = he(t); const kipp = w(t, 880, 1060) * (1 - w(t, 1400, 1560)); const p = [x, b.y - g * (0.2 + 0.26 * h)]; ta.setze(p[0], p[1], -18 * kipp, 1); b.ha = [p[0] - 11, p[1] + 2]; b.hb = [p[0] + 12, p[1] + 2]; b.laenge = 1.3; b.kopf = Math.sin(t / 190) * 5 * w(t, 1750, 1900); b.stauch = 1 + 0.02 * Math.sin(t / 300); b.hub = 2 * kipp; b.mund = w(t, 1700, 1850) * (1 - w(t, 2800, 2950)); } }; },
+  // Die Sonne geht auf, der Bär gähnt, streckt sich und winkt
+  ({ puppe, ding, W, H, w, impuls, kurve, arme, winkt }) => { const g = 80; const so = ding(74, 74, FUE_SONNE, 37, 37, 'hinten'); const st = so.e.querySelector('.st'); st.style.transformOrigin = '40px 40px'; const li = ding(W, H, '<div style="width:100%;height:100%;background:radial-gradient(circle at 74% 70%,rgba(255,193,7,.28),rgba(255,193,7,0) 65%)"></div>', 0, 0, 'hinten'); const b = puppe('vorn', g); const x = W - g * 0.55 - 14; const sx = Math.max(44, x - 78); const y = kurve([500, H + g], [980, H + g * 0.3], [3400, H + g * 0.3], [3800, H + g]); const sy = kurve([0, H + 44], [1300, H - Math.min(H * 0.55, 62)], [3000, H - Math.min(H * 0.55, 62)], [3800, H + 44]); return { d: 3800, bei: [[1250, () => impuls('light')], [2450, () => impuls('light')]], bild: (t) => { so.setze(sx, sy(t), 0, 1); st.style.transform = `rotate(${(t / 45).toFixed(1)}deg)`; li.setze(0, 0, 0, w(t, 100, 1300) * (1 - w(t, 3000, 3700))); b.x = x; b.boden = x; b.y = y(t); const s = w(t, 1080, 1450) * (1 - w(t, 2050, 2250)); if (t < 2280) arme(b, 1.05, s); b.laenge = 1.4; b.stauch = 1 + 0.08 * s; b.hub = 4 * s; b.kopf = -7 * s; b.mund = s * 1.2; if (t >= 2280) { b.ha = null; winkt(b, t, w(t, 2300, 2450) * (1 - w(t, 3200, 3350))); } } }; },
+];
 const fueBaerWinken = (wurzel, ziel) => {
   if (fueRuhig() || fueBaerAus() || !ziel.isConnected) return Promise.resolve();
-  const S = fueSzene(wurzel); const b = S.b; fueStil(b); const r = ziel.getBoundingClientRect();
-  return Promise.race([S.vorbei, (async () => {
-  const { fueAn, fuePause, fueHaptik, fueTakt, fueHerz } = S.fx;
-  const l = fueSpur(b, r, 12); const W = r.width; const H = r.height;
+  const S = fueSzene(wurzel); const b = S.b; const r = ziel.getBoundingClientRect(); const A = fueAufbau(S, { X0: r.left - b._o.x, Y0: r.top - b._o.y, W: r.width, H: r.height, g: 78 }, false); A.name = 'winken'; A.l.style.clipPath = 'inset(0 round 12px)';
   const zeilen = [...ziel.querySelectorAll('.vz')].slice(0, 3);
   const markier = (z, an) => { if (!z) return; z.style.transition = 'background .3s,box-shadow .3s'; z.style.background = an ? 'rgba(var(--rgb-primary-color,3,169,244),.2)' : ''; z.style.boxShadow = an ? 'inset 0 0 0 1.5px var(--primary-color)' : ''; z.style.borderRadius = an ? '10px' : ''; };
-  S.beiAbbruch.push(() => zeilen.forEach((z) => markier(z, false)));
-  const v = Math.floor(Math.random() * 5);
-  try {
-    if (v === 0) {
-      const g = 70; const br = fueBaerEl(l, W - g * 0.8 - 14, H, g);
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.72}px)` }], 450, 'cubic-bezier(.3,1.4,.6,1)');
-      br.classList.add('wink'); fueHaptik('light'); await fuePause(1100); br.classList.remove('wink');
-      await fueAn(br, [{ transform: `translateY(${-g * 0.72}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in');
-    } else if (v === 1) {
-      const g = 84; const sb = fueSeitMit(l, 20, H, g, FUE_FERNGLAS); sb.classList.add('fglas'); const h = -g * 0.5; const x2 = Math.max(60, Math.min(W - g - 10, W * 0.45)); const x3 = Math.max(40, x2 * 0.5);
-      const t = (a, c) => ({ transform: `translate(${a}px,${c}px)` });
-      await fueAn(sb, [t(0, 0), t(0, h)], 500, 'cubic-bezier(.3,1.4,.6,1)');
-      await fueAn(sb, [t(0, h), t(x2, h)], 1050, 'ease-in-out');
-      sb.classList.add('links'); await fuePause(220);
-      await fueAn(sb, [t(x2, h), t(x3, h)], 650, 'ease-in-out');
-      sb.classList.remove('links'); await fuePause(250); markier(zeilen[0], true); fueHaptik('light');
-      await fueAn(sb, [t(x3, h), t(x3, h - 6), t(x3, h)], 300);
-      sb.classList.remove('fglas'); await fuePause(200); sb.classList.add('wink'); await fuePause(1000); sb.classList.remove('wink'); markier(zeilen[0], false);
-      await fueAn(sb, [t(x3, h), t(x3, 0)], 400, 'ease-in');
-    } else if (v === 2) {
-      const g = 78; const bw = g * 0.8; const s = bw / 80; const bx = W - bw - 12; const hoch = g * 0.6;
-      const br = fueBaerEl(l, bx, H, g); const pX = 59 * s; const pY = 0.62 * g;
-      const z0 = zeilen[0] && zeilen[0].getBoundingClientRect(); const SL = z0 ? Math.max(90, Math.min(W * 0.7, Math.hypot(z0.left - r.left + z0.width * 0.55 - (bx + pX), z0.top - r.top + z0.height / 2 - (H - hoch + pY)) - 12)) : 120;
-      const stock = fueEl(br, pX - SL, pY - 2, SL, 4, '<div style="width:100%;height:100%;background:linear-gradient(90deg,#f1f0f4 0 6px,#a0602e 6px);border-radius:2px"></div>');
-      stock.style.transformOrigin = '100% 50%'; stock.style.transform = 'rotate(-70deg)';
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-hoch}px)` }], 500, 'cubic-bezier(.3,1.4,.6,1)');
-      const px0 = bx + pX; const py0 = H - hoch + pY; let alt = -70;
-      for (const z of zeilen) {
-        const zr = z.getBoundingClientRect(); const tx = zr.left - r.left + zr.width * 0.55; const ty = zr.top - r.top + zr.height / 2;
-        const ang = Math.atan2(ty - py0, tx - px0) * 180 / Math.PI - 180;
-        await fueAn(stock, [{ transform: `rotate(${alt}deg)` }, { transform: `rotate(${ang}deg)` }], 380); alt = ang; markier(z, true); fueHaptik('light');
-        await fueAn(stock, [{ transform: `rotate(${ang}deg) translateX(0)` }, { transform: `rotate(${ang}deg) translateX(-6px)` }, { transform: `rotate(${ang}deg) translateX(0)` }], 260);
-        await fuePause(320); markier(z, false);
-      }
-      await fueAn(stock, [{ transform: `rotate(${alt}deg)` }, { transform: 'rotate(-70deg)' }], 300);
-      br.classList.add('fnick'); await fuePause(500);
-      await fueAn(br, [{ transform: `translateY(${-hoch}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in');
-    } else if (v === 3) {
-      const g = 80; const bw = g * 0.8; const s = bw / 80; const bx = W - bw - 24; const br = fueBaerMit(l, bx, H, g, 'tasse');
-      const ar = br.querySelector('.ar'); let hub = 0;
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.62}px)` }], 500, 'cubic-bezier(.3,1.4,.6,1)');
-      const dampf = () => { const d = fueEl(l, bx + (66 + Math.random() * 6) * s, H - g * 0.62 + (46 + hub) * g / 100 - 14, 6, 14, ''); d.className = 'fdampf'; fueAn(d, [{ transform: 'translateY(0) scaleX(1)', opacity: 0.8 }, { transform: 'translateY(-20px) scaleX(-1)', opacity: 0 }], 900).then(() => d.remove()); };
-      const iv = fueTakt(dampf, 230);
-      try {
-        await fuePause(400);
-        const heb = (a, c, d) => { hub = c; return fueAn(ar, [{ transform: `translate(0px,${a}px)` }, { transform: `translate(${c ? 2 : 0}px,${c}px)` }], d); };
-        await heb(0, -14, 300); fueHaptik('light');
-        for (let i = 0; i < 2; i++) { await heb(-14, -19, 170); await heb(-19, -14, 170); }
-        for (let i = 0; i < 3; i++) { fueHerz(l, bx + bw * 0.15 + i * 12, H - g * 0.62 - 8); await fuePause(200); }
-        await fuePause(400); await heb(-14, 0, 300);
-      } finally { clearInterval(iv); }
-      await fueAn(br, [{ transform: `translateY(${-g * 0.62}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in');
-    } else {
-      const g = 78; const bw = g * 0.8;
-      const so = fueEl(l, W - 130, H + 30, 70, 70, '<svg width="70" height="70" viewBox="0 0 70 70"><path d="M64.2 35.0L62.5 37.4L59.0 39.2L57.0 40.9L57.9 43.3L60.0 46.7L60.3 49.6L57.6 50.8L53.7 50.7L51.1 51.1L50.7 53.7L50.8 57.6L49.6 60.3L46.7 60.0L43.3 57.9L40.9 57.0L39.2 59.0L37.4 62.5L35.0 64.2L32.6 62.5L30.8 59.0L29.1 57.0L26.7 57.9L23.3 60.0L20.4 60.3L19.2 57.6L19.3 53.7L18.9 51.1L16.3 50.7L12.4 50.8L9.7 49.6L10.0 46.7L12.1 43.3L13.0 40.9L11.0 39.2L7.5 37.4L5.8 35.0L7.5 32.6L11.0 30.8L13.0 29.1L12.1 26.7L10.0 23.3L9.7 20.4L12.4 19.2L16.3 19.3L18.9 18.9L19.3 16.3L19.2 12.4L20.4 9.7L23.3 10.0L26.7 12.1L29.1 13.0L30.8 11.0L32.6 7.5L35.0 5.8L37.4 7.5L39.2 11.0L40.9 13.0L43.3 12.1L46.7 10.0L49.6 9.7L50.8 12.4L50.7 16.3L51.1 18.9L53.7 19.3L57.6 19.2L60.3 20.4L60.0 23.3L57.9 26.7L57.0 29.1L59.0 30.8L62.5 32.6Z" fill="#f5c542"/><circle cx="35" cy="35" r="15" fill="#ffe08a"/></svg>');
-      const tn = fueEl(l, 0, 0, W, H, '<div style="width:100%;height:100%;background:rgba(255,183,77,.1)"></div>'); tn.style.opacity = '0';
-      const br = fueBaerMit(l, W - bw - 30, H, g, '');
-      await Promise.all([fueAn(so, [{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-110px) rotate(90deg)' }], 1000, 'ease-out'), fueAn(tn, [{ opacity: 0 }, { opacity: 1 }], 1000)]);
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-g * 0.62}px)` }], 600, 'ease-out');
-      br.classList.add('streck', 'gaehn'); await fuePause(900); br.classList.remove('streck', 'gaehn'); await fuePause(150);
-      br.classList.add('wink'); fueHaptik('light'); await fuePause(900); br.classList.remove('wink');
-      await Promise.all([fueAn(br, [{ transform: `translateY(${-g * 0.62}px)` }, { transform: 'translateY(0)' }], 400, 'ease-in'), fueAn(so, [{ transform: 'translateY(-110px) rotate(90deg)' }, { transform: 'translateY(0) rotate(180deg)' }], 700, 'ease-in'), fueAn(tn, [{ opacity: 1 }, { opacity: 0 }], 600)]);
-    }
-  } finally { zeilen.forEach((z) => markier(z, false)); S.ende(); }
-  })()]);
+  const sauber = () => zeilen.forEach((z) => markier(z, false)); S.beiAbbruch.push(sauber);
+  const orte = zeilen.map((z) => { const q = z.getBoundingClientRect(); return [q.left - r.left + q.width * 0.5, q.top - r.top + q.height / 2]; });
+  const sz = FUE_WINK_SZENEN[Math.floor(Math.random() * FUE_WINK_SZENEN.length)]({ ...A.o, zeilen, orte, markier });
+  A.lauf({ ...sz, zu: sz.d }, sauber); return S.vorbei;
 };

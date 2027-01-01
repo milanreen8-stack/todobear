@@ -17,6 +17,10 @@ bausteine/wegziehen.js
 bausteine/sicher.js
 bausteine/rueckgaengig.js
 bausteine/auswahl.js
+baeren/puppe.js
+baeren/aufbau.js
+baeren/karten.js
+baeren/klassiker.js
 baeren/abhaken.js
 baeren/balken.js
 baeren/einfliegen.js

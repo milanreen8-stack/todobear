@@ -136,7 +136,7 @@ const FUE_AG_EINGABE = {
       if (this._tippBaer) { this._tippBaer.update(); return; }
       if (this._tippGeprueft || fueRuhig()) return;
       this._tippGeprueft = true;
-      if (fueZaehl('fue-baer-tippen')) { const arten = ['computer', 'mitlesen', 'notiz', 'lupe', 'gaense', 'pick', 'musik', 'marsch', 'turm']; const a = arten[Math.floor(Math.random() * arten.length)]; this._tippBaer = (a === 'computer' || a === 'mitlesen' ? fueTippBaer : fueTippNeu)(this.shadowRoot, add, inp, a); }
+      if (fueZaehl('fue-baer-tippen')) { const arten = Object.keys(FUE_TIPP_SZENEN); const a = arten[Math.floor(Math.random() * arten.length)]; this._tippBaer = fueTippBaer(this.shadowRoot, add, inp, a); }
     });
     inp.addEventListener('blur', () => setTimeout(() => { if (this._tippBaer && this.shadowRoot.activeElement !== inp) { this._tippBaer.ende(); this._tippBaer = null; } this._tippGeprueft = false; }, 300));
   },

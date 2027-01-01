@@ -1,403 +1,244 @@
-const FUE_BAER_RUECKEN_SVG = '<svg viewBox="0 0 80 100"><g class="l1"><rect x="28" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><g class="l2"><rect x="41" y="78" width="11" height="16" rx="5.5" fill="#a0602e"/></g><ellipse cx="40" cy="66" rx="19" ry="16" fill="#c98352"/><g class="rs"><rect x="27" y="54" width="26" height="16" rx="3" fill="var(--secondary-background-color,#262626)" stroke="var(--primary-color,#4a4a4a)"/><rect x="31" y="59" width="18" height="2" fill="#8e9099"/><rect x="31" y="63" width="11" height="2" fill="#8e9099"/></g><circle cx="40" cy="81" r="4" fill="#a0602e"/><g class="al"><ellipse cx="22" cy="62" rx="7" ry="5" fill="#a0602e"/></g><g class="ar"><ellipse cx="58" cy="62" rx="7" ry="5" fill="#a0602e"/></g><circle cx="24" cy="18" r="8" fill="#a0602e"/><circle cx="56" cy="18" r="8" fill="#a0602e"/><ellipse cx="40" cy="34" rx="22" ry="18" fill="#c98352"/><ellipse cx="40" cy="30" rx="15" ry="9" fill="#a0602e" opacity=".35"/></svg>';
-const FUE_HINZU_CSS = '.fbaer.ffern .ar{transform:rotate(-35deg)}.fbaer.fputz .ar{animation:fpu2 .36s ease-in-out infinite alternate}.fbaer.fstreu .al{animation:fst3 .25s ease-in-out infinite alternate}.fbaer.fpuste .kopf{animation:fps2 .5s ease-in-out infinite alternate}.fbaer.fdruck .al{transform:rotate(30deg)}.fbaer.fdruck .ar{transform:rotate(-30deg)}@keyframes fpu2{from{transform:translateX(0) rotate(-5deg)}to{transform:translateX(26px) rotate(5deg)}}@keyframes fst3{from{transform:rotate(20deg)}to{transform:rotate(80deg)}}@keyframes fps2{from{transform:scale(1)}to{transform:scale(1.05,.97)}}.frue{position:absolute;pointer-events:none}.frue svg{display:block;width:100%;height:100%;overflow:visible}.frue .l1{transform-origin:32px 74px}.frue .l2{transform-origin:48px 74px}.frue .al{transform-origin:26px 60px;transform:rotate(140deg)}.frue .ar{transform-origin:54px 60px;transform:rotate(-140deg)}.frue.kl .al{animation:fkla .5s ease-in-out infinite alternate}.frue.kl .ar{animation:fklr .5s ease-in-out infinite alternate}.frue.kl .l1{animation:fklb .5s ease-in-out infinite alternate}.frue.kl .l2{animation:fklb .5s ease-in-out infinite alternate-reverse}.frue.leer .rs{display:none}@keyframes fkla{from{transform:rotate(120deg)}to{transform:rotate(155deg) translateY(-3px)}}@keyframes fklr{from{transform:rotate(-155deg) translateY(-3px)}to{transform:rotate(-120deg)}}@keyframes fklb{from{transform:translateY(0)}to{transform:translateY(-8px)}}.fgans .hals{transition:transform .12s}.fgans.fpk .hals{transform:rotate(95deg)}.fgans.flatter .gb1,.fgans.flatter .gb2{transform:rotate(40deg)}.fsb.vor .na,.fsb.vor .fa{transform:rotate(-15deg)}.fgans.fsitzt .gb1,.fgans.fsitzt .gb2{opacity:0}.fgans.fsitzt .gr{animation:fsz .45s ease-in-out infinite alternate;transform-origin:44px 80px}.fgans.fstolz .hals{transform:rotate(-12deg)}@keyframes fsz{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}.fblase{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.55),rgba(173,216,255,.12) 45%,rgba(200,170,255,.18) 70%,rgba(255,255,255,.35));border:1px solid rgba(255,255,255,.35);box-sizing:border-box}';
-const fueEinfliegenNeu = async (S, k, v, z, fertig) => {
-  const b = S.b; const { fueAn, fuePause, fueHaptik, fueTakt, fueLauf, fueKruemel } = S.fx;
-  const { L, T0, T1, Wd, H } = z; const W = window.innerWidth; const VH = window.innerHeight;
-  const st = document.createElement('style'); st.textContent = FUE_HINZU_CSS; b.appendChild(st);
-  k.style.overflow = 'hidden'; k.style.zIndex = 'auto';
-  const px = (n) => `${Math.round(n)}px`;
-  const fr = (s) => ({ left: px(s.x), top: px(s.y), width: px(s.w), transform: `rotate(${s.r || 0}deg)` });
-  let ks = { x: L, y: T0, w: Wd, r: 0 };
-  const kz = (n, d, e) => { const a = ks; ks = Object.assign({}, ks, n); return fueAn(k, [fr(a), fr(ks)], d, e || 'ease-in-out'); };
-  const P = (e, x, y) => { e._x = x; e._y = y; e.style.left = px(x); e.style.top = px(y); return e; };
-  const zu = (e, x, y, d, ea) => { const a = { left: px(e._x), top: px(e._y) }; e._x = x; e._y = y; return fueAn(e, [a, { left: px(x), top: px(y) }], d, ea || 'ease-in-out'); };
-  const ein = (e, d) => fueAn(e, [{ opacity: 0 }, { opacity: 1 }], d || 300);
-  const aus = (...e) => Promise.all(e.map((x) => fueAn(x, [{ opacity: 1 }, { opacity: 0 }], 320)));
-  const baer = (x, y, g, cls) => { const e = P(fueBaerEl(b, 0, 0, g), x, y); if (cls) e.classList.add(...cls.split(' ')); return e; };
-  const glanz = (x, y) => { const e = fueEl(b, x, y, 14, 14, '<div style="color:#fff3d6;font-size:14px;line-height:14px">✦</div>'); fueAn(e, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.6) rotate(90deg)', opacity: 1 }, { transform: 'scale(0)', opacity: 0 }], 600).then(() => e.remove()); };
-  const ziel = (d) => kz({ x: L, y: T1, w: Wd, r: 0 }, d || 450);
-  const dy = T0 - T1;
-  if (v === 4) {
-    const jy = Math.max(8, T1 - 46); const tx = W - 26; const hx = L + Wd / 2;
-    let g = ''; for (let y = jy + 12; y < VH; y += 30) g += `M${tx - 7} ${y}l14 15l-14 15`;
-    let j = ''; for (let x = hx - 50; x < tx; x += 26) j += `M${x} ${jy}l13 12`;
-    const kran = fueEl(b, 0, 0, W, VH, `<svg width="${W}" height="${VH}" style="display:block"><g stroke="#e0a42a" stroke-width="3" fill="none"><path d="M${tx - 7} ${VH}V${jy}M${tx + 7} ${VH}V${jy}${g}"/><path d="M${hx - 60} ${jy}H${W}M${hx - 60} ${jy + 12}H${tx}${j}"/><path d="M${tx} ${jy}V${jy - 22}L${hx} ${jy}"/></g><rect x="${tx + 9}" y="${jy}" width="14" height="22" fill="#74777f"/></svg>`);
-    const gb = 40; const bw = gb * 0.8; const bx = L + Wd * 0.2; const by = T0 - gb + 4;
-    const br = baer(-50, by, gb, 'lauf'); await Promise.all([ein(kran, 300), zu(br, bx, by, 620, fueRampe(0.2))]); br.classList.replace('lauf', 'ffern');
-    const fb = P(fueEl(b, 0, 0, 12, 20, '<svg width="12" height="20" viewBox="0 0 12 20"><line x1="9" y1="0" x2="9" y2="8" stroke="#bbb" stroke-width="1.5"/><circle cx="9" cy="1" r="1.6" fill="#ff5449" class="led"/><rect x="1" y="7" width="10" height="13" rx="2" fill="#44474e"/><circle cx="6" cy="12" r="1.5" fill="#8e9099"/><circle cx="6" cy="16.5" r="1.5" fill="#8e9099"/></svg>'), bx + bw * 0.78, by + gb * 0.4);
-    fb.querySelector('.led').animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 300, iterations: Infinity, direction: 'alternate' });
-    const seil = fueEl(b, hx - 1, jy + 12, 2, 10, '<div style="width:100%;height:100%;background:#bbb"></div>');
-    const hak = P(fueEl(b, 0, 0, 16, 18, '<svg width="16" height="18" viewBox="0 0 16 18"><path d="M8 0v8a5 5 0 1 1-5 5" stroke="#bbb" stroke-width="2.5" fill="none"/></svg>'), hx - 8, jy + 18);
-    await Promise.all([fueAn(seil, [{ height: '10px' }, { height: px(T0 - jy - 16) }], 700), zu(hak, hx - 8, T0 - 6, 700)]);
-    await fuePause(100); fueHaptik('light');
-    const t = Math.min(1600, Math.max(900, dy * 2.2));
-    await Promise.all([fueAn(seil, [{ height: px(T0 - jy - 16) }, { height: px(Math.max(4, T1 - jy - 16)) }], t), zu(hak, hx - 8, T1 - 6, t), kz({ y: T1 }, t), zu(br, bx, by - dy, t), zu(fb, fb._x, fb._y - dy, t)]);
-    await kz({ r: 2 }, 130); await kz({ r: -2 }, 130); await kz({ r: 0 }, 130);
-    fertig(); br.classList.replace('ffern', 'jubel'); aus(seil, hak, fb); await fuePause(350); await aus(kran, br);
-  } else if (v === 5) {
-    const cw = Math.min(200, Wd * 0.6); const cx = L + 70; const cy = T0 - 70;
-    const g = 64; const bw = g * 0.8; const bx = cx - 29; const by = cy + H / 2 - g * 0.62;
-    const br = baer(-60, by, g, 'lauf'); await Promise.all([kz({ x: cx, y: cy, w: cw }, 420), zu(br, bx, by, 600, fueRampe(0.2))]); br.classList.replace('lauf', 'fputz');
-    const tuch = fueEl(b, cx + 2, cy + H / 2 - 7, 22, 14, '<div style="width:100%;height:100%;border-radius:4px;background:#6fd0ea"></div>');
-    tuch.animate([{ transform: 'translateX(0) rotate(-6deg)' }, { transform: `translateX(${26 * bw / 80}px) rotate(6deg)` }], { duration: 360, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-    for (let i = 0; i < 5; i++) { glanz(cx + 10 + Math.random() * (cw - 20), cy - 8 + Math.random() * (H + 6)); await fuePause(180); }
-    k.animate([{ boxShadow: '0 0 0 rgba(255,255,255,0)' }, { boxShadow: '0 0 18px rgba(255,248,196,.8)' }, { boxShadow: '0 0 0 rgba(255,255,255,0)' }], { duration: 600 });
-    fueAn(tuch, [{ opacity: 1 }, { opacity: 0 }], 150).then(() => tuch.remove()); br.classList.replace('fputz', 'halt'); await fuePause(150); br.classList.replace('halt', 'jubel'); fueHaptik('light');
-    const a = ks; ks = { x: L, y: T1, w: Wd, r: 0 };
-    await fueAn(k, [fr(a), fr({ x: L + Wd * 0.15, y: T1 - 70, w: cw + 20, r: -200 }), fr({ x: L, y: T1, w: Wd, r: -360 })], 950, 'cubic-bezier(.3,.6,.4,1)');
-    fertig(); await fuePause(250); await aus(br);
-  } else if (v === 6) {
-    const g1 = 64; const lw = g1 * 0.8; const lx = L + 16; const ly = T0 - g1 + 6;
-    const g2 = 48; const uw = g2 * 0.8; const ux = L + Wd - uw - 30; const uy = T1 - g2 * 0.75;
-    const ob = baer(ux, uy, g2, 'fang'); fueAn(ob, [{ transform: 'translateY(-90px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 450, 'cubic-bezier(.3,1.4,.6,1)');
-    const ub = baer(-70, ly, g1, 'lauf'); await zu(ub, lx, ly, 600, fueRampe(0.2)); ub.classList.replace('lauf', 'jubel');
-    const p1 = { x: lx + lw / 2, y: ly + g1 * 0.12 }; const p2 = { x: ux + uw / 2, y: uy + g2 * 0.92 };
-    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y); const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
-    k.style.transformOrigin = '12px 50%';
-    await kz({ x: p1.x - 12, y: p1.y - H / 2, w: 140, r: 0 }, 400);
-    await kz({ w: dist + 24, r: ang }, 750, 'cubic-bezier(.4,1.3,.5,1)');
-    fueHaptik('light'); await fuePause(150); ub.classList.replace('jubel', 'fang');
-    await Promise.all([ziel(650), fueAn(ob, [{ transform: 'translateY(0)' }, { transform: 'translateY(-20px)' }, { transform: 'translateY(0)' }], 750)]);
-    fertig(); ob.classList.replace('fang', 'jubel'); ub.classList.replace('fang', 'jubel'); await fuePause(350); await aus(ob, ub);
-  } else if (v === 7) {
-    const sx = W - 76; const sy = T1 - 54;
-    const sch = fueEl(b, sx, sy, 64, T0 + H - sy, '<div style="width:100%;height:100%;border:2px dashed rgba(127,127,127,.5);border-radius:6px;box-sizing:border-box"></div>');
-    const c0 = T0 + H - 86; const c1 = T1 + H / 2 - 42;
-    const c = P(fueEl(b, 0, 0, 60, 84, ''), sx + 2, c0); c.style.cssText += ';background:#3a3a3a;border-radius:4px;overflow:hidden';
-    const cb = P(fueBaerEl(c, 0, 0, 44), 8, 14);
-    const tl = fueEl(c, 0, 0, 30, 84, '<div style="width:100%;height:100%;background:#8e9099;border-right:1px solid #666"></div>');
-    const tr = fueEl(c, 30, 0, 30, 84, '<div style="width:100%;height:100%;background:#8e9099"></div>');
-    const auf = () => Promise.all([fueAn(tl, [{ transform: 'translateX(0)' }, { transform: 'translateX(-30px)' }], 300), fueAn(tr, [{ transform: 'translateX(0)' }, { transform: 'translateX(30px)' }], 300)]);
-    const zuT = () => Promise.all([fueAn(tl, [{ transform: 'translateX(-30px)' }, { transform: 'translateX(0)' }], 300), fueAn(tr, [{ transform: 'translateX(30px)' }, { transform: 'translateX(0)' }], 300)]);
-    await Promise.all([ein(sch), ein(c)]); await auf(); cb.classList.add('fang');
-    await kz({ x: sx + 6, y: c0 + 36, w: 52 }, 500);
-    await Promise.all([zuT(), fueAn(k, [{ opacity: 1 }, { opacity: 0 }], 300)]);
-    await zu(c, sx + 2, c1, Math.min(1400, Math.max(800, dy * 2)));
-    await auf(); cb.classList.replace('fang', 'jubel');
-    ks = { x: sx + 6, y: c1 + 36, w: 52, r: 0 };
-    await Promise.all([fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 200), ziel(520)]);
-    fertig(); fueHaptik('light'); await fuePause(250); await aus(sch, c);
-  } else if (v === 8) {
-    const g = 60; const bw = g * 0.8; const bx = W / 2 - bw / 2; const by = T0 - g + 4;
-    const br = baer(bx, by, g, 'fpuste');
-    const cy0 = by - 52;
-    await Promise.all([fueAn(br, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 350, 'cubic-bezier(.3,1.4,.6,1)'), kz({ x: W / 2 - 50, y: cy0, w: 100 }, 420)]);
-    const m = cy0 + H / 2;
-    const bl = P(fueEl(b, 0, 0, 0, 0, '<div class="fblase"></div>'), W / 2, m);
-    await fueAn(bl, [{ left: px(W / 2), top: px(m), width: '0px', height: '0px' }, { left: px(W / 2 - 60), top: px(m - 60), width: '120px', height: '120px' }], 800, 'cubic-bezier(.3,1.2,.6,1)');
-    br.classList.replace('fpuste', 'jubel');
-    const yE = T1 - 10; const d = cy0 - yE; const ox = [0, -30, 20, -20, 0];
-    const kb = ox.map((o, i) => fr({ x: W / 2 - 50 + o, y: cy0 - d * i / 4, w: 100, r: 0 }));
-    const bb = ox.map((o, i) => ({ left: px(W / 2 - 60 + o), top: px(m - 60 - d * i / 4), width: '120px', height: '120px' }));
-    const t = Math.min(1800, Math.max(1000, d * 2.6));
-    await Promise.all([fueAn(k, kb, t, 'ease-in-out'), fueAn(bl, bb, t, 'ease-in-out')]);
-    ks = { x: W / 2 - 50, y: yE, w: 100, r: 0 };
-    await fueAn(bl, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.4)', opacity: 0 }], 180);
-    for (let i = 0; i < 6; i++) { const e = fueEl(b, W / 2 + Math.cos(i) * 50, yE + H / 2 + Math.sin(i) * 50, 6, 6, '<div style="width:100%;height:100%;border-radius:50%;background:rgba(200,230,255,.8)"></div>'); fueAn(e, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(20px)' }], 500).then(() => e.remove()); }
-    await ziel(380); fertig(); fueHaptik('light'); await fuePause(200); await aus(br);
-  } else if (v === 9) {
-    const rx = W / 2 - 22; const ry = T0 + H / 2 - 96;
-    const r = P(fueEl(b, 0, 0, 44, 96, '<svg width="44" height="96" viewBox="0 0 44 96"><path d="M22 2C34 14 36 34 34 70H10C8 34 10 14 22 2Z" fill="#f0f0f7" stroke="#c4c6d0"/><path d="M22 2C28 8 31 14 32 20H12C13 14 16 8 22 2Z" fill="#ff5449"/><circle cx="22" cy="38" r="7" fill="#6aa5f0" stroke="#a8abb4" stroke-width="2"/><path d="M10 54L0 74L10 70Z M34 54L44 74L34 70Z" fill="#ff5449"/><rect x="15" y="70" width="14" height="6" fill="#8e9099"/></svg>'), rx, VH + 10);
-    const cy = ry - H + 4; await Promise.all([zu(r, rx, ry, 600, 'cubic-bezier(.2,.8,.3,1)'), kz({ x: W / 2 - 50, y: cy, w: 100 }, 520)]);
-    const zx = L + 12; const zy = T0 - 22;
-    const kiste = fueEl(b, zx, zy, 30, 22, '<div style="width:100%;height:100%;background:#c4252a;border-radius:3px"></div>');
-    const griff = fueEl(b, zx + 4, zy - 26, 22, 26, '<svg width="22" height="26" viewBox="0 0 22 26"><rect x="0" y="0" width="22" height="6" rx="3" fill="#8e9099"/><rect x="8" y="4" width="6" height="22" fill="#8e9099"/></svg>');
-    const g = 56; const br = baer(-60, T0 - g + 4, g, 'lauf'); await zu(br, zx + 22, T0 - g + 4, 520, fueRampe(0.2)); br.classList.replace('lauf', 'fdruck');
-    for (const n of ['3', '2', '1']) {
-      const e = fueEl(b, W / 2 + 40, ry + 10, 50, 50, `<div style="font-size:40px;font-weight:700;color:var(--primary-text-color,#fff);text-shadow:0 2px 6px rgba(0,0,0,.5)">${n}</div>`);
-      await fueAn(e, [{ transform: 'scale(1.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.3 }, { transform: 'scale(.8)', opacity: 0 }], 350); e.remove();
-    }
-    await Promise.all([fueAn(griff, [{ transform: 'translateY(0)' }, { transform: 'translateY(14px)' }], 150), fueAn(br, [{ transform: 'translateY(0)' }, { transform: 'translateY(8px)' }], 150)]);
-    fueHaptik('medium');
-    const fl = P(fueEl(b, 0, 0, 24, 34, '<svg width="24" height="34" viewBox="0 0 24 34"><path d="M2 0Q12 40 22 0Z" fill="#f08a4b"/><path d="M7 0Q12 24 17 0Z" fill="#f5c542"/></svg>'), rx + 10, ry + 76);
-    fl.firstChild.animate([{ transform: 'scaleY(.7)' }, { transform: 'scaleY(1.25)' }], { duration: 80, iterations: Infinity, direction: 'alternate' });
-    const puff = () => { const e = fueEl(b, rx + 10 + Math.random() * 12, fl._y + 24, 18, 18, '<div style="width:100%;height:100%;border-radius:50%;background:#8e9099"></div>'); fueAn(e, [{ opacity: 0.7, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(2.6)' }], 1000).then(() => e.remove()); };
-    for (let i = 0; i < 3; i++) { puff(); r.animate([{ transform: 'translateX(-1.5px)' }, { transform: 'translateX(1.5px)' }], { duration: 60, iterations: 2 }); await fuePause(110); }
-    br.classList.replace('fdruck', 'jubel');
-    const iv = fueTakt(() => { fl._y = parseFloat(getComputedStyle(fl).top); puff(); }, 70);
-    const d = cy - T1;
-    try {
-      await Promise.all([zu(r, rx, ry - d, 650, 'cubic-bezier(.6,0,.9,.6)'), zu(fl, rx + 10, ry + 76 - d, 650, 'cubic-bezier(.6,0,.9,.6)'), kz({ y: T1 }, 650, 'cubic-bezier(.6,0,.9,.6)')]);
-      await Promise.all([ziel(450), zu(r, rx + 40, -220, 550, 'ease-in'), zu(fl, rx + 50, -144, 550, 'ease-in')]);
-    } finally { clearInterval(iv); }
-    fertig(); for (let i = 0; i < 4; i++) glanz(L + Wd * (0.15 + i * 0.22), T1 - 6);
-    await fuePause(300); await aus(br, kiste, griff);
-  } else if (v === 10) {
-    const lx = W - 74; const ly = T1 - 24; const lh = T0 + H - ly;
-    let s = ''; for (let y = 14; y < lh; y += 30) s += `<path d="M6 ${y}H50"/>`;
-    const lei = fueEl(b, lx, ly, 56, lh, `<svg width="56" height="${lh}" style="display:block"><g stroke="#a0602e" stroke-width="5"><path d="M6 0V${lh}M50 0V${lh}"/>${s}</g></svg>`);
-    await ein(lei);
-    const g = 64; const bw = g * 0.8; const bx = lx + 28 - bw / 2; const y0 = T0 + H - g; const y1 = T1 - g * 0.4;
-    const br = P(fueEl(b, 0, 0, bw, g, FUE_BAER_RUECKEN_SVG), bx, y0); br.className = 'frue';
-    const rx = bx + bw * 0.34; const rw = bw * 0.33;
-    await Promise.all([ein(br), kz({ x: rx, y: y0 + g * 0.54, w: rw }, 500)]);
-    await fueAn(k, [{ opacity: 1 }, { opacity: 0 }], 150);
-    br.classList.add('kl');
-    await zu(br, bx, y1, Math.min(1700, Math.max(900, (y0 - y1) * 2.8)), fueRampe(0.12));
-    br.classList.remove('kl'); br.classList.add('leer');
-    ks = { x: rx, y: y1 + g * 0.54, w: rw, r: 0 };
-    await Promise.all([fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 150), ziel(480)]);
-    fertig(); fueHaptik('light'); await fuePause(250); await aus(br, lei);
-  } else if (v === 11) {
-    const tx = W / 2 - 70; const ty = T0 - 30;
-    const tr = fueEl(b, tx, ty, 140, 40, '<svg width="140" height="40" viewBox="0 0 140 40"><path d="M14 18L4 40M126 18L136 40M40 22L36 40M100 22L104 40" stroke="#74777f" stroke-width="4"/><ellipse cx="70" cy="16" rx="66" ry="10" fill="#3a6fb8"/><ellipse cx="70" cy="14" rx="56" ry="6" fill="#2d5da1"/></svg>');
-    tr.style.transformOrigin = '50% 40%';
-    const g = 60; const bw = g * 0.8; const bx = W / 2 - bw / 2; const by = ty - g + 18;
-    const br = baer(bx, by, g, 'jubel'); await Promise.all([ein(tr), fueAn(br, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 380, 'cubic-bezier(.3,1.4,.6,1)')]);
-    const c0 = by - H + 6; await kz({ x: W / 2 - 50, y: c0, w: 100 }, 400);
-    const hF = c0 - T1;
-    for (const h of [90, hF]) {
-      const t1 = 300 + Math.min(h, 400) * 1.4;
-      await Promise.all([fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${-h}px)` }], t1, 'cubic-bezier(.2,.7,.4,1)'), kz({ y: c0 - h }, t1, 'cubic-bezier(.2,.7,.4,1)')]);
-      if (h !== hF) {
-        const t2 = 300 + h * 1.2;
-        await Promise.all([fueAn(br, [{ transform: `translateY(${-h}px)` }, { transform: 'translateY(0)' }], t2, 'cubic-bezier(.6,0,.8,.3)'), kz({ y: c0 }, t2, 'cubic-bezier(.6,0,.8,.3)')]);
-        tr.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.6)' }, { transform: 'scaleY(1)' }], { duration: 200 });
-      }
-    }
-    await Promise.all([ziel(400), fueAn(br, [{ transform: `translateY(${-hF}px)` }, { transform: 'translateY(0)' }], 300 + Math.min(hF, 500) * 1.2, 'cubic-bezier(.6,0,.8,.3)')]);
-    fertig(); fueHaptik('light');
-    tr.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.5)' }, { transform: 'scaleY(1)' }], { duration: 250 });
-    await fuePause(250); await aus(br, tr);
-  } else if (v === 12) {
-    const g = 56; const bw = g * 0.8; const bx = L + Wd - bw - 6; const by = T0 - g + 4;
-    const br = baer(W + 10, by, g, 'lauf'); await zu(br, bx, by, 600, fueRampe(0.2)); br.classList.replace('lauf', 'fstreu');
-    const kk = [];
-    for (let i = 0; i < 6; i++) {
-      const x = L + 24 + i * (Wd - 90) / 5 + Math.random() * 8; const y = T0 + H * 0.45 + Math.random() * H * 0.3;
-      const e = P(fueEl(b, 0, 0, 5, 4, '<div style="width:100%;height:100%;border-radius:50%;background:#e0a15a"></div>'), x, y);
-      fueAn(e, [{ left: px(bx + bw * 0.25), top: px(by + g * 0.6) }, { left: px((bx + x) / 2), top: px(T0 - 30), offset: 0.5 }, { left: px(x), top: px(y) }], 500, 'ease-out');
-      kk.push(e); await fuePause(85);
-    }
-    br.classList.replace('fstreu', 'jubel'); await fuePause(150);
-    const G = 58; const gy = T0 + H - G * 0.93;
-    const gans = (x, y, links) => { const e = P(fueEl(b, 0, 0, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"')), x, y); e.classList.add('fgans', 'flatter'); if (links) e.classList.add('links'); return e; };
-    const g1 = gans(-70, gy - 140, false); const g2 = gans(W + 10, gy - 140, true);
-    await Promise.all([zu(g1, L + 6, gy, 750, 'ease-out'), zu(g2, L + Wd - G - 6, gy, 750, 'ease-out')]); fueHaptik('light');
-    aus(br);
-    const t = Math.min(1600, Math.max(900, dy * 2.2));
-    await Promise.all([zu(g1, g1._x, g1._y - dy, t), zu(g2, g2._x, g2._y - dy, t), kz({ y: T1 }, t), ...kk.map((e) => zu(e, e._x, e._y - dy, t))]);
-    fertig();
-    g1.classList.remove('flatter'); g2.classList.remove('flatter');
-    const so = kk.slice().sort((a, c) => a._x - c._x); const a = so[0]; const c = so[so.length - 1];
-    await Promise.all([zu(g1, a._x - G * 1.06, g1._y, 220), zu(g2, c._x + G * 0.06, g2._y, 220)]);
-    g1.classList.add('fpk'); g2.classList.add('fpk'); await fuePause(130);
-    a.remove(); c.remove(); g1.classList.remove('fpk'); g2.classList.remove('fpk'); aus(...so.slice(1, -1)); await fuePause(80);
-    g1.classList.add('flatter'); g2.classList.add('flatter');
-    await Promise.all([zu(g1, -90, g1._y - 100, 650, 'ease-in'), zu(g2, W + 30, g2._y - 100, 650, 'ease-in')]);
-  } else if (v >= 13) {
-    ks = { x: L, y: T1, w: Wd, r: 0 }; k.style.left = px(L); k.style.top = px(T1); k.style.opacity = '0';
-    const g = Math.max(48, Math.min(64, H * 1.25)); const bw = g * 0.8;
-    const leuchten = () => k.animate([{ boxShadow: '0 0 0 rgba(255,255,255,0)' }, { boxShadow: '0 0 16px rgba(255,248,196,.7)' }, { boxShadow: '0 0 0 rgba(255,255,255,0)' }], { duration: 500 });
-    const wachsen = (ox) => { k.style.transformOrigin = `${ox} 100%`; return fueAn(k, [{ opacity: 0, transform: 'scale(.06,.15)' }, { opacity: 1, transform: 'scale(1.03)', offset: 0.75 }, { opacity: 1, transform: 'scale(1)' }], 650, 'ease-out'); };
-    if (v === 13) {
-      k.style.opacity = '1'; k.style.clipPath = `inset(0 ${px(Wd)} 0 0)`;
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); sb.classList.add('trag');
-      const ro = fueEl(b, 0, T1 + 2, 12, H - 4, '<div style="width:100%;height:100%;border-radius:4px;background:var(--primary-color,#4f8fe0);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)"></div>');
-      const x0 = L - g; const x1 = L + Wd - g * 0.3; const vor = g * 0.85;
-      const t = Math.min(2000, Math.max(1200, (x1 - x0) * 5));
-      const t1 = Math.min(1, Math.max(0, (L + Wd - (x0 + vor)) / (x1 - x0)));
-      fueAn(ro, [{ transform: `translateX(${x0 + vor}px)` }, { transform: `translateX(${x1 + vor}px)` }], t, 'linear');
-      fueAn(k, [{ clipPath: `inset(0 ${px(Wd)} 0 0)` }, { clipPath: 'inset(0 0px 0 0)', offset: t1 }, { clipPath: 'inset(0 0px 0 0)' }], t, 'linear');
-      sb.classList.add('geht', 'renn');
-      await fueAn(sb, [{ transform: `translateX(${x0}px)` }, { transform: `translateX(${x1}px)` }], t, 'linear');
-      sb.classList.remove('geht', 'renn'); leuchten(); fertig(); fueHaptik('light'); await aus(sb, ro);
-    } else if (v === 14) {
-      k.style.opacity = '1';
-      const y0 = -H - 90; const n = 6; const t = Math.min(2800, Math.max(1400, (T1 - y0) * 3));
-      const sch = fueEl(b, 0, 0, 140, 72, '<svg width="140" height="72" viewBox="0 0 140 72"><path d="M4 30Q70 -20 136 30Q120 22 104 30Q87 22 70 30Q53 22 36 30Q20 22 4 30Z" fill="#ff6f61"/><path d="M36 30Q53 22 70 30Q70 -10 36 30Z M104 30Q87 22 70 30Q70 -10 104 30Z" fill="#f1f0f4" opacity=".85"/><path d="M6 30L40 72M36 30L58 72M104 30L82 72M134 30L100 72" stroke="#c4c6d0" stroke-width="1"/></svg>');
-      sch.style.transformOrigin = '50% 100%';
-      const kf = []; const sf = [];
-      for (let i = 0; i <= n; i++) {
-        const y = y0 + (T1 - y0) * i / n; const dx = i === n ? 0 : Math.sin(i * 1.3) * 16; const r = i === n ? 0 : Math.sin(i * 1.3) * 4;
-        kf.push(fr({ x: L + dx, y, w: Wd, r })); sf.push({ left: px(L + dx + Wd / 2 - 70), top: px(y - 70), transform: `rotate(${r}deg)` });
-      }
-      await Promise.all([fueAn(k, kf, t, 'ease-out'), fueAn(sch, sf, t, 'ease-out')]);
-      fueAn(sch, [{ transform: 'scaleY(1)', opacity: 1 }, { transform: 'scaleY(.2) translateY(40px)', opacity: 0 }], 400);
-      fertig(); fueHaptik('light');
-      const br = baer(L + Wd - bw - 14, T1 - g * 0.55, g, 'jubel');
-      await fueAn(br, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 300, 'cubic-bezier(.3,1.4,.6,1)');
-      await fuePause(500); await aus(br, sch);
-    } else if (v === 15) {
-      const bx = L + Wd / 2 - 28; const by = T1 + H - 50;
-      const box = fueEl(b, bx, by + 10, 56, 40, '<svg width="56" height="40" viewBox="0 0 56 40"><rect x="2" y="0" width="52" height="40" rx="3" fill="#ff5449"/><rect x="24" y="0" width="8" height="40" fill="#f5c542"/></svg>');
-      const lid = fueEl(b, bx - 3, by - 20, 62, 34, '<svg width="62" height="34" viewBox="0 0 62 34"><path d="M31 22C21 6 13 14 25 22M31 22C41 6 49 14 37 22" stroke="#f5c542" stroke-width="3.5" fill="none"/><rect x="0" y="20" width="62" height="14" rx="3" fill="#d0342c"/><rect x="27" y="20" width="8" height="14" fill="#f5c542"/></svg>');
-      await Promise.all([box, lid].map((e) => fueAn(e, [{ transform: 'translateY(-100px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: 0.7 }, { transform: 'translateY(-8px)', offset: 0.85 }, { transform: 'translateY(0)', opacity: 1 }], 600, 'ease-in')));
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, Math.min(L - g, -g - 4), bx - g * 0.68, g, 4); sb.classList.remove('geht', 'renn');
-      sb.style.transform = `translateX(${bx - g * 0.68}px)`; sb.classList.add('vor'); await fuePause(150);
-      sb.classList.replace('vor', 'zieht');
-      const band = fueEl(b, bx + 20, by - 6, 40, 4, '<div style="width:100%;height:100%;background:#f5c542;border-radius:2px"></div>');
-      await Promise.all([fueAn(sb, [{ transform: `translateX(${bx - g * 0.68}px)` }, { transform: `translateX(${bx - g * 1.05}px)` }], 300), fueAn(band, [{ transform: 'translateX(0)' }, { transform: `translateX(${-20 - g * 0.25}px)` }], 300)]);
-      band.remove(); fueHaptik('light');
-      fueAn(lid, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(50px,-80px) rotate(60deg)', opacity: 0 }], 600, 'ease-out'); await fuePause(220);
-      for (const c of ['#f5c542', '#6aa5f0', '#7ccf8a', '#ff6f61']) fueKruemel(b, bx + 28, by + 10, c, 6, () => (Math.random() - 0.5) * 120, () => -30 - Math.random() * 60);
-      k.style.transformOrigin = '50% 50%';
-      await Promise.all([fueAn(k, [{ opacity: 0, transform: 'scale(.12,.5) translateY(-10px)' }, { opacity: 1, transform: 'scale(1.03)', offset: 0.75 }, { opacity: 1, transform: 'scale(1)' }], 550, 'ease-out'), fueAn(box, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.4)', opacity: 0 }], 350)]);
-      fertig(); sb.classList.replace('zieht', 'hoch'); await fuePause(400); await aus(sb);
-    } else if (v === 16) {
-      k.style.transformOrigin = '100% 50%';
-      ks = { x: L, y: T1 - 8, w: Wd, r: -7 }; k.style.top = px(T1 - 8); k.style.transform = 'rotate(-7deg)';
-      await fueAn(k, [{ opacity: 0 }, { opacity: 1 }], 200);
-      const br = baer(L - 4, T1 + H - g, g, '');
-      const ha = fueEl(br, bw * 0.62, -g * 0.12, 22, g * 0.55, '<svg width="22" height="100%" viewBox="0 0 22 34" preserveAspectRatio="xMidYMax meet"><rect x="9" y="8" width="4" height="26" rx="2" fill="#a0602e"/><rect x="0" y="0" width="22" height="10" rx="2" fill="#8e9099"/></svg>');
-      ha.style.transformOrigin = '50% 100%';
-      await fueAn(br, [{ transform: 'translateX(-40px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], 350);
-      for (const s of [{ y: T1 - 3, r: -3 }, { y: T1, r: 0 }]) {
-        await fueAn(ha, [{ transform: 'rotate(0)' }, { transform: 'rotate(-70deg)' }], 220);
-        await fueAn(ha, [{ transform: 'rotate(-70deg)' }, { transform: 'rotate(35deg)' }], 110, 'ease-in');
-        fueHaptik('medium'); glanz(L + 4, T1 - 4); glanz(L + 18, T1 + H - 10);
-        await kz(s, 140, 'ease-out');
-        await fueAn(ha, [{ transform: 'rotate(35deg)' }, { transform: 'rotate(0)' }], 150);
-      }
-      fueEl(b, L + 6, T1 + H / 2 - 3, 6, 6, '<div style="width:100%;height:100%;border-radius:50%;background:#8e9099"></div>');
-      fertig(); await fuePause(350); await aus(br);
-    } else if (v === 17) {
-      k.style.opacity = '1';
-      const stoff = 'background:repeating-linear-gradient(90deg,#93000a 0 10px,#c4252a 10px 20px)';
-      const v1 = fueEl(b, L - 4, T1 - 8, Wd / 2 + 6, H + 16, `<div style="width:100%;height:100%;${stoff};border-radius:6px 0 0 6px"></div>`);
-      const v2 = fueEl(b, L + Wd / 2 - 2, T1 - 8, Wd / 2 + 6, H + 16, `<div style="width:100%;height:100%;${stoff};border-radius:0 6px 6px 0"></div>`);
-      const st2 = fueEl(b, L - 8, T1 - 14, Wd + 16, 8, '<div style="width:100%;height:100%;background:#f0b429;border-radius:4px"></div>');
-      v1.style.transformOrigin = '0 50%'; v2.style.transformOrigin = '100% 50%';
-      await Promise.all([v1, v2, st2].map((e) => ein(e)));
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g, true); await fueLauf(sb, L + Wd + 10, L + Wd - g * 0.55, g); sb.classList.remove('geht');
-      sb.style.transform = `translateX(${L + Wd - g * 0.55}px)`; sb.classList.add('hoch');
-      const sch = fueEl(b, L + Wd - g * 0.35, T1 - 12, 3, 40, '<div style="width:100%;height:100%;background:#f0b429"></div>');
-      await fuePause(180);
-      await Promise.all([fueAn(sch, [{ transform: 'translateY(0)' }, { transform: 'translateY(14px)' }], 250), fueAn(sb, [{ transform: `translateX(${L + Wd - g * 0.55}px) translateY(0)` }, { transform: `translateX(${L + Wd - g * 0.55}px) translateY(6px)` }], 250)]);
-      fueHaptik('light');
-      await Promise.all([v1, v2].map((e) => fueAn(e, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(.08)' }], 900, 'cubic-bezier(.5,0,.3,1)')));
-      for (let i = 0; i < 5; i++) glanz(L + Wd * (0.12 + i * 0.18), T1 - 10 + Math.random() * (H + 10));
-      fertig(); await fuePause(250); await aus(v1, v2, st2, sch, sb);
-    } else if (v === 18) {
-      const ys = T1 + H; const bx = L + Wd / 2 - g * 1.25; const pawX = bx + g * 0.79; const pawY = T1 + H - g + g * 0.45;
-      const kx = pawX - 3; const ky = pawY - 12;
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, Math.min(L - g, -g - 4), bx, g, 4); sb.classList.remove('geht', 'renn');
-      sb.style.transform = `translateX(${bx}px)`; sb.classList.add('vor');
-      const kan = fueEl(b, kx, ky, 36, 26, '<svg width="36" height="26" viewBox="0 0 36 26" style="overflow:visible"><path d="M0 12Q-4 18 2 20" stroke="#4f8fe0" stroke-width="2.5" fill="none"/><rect x="2" y="8" width="20" height="16" rx="3" fill="#6aa5f0"/><path d="M22 14L34 4" stroke="#6aa5f0" stroke-width="4"/><rect x="31" y="1" width="6" height="5" rx="1" fill="#4f8fe0" transform="rotate(-40 34 4)"/></svg>');
-      kan.style.transformOrigin = '10% 70%'; await ein(kan, 150);
-      const ox = kx + 3.6; const oy = ky + 18.2; const tx = 34 - 3.6; const ty = 4 - 18.2; const a = 35 * Math.PI / 180;
-      const sx = ox + tx * Math.cos(a) - ty * Math.sin(a); const sy = oy + tx * Math.sin(a) + ty * Math.cos(a);
-      const sp = fueEl(b, sx - 6, ys - 4, 14, 4, '<div style="width:100%;height:100%;background:#7b4218;border-radius:6px"></div>'); ein(sp, 200);
-      await fueAn(kan, [{ transform: 'rotate(0)' }, { transform: 'rotate(35deg)' }], 300);
-      for (let i = 0; i < 6; i++) { const d = fueEl(b, sx - 1, sy, 3, 6, '<div style="width:100%;height:100%;background:#a6c8ff;border-radius:2px"></div>'); fueAn(d, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${(Math.random() - 0.5) * 6}px,${ys - sy - 4}px)`, opacity: 0.2 }], 420, 'ease-in').then(() => d.remove()); await fuePause(70); }
-      fueAn(kan, [{ transform: 'rotate(35deg)' }, { transform: 'rotate(0)' }], 300);
-      const stg = fueEl(b, sx - 1, ys - 2, 4, 0, '<div style="width:100%;height:100%;background:#7ccf8a;border-radius:2px"></div>');
-      await fueAn(stg, [{ height: '0px', top: px(ys - 2) }, { height: '30px', top: px(ys - 32) }], 400, 'ease-out');
-      const bl = fueEl(b, sx - 13, ys - 40, 28, 14, '<svg width="28" height="14" viewBox="0 0 28 14"><path d="M14 12Q4 14 0 2Q10 0 14 12Z M14 12Q24 14 28 2Q18 0 14 12Z" fill="#7ccf8a"/></svg>');
-      bl.style.transformOrigin = '50% 100%';
-      await fueAn(bl, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 300, 'cubic-bezier(.3,1.6,.5,1)');
-      await fuePause(120);
-      await Promise.all([wachsen(`${((sx + 1 - L) / Wd * 100).toFixed(1)}%`), aus(stg, bl, sp, kan)]);
-      fertig(); fueHaptik('light'); sb.classList.replace('vor', 'trag'); await fuePause(300); await aus(sb);
-    } else if (v === 19) {
-      const ex = L + Wd / 2 - 20; const ey = T1 + H - 46; const G = Math.max(60, Math.min(72, H * 1.5));
-      const ei = fueEl(b, ex, ey, 40, 46, '<svg width="40" height="46" viewBox="0 0 40 46" style="overflow:visible"><path d="M2 26Q2 46 20 46Q38 46 38 26L32 22L26 28L20 22L14 28L8 22Z" fill="#fff3d6" stroke="#ffdbc9"/><g class="o"><path d="M2 26Q4 0 20 0Q36 0 38 26L32 22L26 28L20 22L14 28L8 22Z" fill="#fff8e6" stroke="#ffdbc9"/><circle cx="14" cy="12" r="2.5" fill="#ffdbc9"/><circle cx="26" cy="16" r="2" fill="#ffdbc9"/></g></svg>');
-      ei.style.transformOrigin = '50% 100%';
-      await fueAn(ei, [{ transform: 'translateY(-60px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 450, 'cubic-bezier(.3,1.4,.6,1)');
-      const gx = ex + 20 - G * 0.44; const gy = ey + 46 - G * 0.78;
-      const gn = P(fueEl(b, 0, 0, G, G, FUE_GANS_SVG + FUE_GANS_FLUEGEL_SVG.replace('<svg', '<svg style="position:absolute;inset:0;display:block;width:100%;height:100%"')), -90, gy - 80); gn.classList.add('fgans', 'flatter');
-      await zu(gn, gx, gy - 12, 700, 'ease-out');
-      gn.classList.remove('flatter'); gn.classList.add('fsitzt'); await zu(gn, gx, gy, 200);
-      for (let i = 0; i < 1; i++) { const h = fueEl(b, gx + G * 0.7, gy + 4, 10, 10, '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 9L1 5A2.2 2.2 0 1 1 5 2A2.2 2.2 0 1 1 9 5Z" fill="#ff6f61"/></svg>'); fueAn(h, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translate(6px,-26px)', opacity: 0 }], 900).then(() => h.remove()); await fuePause(300); }
-      gn.classList.remove('fsitzt');
-      await fueAn(gn, [{ left: px(gx), top: px(gy) }, { left: px(gx - 70), top: px(gy - 16), offset: 0.5 }, { left: px(gx - 110), top: px(gy + 8) }], 450, 'ease-out');
-      gn._x = gx - 110; gn._y = gy + 8; gn.classList.add('fstolz');
-      await fueAn(ei, [{ transform: 'rotate(-9deg)' }, { transform: 'rotate(9deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0)' }], 360);
-      const o = ei.querySelector('.o'); o.style.transformBox = 'fill-box'; o.style.transformOrigin = '50% 100%'; fueHaptik('light');
-      fueAn(o, [{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: 'translate(14px,-44px) rotate(70deg)', opacity: 0 }], 500, 'ease-out'); await fuePause(180);
-      await Promise.all([wachsen('50%'), fueAn(ei, [{ opacity: 1 }, { opacity: 0 }], 400)]);
-      fertig(); gn.classList.remove('fstolz'); gn.classList.add('flatter'); await zu(gn, -110, gy - 90, 650, 'ease-in');
-    } else if (v === 20) {
-      const pw = 84; const ph = H + 34; const dx = L - 4; const dy2 = T1 + H / 2 - ph / 2 - 6;
-      const dr = fueEl(b, dx, dy2, pw, ph, `<svg width="${pw}" height="${ph}" viewBox="0 0 84 ${ph}"><rect x="12" y="0" width="52" height="14" rx="2" fill="#f0f0f7" transform="rotate(-12 38 14)"/><rect x="0" y="12" width="84" height="${ph - 24}" rx="8" fill="#dfe2eb"/><rect x="0" y="12" width="84" height="12" rx="6" fill="#c4c6d0"/><rect x="70" y="${ph / 2 + 6 - H / 2 - 4}" width="10" height="${H + 8}" rx="2" fill="#44474e"/><circle cx="14" cy="30" r="3.5" fill="#7ccf8a" class="led"/><rect x="10" y="40" width="26" height="8" rx="2" fill="#a8abb4"/><rect x="4" y="${ph - 12}" width="76" height="8" rx="3" fill="#a8abb4"/></svg>`);
-      await fueAn(dr, [{ transform: 'translateY(-40px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.4,.6,1)');
-      const br = baer(dx + 8, dy2 - g * 0.8 + 18, g * 0.8, 'tipp');
-      await fueAn(br, [{ transform: 'translateY(20px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 300);
-      dr.animate([{ transform: 'translateX(-1px)' }, { transform: 'translateX(1px)' }], { duration: 60, iterations: 18 });
-      dr.querySelector('.led').animate([{ opacity: 1 }, { opacity: 0.2 }], { duration: 150, iterations: 10, direction: 'alternate' });
-      const sx = dx + pw - 10;
-      k.style.opacity = '1';
-      await fueAn(k, [{ transform: `translateX(${sx - L - Wd}px)`, clipPath: `inset(0 0 0 ${px(Wd)})` }, { transform: 'translateX(0)', clipPath: `inset(0 0 0 ${px(sx - L)})` }], 1200, 'linear');
-      br.classList.replace('tipp', 'jubel'); fueHaptik('light');
-      await fueAn(dr, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-30px)', opacity: 0 }], 400, 'ease-in');
-      await fueAn(k, [{ transform: 'translateX(0)', clipPath: `inset(0 0 0 ${px(sx - L)})` }, { transform: 'translateX(0)', clipPath: 'inset(0 0 0 0px)' }], 250);
-      leuchten(); fertig(); await fuePause(250); await aus(br);
-    } else {
-      const teile = [[0, 0.34], [0.34, 0.67], [0.67, 1]]; const sp = [[-120, -60, -25], [0, -110, 15], [120, -70, 30]];
-      const pz = teile.map(([a, e]) => {
-        const t = fueEl(b, L, T1, Wd, H, ''); const c = k.cloneNode(true);
-        c.style.left = '0px'; c.style.top = '0px'; c.style.opacity = '1'; c.style.transform = 'none'; c.style.clipPath = 'none'; t.appendChild(c);
-        t.style.clipPath = `inset(0 ${px((1 - e) * Wd)} 0 ${px(a * Wd)})`; return t;
-      });
-      await Promise.all(pz.map((t, i) => fueAn(t, [{ transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 0 }, { transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 1 }], 300)));
-      const sb = fueSeitBaer(b, 0, T1 + H - g, g); await fueLauf(sb, Math.min(L - g, -g - 4), L - g * 0.3, g, 2); sb.classList.remove('geht', 'renn');
-      sb.style.transform = `translateX(${L - g * 0.3}px)`; sb.classList.add('schiebt');
-      for (let i = 0; i < 3; i++) {
-        await fueAn(pz[i], [{ transform: `translate(${sp[i][0]}px,${sp[i][1]}px) rotate(${sp[i][2]}deg)`, opacity: 1 }, { transform: 'translate(0,0) rotate(0)', opacity: 1 }], 400, 'cubic-bezier(.3,1.3,.5,1)');
-        fueHaptik('light'); glanz(L + Wd * teile[i][1] - 8, T1 + H / 2 - 7); await fuePause(80);
-      }
-      k.style.opacity = '1'; pz.forEach((t) => t.remove()); leuchten();
-      fertig(); sb.classList.replace('schiebt', 'hoch'); await fuePause(300); await aus(sb);
-    }
-  }
-};
+// Einflieg-Bären: Ein neuer Eintrag kommt vom Eingabefeld zu seinem Platz in der Liste. Koordinaten: (0, 0) ist die linke obere Ecke
+// des Platzes, die Karte startet bei K.y = D (Höhe des Eingabefelds; am Handy darunter, also D > 0). Technik wie in karten.js und
+// aufbau.js. zu = die Karte liegt an ihrem Platz, ab da übernimmt die echte Zeile. Szenen mit hoch: true brauchen einen langen Weg.
+const FUE_FLUG_SZENEN = (() => {
+  const w = fueWeich; const kv = fueKurve; const rad = Math.PI / 180;
+  const grad = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+  const RAKETE = '<svg viewBox="0 0 44 96" style="display:block;width:100%;height:100%;overflow:visible"><g class="fl"><path d="M12 76Q22 128 32 76Z" fill="#f08a4b"/><path d="M16 76Q22 106 28 76Z" fill="#f5c542"/></g><path d="M22 2C34 14 36 34 34 70H10C8 34 10 14 22 2Z" fill="#f0f0f7" stroke="#c4c6d0"/><path d="M22 2C28 8 31 14 32 20H12C13 14 16 8 22 2Z" fill="#ff5449"/><circle cx="22" cy="38" r="7" fill="#6aa5f0" stroke="#a8abb4" stroke-width="2"/><path d="M10 54L0 74L10 70Z M34 54L44 74L34 70Z" fill="#ff5449"/><rect x="15" y="70" width="14" height="6" fill="#8e9099"/></svg>';
+  const ZUENDER = '<svg viewBox="0 0 40 24" style="display:block;width:100%;height:100%"><rect width="40" height="24" rx="4" fill="#c4252a"/><rect x="5" y="8" width="30" height="4" rx="2" fill="#fff" opacity=".45"/></svg>';
+  const GRIFF = '<svg viewBox="0 0 26 24" style="display:block;width:100%;height:100%"><rect x="11" y="3" width="4" height="21" fill="#74777f"/><rect width="26" height="6" rx="3" fill="#8e9099"/></svg>';
+  const TRAMPOLIN = '<svg viewBox="0 0 120 34" style="display:block;width:100%;height:100%;overflow:visible"><path d="M16 9L8 34M104 9L112 34M44 12L42 32M76 12L78 32" stroke="#74777f" stroke-width="4" stroke-linecap="round"/><ellipse cx="60" cy="9" rx="58" ry="8.5" fill="#3a6fb8"/><ellipse class="tu" cx="60" cy="8" rx="49" ry="5.5" fill="#22487f"/></svg>';
+  const BLASE = '<div style="width:100%;height:100%;box-sizing:border-box;border-radius:50%;border:1.2px solid rgba(120,170,230,.75);background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,.25) 14%,rgba(173,216,255,.18) 50%,rgba(200,170,255,.32) 82%,rgba(150,200,255,.45))"></div>';
+  const ROLLE = '<svg viewBox="0 0 30 60" preserveAspectRatio="none" style="display:block;width:100%;height:100%;overflow:visible"><rect width="30" height="60" rx="9" fill="var(--card-background-color)"/><rect width="30" height="60" rx="9" fill="rgba(var(--rgb-primary-color),.2)" stroke="var(--primary-color)" stroke-width="1.6"/><path d="M8 3V57M15 2V58M22 3V57" stroke="var(--primary-color)" stroke-width="1.1" opacity=".45"/></svg>';
+  const SCHIRM = '<svg viewBox="0 0 150 72" style="display:block;width:100%;height:100%;overflow:visible"><path d="M5 70Q75 -52 145 70Q128 58 110 70Q92 58 75 70Q58 58 40 70Q22 58 5 70Z" fill="#ff6f61"/><path d="M40 70Q58 58 75 70Q75 22 75 9Q45 24 40 70Z" fill="#fff3e6"/><path d="M110 70Q92 58 75 70Q75 22 75 9Q105 24 110 70Z" fill="#ffb3a8"/></svg>';
+  const KISTE = '<svg viewBox="0 0 60 44" style="display:block;width:100%;height:100%"><rect x="2" y="0" width="56" height="44" rx="4" fill="#ff5449"/><rect x="25" y="0" width="10" height="44" fill="#f5c542"/></svg>';
+  const DECKEL = '<svg viewBox="0 0 66 34" style="display:block;width:100%;height:100%;overflow:visible"><path class="sl" d="M33 21C22 4 12 12 26 21M33 21C44 4 54 12 40 21" stroke="#f5c542" stroke-width="4" fill="none"/><rect x="0" y="20" width="66" height="14" rx="4" fill="#d0342c"/><rect x="28" y="20" width="10" height="14" fill="#f5c542"/></svg>';
+  const HAMMER = '<svg viewBox="0 0 26 46" style="display:block;width:100%;height:100%"><rect x="11" y="8" width="4.5" height="38" rx="2" fill="#a0602e"/><rect x="1" y="1" width="24" height="12" rx="2.5" fill="#74777f"/><rect x="1" y="1" width="6" height="12" rx="2" fill="#a8abb4"/></svg>';
+  const NAGEL = '<div style="width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e6e8ef,#74777f)"></div>';
+  const KANNE = '<svg viewBox="0 0 46 34" style="display:block;width:100%;height:100%;overflow:visible"><path d="M8 13Q-3 15 2 24Q4 28 9 27" stroke="#3a6fb8" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M8 10H30L28 32H10Z" fill="#6aa5f0"/><path d="M29 25L42 9" stroke="#6aa5f0" stroke-width="5"/><path d="M37 8L46 11L43 4Z" fill="#3a6fb8"/><path d="M9 10Q19 -2 29 10" stroke="#3a6fb8" stroke-width="3" fill="none"/></svg>';
+  const BLATT = '<svg viewBox="0 0 34 16" style="display:block;width:100%;height:100%"><path d="M17 15Q4 15 0 2Q13 0 17 15ZM17 15Q30 15 34 2Q21 0 17 15Z" fill="#5fae6c"/></svg>';
+  const EI = '<svg viewBox="0 0 40 48" style="display:block;width:100%;height:100%;overflow:visible"><path d="M2 27Q2 47 20 47Q38 47 38 27L32 23L26 29L20 23L14 29L8 23Z" fill="#fff3d6" stroke="#e8c9a8"/><g class="o"><path d="M2 27Q4 1 20 1Q36 1 38 27L32 23L26 29L20 23L14 29L8 23Z" fill="#fff8e6" stroke="#e8c9a8"/><circle cx="14" cy="13" r="2.5" fill="#ffdbc9"/><circle cx="26" cy="17" r="2" fill="#ffdbc9"/></g></svg>';
+  const DRUCKER = (h) => `<svg viewBox="0 0 84 ${h}" style="display:block;width:100%;height:100%;overflow:visible"><rect x="14" y="0" width="46" height="16" rx="2" fill="#f0f0f7" stroke="#c4c6d0" transform="rotate(-10 38 14)"/><rect x="0" y="12" width="84" height="${h - 12}" rx="9" fill="#dfe2eb"/><rect x="0" y="12" width="84" height="13" rx="6" fill="#c4c6d0"/><rect x="72" y="28" width="12" height="${h - 34}" rx="2" fill="#44474e"/><circle cx="14" cy="34" r="4" fill="#4caf50"/><rect x="24" y="31" width="24" height="7" rx="2" fill="#a8abb4"/><rect x="8" y="${h - 14}" width="54" height="5" rx="2" fill="#a8abb4"/></svg>`;
+  const stoff = (li) => `<div style="width:100%;height:100%;border-radius:${li ? '10px 4px 4px 6px' : '4px 10px 6px 4px'};background:repeating-linear-gradient(90deg,#8c0f16 0 9px,#c4252a 9px 15px,#dd4a45 15px 18px,#c4252a 18px 24px);box-shadow:inset 0 -5px 0 #f0b429"></div>`;
+  const kabel = '#8e9099';
+  return {
+    // Karte über dem Kopf, Hüpfer für Hüpfer die Liste entlang bis zum freien Platz
+    huepfen: ({ K, puppe, g, H, W, D, impuls, staub, winkt }) => {
+      const b = puppe('vorn'); const x = W * 0.5; const n = Math.max(1, Math.min(6, Math.round(Math.abs(D) / (H + 6)))); const T0 = 620; const TT = 270; const Te = T0 + n * TT; const st = (i) => D * (1 - i / n); const f = fueFeder(260, 0.35); const auf = g * 0.92; const heb = fueFeder(230, 0.45);
+      return { d: Te + 1350, zu: Te + 170, bei: [[260, () => impuls('light')], ...Array.from({ length: n }, (_, i) => [T0 + (i + 1) * TT, () => { impuls('light'); f.stoss(i === n - 1 ? 90 : 130); staub(x, st(i + 1) + H + auf, 3); }])], bild: (t, dt) => {
+        const q = Math.max(0, Math.min(n, (t - T0) / TT)); const i = Math.min(n - 1, Math.floor(q)); const u = Math.min(1, Math.max(0, (q - i - 0.18) / 0.82)); const nieder = f.zu(0, dt); let fuss = (t < T0 ? D : st(i) + (st(i + 1) - st(i)) * w(u, 0, 1) - fueWurf(u, 0, 1, 20)) + H + auf; if (q >= n) fuss = H + auf; const h = Math.min(1, u * (1 - u) * 5);
+        const auftritt = 1 - w(t, 60, 420); b.x = x; b.y = fuss + auftritt * g * 0.7 - 0 * heb.x; b.boden = x; b.schatten = 1 - h; b.hub = -nieder * 0.75; b.stauch = 1 - Math.max(-0.06, Math.min(0.13, nieder / 60)); K.y = t > Te + 160 ? 0 : fuss - auf - H + nieder * 0.55 * (t < Te + 160 ? 1 - w(t, Te, Te + 160) : 0) + 0; K.luft = w(t, 200, 500) * (1 - w(t, Te, Te + 160)); K.ox = x; K.rot = Math.sin(t / 70) * 1.1 * h;
+        const los = w(t, Te + 230, Te + 330); b.ha = [x - g * 0.3, K.y + H - 1]; b.hb = [x + g * 0.3, K.y + H - 1]; b.laenge = 1.5; b.wa = b.wb = 1 - los; b.fa = [x - g * 0.07 - 3 * h, b.y - 3 * h]; b.fb = [x + g * 0.07 + 3 * h, b.y - 5 * h]; b.mund = w(t, Te, Te + 80); if (t > Te + 330) winkt(b, t, w(t, Te + 330, Te + 430) * (1 - w(t, Te + 900, Te + 1000))); const ab = w(t, Te + 950, Te + 1320); b.y += ab * ab * (H + g); b.hub += fueWurf(t, Te + 880, Te + 1080, 10); b.deck = w(t, 0, 160) * (1 - w(t, Te + 1150, Te + 1330));
+      } };
+    },
+    // Der Bär steht am freien Platz, fängt die Karte über dem Kopf und setzt sie ab
+    fangen: ({ K, puppe, g, H, W, D, impuls }) => {
+      const b = puppe('vorn'); b.ebene('hinten'); const x = W * 0.62; const T = 1120; const hoch = -g * 0.93; const f = fueFeder(180, 0.42); const ky = kv([420, D], [T - 180, hoch - 34], [T, hoch]); const ab = kv([T + 330, 0], [T + 820, 1]); const Z = T + 830;
+      return { d: Z + 1250, zu: Z, bei: [[T, () => { impuls('medium'); f.stoss(190); }], [Z - 20, () => impuls('light')]], bild: (t, dt) => {
+        const u = Math.max(0, Math.min(1, (t - 420) / (T - 420))); const nieder = f.zu(0, dt); const s = ab(t); K.y = t < T ? ky(t) : (hoch + nieder) * (1 - s); K.rot = t < T ? -9 * Math.sin(u * Math.PI) : Math.max(-3, Math.min(3, f.v * 0.012)) * (1 - s); K.x = t < T ? 12 * Math.sin(u * Math.PI) : 0; K.luft = w(t, 420, 520) * (1 - w(t, Z - 160, Z)); K.ox = x;
+        b.x = x; b.boden = x; const kommt = w(t, 0, 330); b.y = H + (1 - kommt) * 14; b.deck = kommt * (1 - w(t, Z + 1050, Z + 1230)); const guck = w(t, Z + 120, Z + 330) * (1 - w(t, Z + 850, Z + 1040)); b.hub = -nieder * 0.7 - 13 * s * (1 - guck) + 5 * guck; b.stauch = 1 - Math.max(-0.05, Math.min(0.12, nieder / 90)); if (t > Z) b.y = H - g * 0.3 * guck;
+        if (t > Z - 10) b.ebene('hinten'); const greif = t < T ? w(t, 200, 420) : 1 - w(t, Z - 150, Z); const y = t < T - 60 ? H - g * 0.9 + Math.sin(t / 70) * 2 : K.punkt(x, H)[1] - 1; b.ha = [x - g * 0.28, y]; b.hb = [x + g * 0.28, y]; b.wa = b.wb = greif; b.laenge = 1.5; b.kopf = 0; b.mund = Math.max(w(t, 800, T) * (1 - s), guck); b.blick = guck * Math.sin(t / 130) * 0.7;
+      } };
+    },
+    // Ausholen, werfen, einmal um sich selbst drehen, sitzt
+    werfen: ({ K, puppe, g, H, W, D, li, impuls, arme }) => {
+      const b = puppe('seite'); const x = W * 0.3; const fy = D + H; const bx = kv([0, li], [640, x], [2600, x], [3400, li]); const T = 1240; const Z = T + 780; const hoch = D - g * 0.9; const f = fueFeder(260, 0.3); const s = D < 0 ? -1 : 1; const bogen = Math.min(70, Math.abs(D) * 0.25 + 26);
+      return { d: 3350, zu: Z + 160, bei: [[760, () => impuls('light')], [T, () => impuls('medium')], [Z, () => { impuls('medium'); f.stoss(s * -90); }]], bild: (t, dt) => {
+        const heb = w(t, 720, 1000); const hol = w(t, 1000, 1140) * (1 - w(t, T - 60, T)); const u = Math.max(0, Math.min(1, (t - T) / (Z - T))); K.ox = W / 2; const e = 1 - (1 - u) ** 1.7; const lift = D + (hoch - D) * heb + 9 * hol; K.y = u >= 1 ? f.zu(0, dt) : u ? lift + (0 - lift) * e - s * 0 - Math.sin(u * Math.PI) * bogen : lift; if (t > Z + 150) K.y = 0; K.rot = u ? -8 + 368 * w(u, 0, 0.95) : -8 * hol; if (u >= 1) K.rot = 0; K.x = -12 * hol + 26 * Math.sin(u * Math.PI); K.luft = heb * (1 - w(t, Z, Z + 150));
+        b.y = fy; b.x = bx(t); b.r = t < 2620 ? 1 : -1; const halt = w(t, 580, 720) * (1 - w(t, T + 10, T + 60)); const nach = w(t, T + 10, T + 60) * (1 - w(t, T + 250, T + 420)); if (halt >= nach) { const p = K.punkt(x - g * 0.1, H - 1); const q = K.punkt(x + g * 0.3, H - 1); b.ha = [p[0], Math.max(p[1], fy - g * 0.95)]; b.hb = [q[0], Math.max(q[1], fy - g * 0.95)]; b.wa = b.wb = halt; } else arme(b, 0.95, nach); if (t > Z + 60) arme(b, 1, w(t, Z + 60, Z + 160) * (1 - w(t, 2450, 2600)), Math.sin(t / 60) * 4);
+        b.laenge = 1.6; b.neig = -12 * hol + 13 * nach; b.hub = -8 * heb * (1 - w(t, 900, 1050)) - 9 * hol + 5 * nach + fueWurf(t, Z + 80, Z + 280, 9) + fueWurf(t, Z + 280, Z + 480, 9); b.kopf = -24 * w(t, T, T + 160) * (1 - w(t, 2400, 2600)); b.mund = w(t, Z, Z + 60) * (1 - w(t, 2500, 2600));
+      } };
+    },
+    // Kran: Der Bär auf dem Ausleger holt das Seil Hand über Hand ein, die Karte pendelt daran hoch
+    kran: ({ K, puppe, g, H, W, D, Y0, impuls, ding, schnur }) => {
+      const hh = Math.max(34, Math.min(74, Y0 - g - 6)); const m = W * 0.5; const L = W - 14 - (m - 70); const ge = []; for (let i = 0; i < L; i += 22) ge.push(`M${i} 12L${Math.min(L, i + 11)} 0L${Math.min(L, i + 22)} 12`); const mast = ding(16, D + H + hh, `<div style="width:100%;height:100%;box-sizing:border-box;border:solid #e0a42a;border-width:0 3px;background:repeating-linear-gradient(-45deg,transparent 0 9px,#e0a42a 9px 11.5px)"></div>`, 8, 0, 'hinten'); const arm = ding(L, 14, `<svg width="${L}" height="14" style="display:block;overflow:visible"><path d="M0 1H${L}M0 13H${L}${ge.join('')}" stroke="#e0a42a" stroke-width="2.6" fill="none" stroke-linejoin="round"/></svg>`, L, 0); const s = schnur(kabel, 2, 'vorn'); const s1 = schnur(kabel, 1.6, 'vorn'); const s2 = schnur(kabel, 1.6, 'vorn'); const hk = ding(12, 12, '<div style="width:100%;height:100%;box-sizing:border-box;border-radius:50%;border:3px solid #74777f"></div>', 6, 6); const b = puppe('seite', Math.min(g, 54)); b.r = -1;
+      const T1 = 980; const dauer = Math.min(1900, 1000 + D * 1.7); const T2 = T1 + dauer; const ky = kv([T1, D], [T1 + 300, D - D * 0.06], [T2, 0]); const pend = fueFeder(30, 0.16); const da = kv([0, 1], [480, 0]);
+      return { d: T2 + 1200, zu: T2 + 140, bei: [[T1 - 60, () => { impuls('light'); pend.stoss(26); }], [T1 + dauer * 0.5, () => impuls('light')], [T2 + 60, () => impuls('medium')]], bild: (t, dt) => {
+        const fort = w(t, T2 + 420, T2 + 1150); const oy = -hh - (Y0 + 40) * (da(t) + fort); mast.setze(W - 14, oy, 0, 1); arm.setze(W - 6, oy, 0, 1); K.y = ky(t); K.ox = m; K.oy = -34; const nah = 1 - w(t, T2 - 260, T2); K.rot = pend.zu(0, dt) * nah * 0.5; K.luft = w(t, T1, T1 + 200) * (1 - w(t, T2, T2 + 130));
+        const lose = w(t, T2 + 150, T2 + 330); const runter = w(t, 420, T1 - 80); const c = K.punkt(m, -30); const hak = t < T1 - 80 ? [m, oy + 14 + (D - 30 - oy - 14) * runter] : [c[0], c[1] - lose * (H * 0.4)]; const obenX = m; const E1 = K.punkt(W * 0.24, 2); const E2 = K.punkt(W * 0.76, 2); const sl = w(t, T1 - 120, T1 - 40) * (1 - lose); s1.setze(hak, E1, 0, sl); s2.setze(hak, E2, 0, sl); hk.setze(hak[0], hak[1], 0, 1);
+        const zieht = t > T1 && t < T2; const lauf = zieht ? (D - K.y) / 26 : 0; const p0 = [obenX, oy - g * 0.72]; s.setze(p0, hak, 0, 1); b.x = m + g * 0.27; b.y = oy; b.boden = b.x; b.schatten = 0; const hand = (ph) => { const u = ((lauf + ph) % 1 + 1) % 1; return u < 0.62 ? oy - g * (0.22 + 0.5 * u / 0.62) : oy - g * (0.72 - 0.5 * w(u, 0.62, 1)); }; b.ha = [obenX + (Math.floor(0) || 0), hand(0)]; b.hb = [obenX, hand(0.5)]; b.neig = 6 + (zieht ? 5 * Math.sin(lauf * 2 * Math.PI) : 0); b.hub = zieht ? -3 + 3 * Math.cos(lauf * 4 * Math.PI) : 0; b.kopf = 14 * (1 - w(t, T2 - 200, T2)) + 5; b.mund = w(t, T2, T2 + 100);
+      } };
+    },
+    // Matt gelandet, blank geputzt: das Tuch fährt über die Karte, dahinter glänzt sie
+    putzen: ({ K, doppel, puppe, g, H, W, D, li, impuls, ding, glanz, winkt }) => {
+      const M = doppel(); M.d.style.filter = 'grayscale(1) brightness(.82)'; const b = puppe('seite'); const tuch = ding(26, 16, '<svg viewBox="0 0 26 16" style="display:block;width:100%;height:100%"><path d="M2 3Q8 -1 14 2T25 3L23 13Q17 16 12 13T3 14Z" fill="#4fc7d9"/><path d="M4 7Q12 4 22 7" stroke="#fff" stroke-width="1.4" fill="none" opacity=".6"/></svg>', 13, 8); const T0 = 760; const T1 = T0 + Math.min(2500, 1250 + W * 1.6); const fx = (t) => -10 + (W + 26) * Math.max(0, Math.min(1, (t - T0) / (T1 - T0))); const ky = kv([80, D], [620, 0]); const f = fueFeder(260, 0.3); const bl = []; for (let i = 1; i < 7; i++) bl.push([T0 + (T1 - T0) * i / 7 + 60, () => { glanz(fx(T0 + (T1 - T0) * i / 7) - 16, H * (0.2 + Math.random() * 0.6)); if (i % 2) impuls('light'); }]);
+      return { d: T1 + 1150, zu: T1 + 60, bei: [[620, () => { impuls('light'); f.stoss(60 * Math.sign(-D || 1)); }], ...bl], bild: (t, dt) => {
+        const y = ky(t) + (t > 620 ? f.zu(0, dt) : 0); K.y = M.y = t > T1 ? 0 : y; const u = w(t, 80, 620); K.luft = M.luft = Math.sin(u * Math.PI); const x = fx(t); M.clip = `polygon(${(x + 8).toFixed(1)}px 0px,${W}px 0px,${W}px ${H}px,${(x - 8).toFixed(1)}px ${H}px)`; M.deck = t > T1 ? 0 : 1;
+        const ph = (t - T0) / 125; const gy = H * (0.5 + 0.34 * Math.sin(ph)); const reibt = w(t, T0 - 120, T0) * (1 - w(t, T1 + 20, T1 + 140)); const p = [Math.min(W + 4, x) + 5 * Math.cos(ph), gy]; b.y = H; b.x = t < T0 ? li + (x - g * 0.26 - li) * w(t, 60, T0) : Math.min(W - g * 0.2, x - g * 0.26); b.hb = p; b.wb = reibt; b.laenge = 1.5; b.neig = 8 * reibt + 3 * Math.sin(ph) * reibt; b.kopf = 6 * reibt; b.ha = b.ort(g * 0.06, -g * 0.24); b.wa = 0; tuch.setze(p[0] + 3, p[1], 18 * Math.cos(ph), reibt);
+        if (t > T1 + 140) winkt(b, t, w(t, T1 + 200, T1 + 320) * (1 - w(t, T1 + 850, T1 + 950))); b.r = t > T1 + 170 ? -1 : 1; b.deck = 1 - w(t, T1 + 950, T1 + 1130);
+      } };
+    },
+    // Eimerkette: ein Bär reicht die Karte dem nächsten nach oben
+    eimerkette: ({ K, puppe, g, H, W, D, impuls, winkt }) => {
+      const n = Math.max(2, Math.min(4, Math.round(D / 120))); const B = Array.from({ length: n }, (_, i) => ({ b: puppe('vorn'), x: W * (i % 2 ? 0.62 : 0.38), y: D + H + g * 0.3 - (D + g * 0.3) * i / (n - 1 || 1) })); B.forEach(({ b }) => b.ebene('hinten')); const T0 = 620; const TT = 520; const halt = (i) => B[i].y - g * 0.62 - H; const P = [[T0 - 200, D]]; B.forEach((_, i) => { const a = T0 + i * TT; const y = i === n - 1 ? 0 : halt(i); if (i < n - 1) { P.push([a, y + 6], [a + 180, y + 13], [a + 330, y - g * 0.42]); } else P.push([a, -g * 0.36], [a + 120, -g * 0.3], [a + 420, 0]); }); const ky = kv(...P); const Te = T0 + (n - 1) * TT + 430;
+      return { d: Te + 1150, zu: Te + 20, bei: B.map((_, i) => [T0 + i * TT, () => impuls(i === n - 1 ? 'medium' : 'light')]), bild: (t) => {
+        K.y = t > Te ? 0 : ky(t); K.luft = w(t, T0 - 100, T0 + 100) * (1 - w(t, Te - 150, Te)); const q = (t - T0) / TT; K.rot = 2.2 * Math.sin(q * Math.PI) * (t > T0 && t < Te - 200 ? 1 : 0) * (1 - w(t, Te - 400, Te - 200));
+        B.forEach(({ b, x, y }, i) => { const a = T0 + i * TT; const da = w(t, 60 + i * 70, 320 + i * 70); b.x = x; b.boden = x; b.y = y + (1 - da) * 20; b.deck = da * (1 - w(t, Te + 950, Te + 1130)); const last = i === n - 1; const halten = w(t, a - 40, a) * (1 - w(t, a + 330, a + 420)); const p = K.y + H - 1; const bereit = w(t, a - 420, a - 260); const ziel = y - g * 0.88; const oben = Math.max(p, y - g * 1.02); b.ha = [x - g * 0.27, halten > 0.02 ? oben : ziel]; b.hb = [x + g * 0.27, halten > 0.02 ? oben : ziel]; const los = last ? 1 - w(t, a + 330, a + 430) : 1 - w(t, a + 420, a + 600); b.wa = b.wb = Math.min(bereit, los); b.laenge = 1.6; b.hub = -10 * w(t, a, a + 150) * (1 - w(t, a + 180, a + 320)) + 4 * w(t, a + 230, a + 330) * (1 - w(t, a + 380, a + 480)); b.mund = w(t, a, a + 100) * (1 - w(t, a + 500, a + 700)); if (last && t > Te) { b.ebene('hinten'); b.y = y - g * 0.34 * w(t, Te + 60, Te + 260); b.mund = 1; } else if (t > Te + 60) winkt(b, t + i * 90, w(t, Te + 60, Te + 200)); });
+      } };
+    },
+    // Aufzug: die Karte ist die Kabine, der Liftboy drückt den Knopf und steigt oben aus
+    lift: ({ K, puppe, g, H, W, D, Y0, re, impuls, schnur, glanz, ding }) => {
+      const s1 = schnur(kabel, 2.2); const s2 = schnur(kabel, 2.2); const b = puppe('seite'); const x = W * 0.62; const bx = kv([0, re], [700, x]); const T1 = 1080; const dauer = Math.min(1900, 1000 + D * 1.7); const T2 = T1 + dauer; const ky = kv([T1, D], [T1 + 260, D * 0.95], [T2 - 260, D * 0.05], [T2, 0]); const f = fueFeder(240, 0.3); const kn = ding(20, 26, '<div style="width:100%;height:100%;box-sizing:border-box;border-radius:5px;background:#5d5f67;border:2px solid #8e9099"></div>', 10, 26); const li2 = ding(9, 9, '<div style="width:100%;height:100%;border-radius:50%;background:#ffd54f;box-shadow:0 0 6px #ffd54f"></div>', 4.5, 4.5); const druck = fueFeder(200, 0.35); b.r = -1;
+      return { d: T2 + 1500, zu: T2 + 190, bei: [[720, () => { impuls('light'); f.stoss(50); }], [T1 - 40, () => { impuls('light'); f.stoss(26); }], [T1 + 60, () => druck.stoss(50)], [T2, () => { impuls('medium'); f.stoss(-44); druck.stoss(-60); glanz(x - 24, -g * 0.62); }]], bild: (t, dt) => {
+        K.y = ky(t) + (t > T2 + 180 ? 0 : f.zu(0, dt)); K.luft = w(t, T1, T1 + 200) * (1 - w(t, T2, T2 + 160)); const weg = w(t, T2 + 250, T2 + 600); const da = w(t, 300, 620) * (1 - weg); const an = -Y0 - 10; [[s1, 10], [s2, W - 10]].forEach(([s, u]) => s.setze([u, an], [u, an + (K.y + 3 - an) * w(t, 250, 700) * (1 - weg)], 0, da));
+        const px = x - g * 0.62; const ps = w(t, 420, 640) * (1 - w(t, T2 + 250, T2 + 450)); kn.setze(px, K.y, 0, ps); li2.setze(px, K.y - 16, 0, ps * (t > T1 - 40 && t < T2 + 200 ? 1 : 0.25)); const hin = w(t, T2 + 420, T2 + 1500); b.x = bx(t) + (re - x) * hin; b.r = t < T2 + 400 ? -1 : 1; b.boden = 0; const rein = t < 700 ? D : K.y; b.y = rein - 0; b.y = t < 560 ? D + 0 : K.y; if (t > T2 + 1480) b.deck = 0;
+        const dr = w(t, T1 - 240, T1 - 60) * (1 - w(t, T1 + 60, T1 + 220)); b.hb = [px + 4, K.y - 16]; b.wb = dr; b.ha = b.ort(0, -g * 0.2); b.wa = 0; b.laenge = 1.3; const last = druck.zu(0, dt); b.hub = -Math.max(-4, Math.min(12, last)); b.kopf = -16 * w(t, T1 + 250, T1 + 500) * (1 - w(t, T2 - 250, T2)); b.mund = w(t, T2, T2 + 60) * (1 - w(t, T2 + 380, T2 + 500)); b.neig = 6 * dr;
+      } };
+    },
+    // Seifenblasen sammeln sich unter der Karte und tragen sie hinauf; oben platzen sie eine nach der anderen
+    seifenblasen: ({ K, puppe, g, H, W, D, li, impuls, ding, tropfen }) => {
+      const b = puppe('seite'); const n = 5; const x = Math.max(g * 0.4, W * 0.14); const fy = D + H; const bx = kv([0, li], [560, x], [2900, x], [3900, li]); const stab = ding(8, 34, '<svg viewBox="0 0 14 60" style="display:block;width:100%;height:100%;overflow:visible"><path d="M7 16V60" stroke="#8d63d6" stroke-width="4" stroke-linecap="round"/><circle cx="7" cy="8" r="8" fill="rgba(173,216,255,.35)" stroke="#8d63d6" stroke-width="3"/></svg>', 4, 30); const T0 = 720; const TB = 230; const B = Array.from({ length: n }, (_, i) => ({ d: ding(1, 1, '', 0, 0), r: 21 + (i * 7) % 9, u: W * (0.14 + 0.72 * [2, 0, 4, 1, 3][i] / 4), a: T0 + i * TB })); B.forEach((q) => { q.d = ding(q.r * 2, q.r * 2, BLASE, q.r, q.r, 'hinten'); }); const T1 = T0 + n * TB + 360; const dauer = Math.min(2100, 1100 + D * 1.8); const T2 = T1 + dauer; const ky = kv([T0 + 300, D], [T1, D - 46], [T2, -4]); const f = fueFeder(200, 0.4); const Z = T2 + 420;
+      return { d: Math.max(Z + 500, 3950), zu: Z + 130, bei: [...B.map((q) => [q.a, () => impuls('light')]), ...B.map((q, i) => [T2 + 40 + i * 75, () => { tropfen(q.u, K.y + H + q.r); impuls('light'); f.stoss(9); }])], bild: (t, dt) => {
+        const schwebt = w(t, T1 - 200, T1 + 200) * (1 - w(t, T2 - 150, T2 + 300)); K.y = t < T2 ? ky(t) + Math.sin(t / 260) * 3 * schwebt : -4 * (1 - w(t, T2 + 60, Z)) + Math.max(-3, f.zu(0, dt)) * (1 - w(t, Z, Z + 120)); if (t > Z + 125) K.y = 0; K.rot = Math.sin(t / 380) * 1.7 * schwebt; K.x = Math.sin(t / 460) * 7 * schwebt; K.luft = w(t, T1 - 300, T1) * (1 - w(t, T2, Z)); K.oy = H;
+        const mu = [x + g * 0.5, fy - g * 0.6]; B.forEach((q, i) => { const wachs = w(t, q.a, q.a + 230); const zug = w(t, q.a + 200, q.a + 640); const pl = T2 + 40 + i * 75; const unter = K.punkt(q.u, H); const z = [unter[0] + Math.sin(t / 300 + i) * 3, unter[1] + q.r * 0.86]; const sch = 1 + 0.05 * Math.sin(t / 110 + i * 2); const platz = t > pl ? 1 + (t - pl) / 90 * 0.4 : 1; q.d.setze(mu[0] + (z[0] - mu[0]) * zug, mu[1] + (z[1] - mu[1]) * zug - Math.sin(zug * Math.PI) * 26, 0, wachs > 0 ? (t > pl ? Math.max(0, 1 - (t - pl) / 90) : 1) : 0, (0.12 + 0.88 * wachs) * sch * platz, (0.12 + 0.88 * wachs) / sch * platz); });
+        b.y = fy; b.x = bx(t); b.r = t < 2920 ? 1 : -1; const pu = w(t, 600, T0) * (1 - w(t, T1 - 350, T1 - 200)); const takt = Math.sin(Math.max(0, (t - T0) / TB) * 2 * Math.PI); b.hb = [mu[0] - 1, mu[1] + g * 0.26]; b.wb = pu; b.ha = b.hb; b.wa = 0; b.neig = pu * (5 + 5 * takt); b.stauch = 1 + pu * 0.03 * -takt; b.mund = pu * 0.7; b.kopf = -22 * w(t, T1 - 200, T1 + 150) * (1 - w(t, 2750, 2920)); stab.setze(mu[0] - 1, mu[1] + g * 0.26 + 6, 0, pu);
+      } };
+    },
+    // Rakete unter der Karte, Bär am Zünder
+    rakete: ({ K, puppe, g, H, W, D, Y0, li, impuls, ding, puff, glanz, arme }) => {
+      const fy = D + H; const m = W * 0.58; const ra = ding(40, 88, RAKETE, 20, 0, 'hinten'); const fl = ra.e.querySelector('.fl'); fl.style.transformOrigin = '22px 74px'; const b = puppe('seite'); const zx = Math.max(g * 0.8, W * 0.22); const kiste = ding(36, 22, ZUENDER, 18, 22); const gr = ding(24, 22, GRIFF, 12, 22); const bx = kv([0, li], [620, zx - g * 0.36]); const T = 1400; const T1 = T + 260; const T2 = T1 + Math.min(1000, 560 + D * 0.8); const hoch = kv([250, 0], [800, 74], [1000, 70]); const ky = (t) => { const u = Math.max(0, Math.min(1, (t - T1) / (T2 - T1))); return (D - hoch(t)) * (1 - u ** 1.9); }; const f = fueFeder(300, 0.3); const rau = []; for (let z = T + 60; z < T2 + 250; z += 70) rau.push([z, () => { const y = ra.y; if (y < fy + 90) puff(m + (Math.random() - 0.5) * 16, Math.min(fy + 4, y + 104), 18); }]);
+      return { d: T2 + 1450, zu: T2 + 170, bei: [[T, () => { impuls('medium'); }], [T1, () => impuls('light')], ...rau, [T2, () => { impuls('medium'); f.stoss(-70); for (let i = 0; i < 4; i++) glanz(W * (0.15 + i * 0.23), -4); }]], bild: (t, dt) => {
+        const an = w(t, T, T + 120); const beb = an * (t < T1 + 200 ? 1 : 0) * Math.sin(t / 13) * 1.3; const nach = Math.max(0, t - T2); K.y = t < T2 ? ky(t) : t > T2 + 160 ? 0 : f.zu(0, dt); K.x = t < T2 ? beb : 0; K.ox = m; K.rot = Math.sin(t / 60) * 0.7 * an * (1 - w(t, T2 - 100, T2)); K.luft = w(t, 250, 600) * (1 - w(t, T2, T2 + 150)); ra.y = t < T2 ? K.y + H - 3 : H - 3 - nach * 0.62 - nach * nach * 0.0011; ra.setze(m + beb + nach * 0.05, ra.y, nach * 0.01, w(t, 200, 300) * (ra.y > -Y0 - 120 ? 1 : 0)); fl.style.transform = `scaleY(${(an * (0.85 + 0.3 * Math.random())).toFixed(2)})`;
+        const da = w(t, 500, 640) * (1 - w(t, T2 + 900, T2 + 1200)); const dr = w(t, 1180, T); const senk = 13 * dr; kiste.setze(zx, fy, 0, da); gr.setze(zx, fy - 18 + senk, 0, da); b.y = fy; b.x = bx(t); const halt = w(t, 760, 940) * (1 - w(t, T1 + 60, T1 + 200)); const hol = w(t, 1000, 1160) * (1 - w(t, 1200, T - 40)); b.ha = [zx - 5, fy - 38 + senk]; b.hb = [zx + 5, fy - 38 + senk]; b.wa = b.wb = halt; b.laenge = 1.3; b.neig = 10 * halt * dr; b.hub = 4 * hol - 11 * dr * halt; if (t > T1 + 200) { arme(b, 1, w(t, T1 + 200, T1 + 340) * (1 - w(t, T2 + 700, T2 + 850)), Math.sin(t / 60) * 4); b.hub = fueWurf(t, T2, T2 + 210, 10) + fueWurf(t, T2 + 210, T2 + 420, 10); } b.kopf = -26 * w(t, T1, T1 + 250) * (1 - w(t, T2 + 700, T2 + 900)); b.mund = w(t, T1, T1 + 100) * (1 - w(t, T2 + 700, T2 + 850)); b.deck = 1 - w(t, T2 + 1150, T2 + 1420);
+      } };
+    },
+    // Leiter hoch, die Karte auf dem Rücken: jede Pfote greift eine Sprosse
+    leiter: ({ K, puppe, g, H, W, D, impuls, ding }) => {
+      const m = W * 0.5; const sp = 21; const unten = D + H + 4; const oben = -g * 0.62; const LB = 46; const n = Math.ceil((unten - oben) / sp); let q = ''; for (let i = 0; i <= n; i++) q += `<path d="M4 ${unten - oben - i * sp - 8}H${LB - 4}"/>`; const lt = ding(LB, unten - oben, `<svg width="${LB}" height="${unten - oben}" style="display:block;overflow:visible"><g stroke="#a0602e" stroke-width="4.5" stroke-linecap="round"><path d="M4 0V${unten - oben}M${LB - 4} 0V${unten - oben}" stroke="#7b4218"/>${q}</g></svg>`, LB / 2, unten - oben, 'hinten'); const b = puppe('ruecken'); b.ebene('hinten'); const trag = g * 0.3; const T0 = 700; const start = D + H + trag; const ziel = H + trag; const schritte = Math.max(4, Math.round((start - ziel) / sp)); const TS = Math.max(120, Math.min(190, 2300 / schritte)); const T1 = T0 + schritte * TS; const f = fueFeder(200, 0.4); const spr = (y) => unten - 8 - Math.round((unten - 8 - y) / sp) * sp;
+      return { d: T1 + 1250, zu: T1 + 190, bei: [[520, () => impuls('light')], ...Array.from({ length: Math.floor(schritte / 3) }, (_, i) => [T0 + (i * 3 + 1) * TS, () => impuls('light')]), [T1 + 30, () => { impuls('medium'); f.stoss(40); }]], bild: (t, dt) => {
+        lt.setze(m, unten + (1 - w(t, 60, 420)) * 60, 0, w(t, 40, 260) * (1 - w(t, T1 + 1000, T1 + 1230))); const k = Math.max(0, Math.min(schritte, (t - T0) / TS)); const i = Math.floor(k); const u = w(k - i, 0.1, 0.9); const auf = w(t, 260, 560); const steig = (i + u) / schritte; const runter = w(t, T1 + 320, T1 + 1200) ** 1.5; const y = start + (ziel - start) * steig; const seite = i % 2 ? 1 : -1;
+        K.y = t > T1 + 180 ? 0 : y - trag - H + (t > T1 ? f.zu(0, dt) * (1 - w(t, T1 + 60, T1 + 180)) : 0) + 0; K.ox = m; K.rot = t < T1 ? seite * 1.6 * Math.sin(u * Math.PI) : 0; K.luft = auf * (1 - w(t, T1, T1 + 170)); b.x = m + (t < T1 ? seite * 1.5 * Math.sin(u * Math.PI) : 0); b.boden = b.x; b.y = y + (1 - auf) * 30 + runter * (D + H + g); b.deck = w(t, 200, 330) * (1 - w(t, T1 + 950, T1 + 1200)); b.schatten = 0; b.rot = t < T1 ? seite * 3 * Math.sin(u * Math.PI) : 0;
+        const griff = (s, v) => { const akt = (i % 2 ? 1 : -1) === s && t > T0 && t < T1; const ruhe = spr(start + (ziel - start) * i / schritte - v); const neu = spr(start + (ziel - start) * Math.min(schritte, i + 1) / schritte - v); const alt = spr(start + (ziel - start) * Math.max(0, i - 1) / schritte - v); return akt ? alt + (neu - alt) * u : ruhe; }; const gl = runter > 0; b.ha = [m - LB / 2 + 5, gl ? b.y - g * 0.72 : griff(-1, g * 0.74)]; b.hb = [m + LB / 2 - 5, gl ? b.y - g * 0.72 : griff(1, g * 0.74)]; b.fa = [m - 9, (gl ? b.y : griff(1, 0)) + 3]; b.fb = [m + 9, (gl ? b.y : griff(-1, 0)) + 3]; b.laenge = 1.7;
+      } };
+    },
+    // Trampolin: ein kleiner Sprung, ein großer, und oben passt die Karte genau hinein
+    sprung: ({ K, puppe, g, H, W, D, impuls, ding, winkt }) => {
+      const m = W * 0.5; const fy = D + H; const ty = fy - 20; const tr = ding(120, 34, TRAMPOLIN, 60, 34, 'hinten'); const tu = tr.e.querySelector('.tu'); const b = puppe('vorn'); const auf = g * 0.92; const f = fueFeder(300, 0.22); const T = [760, 1420]; const h1 = 74; const ziel = H + auf; const flug = Math.min(820, 460 + D * 0.9); const T2 = T[1] + 130 + flug; const T3 = T2 + 220 + flug * 0.8; let v = 0; void v; v = 0;
+      return { d: T3 + 1150, zu: T2 + 150, bei: [[T[0], () => { impuls('light'); f.stoss(210); }], [T[1], () => { impuls('medium'); f.stoss(340); }], [T2, () => impuls('medium')], [T3, () => { impuls('light'); f.stoss(260); }]], bild: (t, dt) => {
+        const ti = f.zu(0, dt); tr.setze(m, fy + 2 + (1 - w(t, 40, 320)) * 40, 0, w(t, 20, 200) * (1 - w(t, T3 + 950, T3 + 1130))); tu.setAttribute('cy', (8 + Math.max(-2, ti) * 0.9).toFixed(1)); const platt = ty + Math.max(-3, ti); let y; let luft = 0; const l = t > T3 ? t - T3 : t > T[1] ? t - T[1] : t > T[0] ? t - T[0] : 9999; const hock = l < 130 ? Math.sin(l / 130 * Math.PI) : 0;
+        if (t < T[0]) { const u = w(t, 100, T[0] - 260); y = fy + g * (1 - u) + (ty - fy) * u - fueWurf(t, T[0] - 300, T[0], 16); } else if (t < T[0] + 130) y = platt; else if (t < T[1]) { const u = (t - T[0] - 130) / (T[1] - T[0] - 130); y = platt * (1 - u) + ty * u - 4 * h1 * u * (1 - u); luft = Math.sin(u * Math.PI); } else if (t < T[1] + 130) y = platt; else if (t < T2 + 120) { const u = Math.min(1, (t - T[1] - 130) / flug); y = ty + (ziel - ty) * (1 - (1 - u) ** 2); luft = 1; } else if (t < T3) { const u = (t - T2 - 120) / (T3 - T2 - 120); y = ziel + (ty - ziel) * u * u; luft = 1; } else if (t < T3 + 130) y = platt; else { const u = Math.min(1, (t - T3 - 130) / 380); y = ty - 4 * 26 * u * (1 - u); luft = Math.sin(u * Math.PI); }
+        b.x = m; b.boden = m; b.y = y; b.hub = -13 * hock; b.stauch = 1 - 0.1 * hock; b.schatten = luft ? 0 : 0.6; const hat = t < T2 + 60; K.y = hat ? Math.min(D, y - auf - H + 13 * hock * g / 100) : 0; if (t < 260) K.y = D; if (hat && K.y < 0) K.y = 0; K.luft = w(t, 200, 420) * (1 - w(t, T2, T2 + 140)); K.ox = m; K.rot = Math.sin(t / 90) * 1.2 * (t > T[0] && t < T2 - 100 ? 1 : 0);
+        const los = w(t, T2 + 60, T2 + 150); b.ha = [m - g * 0.3, K.y + H - 1]; b.hb = [m + g * 0.3, K.y + H - 1]; b.wa = b.wb = 1 - los; b.laenge = 1.5; if (los >= 1) { b.wa = b.wb = 1 - w(t, T3, T3 + 200); b.ha = b.ort(-g * 0.36, -g * 0.55 + Math.sin(t / 35) * 4); b.hb = b.ort(g * 0.36, -g * 0.55 - Math.sin(t / 35) * 4); } b.fa = b.ort(-g * 0.07 - 4 * luft, -3 * luft); b.fb = b.ort(g * 0.07 + 4 * luft, -5 * luft); b.mund = w(t, T[1] + 100, T[1] + 220); if (t > T3 + 460) winkt(b, t, w(t, T3 + 460, T3 + 580)); b.deck = w(t, 60, 200) * (1 - w(t, T3 + 950, T3 + 1130));
+      } };
+    },
+    // Zwei Gänse packen die Ecken und fliegen die Karte hinauf, der Bär fährt mit
+    gaense: ({ K, puppe, gans, g, H, W, D, li, re, impuls, hupe, arme, winkt }) => {
+      const G = 66; const a = gans(G); const c = gans(G); c.r = -1; const b = puppe('vorn'); const m = W * 0.5; const T0 = 880; const dauer = Math.min(2000, 1100 + D * 1.7); const T1 = T0 + 200 + dauer; const ky = kv([T0 + 80, D], [T0 + 360, D * 0.93], [T1 - 200, -5], [T1, 0]); const da = kv([0, 1], [T0 - 60, 0]); const fort = kv([T1 + 170, 0], [T1 + 420, 0.12], [T1 + 1150, 1]); const f = fueFeder(190, 0.4); const ho = 16; const U = [W * 0.09, W * 0.91]; const bs = fueFeder(120, 0.3);
+      return { d: T1 + 1400, zu: T1 + 150, bei: [[330, () => impuls('light')], [T0 - 20, () => { impuls('medium'); }], [T0 + 100, () => bs.stoss(40)], [T1, () => { impuls('medium'); f.stoss(40); }], [T1 + 260, () => hupe(W * 0.12, -G)]], bild: (t, dt) => {
+        const s = Math.sin(t / 62) * 2.2 * w(t, T0 + 100, T0 + 300) * (1 - w(t, T1 - 250, T1)); K.y = t > T1 + 145 ? 0 : ky(t) + s + (t > T1 ? f.zu(0, dt) : 0); K.rot = Math.sin(t / 330) * 1.8 * w(t, T0 + 200, T0 + 500) * (1 - w(t, T1 - 400, T1 - 100)); K.luft = w(t, T0 + 100, T0 + 300) * (1 - w(t, T1, T1 + 140));
+        [[a, U[0], -1], [c, U[1], 1]].forEach(([n, u, q], i) => { n.r = i ? -1 : 1; n.schlag = 1 - 0.75 * w(t, T1 + 20, T1 + 120) * (1 - w(t, T1 + 180, T1 + 280)); n.hals = 62; const sn = n.schnabel(); const p = K.punkt(u, 3); const z = da(t); const fo = fort(t); n.x = p[0] - sn[0] + q * (z * 230 + fo * 210); n.y = p[1] - sn[1] - z * 150 - fo * 260; n.boden = n.x; n.hals = 62 - 50 * w(fo, 0, 0.1) - 40 * w(z, 0.02, 0.25); if (fo > 0.02) { n.rot = -q * 0 - 8 * fo * (i ? -1 : 1); n.r = i ? (fo > 0.05 ? 1 : -1) : (fo > 0.05 ? -1 : 1); } });
+        void ho; const kommt = w(t, 0, 420); const sitz = w(t, 520, 700); const ab = Math.max(0, Math.min(1, (t - T1 - 560) / 420)); b.x = m; b.boden = m; b.schatten = 0; const auf = K.punkt(m, 0)[1]; b.y = t < 330 ? D + H + g * (1 - kommt) - (H + 26) * w(t, 60, 330) : auf - 26 * (1 - w(t, 330, 480)); b.y += 7 * sitz; const wi = bs.zu(0, dt); b.hub = -Math.max(-3, Math.min(8, wi)); b.fa = [m - 8, auf + 13 + Math.sin(t / 170) * 4]; b.fb = [m + 8, auf + 13 - Math.sin(t / 170) * 4]; b.wf = sitz * (1 - w(t, T1 + 440, T1 + 560)); b.laenge = 1.3;
+        const jub = w(t, T0 + 350, T0 + 500) * (1 - w(t, T1 - 200, T1)); if (jub) arme(b, 0.9, jub, Math.sin(t / 70) * 4); else if (t > T1) winkt(b, t, w(t, T1 + 150, T1 + 270)); else { b.ha = [m - g * 0.27, auf + 2]; b.hb = [m + g * 0.27, auf + 2]; b.wa = b.wb = sitz; } b.mund = Math.max(jub, w(t, T1, T1 + 100)); b.kopf = Math.sin(t / 260) * 4; b.deck = w(t, 0, 150) * (1 - w(ab, 0.6, 1)); b.y -= fueWurf(ab, 0, 1.2, 26) - ab * ab * 40; void li; void re;
+      } };
+    },
+    // Ausrollen wie einen roten Teppich
+    ausrollen: ({ K, puppe, g, H, W, li, re, impuls, ding, staub }) => {
+      const b = puppe('seite'); const ro = ding(30, 60, ROLLE, 0, 60); const T0 = 520; const T1 = T0 + Math.min(2300, 1250 + W * 1.4); const rx = kv([0, li + g * 0.3], [T0, 0], [T1, W - 5]); const T2 = T1 + 90; const kick = fueFeder(260, 0.3);
+      return { d: T2 + 1150, zu: T1 + 170, bei: [[T0, () => impuls('light')], [T0 + (T1 - T0) * 0.35, () => impuls('light')], [T0 + (T1 - T0) * 0.7, () => impuls('light')], [T1, () => { impuls('medium'); staub(W - 8, H, 6); kick.stoss(30); }]], bild: (t, dt) => {
+        const x = rx(t); const u = Math.max(0, Math.min(1, x / W)); const d = 9 + 22 * Math.sqrt(1 - u); K.y = 0; K.clip = t > T1 ? '' : `inset(0 ${(W - Math.max(0, x)).toFixed(1)}px 0 0)`; K.luft = 0; ro.setze(x - 2, H - Math.abs(Math.sin(x / 17)) * 1.5, 1.6 * Math.sin(x / 13), 1 - w(t, T1 - 20, T1 + 90), d / 30, (H + 3) / 60);
+        const k = 1 - w(t, T1, T1 + 150); b.y = H; b.x = t < T1 ? x - g * 0.27 : W - 5 - g * 0.27 + (re - W + g * 0.3) * w(t, T2 + 260, T2 + 1150); b.boden = 0; b.neig = 11 * k; b.hub = -3 * k; b.ha = [x - 1, H * 0.6 + Math.sin(x / 9) * 4]; b.hb = [x - 1, H * 0.6 - Math.sin(x / 9) * 4]; b.wa = b.wb = k; if (t > T1 + 150) { const kl = w(t, T1 + 160, T1 + 230) * (1 - w(t, T2 + 260, T2 + 330)); const s = Math.sin(t / 45) * 5; b.wa = b.wb = kl; b.ha = b.ort(g * 0.24, -g * 0.42 + s); b.hb = b.ort(g * 0.25, -g * 0.4 - s); } b.mund = w(t, T1, T1 + 80); void kick.zu(0, dt);
+      } };
+    },
+    // Fallschirm: Karte und Bär schweben ein, der Schirm sinkt hinter ihnen zusammen
+    fallschirm: ({ K, puppe, g, H, W, Y0, re, impuls, ding, schnur, staub }) => {
+      const m = W * 0.5; const B = Math.min(190, W * 0.5); const sh = B * 72 / 150; const sc = ding(B, sh, SCHIRM, B / 2, sh, 'hinten'); const s = [0, 1, 2, 3].map(() => schnur('#a8abb4', 1.2)); const b = puppe('vorn'); const hh = 92; const y0 = -(Y0 + H + 20); const T = Math.min(2700, 1500 + Y0 * 2.4); const ky = kv([0, y0], [T * 0.8, y0 * 0.14], [T, 0]); const f = fueFeder(210, 0.35); const sf = fueFeder(26, 0.35, 0); const px = kv([T + 700, 0], [T + 1700, re - m]); const c = puppe('seite');
+      return { d: T + 1700, zu: T + 200, bei: [[T, () => { impuls('medium'); f.stoss(50); staub(20, H, 4); staub(W - 20, H, 4); }]], bild: (t, dt) => {
+        const sw = 1 - w(t, T - 350, T); const pe = Math.sin(t / 420); K.y = t > T + 190 ? 0 : ky(t) + (t > T ? f.zu(0, dt) : 0); K.x = pe * 15 * sw; K.rot = -pe * 3.6 * sw; K.ox = m; K.oy = -hh; K.luft = 1 - w(t, T, T + 180); const fall = Math.max(0, t - T); const zu = w(fall, 0, 850); const spitze = K.punkt(m, -hh); const cx = sf.zu(spitze[0], dt) * 0; void cx; const C = [spitze[0] + zu * 46, spitze[1] + zu * (hh - 4) + 8 * zu]; const rt = K.rot * 0.7 + 34 * zu; const sy = (1 + 0.03 * Math.sin(t / 130)) * (1 - 0.86 * zu); sc.setze(C[0], C[1], rt, 1 - w(fall, 700, 1000), 1 + 0.1 * zu, sy);
+        [-0.46, -0.16, 0.16, 0.46].forEach((q, i) => s[i].setze([C[0] + q * B, C[1]], K.punkt(m + q * 1.1 * Math.min(W * 0.8, 260), 2), 0, 0.9 * (1 - w(fall, 60, 320)))); const auf = K.punkt(m, 0); b.x = auf[0]; b.y = auf[1] + 7; b.rot = K.rot; b.boden = b.x; b.schatten = 0; const st = w(fall, 300, 480); b.fa = K.punkt(m - 8, 13 + Math.sin(t / 190) * 5); b.fb = K.punkt(m + 8, 13 - Math.sin(t / 190) * 5); b.wf = 1 - st; b.y -= 7 * st; b.ha = K.punkt(m - g * 0.36, -g * 0.8); b.hb = K.punkt(m + g * 0.36, -g * 0.8); b.wa = b.wb = 1 - w(fall, 80, 300); b.laenge = 1.4; b.kopf = pe * 4 * sw; b.mund = w(t, 250, 500) * (1 - w(fall, 500, 650)); b.hub = -Math.max(-3, Math.min(9, f.x * (fall ? 1 : 0)));
+        const um = T + 640; b.deck = t < um ? 1 : 0; b.r = t > um - 90 ? 0 : 1; c.deck = t >= um ? 1 : 0; if (t < um) c.wende(0); c.x = m + px(t); c.y = 0; c.r = 1; b.boden = b.x;
+      } };
+    },
+    // Geschenk: einmal an der Schleife ziehen, und die Karte springt heraus
+    geschenk: ({ K, puppe, g, H, W, li, Y0, impuls, ding, konfetti, staub, arme, schnur }) => {
+      const m = W * 0.5; const ki = ding(60, 44, KISTE, 30, 44); const de = ding(66, 34, DECKEL, 33, 34); const b = puppe('seite'); const x = m - 30 - g * 0.36; const bx = kv([0, li], [880, x], [1130, x], [1420, x - g * 0.34], [2600, x - g * 0.34], [3500, li]); const band = schnur('#f5c542', 3, 'vorn'); const T = 1420; const fall = kv([60, 1], [430, 0]); const f = fueFeder(260, 0.3); const auf = fueFeder(150, 0.42, 0);
+      return { d: 3400, zu: T + 640, bei: [[430, () => { impuls('light'); f.stoss(120); staub(m, H, 6); }], [T, () => { impuls('medium'); konfetti(m, H - 44, 14, 110, Math.min(90, Y0 + 40)); konfetti(m, H - 44, 14, -110, Math.min(90, Y0 + 40)); }]], bild: (t, dt) => {
+        const st = f.zu(0, dt); const zit = w(t, 1130, T) * (t < T ? 1 : 0) * Math.sin(t / 22) * 1.6; const weg = w(t, T + 60, T + 330); const y = H - fall(t) * (Y0 + H + 40); ki.setze(m + zit, y, 0, 1 - weg, 1 + st / 120, (1 - st / 90) * (1 - weg * 0.5)); const u = Math.max(0, (t - T) / 900); de.setze(m + zit + u * 90, y - 43 + st * 0.4 - fueWurf(u, 0, 1.3, Math.min(120, Y0 + 60)) , u * 220, 1 - w(u, 0.6, 1));
+        const g1 = Math.max(0, t < T ? 0 : auf.zu(1, dt)); K.y = -fueWurf(t, T, T + 420, 34); if (t > T + 420) K.y = 0; K.ox = m; K.oy = H; K.sx = t > T + 630 ? 1 : Math.max(0.1, 0.12 + 0.88 * g1); K.sy = t > T + 630 ? 1 : Math.max(0.2, Math.min(1.08, 0.35 + 0.65 * g1)); K.deck = w(t, T, T + 40); K.luft = 1 - w(t, T + 380, T + 620);
+        b.y = H; b.x = bx(t); b.r = t < 2620 ? 1 : -1; const gr = w(t, 900, 1080) * (1 - w(t, T + 20, T + 140)); const sl = [m - 12, H - 56]; b.hb = t < 1130 ? sl : [b.x + g * 0.3, H - g * 0.5]; b.ha = [b.hb[0] - 3, b.hb[1] + 5]; b.wa = b.wb = gr; b.laenge = 1.3; b.neig = 6 * gr - 15 * w(t, 1130, T) * (1 - w(t, T, T + 160)); band.setze(b.hb, sl, 2, gr * (t < T ? 1 : 0)); if (t > T + 140) { arme(b, 1, w(t, T + 140, T + 260) * (1 - w(t, 2480, 2600)), Math.sin(t / 60) * 4); b.hub = fueWurf(t, T + 200, T + 410, 9) + fueWurf(t, T + 410, T + 620, 9); } b.mund = w(t, T, T + 80) * (1 - w(t, 2500, 2620));
+      } };
+    },
+    // Schief aufgehängt: mit jedem Hammerschlag sitzt die Karte gerader
+    annageln: ({ K, puppe, g, H, W, Y0, li, impuls, ding, staub, glanz }) => {
+      const b = puppe('seite'); const x = g * 0.95; const bx = kv([0, li], [700, x], [2350, x], [3200, li]); const na = ding(8, 8, NAGEL, 4, 4); const n2 = ding(8, 8, NAGEL, 4, 4); const ha = ding(24, 42, HAMMER, 12, 38); const T = [1130, 1500, 1870]; const nx = 12; const W0 = Math.min(9, 40 / W * 57.3); const wi = fueFeder(170, 0.2, 0); let ziel = 0; const f = fueFeder(400, 0.3); const NY = H * 0.24;
+      return { d: 3150, zu: 2100, bei: [[330, () => { impuls('light'); ziel = -W0; }], ...T.map((z, i) => [z, () => { impuls('medium'); ziel = -W0 * [0.55, 0.2, 0][i]; f.stoss(60); glanz(nx + 6, NY - 8); if (i === 2) staub(nx + 6, H, 3); }])], bild: (t, dt) => {
+        K.ox = W - 14; K.oy = 10; K.rot = t < 330 ? 0 : t > 2090 ? 0 : wi.zu(ziel, dt); K.y = -(Y0 + H + 20) * (1 - w(t, 0, 330)) ** 2 + f.zu(0, dt) * 0.15 * (t < 2090 ? 1 : 0); K.luft = 1 - w(t, T[2], T[2] + 180); na.setze(W - 14, 10 + K.y, 0, w(t, 60, 200) * (1 - w(t, 2300, 2500)));
+        const p = K.punkt(nx, NY); const drin = T.filter((z) => t >= z).length; n2.setze(p[0], p[1], 0, w(t, 760, 860) * (1 - w(t, 2300, 2500)), 1.5 - drin * 0.16, 1.5 - drin * 0.16); b.y = H; b.x = bx(t); b.r = t < 400 ? 1 : t < 2370 ? -1 : -1; if (t < 720) b.r = 1;
+        let s = 0; T.forEach((z) => { s = Math.max(s, w(t, z - 330, z - 110) * (1 - w(t, z - 80, z))); }); const hat = w(t, 700, 900) * (1 - w(t, 2150, 2320)); const kopf = [p[0] + 9, p[1] - 1]; const hand = [kopf[0] + 26 + 7 * s, kopf[1] + 14 - 30 * s]; b.hb = hand; b.wb = hat; b.ha = [p[0] + 20, p[1] + 16]; b.wa = hat * 0.9; b.laenge = 1.3; const rw = -66 + 84 * s; ha.setze(t < 700 || t > 2200 ? b.ort(g * 0.2, -g * 0.25)[0] : hand[0], t < 700 || t > 2200 ? H - g * 0.25 : hand[1], rw, w(t, 60, 200) * (1 - w(t, 3000, 3140))); b.neig = 7 * hat - 12 * s; b.hub = 4 * s; b.kopf = -6 * s; b.mund = w(t, T[2], T[2] + 80) * (1 - w(t, 2600, 2800));
+      } };
+    },
+    // Vorhang auf: der Bär zieht an der Schnur, der Stoff rafft sich zu beiden Seiten
+    vorhang: ({ K, puppe, g, H, W, re, impuls, ding, schnur, glanz }) => {
+      const st = ding(W + 28, 7, '<div style="width:100%;height:100%;border-radius:4px;background:linear-gradient(#ffd66b,#c98a1a)"></div>', (W + 28) / 2, 3.5); const h = H + 16; const l = ding(W / 2 + 7, h, stoff(1), 0, 0); const r = ding(W / 2 + 7, h, stoff(0), W / 2 + 7, 0); const s = schnur('#f0b429', 2.6, 'vorn'); const qu = ding(9, 13, '<div style="width:100%;height:100%;border-radius:40% 40% 50% 50%;background:#f0b429"></div>', 4.5, 1); const b = puppe('seite'); b.r = -1; const sx = W - Math.max(30, W * 0.1); const x = sx + g * 0.24; const bx = kv([0, re], [820, x], [2700, x], [3400, re]); const T = 1240; const zug = kv([T, 0], [T + 260, 1], [T + 330, 0.3], [T + 560, 1]); const off = kv([T + 60, 0], [T + 330, 0.44], [T + 420, 0.47], [T + 900, 1]); const bausch = fueFeder(60, 0.25);
+      return { d: 3300, zu: T + 960, bei: [[400, () => impuls('light')], [T, () => { impuls('light'); }], [T + 380, () => { impuls('light'); }], [T + 900, () => { impuls('medium'); bausch.stoss(5); for (let i = 0; i < 5; i++) glanz(W * (0.15 + i * 0.17), -4 + Math.random() * H); }]], bild: (t, dt) => {
+        const da = w(t, 60, 420); const fo = w(t, 2350, 2750); const yS = -10 - (1 - w(t, 0, 260)) * 30 - fo * 30; st.setze(W / 2, yS, 0, w(t, 0, 160) * (1 - fo)); const o = off(t); const ba = bausch.zu(0, dt); const br = 1 - 0.9 * o + ba * 0.02; const we = Math.sin(t / 150) * 0.012 * (1 - o); l.setze(-7, yS + 2, ba, 1 - fo, br, da * (1 + we)); r.setze(W + 7, yS + 2, -ba, 1 - fo, br, da * (1 - we)); K.y = 0; K.deck = t > 430 ? 1 : 0; K.luft = 0;
+        const z = zug(t); const ende = [sx, H * 0.42 + z * 15]; s.setze([sx, yS + 3], ende, 0, da * (1 - fo)); qu.setze(ende[0], ende[1], 0, da * (1 - fo)); b.y = H; b.x = bx(t); b.r = t < 2720 ? -1 : 1; const gr = w(t, 860, 1080) * (1 - w(t, T + 640, T + 800)); b.hb = ende; b.ha = [ende[0] + 1, ende[1] + 7]; b.wa = b.wb = gr; b.laenge = 1.3; b.hub = -7 * z * gr; b.neig = -8 * z * gr; const v = w(t, T + 1050, T + 1230) * (1 - w(t, T + 1400, T + 1540)); b.neig += 30 * v; b.kopf = 8 * v; b.mund = w(t, T + 900, T + 1000) * (1 - w(t, 2650, 2750));
+      } };
+    },
+    // Gießen: aus dem Pflänzchen wächst die Karte
+    giessen: ({ K, puppe, g, H, W, li, impuls, ding, glanz, kruemel }) => {
+      const m = W * 0.5; const b = puppe('seite'); const ka = ding(46, 34, KANNE, 19, 6); const x = m - g * 0.36 - 40; const bx = kv([0, li], [760, x], [2560, x - 4], [3500, li]); const er = ding(26, 7, '<div style="width:100%;height:100%;border-radius:50% 50% 0 0;background:#7b4218"></div>', 13, 7); const st = ding(4, 34, '<div style="width:100%;height:100%;border-radius:2px;background:#5fae6c"></div>', 2, 34); const bl = ding(34, 16, BLATT, 17, 15); const T0 = 860; const T1 = 1620; const T2 = 1860; const gr = fueFeder(120, 0.38, 0); const na = fueFeder(110, 0.3, 0); const tr = []; for (let z = T0 + 170; z < T1; z += 45) tr.push([z, () => kruemel(m - 10 + Math.random() * 10, H - g * 0.52, '#64b5f6', 1, () => 2 + Math.random() * 5, () => g * 0.45)]);
+      return { d: 3400, zu: T2 + 720, bei: [[T0 + 100, () => impuls('light')], ...tr, [T2, () => { impuls('medium'); for (let i = 0; i < 5; i++) glanz(W * (0.12 + i * 0.19), H * Math.random()); }]], bild: (t, dt) => {
+        const wa = na.zu(w(t, T0 + 350, T1), dt); const raus = 1 - w(t, T2 + 60, T2 + 300); er.setze(m, H, 0, w(t, 500, 640) * raus); st.setze(m, H - 4, Math.sin(t / 200) * 3, raus, 1, Math.max(0, wa)); bl.setze(m + Math.sin(t / 200) * 1.7 * wa, H - 4 - 34 * wa, Math.sin(t / 200) * 5, raus * w(wa, 0, 0.2), 0.3 + 0.7 * wa, 0.3 + 0.7 * wa);
+        const v = t < T2 ? 0 : gr.zu(1, dt); K.ox = m; K.oy = H; K.y = t < T2 + 700 ? -20 * (1 - w(v, 0.3, 1)) : 0; K.sx = t > T2 + 700 ? 1 : Math.max(0.05, 0.05 + 0.95 * v); K.sy = t > T2 + 700 ? 1 : Math.max(0.05, Math.min(1.1, 0.15 + 0.85 * w(v, 0, 0.8))); K.deck = w(t, T2, T2 + 60); K.luft = 1 - w(t, T2 + 450, T2 + 690);
+        const ki = w(t, T0, T0 + 200) * (1 - w(t, T1 - 40, T1 + 160)); b.y = H; b.x = bx(t); b.r = t < 2580 ? 1 : -1; const hat = w(t, 0, 1); const hand = b.ort(g * 0.34, -g * (0.42 + 0.12 * ki)); b.hb = hand; b.ha = [hand[0] - 5 * b.r, hand[1] + 9]; b.wb = 1; b.wa = ki; b.laenge = 1.3; b.neig = 6 * ki; b.kopf = 7 * ki - 8 * w(t, T2, T2 + 200) * (1 - w(t, 2400, 2560)); ka.setze(hand[0], hand[1], 36 * ki * b.r, hat, b.r, 1); b.mund = w(t, T2, T2 + 100) * (1 - w(t, 2450, 2560)); b.hub = fueWurf(t, T2 + 120, T2 + 330, 8);
+      } };
+    },
+    // Die Gans brütet, das Ei wackelt, und heraus springt die Karte
+    ei: ({ K, puppe, gans, g, H, W, li, re, impuls, hupe, ding, staub, winkt }) => {
+      const m = W * 0.5; const G = 76; const n = gans(G); const ei = ding(38, 46, EI, 19, 45, 'hinten'); const o = ei.e.querySelector('.o'); o.style.transformBox = 'fill-box'; o.style.transformOrigin = '100% 100%'; const gx = kv([0, li - 20], [820, m], [1560, m], [2000, m + G * 0.95], [2900, m + G * 0.95], [3700, re + 30]); const T = 2350; const wk = fueFeder(130, 0.16); const auf = fueFeder(150, 0.4, 0); const b = puppe('seite'); b.r = -1; void g;
+      return { d: 3700, zu: T + 640, bei: [[1000, () => { impuls('light'); }], [1420, () => { hupe(m, H - G - 8); impuls('light'); }], [1960, () => { wk.stoss(130); impuls('light'); }], [2160, () => { wk.stoss(-190); impuls('light'); }], [T, () => { impuls('medium'); staub(m, H, 6); }]], bild: (t, dt) => {
+        const si = w(t, 860, 1040) * (1 - w(t, 1430, 1560)); n.x = gx(t); n.y = H; n.sitzt = si; n.r = t < 2030 ? 1 : t < 2950 ? -1 : 1; n.wipp = Math.sin(t / 60) * 3 * si; n.schlag = w(t, 1400, 1450) * (1 - w(t, 1620, 1750)) + w(t, T, T + 60) * (1 - w(t, 2800, 2900)); n.hals = -9 * si + 26 * w(t, 2060, 2200) * (1 - w(t, T - 40, T + 60)) - 10 * w(t, T, T + 150);
+        ei.setze(m - 4, H + 1, wk.zu(0, dt), t > 1040 ? 1 - w(t, T + 40, T + 300) : 0); const u = Math.max(0, (t - T) / 500); o.style.transform = `translate(${(u * 20).toFixed(1)}px,${(-fueWurf(u, 0, 1.2, 36)).toFixed(1)}px) rotate(${(u * 130).toFixed(1)}deg)`; const v = t < T ? 0 : auf.zu(1, dt); K.ox = m; K.oy = H; K.y = t < T + 440 ? -fueWurf(t, T, T + 440, 22) : 0; K.sx = t > T + 620 ? 1 : Math.max(0.06, 0.06 + 0.94 * v); K.sy = t > T + 620 ? 1 : Math.max(0.2, Math.min(1.08, 0.3 + 0.7 * v)); K.deck = w(t, T, T + 50); K.luft = 1 - w(t, T + 400, T + 610);
+        b.y = H; const bz = Math.max(g * 0.5, m - Math.min(130, W * 0.32)); b.x = kv([1500, li], [2150, bz], [3050, bz], [3700, li])(t); b.r = t < 3070 ? 1 : -1; b.neig = 12 * w(t, 2100, 2250) * (1 - w(t, T, T + 120)); b.mund = w(t, T - 100, T) * (1 - w(t, 2950, 3050)); b.deck = t > 1400 ? 1 : 0; if (t > T + 200) winkt(b, t, w(t, T + 200, T + 320) * (1 - w(t, 2920, 3040)));
+      } };
+    },
+    // Papierstau: der Drucker schiebt die Karte heraus, klemmt, und ein Tritt hilft
+    drucker: ({ K, puppe, g, H, W, li, Y0, impuls, ding, staub, arme }) => {
+      const pw = 84; const ph = H + 30; const dx = Math.max(-6, Math.min(8, W * 0.02)); const dr = ding(pw, ph, DRUCKER(ph), pw / 2, ph, 'vorn'); const b = puppe('seite'); const bx0 = dx + pw + g * 0.3; const spalt = dx + pw - 6; const T = 2080; const b1 = kv([500, li], [501, li], [900, dx + pw * 0.4]); void b1; const raus = kv([1080, 0], [1200, 0.1], [1290, 0.1], [1410, 0.24], [1500, 0.24], [1620, 0.36], [1720, 0.37], [T, 0.37], [T + 330, 1]); const f = fueFeder(260, 0.22); const weg = kv([T + 620, 0], [T + 1050, 1]);
+      return { d: T + 1650, zu: T + 900, bei: [[330, () => { impuls('light'); staub(dx + pw / 2, H, 8); f.stoss(40); }], [1060, () => impuls('light')], [1720, () => { impuls('light'); f.stoss(30); }], [T, () => { impuls('medium'); f.stoss(-190); staub(dx + pw, H, 4); }]], bild: (t, dt) => {
+        const da = 1 - w(t, 40, 330) ** 1.6; const rt = t > 1060 && t < T - 200 ? Math.sin(t / 15) * (t > 1720 ? 1.4 : 0.6) : 0; const k = f.zu(0, dt); const wg = weg(t); dr.setze(dx + pw / 2 + rt, H + 3 - da * (Y0 + ph + 20) - wg * (Y0 + ph + 60), k * 0.18, 1); const s = raus(t); const L = W - spalt; K.x = t > T + 600 ? 0 : (s - 1) * (W); K.y = 0; const sicht = spalt - K.x; K.clip = t > T + 880 ? '' : `inset(-20px -20px -20px ${Math.max(-20, sicht * (1 - w(wg, 0, 0.25)) - 20 * w(wg, 0, 0.25)).toFixed(1)}px)`; void L; K.luft = 0;
+        const an = kv([420, W * 0.7 + 200], [421, W + 90], [980, bx0 + 10], [1000, bx0 + 8], [1800, bx0 + 8], [1920, bx0 + 20], [T, bx0 - 2], [T + 160, bx0 + 14], [T + 1000, bx0 + 14], [T + 1700, W + 90])(t); b.x = Math.min(an, W + 90); b.y = H; b.r = t < T + 1020 ? -1 : 1; b.deck = t > 430 ? 1 : 0; const dk = w(t, 960, 1040) * (1 - w(t, 1120, 1240)); const kopf = w(t, 1780, 1880) * (1 - w(t, 1980, 2040)); b.hb = dk > kopf ? [dx + pw - 4, H - 24] : b.ort(-g * 0.02, -g * 0.78 + Math.sin(t / 40) * 3); b.wb = Math.max(dk, kopf); b.ha = b.hb; b.wa = 0; const tr = w(t, T - 110, T) * (1 - w(t, T + 80, T + 220)); b.wf = tr; b.fa = b.ort(-g * 0.1, 0); b.fb = [dx + pw + 2, H - g * 0.22]; b.neig = -14 * tr + 7 * dk; b.laenge = 1.3; b.kopf = 10 * w(t, 1240, 1400) * (1 - w(t, 1780, 1900)); if (t > T + 340) arme(b, 1, w(t, T + 340, T + 440) * (1 - w(t, T + 860, T + 980)), Math.sin(t / 60) * 4); b.hub = fueWurf(t, T + 380, T + 580, 9) + fueWurf(t, T + 580, T + 780, 9); b.mund = w(t, T + 200, T + 300) * (1 - w(t, T + 950, T + 1050));
+      } };
+    },
+    // Puzzle: Teil in Teil geschoben, bis die Karte ganz ist
+    puzzle: ({ K, doppel, puppe, g, H, W, li, impuls, glanz, arme }) => {
+      const K2 = doppel(); const K3 = doppel(); const a = W * 0.34; const c = W * 0.67; const r = Math.min(9, H * 0.17); const na = (x) => `V${(H / 2 - r).toFixed(1)}A${r} ${r} 0 1 1 ${x.toFixed(1)} ${(H / 2 + r).toFixed(1)}V${H}`; const nz = (x) => `V${(H / 2 + r).toFixed(1)}A${r} ${r} 0 1 0 ${x.toFixed(1)} ${(H / 2 - r).toFixed(1)}V0`; K.clip = `path('M0 0H${a.toFixed(1)}${na(a)}H0Z')`; K2.clip = `path('M${a.toFixed(1)} 0H${c.toFixed(1)}${na(c)}H${a.toFixed(1)}${nz(a)}Z')`; K3.clip = `path('M${c.toFixed(1)} 0H${W}V${H}H${c.toFixed(1)}${nz(c)}Z')`; const b = puppe('seite'); const T1 = 1500; const T2 = 2120; const x3 = kv([0, W * 0.6 + 60], [560, 0]); const x2 = kv([0, -160], [120, -160], [700, -26], [T1, -26], [T1 + 150, -25], [T2, 0]); const x1 = kv([500, -W * 0.34 - 60], [860, -W * 0.34 - 50], [T1, -26], [T1 + 150, -25], [T2, 0]); const f = fueFeder(300, 0.3); const bw = (t) => x1(t) + a - g * 0.34; const nach = kv([T2, 0], [T2 + 200, -8], [T2 + 750, -8], [T2 + 1500, li - bw(T2)]);
+      return { d: T2 + 1500, zu: T2 + 190, bei: [[T1, () => { impuls('light'); glanz(a - 26, H / 2); f.stoss(-30); }], [T2, () => { impuls('medium'); glanz(c, H / 2); glanz(a, H * 0.3); f.stoss(40); }]], bild: (t, dt) => {
+        const q = t > T2 + 180 ? 0 : f.zu(0, dt); K3.x = x3(t); K3.y = -40 * (1 - w(t, 0, 560)); K3.rot = 14 * (1 - w(t, 0, 560)); K2.y = -(H + 150) * (1 - w(t, 120, 700)); K2.x = x2(t); K2.rot = -16 * (1 - w(t, 120, 700)); K.x = x1(t); K3.ox = W * 0.83; K2.ox = W / 2; K.y = q * 0.3; K2.y += t > T1 ? q * 0.3 : 0; K3.y += t > T2 ? q * 0.3 : 0; [K, K2, K3].forEach((k) => { k.luft = 0; }); K.deck = w(t, 0, 100); K2.deck = K3.deck = t > T2 + 195 ? 0 : w(t, 0, 160); if (t > T2 + 185) K.clip = '';
+        const pu = w(t, 300, 420) * (1 - w(t, T2 + 40, T2 + 170)); b.y = H; b.x = t < T2 ? bw(t) : bw(T2) + nach(t); b.r = t < T2 + 760 ? 1 : -1; b.ha = K.punkt(a - 5, H * 0.34); b.hb = K.punkt(a - 5, H * 0.6); b.wa = b.wb = pu; b.neig = 13 * pu; b.hub = -3 * pu; if (t > T2 + 200) { arme(b, 1, w(t, T2 + 200, T2 + 300) * (1 - w(t, T2 + 640, T2 + 750)), Math.sin(t / 60) * 4); b.hub = fueWurf(t, T2 + 220, T2 + 420, 9); } b.mund = w(t, T2, T2 + 80) * (1 - w(t, T2 + 650, T2 + 760));
+      } };
+    },
+  };
+})();
+// Reihenfolge = f.v 1 bis 21. Die Szenen 4 bis 12 (außer Putzen) spielen auf dem Weg vom Feld nach oben und brauchen Platz dafür
+const FUE_FLUG_ARTEN = ['huepfen', 'fangen', 'werfen', 'kran', 'putzen', 'eimerkette', 'lift', 'seifenblasen', 'rakete', 'leiter', 'sprung', 'gaense', 'ausrollen', 'fallschirm', 'geschenk', 'annageln', 'vorhang', 'giessen', 'ei', 'drucker', 'puzzle'];
 const fueFlugStart = (quelle, text, v) => { const r = quelle.getBoundingClientRect(); return { r, text, v, phase: 'warten', t: Date.now() }; };
 const fueEinfliegen = (wurzel, f, z, landen) => {
   const S = fueSzene(wurzel, { baer: !!f.v }); const b = S.b; const s = f.r; const { fueAn, fuePause } = S.fx;
-  return Promise.race([S.vorbei, (async () => {
-  const L = z.left - b._o.x; const T0 = s.top + s.height / 2 - z.height / 2 - b._o.y; const T1 = z.top - b._o.y; const dy = T1 - T0;
-  const k = document.createElement('div');
-  k.style.cssText = `position:absolute;left:${L}px;top:${T0}px;width:${z.width}px;height:${z.height}px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:13px;border:1px solid var(--primary-color);background:var(--secondary-background-color,var(--card-background-color));color:var(--primary-text-color);font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:2`;
-  k.innerHTML = '<span style="width:22px;height:22px;border-radius:50%;border:2px solid var(--secondary-text-color);flex:none;box-sizing:border-box"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>';
-  k.lastChild.textContent = f.text;
-  let gelandet = false;
-  const fertig = () => { if (gelandet) return; gelandet = true; landen(); k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }); };
-  if (f.v >= 4 && fueRuhig()) f.v = 1 + (f.v % 3);
-  else if (f.v >= 4 && f.v <= 12 && dy > -140) f.v = 13 + Math.floor(Math.random() * 9);
-  const notbremse = setTimeout(() => { fertig(); S.ende(); }, f.v >= 4 ? 16000 : 6000);
+  const W = z.width; const H = z.height; const D = s.top + s.height / 2 - H / 2 - z.top;
+  let gelandet = false; let seit = 0;
+  const fertig = () => { if (gelandet) return; gelandet = true; landen(); };
+  if (f.v && fueRuhig()) f.v = 0;
+  else if (f.v >= 4 && f.v <= 12 && f.v !== 5 && D < 140) f.v = 13 + Math.floor(Math.random() * 9);
+  const notbremse = setTimeout(() => { fertig(); S.ende(); }, f.v ? 12000 : 4000);
   S.beiAbbruch.push(() => { clearTimeout(notbremse); fertig(); });
-  const hoch = dy < 0 ? -1 : 1;
-  try {
-    if (f.v >= 4) {
-      b.appendChild(k);
-      await fueEinfliegenNeu(S, k, f.v, { L, T0, T1, Wd: z.width, H: z.height }, fertig);
-    } else if (!f.v) {
-      b.appendChild(k);
-      await fueAn(k, [{ transform: 'translateY(0) scale(1)' }, { transform: `translateY(${dy * 0.55}px) scale(1.04)`, offset: 0.6 }, { transform: `translateY(${dy}px) scale(1)` }], 480, 'cubic-bezier(.2,.8,.2,1)');
-      fertig(); await fuePause(200);
-    } else if (f.v === 1) {
-      const g = 60; b.appendChild(k);
-      const by = hoch < 0 ? T0 + z.height - g * 0.35 : T0 - g * 0.65;
-      const br = fueBaerEl(b, L + 24, by, g); br.classList.add('lauf');
-      await fueAn(br, [{ transform: `translateY(${-hoch * 90}px)`, opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 300, 'ease-out');
-      fueAn(k, [{ transform: 'translateY(0)' }, { transform: `translateY(${dy}px)` }], 900, 'ease-in-out');
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: `translateY(${dy}px)` }], 900, 'ease-in-out');
-      br.classList.remove('lauf'); fertig();
-      await fueAn(br.querySelector('.ar'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-60deg)' }, { transform: 'rotate(0)' }], 300);
-      await fueAn(br, [{ transform: `translateY(${dy}px)`, opacity: 1 }, { transform: `translateY(${dy - hoch * 60}px)`, opacity: 0 }], 450, 'ease-in');
-    } else if (f.v === 2) {
-      const g = 62; b.appendChild(k);
-      const br = fueBaerEl(b, L + z.width - g * 0.8 - 8, T1 + z.height / 2 - g * 0.8, g);
-      await fueAn(br, [{ transform: 'translateY(-80px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], 350, 'cubic-bezier(.3,1.4,.6,1)');
-      fueAn(br.querySelector('.al'), [{ transform: 'rotate(0)' }, { transform: 'rotate(60deg)' }], 300);
-      fueAn(br.querySelector('.ar'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-60deg)' }], 300);
-      await fueAn(k, [{ transform: 'translateY(0) rotate(0)' }, { transform: `translateY(${dy + hoch * 50}px) rotate(-6deg)`, offset: 0.7 }, { transform: `translateY(${dy}px) rotate(0)` }], 700, 'cubic-bezier(.3,.6,.4,1)');
-      fertig();
-      await fueAn(br, [{ transform: 'translateY(0)' }, { transform: 'translateY(-8px)' }, { transform: 'translateY(0)' }], 220);
-      await fuePause(400);
-      await fueAn(br, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-70px)', opacity: 0 }], 400, 'ease-in');
-    } else {
-      const g = 62; const bx = Math.max(4, L + 4);
-      const br = fueBaerEl(b, bx, T0 + z.height / 2 - g * 0.75, g); b.appendChild(k); br.classList.add('lauf');
-      await fueAn(br, [{ transform: `translateX(${-(bx + g)}px)` }, { transform: 'translateX(0)' }], 600, fueRampe(0.15));
-      br.classList.remove('lauf');
-      await fueAn(br.querySelector('.ar'), [{ transform: 'rotate(0)' }, { transform: 'rotate(40deg)' }, { transform: 'rotate(-90deg)' }], 350);
-      await fueAn(k, [{ transform: 'translateY(0) rotate(0) scale(1)' }, { transform: `translateY(${dy - hoch * 60}px) rotate(200deg) scale(.8)`, offset: 0.55 }, { transform: `translateY(${dy}px) rotate(360deg) scale(1)`, offset: 0.88 }, { transform: `translateY(${dy - hoch * 8}px) rotate(360deg) scale(1)`, offset: 0.94 }, { transform: `translateY(${dy}px) rotate(360deg) scale(1)` }], 900, 'ease-out');
-      fertig(); br.classList.add('wink'); await fuePause(600); br.classList.remove('wink'); br.classList.add('lauf');
-      await fueAn(br, [{ transform: 'translateX(0)' }, { transform: `translateX(${-(bx + g)}px)` }], 650, fueRampe(0.15));
-    }
-  } finally { clearTimeout(notbremse); fertig(); S.ende(); }
-  })()]);
+  if (!f.v) {
+    const k = document.createElement('div');
+    k.style.cssText = `width:${W}px;height:${H}px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:13px;border:1px solid var(--primary-color);background:var(--secondary-background-color,var(--card-background-color));color:var(--primary-text-color);font-size:15px;overflow:hidden`;
+    k.innerHTML = '<span style="width:22px;height:22px;border-radius:50%;border:2px solid var(--secondary-text-color);flex:none;box-sizing:border-box"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>';
+    k.lastChild.textContent = f.text;
+    k.style.cssText += `;position:absolute;left:${z.left - b._o.x}px;top:${z.top - b._o.y}px;box-shadow:0 6px 18px rgba(0,0,0,.3)`; b.appendChild(k);
+    return Promise.race([S.vorbei, (async () => {
+      await fueAn(k, [{ transform: `translateY(${D}px) scale(1)` }, { transform: `translateY(${D * 0.45}px) scale(1.04)`, offset: 0.6 }, { transform: 'translateY(0) scale(1)' }], 480, 'cubic-bezier(.2,.8,.2,1)');
+      fertig(); fueAn(k, [{ opacity: 1 }, { opacity: 0 }], 160); await fuePause(200); clearTimeout(notbremse); S.ende();
+    })()]);
+  }
+  const A = fueAufbau(S, { X0: z.left - b._o.x, Y0: z.top - b._o.y, W, H }); A.name = FUE_FLUG_ARTEN[f.v - 1];
+  const K = fueKarte(A.E.mitte, z.wr, z.wr.lastElementChild, W, H); K.y = D; A.karten.push(K); Object.assign(A.o, { K, D });
+  // Liegt die Karte, blendet das Doppel über der echten Zeile aus
+  A.lauf(FUE_FLUG_SZENEN[A.name](A.o), fertig, (t) => { if (gelandet) { seit = seit || t; A.karten.forEach((q) => { q.mal = Math.max(0, 1 - (t - seit) / 160); }); } });
+  S.vorbei.then(() => clearTimeout(notbremse));
+  return S.vorbei;
 };
 /** Rollt zum neuen Eintrag (.wr[data-flug]), lässt ihn dorthin fliegen und hebt ihn hervor. f.still: ohne Flug */
 const fueFlugPruefen = (wurzel, box, f, fertig) => {
@@ -430,7 +271,7 @@ const fueFlugPruefen = (wurzel, box, f, fertig) => {
   // Die Liste kann inzwischen neu gebaut sein: die Zeile immer frisch holen
   const los = () => {
     const wr = zeile(); if (!wr || f.still || ruhig) { landen(); return; }
-    const r = wr.getBoundingClientRect(); fueEinfliegen(wurzel, f, { left: r.left, top: r.top, width: r.width, height: wr.offsetHeight }, landen);
+    const r = wr.getBoundingClientRect(); fueEinfliegen(wurzel, f, { left: r.left, top: r.top, width: r.width, height: wr.offsetHeight, wr }, landen);
   };
   setTimeout(los, hinrollen(zeile()) ? (ruhig ? 30 : 420) : 0);
 };
