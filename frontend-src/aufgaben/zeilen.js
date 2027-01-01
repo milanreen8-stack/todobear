@@ -7,7 +7,7 @@ const FUE_AG_ZEILEN = {
     const ti = document.createElement('b'); ti.innerHTML = '<ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>Vorschläge für heute';
     const alleB = document.createElement('button'); alleB.className = 'vtext'; alleB.textContent = 'Alle übernehmen';
     const zu = document.createElement('button'); zu.className = 'vzu'; zu.setAttribute('aria-label', 'Vorschläge schließen'); zu.innerHTML = '<ha-icon icon="mdi:close"></ha-icon>';
-    zu.addEventListener('click', () => { this._vorOffen = false; this._zeichnen(); });
+    zu.addEventListener('click', () => this._vorAufZu());
     const nehmen = (x) => this._speichern(x.it, { ...x.m, day: h });
     alleB.addEventListener('click', () => { fueHaptik('success'); gruppen.forEach((gr) => gr.e.forEach(nehmen)); this._vorOffen = false; });
     if (!gruppen.length) { alleB.style.display = 'none'; }
@@ -23,11 +23,16 @@ const FUE_AG_ZEILEN = {
         if (x.m.d) sub.append(`fällig ${this._datum(x.m.d)}`, ' · '); sub.appendChild(fuePfadEl(this._titel(x.k)));
         tx.append(n, sub);
         const plus = document.createElement('button'); plus.className = 'vplus'; plus.setAttribute('aria-label', 'Zu Mein Tag hinzufügen'); plus.innerHTML = '<ha-icon icon="mdi:plus"></ha-icon>';
-        plus.addEventListener('click', () => { fueHaptik('light'); z.classList.add('weg'); nehmen(x); });
+        plus.addEventListener('click', () => { fueHaptik('light'); fueKopfZu(z, 'vgr'); fueZuklappen(z).then(() => nehmen(x)); });
         z.append(tx, plus); box.appendChild(z);
       });
     });
     return box;
+  },
+  _vorAufZu() {
+    const box = () => this._el.haupt.querySelector(':scope > .vor');
+    if (this._vorOffen) { const b = box(); if (!b || !b._zu) fueZuklappen(b).then(() => { this._vorOffen = false; this._zeichnen(); }); return; }
+    this._vorOffen = true; this._zeichnen(); const b = box(); if (b && !fueRuhig()) b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
   },
   _lupe() {
     const su = document.createElement('button'); su.className = 'knopf suk'; this._suchText(su); su.innerHTML = '<ha-icon icon="mdi:magnify"></ha-icon>';
@@ -227,7 +232,7 @@ const FUE_AG_ZEILEN = {
           return;
         }
       }
-      e.classList.add('ok', 'tick'); cb.innerHTML = haken;
+      e.classList.add('ok', 'tick'); cb.innerHTML = haken; fueStill(280);
       setTimeout(() => { if (ab()) return; zst('raus'); (akt().querySelector(':scope > .t') || e).classList.add('raus'); }, 200);
       setTimeout(fertigMachen, 260);
     });
@@ -274,13 +279,14 @@ const FUE_AG_ZEILEN = {
       const t = ev.touches[0]; const ddx = t.clientX - x0; const ddy = t.clientY - y0;
       if (!wisch && Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.5) wisch = true;
       if (!wisch) return;
+      if (this._offenWisch && this._offenWisch !== x.it.uid) { fueWischZu(this._wrVon(this._offenWisch)); this._offenWisch = null; }
       dx = ddx + (this._offenWisch === x.it.uid ? -96 : 0);
       bg.classList.toggle('rot', dx < 0); bg.classList.toggle('gruen', dx > 0);
       e.style.transform = `translateX(${Math.max(-140, Math.min(140, dx))}px)`;
     }, { passive: true });
     e.addEventListener('touchend', () => {
       if (x0 === null) return; x0 = null;
-      e.style.transition = 'transform .18s';
+      e.style.transition = 'transform .18s, opacity .2s ease, background-color .2s';
       if (!wisch) return;
       e._wischte = true; setTimeout(() => { e._wischte = false; }, 350);
       if (dx > 80) {
@@ -295,7 +301,7 @@ const FUE_AG_ZEILEN = {
     });
     e.addEventListener('touchcancel', () => {
       if (x0 === null) return; x0 = null;
-      e.style.transition = 'transform .18s';
+      e.style.transition = 'transform .18s, opacity .2s ease, background-color .2s';
       e.style.transform = this._offenWisch === x.it.uid ? 'translateX(-96px)' : '';
       if (!e.style.transform) setTimeout(() => { if (!e.style.transform) bg.classList.remove('rot', 'gruen'); }, 200);
     });
@@ -326,7 +332,7 @@ const FUE_AG_ZEILEN = {
     });
     e.addEventListener('click', (ev) => {
       if (e._wischte || e._lang || this._gezogenBis > Date.now()) return;
-      if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      if (this._offenWisch) { fueWischZu(this._wrVon(this._offenWisch)); this._offenWisch = null; return; }
       if ((ev.ctrlKey || ev.metaKey || ev.shiftKey) && this._awGeht()) { this._awStart([x.it.uid]); return; }
       this._sel = this._sel === x.it.uid ? null : x.it.uid; this._zeichnen();
     });

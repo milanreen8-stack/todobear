@@ -227,7 +227,7 @@ class FueEinkauf extends HTMLElement {
   }
   // Neuzeichnen aus Abo, Speichern und Netz im nächsten Bild bündeln: kommen Antwort und Abo-Update kurz nacheinander,
   // wird die Liste einmal statt zwei- bis dreimal neu gebaut (jeder Neubau kostet auf dem Handy spürbar Zeit)
-  _bald() { if (!this._baldR) this._baldR = requestAnimationFrame(() => { this._baldR = 0; this._zeichnen(); }); }
+  _bald() { fueBald(this); }
   _zeichnen() {
     if (this._baldR) { cancelAnimationFrame(this._baldR); this._baldR = 0; }
     if (!this._hass || !this._el) return;
@@ -300,6 +300,8 @@ class FueEinkauf extends HTMLElement {
       const z = offen.filter((x) => (x.m.a || fueSonst(this._hass)) === g).sort((a, b) => (b.m.u || 0) - (a.m.u || 0) || a.m.n.localeCompare(b.m.n, 'de'));
       if (!z.length) return;
       const h = document.createElement('div'); h.className = 'grp'; h.dataset.a = g; h.textContent = g; out.push(h);
+      // Alles darunter ist abgehakt und schon zugeklappt, nur noch nicht gespeichert: Überschrift nicht noch einmal zeigen
+      if (z.every((x) => this._abZ && this._abZ.get(x.it.uid) === 'zu')) h.style.display = 'none';
       z.forEach((x) => out.push(...this._zeile(x, laeden, reihe)));
     });
     if (!out.length) { const l = document.createElement('div'); l.className = 'leer'; l.textContent = 'Nichts zu kaufen'; out.push(l); }

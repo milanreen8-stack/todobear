@@ -20,6 +20,8 @@ const FUE_AG_DETAIL = {
       dhin.classList.remove('an');
       fueHaptik(fertig ? 'success' : 'light'); if (fertig) this._rueckFertig([x]);
       Object.assign(m, { s: fertig ? 'Erledigt' : 'Offen', x: fertig ? fueIch(this._hass) : '', xt: fertig ? new Date().toISOString() : '' });
+      // Verlässt die Zeile die Liste, geht das Blatt nicht einfach aus: am Handy fährt es herunter, die Zeile klappt zu
+      if (fertig && !this._fertigAuf) { fueStill(200); setTimeout(() => { fueZuklappen(this._wrVon(x.it.uid)); if (this.clientWidth <= 720 && this._sel === x.it.uid) this._blatt.schliessen(d); }, 180); }
       sp({ status: fertig ? 'completed' : 'needs_action' });
     });
     // Titel als mitwachsendes Feld (bis 3 Zeilen), damit lange Titel nicht abgeschnitten werden; Enter speichert, keine Zeilenumbrüche

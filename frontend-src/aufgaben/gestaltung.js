@@ -55,7 +55,7 @@ const FUE_AG_GRUND_CSS = `
     .t.tick .cb path{stroke-dashoffset:0}
   }
   .t.tick .cb{animation:fue-ek-pop .3s cubic-bezier(.3,1.6,.5,1)}
-  .t.tick{background:rgba(var(--rgb-green-color,76,175,80),.16);transition:background-color .2s}
+  .t.tick{background:rgba(var(--rgb-green-color,76,175,80),.16)}
   .t.ok .tz{text-decoration:line-through}
   .t.ok .tt{color:var(--secondary-text-color)}
   .mt .vonha{display:inline-flex;align-items:center;gap:2px;--mdc-icon-size:12px}

@@ -1,6 +1,11 @@
 // Zeilen der Einkaufsliste und ihre Mehrfachauswahl
 // Teil von FueEinkauf (einkauf/karte.js), dort an die Klasse gehängt; this ist die Karte.
 const FUE_EK_ZEILEN = {
+  /** Artikel zum Bearbeiten auf- oder zuklappen */
+  _ekAufZu(uid) {
+    const neu = this._offen === uid ? null : uid; const ed = this._el.liste.querySelector(':scope > .ed'); const los = () => { this._offen = neu; this._zeichnen(); };
+    if (!ed || neu) los(); else if (!ed._zu) fueZuklappen(ed, 200).then(los);
+  },
   /** Wer es eingetragen hat: nur bei Artikeln, die aus einem anderen Haushalt kommen (cp, siehe household_shopping.py) */
   _vonWem(m) {
     if (!m.cp || (!this._config.haus && !m.cp.startsWith('h.'))) return '';
@@ -48,7 +53,7 @@ const FUE_EK_ZEILEN = {
       if (it.status === 'needs_action' && rest.length === 0) { setTimeout(() => fueFeiern(this.shadowRoot, 'Alles erledigt!', 'wagen'), 450); if (this._gross) setTimeout(() => { if (this._gross) this._modus(false); }, 4000); }
       const imModus = this._gross;
       this._abhaken.add(it.uid);
-      e.classList.add('ok', 'tick'); cb.innerHTML = haken;
+      e.classList.add('ok', 'tick'); cb.innerHTML = haken; fueStill(280);
       // „Rückgängig“, solange noch nichts gespeichert ist: gar nicht erst speichern
       let stand = ''; const ab = () => stand === 'ab';
       this._ekRueckFertig([it], () => {
@@ -87,6 +92,7 @@ const FUE_EK_ZEILEN = {
       const t = ev.touches[0]; const ddx = t.clientX - x0; const ddy = t.clientY - y0;
       if (!wisch && Math.abs(ddx) > 12 && Math.abs(ddx) > Math.abs(ddy) * 1.5) wisch = true;
       if (!wisch) return;
+      if (this._offenWisch && this._offenWisch !== it.uid) { fueWischZu(this._wrVon(this._offenWisch)); this._offenWisch = null; }
       dx = ddx + (this._offenWisch === it.uid ? -96 : 0);
       bg.classList.toggle('rot', dx < 0); bg.classList.toggle('gruen', dx > 0);
       e.style.transform = `translateX(${Math.max(-140, Math.min(140, dx))}px)`;
@@ -98,7 +104,7 @@ const FUE_EK_ZEILEN = {
       e._wischte = true; setTimeout(() => { e._wischte = false; }, 350);
       if (dx > 80) { e.style.transform = ''; this._offenWisch = null; bg.classList.remove('gruen'); umschalten(); }
       else if (dx < -60) { e.style.transform = 'translateX(-96px)'; this._offenWisch = it.uid; fueHaptik('light'); }
-      else { e.style.transform = ''; bg.classList.remove('rot', 'gruen'); if (this._offenWisch === it.uid) this._offenWisch = null; }
+      else { fueWischZu(wr); if (this._offenWisch === it.uid) this._offenWisch = null; }
     });
     e.addEventListener('touchcancel', () => {
       if (x0 === null) return; x0 = null;
@@ -109,7 +115,7 @@ const FUE_EK_ZEILEN = {
     cb.addEventListener('click', (ev) => {
       ev.stopPropagation();
       if (e._wischte) return;
-      if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      if (this._offenWisch) { fueWischZu(this._wrVon(this._offenWisch)); this._offenWisch = null; return; }
       umschalten();
     });
     // langer Druck (Handy): Auswahl starten. Android schickt dazu selbst ein contextmenu, das Loslassen ergibt keinen Klick.
@@ -125,12 +131,12 @@ const FUE_EK_ZEILEN = {
     e.addEventListener('contextmenu', (ev) => { if (!e._finger || this._gross) return; ev.preventDefault(); lang(); });
     e.addEventListener('click', (ev) => {
       if (e._wischte || e._lang || this._gezogenBis > Date.now()) return;
-      if (this._offenWisch) { this._offenWisch = null; this._zeichnen(); return; }
+      if (this._offenWisch) { fueWischZu(this._wrVon(this._offenWisch)); this._offenWisch = null; return; }
       if (!this._gross && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) { this._awStart([it.uid]); return; }
       if (this._gross || m.roh) { umschalten(); return; }
-      this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen();
+      this._ekAufZu(it.uid);
     });
-    mehr.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._offen = this._offen === it.uid ? null : it.uid; this._zeichnen(); });
+    mehr.addEventListener('click', (ev) => { ev.stopPropagation(); if (this._gezogenBis > Date.now()) return; this._ekAufZu(it.uid); });
     if (this._offen !== it.uid) return [wr];
     const ed = document.createElement('div'); ed.className = 'ed'; ed.dataset.ed = it.uid;
     const setz = (feld, wert) => this._svc('todo_app', 'update_shopping_item', { item: it.uid, field: FUE_FELD[feld], value: String(wert) });

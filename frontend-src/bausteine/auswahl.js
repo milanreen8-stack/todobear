@@ -118,7 +118,9 @@ const FUE_AUSWAHL = {
   _awWeg() {
     const a = this._aw; if (!a) return; this._aw = null;
     document.removeEventListener('keydown', a.taste); document.removeEventListener('pointerdown', a.aussen, true); a.lage.disconnect();
-    a.kopf.remove(); if (a.leiste) a.leiste.remove(); this._el.card.classList.remove('auswahl');
+    // Der Kopf der Aufgaben bleibt bis zum Neuzeichnen stehen, sonst rutscht die Liste vor dem Messen hoch und springt
+    if (a.kopf.parentNode !== this._el.haupt) a.kopf.remove();
+    if (a.leiste) { const l = a.leiste; l.style.pointerEvents = 'none'; if (fueRuhig()) l.remove(); else l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).finished.then(() => l.remove(), () => l.remove()); } this._el.card.classList.remove('auswahl');
     this.dispatchEvent(new CustomEvent('fue-aw'));
   },
   _awEnde() { if (!this._aw) return; this._awWeg(); this._zeichnen(); },
@@ -198,6 +200,7 @@ const FUE_AUSWAHL = {
   _awAbhaken(uids, zeile, speichern, beimZuklappen) {
     const ab = new Set(); const los = new Set(); const fertig = (u) => { this._abhaken.delete(u); this._abZ.delete(u); this._abW.delete(u); this._bald(); };
     this._abhaken = this._abhaken || new Set(); this._abZ = this._abZ || new Map(); this._abW = this._abW || new Map();
+    fueStill(280);
     const wr = (u) => { const w = this._abW.get(u); return w && w.isConnected ? w : null; };
     setTimeout(() => uids.forEach((u) => { if (ab.has(u)) return; this._abZ.set(u, 'raus'); const w = wr(u); const e = w && w.querySelector(`:scope > ${zeile}`); if (e) e.classList.add('raus'); }), 200);
     setTimeout(() => {

@@ -6,16 +6,34 @@ const fueKlappHalt = (halt) => fueKlapp.forEach((a) => { try { if (halt) { const
 const fueKlappLos = () => { fueGedrueckt.clear(); clearTimeout(fueKlappT); fueKlappHalt(false); };
 window.addEventListener('pointerdown', (ev) => { fueGedrueckt.add(ev.pointerId); fueKlappHalt(true); clearTimeout(fueKlappT); fueKlappT = setTimeout(fueKlappLos, 1200); }, { capture: true, passive: true });
 ['pointerup', 'pointercancel'].forEach((t) => window.addEventListener(t, (ev) => { fueGedrueckt.delete(ev.pointerId); if (!fueGedrueckt.size) { clearTimeout(fueKlappT); fueKlappT = setTimeout(fueKlappLos, 40); } }, { capture: true, passive: true }));
+// Neuzeichnen aus dem Hintergrund (Abo, Speichern, Netz) wartet, solange eine Zeile abhakt oder zuklappt, höchstens 700 ms.
+// Sonst ersetzt der Neubau die Zeile mittendrin: Der Haken läuft noch einmal, sie verschwindet schlagartig, Köpfe blitzen auf.
+let fueStillBis = 0; const fueStill = (ms) => { fueStillBis = Math.max(fueStillBis, Date.now() + ms); };
+const fueBald = (karte) => {
+  if (karte._baldR) return; const t0 = Date.now();
+  const lauf = () => {
+    if ((fueKlapp.size || Date.now() < fueStillBis) && Date.now() - t0 < 700) { karte._baldR = requestAnimationFrame(lauf); return; }
+    karte._baldR = 0; karte._zeichnen();
+  };
+  karte._baldR = requestAnimationFrame(lauf);
+};
 const fueZuklappen = (wr, ms) => new Promise((fertig) => {
   if (!wr || !wr.isConnected || fueRuhig()) { fertig(); return; }
   if (wr._zu) { wr._zu.then(fertig); return; }
   const h = wr.offsetHeight; const cs = getComputedStyle(wr);
-  wr.style.overflow = 'hidden'; wr.style.pointerEvents = 'none';
-  const a = wr.animate([{ height: `${h}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 }, { height: '0px', marginTop: '0px', marginBottom: '0px', opacity: 0 }], { duration: ms || 220, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
+  wr.style.overflow = 'hidden'; wr.style.pointerEvents = 'none'; wr.style.boxSizing = 'border-box'; wr.style.minHeight = '0';
+  const a = wr.animate([{ height: `${h}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, borderTopWidth: cs.borderTopWidth, borderBottomWidth: cs.borderBottomWidth, opacity: 1 },
+    { height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px', opacity: 0 }], { duration: ms || 220, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
   fueKlapp.add(a); if (fueGedrueckt.size) a.pause();
   const los = () => { fueKlapp.delete(a); fertig(); };
   wr._zu = a.finished.then(los, los); setTimeout(los, 2500);
 });
+/** Aufgewischte Zeile (Löschen) gleitet zurück; die Farbe dahinter geht erst danach weg */
+const fueWischZu = (wr) => {
+  const e = wr && wr.querySelector(':scope > :is(.t,.it)'); const bg = wr && wr.querySelector(':scope > .wbg'); if (!e) return;
+  e.style.transition = 'transform .18s, opacity .2s ease, background-color .2s'; e.style.transform = '';
+  setTimeout(() => { if (!e.style.transform && bg) bg.classList.remove('rot', 'gruen'); }, 200);
+};
 // Gegenstück: eine neue Zeile wächst auf ihre Höhe, alles darunter rückt mit (für kleine Bereiche wie die Schritte)
 const fueAufklappen = (el, ms) => {
   if (!el || !el.isConnected || fueRuhig()) return;
@@ -29,7 +47,7 @@ const fueAufklappen = (el, ms) => {
 const fueKopfZu = (wr, kls) => {
   let k = wr && wr.previousElementSibling; while (k && !k.classList.contains(kls)) k = k.previousElementSibling;
   if (!k) return;
-  for (let n = k.nextElementSibling; n && !n.classList.contains(kls); n = n.nextElementSibling) if (n !== wr && n.classList.contains('wr') && !n._zu && n.style.display !== 'none') return;
+  for (let n = k.nextElementSibling; n && !n.classList.contains(kls); n = n.nextElementSibling) if (n !== wr && n.matches('.wr,.vz') && !n._zu && n.style.display !== 'none') return;
   fueZuklappen(k);
 };
 // Neubau ohne Springen (FLIP): Lage aller Zeilen mit Schlüssel vor und nach dem Neubau messen. Verschobene Zeilen

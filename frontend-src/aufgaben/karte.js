@@ -205,7 +205,7 @@ class FueListen extends HTMLElement {
   _zeige(sicht) { this._drueberZu(); this._sicht = sicht; this._sel = null; this._zeichnen(); }
   // Neuzeichnen aus Abo, Speichern und Netz im nächsten Bild bündeln: kommen Antwort und Abo-Update kurz nacheinander,
   // wird die Liste einmal statt zwei- bis dreimal neu gebaut (jeder Neubau kostet auf dem Handy spürbar Zeit)
-  _bald() { if (!this._baldR) this._baldR = requestAnimationFrame(() => { this._baldR = 0; this._zeichnen(); }); }
+  _bald() { fueBald(this); }
   _zeichnen() {
     const vorher = this._gelesen; this._gelesen = {};
     try { this._neuZeichnen(); } finally { this._gelesen = vorher; }
@@ -409,7 +409,7 @@ class FueListen extends HTMLElement {
       const vb = document.createElement('button'); vb.className = 'knopf vbk' + (this._vorOffen ? ' an' : '');
       vb.title = 'Vorschläge für heute'; vb.setAttribute('aria-label', 'Vorschläge für heute');
       vb.innerHTML = `<ha-icon icon="mdi:lightbulb-on-outline"></ha-icon>${anzahl ? `<span>${anzahl}</span>` : ''}`;
-      vb.addEventListener('click', () => { this._vorOffen = !this._vorOffen; this._zeichnen(); });
+      vb.addEventListener('click', () => this._vorAufZu());
       kopf.appendChild(vb);
     }
     kopf.appendChild(this._lupe());
