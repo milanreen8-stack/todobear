@@ -45,10 +45,15 @@ const fueTastatur = (() => {
 // Das Feld folgt dem sichtbaren unteren Rand (sicht). Android verkleinert je nach Umgebung das ganze Fenster (App,
 // HA-App) oder nur den sichtbaren Bereich, und Fenstergröße und Meldung der Hülle kommen in beliebiger Reihenfolge.
 // Ändert sich die Fensterhöhe, setzt die Verschiebung deshalb dort an, wo das Feld gerade zu sehen ist: kein Sprung.
+// Die HA-App (gesehen am 2.1.2027) macht beim Aufgehen beides nacheinander: Der sichtbare Bereich schwankt, obwohl die
+// Tastatur gerade erst kommt. Zu ist sie deshalb nur, wenn die Höhe ohne Tastatur fast wieder da ist, und solange das
+// Feld den Fokus hat und gerade erst aufgegangen ist, erst wenn das auch so bleibt.
 const fueTastaturLeiste = (leiste, inp, aktiv, zu) => {
   if (inp._fueTl) return;
   inp._fueTl = true;
   let vorher = null; let halt = 0;
+  let ohne = 0; let breite = 0; let seit = 0; let pruef = 0; // Höhe ohne Tastatur, zuletzt Fokus bekommen
+  const zuIst = (m) => m.sicht > ohne - 80;
   inp.addEventListener('touchend', (e) => {
     if (!aktiv() || inp.getRootNode().activeElement === inp) return;
     e.preventDefault();
@@ -69,24 +74,38 @@ const fueTastaturLeiste = (leiste, inp, aktiv, zu) => {
   };
   const weg = () => { if (anim) { anim.cancel(); anim = null; } zielAlt = 0; leiste.style.translate = ''; };
   let schliesst = false; // leeres Feld blendet gerade an Ort und Stelle aus: weitere Meldungen bewegen es nicht mehr
+  let warAuf = false; // die Tastatur war offen, seit das Feld offen ist
+  const schliessen = (dIh, akt) => {
+    warAuf = false; schliesst = true;
+    if (akt) { zu(true); akt.blur(); }
+    lage(null, dIh);
+    clearTimeout(halt); halt = setTimeout(() => { schliesst = false; weg(); }, 280);
+  };
   fueTastatur.an((m) => {
     const alt = vorher; vorher = m;
+    if (breite !== window.innerWidth) { breite = window.innerWidth; ohne = 0; }
+    ohne = Math.max(ohne, m.ih);
     if (!aktiv()) { weg(); return; }
     const dIh = alt ? m.ih - alt.ih : 0;
     if (schliesst) { if (dIh) lage(null, dIh); return; }
-    const akt = inp.getRootNode().activeElement; const fokus = akt === inp;
-    // Zahlenfeld daneben (Menge): Die Zifferntastatur ist etwas niedriger, das ist noch kein Schließen
-    const daneben = !fokus && !!akt && akt.tagName === 'INPUT' && leiste.contains(akt);
-    if (zu && alt && m.sicht > alt.sicht + (daneben ? 160 : 40) && !((fokus || daneben) && inp.value) && zu(false)) {
-      schliesst = true;
-      if (fokus || daneben) { zu(true); akt.blur(); }
-      lage(null, dIh);
-      clearTimeout(halt); halt = setTimeout(() => { schliesst = false; weg(); }, 280);
+    clearTimeout(pruef);
+    const akt = inp.getRootNode().activeElement;
+    const fokus = akt === inp || (!!akt && akt.tagName === 'INPUT' && leiste.contains(akt)); // auch das Zahlenfeld daneben (Menge)
+    if (!zuIst(m)) warAuf = true;
+    else if (warAuf && zu && !(fokus && inp.value) && zu(false)) {
+      const rest = fokus ? seit + 1000 - performance.now() : 0;
+      if (rest <= 0) { schliessen(dIh, fokus ? akt : null); return; }
+      // Gerade erst aufgegangen: stehen bleiben und abwarten, ob die Tastatur wirklich weg ist
+      lage(null, dIh); pruef = setTimeout(fueTastatur.nachher, Math.min(rest + 20, 1020));
       return;
     }
     lage(m.unten, dIh);
   });
-  inp.addEventListener('focus', () => { if (schliesst) { schliesst = false; clearTimeout(halt); } fueTastatur.nachher(); });
+  inp.addEventListener('focus', (e) => {
+    if (schliesst) { schliesst = false; clearTimeout(halt); }
+    if (!e.relatedTarget || !leiste.contains(e.relatedTarget)) { seit = performance.now(); warAuf = false; ohne = window.innerHeight; }
+    fueTastatur.nachher();
+  });
   inp.addEventListener('blur', () => setTimeout(fueTastatur.nachher, 300));
 };
 // Per FAB geöffnetes Feld erst zeigen, wenn die Tastatur Platz gemacht hat. Android verkleinert das Fenster sofort und

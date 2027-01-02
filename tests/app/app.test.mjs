@@ -22,6 +22,33 @@ const wz = (t, w = R) => `[...${w}.querySelectorAll('.wz button')].find((b) => b
 const blatt = `${R}.querySelector('.stu')`; const stufe = (t, w = R) => `[...${w}.querySelectorAll('.stu .teiz')].find((b) => b.querySelector('.tt span').textContent === '${t}')`; const stufeWeiter = `${R}.querySelector('.stu .stf .nlb')`;
 const druck = async (h, ...was) => { for (const x of was) { await h.bis(x); await h.wert(`${x}.click()`); } };
 
+// Seite in der HA-App, ohne unsere Hülle: Beim Aufgehen der Tastatur schrumpft erst der sichtbare Bereich, dann das
+// Fenster, dazwischen schwankt er. Nachgebaut nach Milans Aufnahme vom 2.1.2027: Das Feld ging sofort wieder zu.
+const SCHWANKT = {
+  'Bereich kurz doppelt verkleinert': [[870, 530], [530, 190], [530, 530]],
+  'Bereich kurz wieder voll': [[870, 530], [870, 870], [530, 530]],
+  'Fenster schrumpft in Schritten': [[870, 530], [780, 440], [690, 690], [600, 600], [530, 530]],
+};
+for (const [art, folge] of Object.entries(SCHWANKT)) for (const sicht of ['Mein Tag', 'Einkauf']) {
+  mit(`Tastatur in der HA-App: ${sicht}, Feld bleibt offen und geht mit der Tastatur zu (${art})`, async (h) => {
+    await h.p.addInitScript(() => {
+      const v = new EventTarget(); v.height = 870; v.offsetTop = 0; v.scale = 1; Object.defineProperty(window, 'visualViewport', { value: v, configurable: true });
+      let ih = 870; Object.defineProperty(window, 'innerHeight', { get: () => ih, configurable: true });
+      window.__fenster = (i, s) => { const neu = i !== ih; ih = i; v.height = s; if (neu) { document.documentElement.style.height = `${i}px`; window.dispatchEvent(new Event('resize')); } v.dispatchEvent(new Event('resize')); };
+      window.__karte = () => { const q = [document]; while (q.length) { const n = q.pop(); const e = n.querySelector('todo-app-listen'); if (e) return e; n.querySelectorAll('*').forEach((x) => x.shadowRoot && q.push(x.shadowRoot)); } return null; };
+    });
+    await h.p.goto(new URL('/todo-app', h.p.url()).href); await h.bis("__karte() && __karte().shadowRoot.querySelectorAll('.haupt .t').length > 0", 'Karte da', 20000);
+    await h.wert(`(() => { const k = __karte(); k._sicht = '${sicht}'; k._zeichnen(); })()`); await h.p.waitForTimeout(800);
+    const f = sicht === 'Einkauf' ? '__karte()._ek._feld' : '__karte()._feld'; const inp = sicht === 'Einkauf' ? '__karte()._ek._el.inp' : '__karte()._addInp';
+    const lage = async (l, ms) => { for (const [i, s] of l) { await h.p.evaluate(([a, b]) => __fenster(a, b), [i, s]); await h.p.waitForTimeout(ms); } };
+    await h.wert("__karte().shadowRoot.querySelector('.fab').click()"); await h.p.waitForTimeout(50);
+    await lage(folge, 40); await h.p.waitForTimeout(1500);
+    assert.equal(await h.wert(`${f}.offen && ${inp}.getRootNode().activeElement === ${inp}`), true, 'Feld ist offen und hat den Fokus');
+    // Zurück-Taste: Die Tastatur geht, der Fokus bleibt zunächst
+    await lage([[700, 700], [870, 870]], 40); await h.bis(`!${f}.offen`, 'leeres Feld geht mit der Tastatur zu');
+  });
+}
+
 mit('Start: gemerkter Stand sofort, Übergabe an die Live-Seite ohne Lücke und ohne zweiten Anlauf des Balkens', async (h) => {
   await h.p.waitForTimeout(3200); // Balken der ersten Öffnung ist fertig
   await h.p.addInitScript(() => {
