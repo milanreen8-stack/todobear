@@ -10,6 +10,19 @@ const fueAppMelden = (hass) => {
   fueAppGemeldet = Date.now() + 300000;
   hass.callWS({ type: 'todo_app/app_opened', url: location.origin }).then(() => { fueAppGemeldet = Infinity; }).catch(() => {});
 };
+/** Läuft die Seite über die lokale Adresse ohne https (HA-App im WLAN), Home Assistant einmal nach seiner https-Adresse fragen: die externe,
+ *  sonst die von Nabu Casa, die nicht in hass.config steht. Ältere Versionen (2025.1) sagen das nur Administratoren. Schlägt es fehl,
+ *  frühestens nach 5 Minuten wieder. Antwortet mit true, wenn dadurch eine Adresse dazukam. */
+let fueHttps = ''; let fueHttpsAb = 0; let fueHttpsFrage = Promise.resolve(false);
+const fueHttpsHolen = (hass) => {
+  if (location.protocol === 'https:' || Date.now() < fueHttpsAb) return fueHttpsFrage;
+  if (!hass || !hass.connection || !hass.connection.connected || typeof hass.callWS !== 'function') return fueHttpsFrage;
+  fueHttpsAb = Date.now() + 300000;
+  fueHttpsFrage = hass.callWS({ type: 'network/url' }).then((r) => {
+    fueHttpsAb = Infinity; fueHttps = [r && r.external, r && r.cloud].find((u) => /^https:/.test(u || '')) || ''; return !!fueHttps;
+  }).catch(() => false);
+  return fueHttpsFrage;
+};
 // Warum gerade keine Verbindung besteht (für den Netz-Chip)
 const fueNetzGrund = async () => {
   if (navigator.onLine === false) return { k: 'netz', kurz: 'Kein Netz', lang: 'Keine Netzverbindung. WLAN und mobile Daten prüfen.' };

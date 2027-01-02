@@ -616,7 +616,7 @@ mit('Schnell-Hinzufügen: Steht eine leere Gruppe ganz oben, kommt die Aufgabe i
 
 mit('Windows-App: Menü führt über https zur Installieren-Seite, der Browser installiert, danach einmal der Hinweis', async (h) => {
   assert.equal(await h.wert('__k()._windowsZiel()'), '', 'ohne https kein Eintrag');
-  assert.equal(await h.wert("(() => { const k = __k(); return k._windowsZiel.call({ _config: {}, _hass: { config: { external_url: 'https://ha.example.org/' } } }); })()"), 'https://ha.example.org/todo_app/app/index.html?installieren=');
+  assert.equal(await h.wert("(() => { const k = __k(); return k._windowsZiel.call({ _appAdresse: k._appAdresse, _config: {}, _hass: { config: { external_url: 'https://ha.example.org/' } } }); })()"), 'https://ha.example.org/todo_app/app/index.html?installieren=');
   await h.p.setViewportSize({ width: 1000, height: 760 });
   const seite = () => h.wert("[getComputedStyle(document.getElementById('einbau')).display, document.getElementById('einh').textContent, getComputedStyle(document.getElementById('einja')).display, getComputedStyle(document.getElementById('inst')).display]");
   assert.equal((await seite())[0], 'none', 'im normalen Start nicht da');
@@ -1782,6 +1782,22 @@ mit('App installieren: iPhone, iPad und Mac bekommen ihre eigene Anleitung', asy
     ['Mozilla/5.0 (Macintosh) Chrome/140.0 Safari/537.36', 0, 'Auf diesem Computer installieren', 'Dock'], ['Mozilla/5.0 (Windows NT 10.0) Chrome/140.0', 0, 'Auf diesem Computer installieren', 'Dock']]) {
     const t = await seite(ua, finger); assert.ok(t.includes(da) && !t.includes(weg), `${ua}: ${t}`);
   }
+});
+
+mit('App installieren im WLAN ohne https: die Adresse von Nabu Casa kommt von Home Assistant', async (h) => {
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 17; Pixel 11) Chrome/150'; const CASA = 'https://abc.ui.nabu.casa'; const APP = `${CASA}/todo_app/app/index.html`;
+  await h.p.addInitScript((ua) => Object.defineProperty(navigator, 'userAgent', { get: () => localStorage.getItem('test-ua') || ua }), ANDROID);
+  const start = async (url, ua) => { await h.p.evaluate(([u, a]) => { localStorage.setItem('test-url', JSON.stringify(u)); localStorage.setItem('test-ua', a); }, [url, ua]); await h.oeffnen(); await h.live(); await h.wert("__k()._einAuf({ art: 'ei-app' })"); };
+  const S = '__k().shadowRoot'; const links = `[...${S}.querySelectorAll('a.nlb')].map((a) => [a.textContent, a.href])`; const text = `${S}.textContent`;
+  await start({ internal: 'http://192.168.1.2:8123', external: CASA, cloud: CASA }, ANDROID);
+  await h.bis(`${links}.length === 1`); assert.deepEqual(await h.wert(links), [['Als App installieren', APP]]); assert.ok(!(await h.wert(text)).includes('Adresse mit https'));
+  // Extern eingetragen, aber ohne https: dann die von Nabu Casa
+  await start({ internal: null, external: 'http://zuhause.test', cloud: CASA }, 'Mozilla/5.0 (Windows NT 10.0) Chrome/140.0');
+  await h.bis(`${links}.length === 1`); assert.deepEqual(await h.wert(links), [['Auf diesem Computer installieren', `${APP}?installieren=`]]);
+  await start({ internal: null, external: null, cloud: CASA }, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari');
+  await h.bis(`${text}.includes('${APP}')`);
+  // Keine https-Adresse, oder Home Assistant verrät sie nicht (ältere Version, kein Administrator): der Hinweis bleibt
+  for (const u of [{ internal: 'http://192.168.1.2:8123', external: null, cloud: null }, null]) { await start(u, ANDROID); await h.bis(`${text}.includes('Dafür braucht Home Assistant eine Adresse mit https')`); assert.deepEqual(await h.wert(links), []); }
 });
 
 mit('Vorlesen und große Schrift: Fortschritt und Datumsfelder haben Namen, die zwei Texte im Balken stoßen nicht aneinander', async (h) => {
