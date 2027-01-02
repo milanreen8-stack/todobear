@@ -775,6 +775,8 @@ async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_clie
 
     pushes, app = setup["pushes"], setup["entry"].runtime_data
     tz = dt_util.get_default_time_zone()
+    year = dt_util.now().year + 1  # always ahead: the integration has set its timer from the real clock
+    dec = f"{year - 1}-12"
 
     def z(when: str) -> str:
         return dt_util.as_utc(datetime.fromisoformat(when).replace(tzinfo=tz)).isoformat().replace("+00:00", "Z")
@@ -785,18 +787,18 @@ async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_clie
         await hass.services.async_call("todo", "update_item", {"entity_id": eid, "item": uid, "status": "completed"}, blocking=True)
 
     for n in range(6):  # Anna: six tasks in December, each done 6 hours after it was made
-        await done("todo.aufgaben_anna", "person.anna", f"A{n}", f"2026-12-{10 + n}T08:00:00", f"2026-12-{10 + n}T14:00:00")
-    await done("todo.aufgaben_anna", "person.anna", "Neujahr", "2027-01-01T08:00:00", "2027-01-01T09:00:00")  # January
+        await done("todo.aufgaben_anna", "person.anna", f"A{n}", f"{dec}-{10 + n}T08:00:00", f"{dec}-{10 + n}T14:00:00")
+    await done("todo.aufgaben_anna", "person.anna", "Neujahr", f"{year}-01-01T08:00:00", f"{year}-01-01T09:00:00")  # January
     for n in range(2):  # Ben: two tasks (too few for the speedy bear), but the most shopping
-        await done("todo.aufgaben_ben", "person.ben", f"B{n}", "2026-12-01T08:00:00", "2026-12-01T08:30:00")
+        await done("todo.aufgaben_ben", "person.ben", f"B{n}", f"{dec}-01T08:00:00", f"{dec}-01T08:30:00")
     for n in range(3):
-        await add(hass, "todo.einkauf_historie", f"Milch {n} · x", "⚙ " + json.dumps({"n": "Milch", "x": "person.ben", "d": "2026-12-15"}))
+        await add(hass, "todo.einkauf_historie", f"Milch {n} · x", "⚙ " + json.dumps({"n": "Milch", "x": "person.ben", "d": f"{dec}-15"}))
 
     # The 1st before 18:00: nothing yet
-    freezer.move_to(dt_util.as_utc(datetime(2027, 1, 1, 17, 59, tzinfo=tz)))
+    freezer.move_to(dt_util.as_utc(datetime(year, 1, 1, 17, 59, tzinfo=tz)))
     await app.async_bears_push()
     assert pushes == []
-    at = dt_util.as_utc(datetime(2027, 1, 1, 18, 0, 10, tzinfo=tz))
+    at = dt_util.as_utc(datetime(year, 1, 1, 18, 0, 10, tzinfo=tz))
     freezer.move_to(at)
     async_fire_time_changed(hass, at)
     await hass.async_block_till_done()
@@ -804,9 +806,9 @@ async def test_bears_of_the_month(hass: HomeAssistant, setup, freezer, hass_clie
     data = pushes[0].data
     assert data["title"] == "FÜ: Bären im Dezember"
     assert data["message"] == "🏆 Fleißbär: Anna, 6 Aufgaben\n🛒 Einkaufsbär: Ben, 3 Einkäufe\n⚡ Speed-Bär: Anna, typisch 6 Std."
-    assert data["data"]["url"] == data["data"]["clickAction"] == "/todo-app?statistik=haushalt&monat=2026-12"
+    assert data["data"]["url"] == data["data"]["clickAction"] == f"/todo-app?statistik=haushalt&monat={dec}"
     assert re.fullmatch(r"/todo_app/bears\.png\?b=f[0-2]e[0-2]t[0-2]", data["data"]["image"])
-    assert data["data"]["tag"] == "todo_app_bears" and app.data["bears_sent"] == "2026-12"
+    assert data["data"]["tag"] == "todo_app_bears" and app.data["bears_sent"] == dec
     # Once a month, also after a restart that evening
     app._stats = None
     await app.async_bears_push()
