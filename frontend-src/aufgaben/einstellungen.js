@@ -28,6 +28,7 @@ const FUE_AG_EINST = {
     /** Ändern: Antwortet Home Assistant mit einem Fehler, steht alles wieder wie vorher */
     const tun = (typ, daten) => { seite.sagen(''); return this._einRuf(typ, daten).then((s) => { setTimeout(() => { if (this._grpDlg === d) malen(s); }, 200); return s; }, (e) => { seite.sagen(this._einFehler(e), true); fueHaptik('warning'); malen(); throw e; }); };
     malen();
+    if (d.art === 'ei-app') fueHttpsHolen(this._hass).then((da) => { if (da && this._grpDlg === d) malen(); });
     if (['ei-start', 'ei-sprache', 'ei-liste'].includes(d.art)) this._einRuf('setup').then((s) => { if (this._grpDlg === d) malen(s); }, (e) => seite.sagen(this._einFehler(e), true));
     return seite.el;
   },

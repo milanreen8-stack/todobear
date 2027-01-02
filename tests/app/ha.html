@@ -48,6 +48,7 @@ const bauen = () => {
         return { response: a };
       }
       if (m.type === 'todo/item/list') return { items: items(m.entity_id) };
+      if (m.type === 'network/url') { const r = lies('test-url'); if (!r) throw new Error('unauthorized'); return r; }
       if (m.type === 'get_config') return { state: 'RUNNING' };
       if (m.type === 'todo_app/search_files') { // Text der PDFs aus test-pdf: { Dateikennung: Text }
         const da = Object.entries(lies('test-pdf') || {}).filter(([, t]) => m.query.split(' ').some((w) => t.toLowerCase().includes(w))); localStorage.setItem('test-rufe', JSON.stringify([...(lies('test-rufe') || []), [m.type, m.query]]));

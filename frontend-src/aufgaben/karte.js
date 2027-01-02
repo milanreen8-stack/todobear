@@ -58,6 +58,7 @@ class FueListen extends HTMLElement {
     eks.forEach((e) => { e.hass = hass; }); this._ekHolen();
     this.toggleAttribute('hell', !!(hass.themes && hass.themes.darkMode === false));
     fueFlaecheMelden(this, hass); fueAppMelden(hass);
+    if (!this._httpsDa) { this._httpsDa = fueHttpsHolen(hass); this._httpsDa.then((da) => { if (da) this._zeichnen(); else this._httpsDa = null; }); }
     const p = this._person();
     const ent = p ? fueAufgabenListe(hass, p) : null;
     const eig = ent && hass.states[ent] ? ent : null;
@@ -337,17 +338,21 @@ class FueListen extends HTMLElement {
     const i = nodes.indexOf(k);
     k.before(...nodes.slice(0, i)); k.after(...nodes.slice(i + 1));
   }
+  /** Adresse der App. Installieren geht nur über https: die offene Adresse, sonst die externe oder die von Nabu Casa */
+  _appAdresse() {
+    if (this._config.app_url) return this._config.app_url;
+    const basis = [location.origin, this._hass?.config?.external_url, fueHttps].find((u) => /^https:/.test(u || ''));
+    return basis ? `${basis.replace(/\/$/, '')}/todo_app/app/index.html` : '';
+  }
   _appZiel() {
     // Die HA-App öffnet nur Links auf fremde Adressen im Browser. Läuft sie selbst über die App-Adresse,
     // bekommt der Link den Hostnamen mit Punkt am Ende; index.html leitet in Chrome auf die normale Adresse um.
-    const url = this._config.app_url || (location.protocol === 'https:' ? `${location.origin}/todo_app/app/index.html` : '');
+    const url = this._appAdresse();
     if (!url) return '';
     try { const z = new URL(url); if (z.host === location.host) z.hostname = `${z.hostname}.`; return z.href; } catch (e) { return ''; }
   }
   _windowsZiel() {
-    // Installieren geht nur über https: eigene Adresse, sonst die externe aus den Einstellungen von Home Assistant
-    const extern = this._hass?.config?.external_url || '';
-    const url = this._config.app_url || `${location.protocol === 'https:' ? location.origin : extern.replace(/\/$/, '')}/todo_app/app/index.html`;
+    const url = this._appAdresse();
     if (!url.startsWith('https:')) return '';
     try { const z = new URL(url); z.searchParams.set('installieren', ''); return z.href; } catch (e) { return ''; }
   }
@@ -356,7 +361,8 @@ class FueListen extends HTMLElement {
     const merk = fueMerk('fue-todo-app-hinweis') || '';
     if (merk === 'fertig' || (/^\d+$/.test(merk) && Date.now() < Number(merk))) return null;
     const b = document.createElement('div'); b.className = 'appban';
-    const url = this._appZiel();
+    // Nur über https: „Habe ich schon“ merkt sich der Browser je Adresse, im WLAN käme die Frage sonst noch einmal
+    const url = this._config.app_url || location.protocol === 'https:' ? this._appZiel() : '';
     if (!url) return null;
     b.innerHTML = `<ha-icon icon="mdi:cellphone-arrow-down"></ha-icon><div class="abt"><b>TodoBear als eigene App</b><span>Öffnet getrennt von Home Assistant, mit eigenem Symbol.</span></div>`;
     const knoepfe = document.createElement('div'); knoepfe.className = 'abk';
